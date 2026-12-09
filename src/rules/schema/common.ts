@@ -8,8 +8,8 @@ export const idSchema = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]*$/);
 
 export const nameSchema = z.string().min(1);
 
-/** A pf2e slug, such as an action or a trait: lower case words joined by hyphens. */
-export const slugSchema = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+/** A pf2e slug, such as an action or a trait. Whether pf2e knows it can only be told inside Foundry. */
+export const slugSchema = z.string().min(1);
 
 /** Text that an element cannot do without. */
 export const requiredTextSchema = z.string().min(1);
