@@ -1,4 +1,5 @@
 import { expect } from 'vitest';
+import type { ConditionFacts } from '../../src/rules/conditions';
 import { type Design, type DesignInput, parseDesign } from '../../src/rules/schema/design';
 
 type DesignParts = Partial<Omit<DesignInput, 'schemaVersion'>>;
@@ -27,4 +28,22 @@ export function optionInput(id: string, extra: Record<string, unknown> = {}): Op
 /** Two options, the fewest an obstacle may offer without a checker warning. */
 export function twoOptions(): OptionInput[] {
     return [optionInput('first'), optionInput('second')];
+}
+
+/** A run where the named things are true and everything else is not. */
+export function facts(known: Partial<ConditionFacts> = {}): ConditionFacts {
+    return {
+        flagValue: () => false,
+        obstacleOvercome: () => false,
+        objectiveComplete: () => false,
+        successOnObstacle: () => false,
+        successOnOption: () => false,
+        totalAp: 0,
+        bandReached: () => false,
+        thresholdReached: () => false,
+        activitySucceeded: () => false,
+        round: 1,
+        unspentEdgePoints: 0,
+        ...known,
+    };
 }
