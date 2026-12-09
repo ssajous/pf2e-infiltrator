@@ -25,6 +25,7 @@ const referencesOf = byKind<LogEvent, [], ElementReference[]>({
     apReason: ({ reason }) => one('reason', reason),
     jump: ({ band }) => one('band', band),
     flagChange: ({ flag }) => one('flag', flag),
+    applyOptionEffect: ({ target }) => one('obstacle', target),
     // A granted Edge Point is a copy, so it outlives the library entry it came from.
     edgePointGrant: nothing,
     edgePointSpend: nothing,
@@ -32,9 +33,12 @@ const referencesOf = byKind<LogEvent, [], ElementReference[]>({
     complicationTriggered: ({ complication }) => one('complication', complication),
     complicationDismissed: ({ complication }) => one('complication', complication),
     complicationResolved: ({ complication }) => one('complication', complication),
+    complicationGroupResolved: ({ complication }) => one('complication', complication),
     opportunityResult: ({ opportunity }) => one('opportunity', opportunity),
     preparationResult: ({ activity }) => one('activity', activity),
     timerStart: ({ timer }) => one('timer', timer),
+    timerEffectsApplied: ({ timer }) => one('timer', timer),
+    timerDismissed: ({ timer }) => one('timer', timer),
 });
 
 /** What makes an event an orphan: the first id it points at that the design no longer has. */

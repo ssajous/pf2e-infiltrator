@@ -5,10 +5,12 @@ import { edgePointSchema } from './edge-points';
 import { apPoolSchema } from './effects';
 
 /**
- * An event's id is also its key in the stored log, where Foundry reads a dot in a key as a path into nested objects
- * (`expandObjectInPlace` in common/utils/helpers.mjs, Foundry 14.371).
+ * An event's id is letters and digits only, which is what Foundry's `randomID` gives (common/utils/helpers.mjs,
+ * Foundry 14.371). The id is also the event's key in the stored log, where Foundry reads a dot in a key as a path
+ * into nested objects (`expandObjectInPlace`, same file), and it is the stem of the ids of the Edge Points the event
+ * grants, which a hyphen sets apart.
  */
-export const eventIdSchema = z.string().regex(/^[^.]+$/);
+export const eventIdSchema = z.string().regex(/^[A-Za-z0-9]+$/);
 
 const eventStampShape = {
     id: eventIdSchema,
@@ -64,19 +66,33 @@ const eventKinds = {
     jump: { band: idSchema.optional() },
     flagChange: { flag: idSchema, value: z.boolean() },
     /**
+     * Applies the `onSuccess` effects of one option of an obstacle on their own, for a success whose result did not
+     * name the option.
+     */
+    applyOptionEffect: { target: idSchema, option: idSchema },
+    /**
      * The whole Edge Point is stored, so a held one never changes when the design is imported again. `libraryId` only
      * records where it came from.
      */
     edgePointGrant: { edgePoint: edgePointSchema, libraryId: idSchema.optional(), holder: foundryIdSchema.optional() },
     edgePointSpend: { edgePoint: heldEdgePointSchema },
     edgePointReveal: { edgePoint: heldEdgePointSchema, to: z.enum(['everyone', 'holder']) },
-    complicationTriggered: { complication: idSchema },
+    /** The GM triggers a complication by hand. `pc` is the PC it falls on, when it falls on one. */
+    complicationTriggered: { complication: idSchema, pc: foundryIdSchema.optional() },
     complicationDismissed: { complication: idSchema },
-    /** Without a degree it resolves a complication that has no check. */
+    /** Without a degree it applies the automatic result of a complication that has no check. */
     complicationResolved: { complication: idSchema, degree: degreeSchema.optional(), ...rollShape },
+    /** Every PC rolled and the party is judged as one: `successes` of the `rollers` succeeded. */
+    complicationGroupResolved: { complication: idSchema, successes: countSchema, rollers: countSchema },
+    /** Without a degree it applies the automatic result of an opportunity that has no check. */
     opportunityResult: { opportunity: idSchema, degree: degreeSchema.optional(), ...rollShape },
     preparationResult: { activity: idSchema, degree: degreeSchema, ...rollShape },
+    /** The GM starts a timer by hand. */
     timerStart: { timer: idSchema },
+    /** The GM applies the effects of a timer that has fired, which also clears it. */
+    timerEffectsApplied: { timer: idSchema },
+    /** The GM clears a timer without applying anything, whether it has fired or is still running. */
+    timerDismissed: { timer: idSchema },
 };
 
 export const eventSchema = kindUnionWith(sharedShape, eventKinds);
