@@ -76,7 +76,11 @@ const resultShape = { gmText: textSchema, playerText: textSchema, effects: effec
 const resultSchema = z.strictObject(resultShape).meta({ id: 'Result' });
 export type Result = z.infer<typeof resultSchema>;
 
-/** `fakeAs` is the degree the players are shown instead of the real one. */
+/**
+ * `fakeAs` is the degree the players are shown instead of the real one. Awareness Points from a preparation result
+ * go to the hidden pool whatever an effect's `pool` says, because players must not learn from a number what their
+ * preparation cost them.
+ */
 const preparationResultSchema = z.strictObject({ ...resultShape, fakeAs: degreeSchema.optional() });
 
 const resultsByDegree = <Result extends z.ZodType>(result: Result) => z.partialRecord(degreeSchema, result).default({});
