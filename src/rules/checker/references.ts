@@ -2,7 +2,7 @@ import { byKind } from '../kinds';
 import type { Condition } from '../schema/conditions';
 import type { Design } from '../schema/design';
 import type { Effect } from '../schema/effects';
-import { CHECKED_KINDS, checkedElements, elementIds } from './elements';
+import { CHECKED_KINDS, checkedElements, elementIds } from '../elements';
 import { type Pointers, type Target, none, pointers, restrictionTargets, targets } from './pointers';
 import { type DesignWarning, warning } from './warnings';
 

@@ -1,4 +1,4 @@
-import type { ElementKind } from './elements';
+import type { ElementKind } from '../elements';
 
 /** The data each warning carries for its message. The Foundry layer words the message from the code and this data. */
 interface WarningData {

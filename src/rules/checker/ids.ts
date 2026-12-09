@@ -1,5 +1,5 @@
 import type { Design } from '../schema/design';
-import { checkedElements, elementIds } from './elements';
+import { checkedElements, elementIds } from '../elements';
 import { type DesignWarning, warning } from './warnings';
 
 /** How often each id that appears more than once appears, in order of first appearance. */

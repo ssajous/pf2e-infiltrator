@@ -11,7 +11,7 @@ import type { Obstacle } from '../schema/obstacles';
 import type { Opportunity } from '../schema/opportunities';
 import type { Activity } from '../schema/preparation';
 import type { Timer } from '../schema/timers';
-import { type ElementKind, type ElementMappers, mapElements } from './elements';
+import { type ElementKind, type ElementMappers, mapElements } from '../elements';
 
 /** An id that must name an element of one of the `expected` kinds, and an option of that element when one is given. */
 export interface Target {

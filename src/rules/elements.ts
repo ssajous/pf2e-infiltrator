@@ -1,6 +1,6 @@
-import { mapRecord } from '../records';
-import type { CheckOption } from '../schema/checks';
-import type { Design } from '../schema/design';
+import { mapRecord } from './records';
+import type { CheckOption } from './schema/checks';
+import type { Design } from './schema/design';
 
 /** Every list of elements that carry an id, by the kind of element it holds. */
 function elementLists(design: Design) {
