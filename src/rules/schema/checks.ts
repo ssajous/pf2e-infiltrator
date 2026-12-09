@@ -62,6 +62,7 @@ export const checkOptionSchema = z
         approach: textSchema,
         /** `auto` compares the DC with the party's level-based DC. */
         difficulty: z.enum([...DIFFICULTY_TAGS, 'auto']).default('auto'),
+        /** Ask `rollsSecret` whether the check is rolled in secret: an activity's trait can also make it so. */
         secret: z.boolean().default(false),
         onSuccess: effectsSchema,
         /** The first entry whose condition holds replaces the DC. */

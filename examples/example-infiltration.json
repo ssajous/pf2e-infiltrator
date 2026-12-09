@@ -1137,8 +1137,7 @@
                                         "kind": "level",
                                         "adjustment": "hard"
                                     },
-                                    "approach": "Make it worth their while.",
-                                    "secret": true
+                                    "approach": "Make it worth their while."
                                 },
                                 {
                                     "id": "promise-the-moon",
@@ -1150,8 +1149,7 @@
                                         "kind": "level",
                                         "adjustment": "hard"
                                     },
-                                    "approach": "Promise more than you mean to pay.",
-                                    "secret": true
+                                    "approach": "Promise more than you mean to pay."
                                 }
                             ],
                             "results": {
@@ -1215,8 +1213,7 @@
                                         "kind": "level",
                                         "adjustment": "hard"
                                     },
-                                    "approach": "Draw up a manifest in the house's own hand.",
-                                    "secret": true
+                                    "approach": "Draw up a manifest in the house's own hand."
                                 }
                             ],
                             "results": {
@@ -1260,8 +1257,7 @@
                                         "kind": "skill",
                                         "skill": "diplomacy"
                                     },
-                                    "approach": "Buy a round where the clerks drink.",
-                                    "secret": true
+                                    "approach": "Buy a round where the clerks drink."
                                 }
                             ],
                             "results": {
@@ -1308,8 +1304,7 @@
                                     "roll": {
                                         "kind": "perception"
                                     },
-                                    "approach": "Watch the house for a night.",
-                                    "secret": true
+                                    "approach": "Watch the house for a night."
                                 },
                                 {
                                     "id": "pull-the-deeds",
@@ -1317,8 +1312,7 @@
                                         "kind": "skill",
                                         "skill": "society"
                                     },
-                                    "approach": "Find the building's plans at the registry.",
-                                    "secret": true
+                                    "approach": "Find the building's plans at the registry."
                                 },
                                 {
                                     "id": "walk-the-roofs",
@@ -1326,8 +1320,7 @@
                                         "kind": "skill",
                                         "skill": "stealth"
                                     },
-                                    "approach": "Walk the roofs after dark.",
-                                    "secret": true
+                                    "approach": "Walk the roofs after dark."
                                 }
                             ],
                             "results": {

@@ -17,7 +17,7 @@ const activitySchema = z.strictObject({
     name: nameSchema,
     /** The Foundry UUID of the compendium entry that holds the rules text, which is linked and never copied. */
     uuid: z.string().min(1).optional(),
-    /** pf2e trait slugs. `secret` makes the roll a secret check. */
+    /** pf2e trait slugs. `rollsSecret` says what the `secret` trait does to the activity's rolls. */
     traits: z.array(slugSchema).default([]),
     /** Left off the players' Preparation card. */
     hidden: z.boolean().default(false),

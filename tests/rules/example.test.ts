@@ -4,6 +4,7 @@ import { MODULE_ID } from '../../src/constants';
 import { checkDesign } from '../../src/rules/checker';
 import { conditionParts } from '../../src/rules/conditions';
 import { migrateDesign } from '../../src/rules/migrations';
+import { rollsSecret } from '../../src/rules/secret';
 import type { CheckOption } from '../../src/rules/schema/checks';
 import type { Condition } from '../../src/rules/schema/conditions';
 import { type Design, parseDesign } from '../../src/rules/schema/design';
@@ -197,6 +198,8 @@ describe('the example design exercises', () => {
     it('a secret activity, a result faked as another degree, and hidden Awareness Points from a result', () => {
         const bribe = byId(design.preparation.activities, 'bribe-contact');
         expect(bribe.traits).toContain('secret');
+        expect(bribe.options.every((option) => rollsSecret(option, bribe))).toBe(true);
+        expect(bribe.options.map(({ secret }) => secret)).toEqual([false, false]);
         expect(bribe.results.failure?.fakeAs).toBe('success');
         expect(apChange(bribe.results.failure?.effects ?? [], 'hidden')).toBeGreaterThan(0);
         expect(asks(bribe.requirements.condition, 'activitySucceeded')).toBe(true);
