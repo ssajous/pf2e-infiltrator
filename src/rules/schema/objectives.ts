@@ -14,6 +14,7 @@ const completionKinds = {
     eachPcAnyOne: {},
 };
 const completionSchema = kindUnion(completionKinds);
+export type Completion = z.infer<typeof completionSchema>;
 
 export const objectiveSchema = z.strictObject({
     id: idSchema,

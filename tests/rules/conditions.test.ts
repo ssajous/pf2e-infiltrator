@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type ConditionFacts, evaluateCondition } from '../../src/rules/conditions';
+import { type ConditionFacts, conditionParts, evaluateCondition } from '../../src/rules/conditions';
 import type { Condition } from '../../src/rules/schema/conditions';
 import { facts } from './helpers';
 
@@ -104,5 +104,21 @@ describe('evaluateCondition', () => {
         ],
     ])('%s', (_label, condition, expected) => {
         expect(evaluateCondition(condition, facts())).toBe(expected);
+    });
+});
+
+describe('conditionParts', () => {
+    it('is the condition alone when nothing is nested in it', () => {
+        const flag: Condition = { kind: 'flag', flag: 'warned', value: true };
+        expect(conditionParts(flag)).toEqual([flag]);
+    });
+
+    it('lists every condition nested inside combinators, outermost first', () => {
+        const flag: Condition = { kind: 'flag', flag: 'warned', value: true };
+        const round: Condition = { kind: 'roundAtLeast', round: 3 };
+        const not: Condition = { kind: 'not', condition: round };
+        const any: Condition = { kind: 'any', conditions: [not] };
+        const all: Condition = { kind: 'all', conditions: [flag, any] };
+        expect(conditionParts(all)).toEqual([all, flag, any, not, round]);
     });
 });

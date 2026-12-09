@@ -75,6 +75,7 @@ export type CheckOption = z.infer<typeof checkOptionSchema>;
 const resultShape = { gmText: textSchema, playerText: textSchema, effects: effectsSchema };
 
 const resultSchema = z.strictObject(resultShape).meta({ id: 'Result' });
+export type Result = z.infer<typeof resultSchema>;
 
 /** `fakeAs` is the degree the players are shown instead of the real one. */
 const preparationResultSchema = z.strictObject({ ...resultShape, fakeAs: degreeSchema.optional() });
@@ -83,6 +84,7 @@ const resultsByDegree = <Result extends z.ZodType>(result: Result) => z.partialR
 
 /** Results by degree of success. A degree left out has nothing beyond the core result. */
 export const resultsSchema = resultsByDegree(resultSchema);
+export type Results = z.infer<typeof resultsSchema>;
 
 export const preparationResultsSchema = resultsByDegree(preparationResultSchema);
 

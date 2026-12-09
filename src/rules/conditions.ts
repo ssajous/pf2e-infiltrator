@@ -45,3 +45,12 @@ const evaluateKind = byKind<Condition, [facts: ConditionFacts], boolean>({
 export function evaluateCondition(condition: Condition, facts: ConditionFacts): boolean {
     return evaluateKind(condition, facts);
 }
+
+/** The condition and every condition nested inside it. */
+export function conditionParts(condition: Condition): Condition[] {
+    if (condition.kind === 'not') return [condition, ...conditionParts(condition.condition)];
+    if (condition.kind === 'all' || condition.kind === 'any') {
+        return [condition, ...condition.conditions.flatMap(conditionParts)];
+    }
+    return [condition];
+}

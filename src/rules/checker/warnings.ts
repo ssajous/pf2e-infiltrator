@@ -1,0 +1,44 @@
+import type { ElementKind } from './elements';
+
+/** The data each warning carries for its message. The Foundry layer words the message from the code and this data. */
+interface WarningData {
+    /** The first threshold starts above 0, so the run begins in no band. */
+    thresholdsStartAboveZero: { from: number };
+    /** A threshold starts at or below the one before it. */
+    thresholdOutOfOrder: { from: number; previous: string; previousFrom: number };
+    bandWithoutThreshold: Record<string, never>;
+    /** The DC increase is lower than at the threshold before. */
+    dcIncreaseDrops: { dcIncrease: number; previous: number };
+    /** The infiltration fails at or below the last threshold, which can then never be reached. */
+    failAtNotAboveLastThreshold: { failAt: number; from: number };
+    /** `elementId` is the id that several elements share. */
+    duplicateId: { count: number };
+    duplicateOptionId: { option: string; count: number };
+    /** `id` names no element of any `expected` kind. */
+    unknownReference: { expected: readonly ElementKind[]; id: string };
+    /** The element exists but has no such option. */
+    unknownOption: { element: string; option: string };
+    obstacleOptionCount: { count: number; minimum: number; maximum: number };
+    /** The obstacles of the objective offer less IP than its target, for a party of `partySize`. */
+    ipTargetUnreachable: { target: number; available: number; partySize: number };
+    /**
+     * A DC override or a closed option depends on a success on a named option, which the run only knows about when
+     * the result named its option.
+     */
+    dependsOnNamedOption: { option: string; field: 'dcOverrides' | 'closedWhen' };
+}
+
+type WarningCode = keyof WarningData;
+
+/** Something in a design that parses but will not play as written. `elementId` is the element to look at. */
+export type DesignWarning = {
+    [Code in WarningCode]: { code: Code; elementId: string; data: WarningData[Code] };
+}[WarningCode];
+
+export function warning<Code extends WarningCode>(
+    code: Code,
+    elementId: string,
+    data: WarningData[Code],
+): DesignWarning {
+    return { code, elementId, data } as DesignWarning;
+}
