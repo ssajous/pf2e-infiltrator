@@ -232,6 +232,13 @@ describe('jumps', () => {
         expect(play(strict, [jump(), endRound()]).awareness.jump.needsConfirmation).toBe(false);
     });
 
+    it('does not count a jump that moved nothing: in the last band, or to a band already reached', () => {
+        const strict = design({ oncePerEncounter: true });
+        expect(play(strict, [to(13), jump()]).awareness.jump.needsConfirmation).toBe(false);
+        expect(play(strict, [to(13), jump('roused')]).awareness.jump.needsConfirmation).toBe(false);
+        expect(play(strict, [to(2), jump('roused')]).awareness.jump.needsConfirmation).toBe(true);
+    });
+
     it('still applies a second jump that is in the log', () => {
         expect(play(design({ oncePerEncounter: true }), [jump(), jump()]).ap.total).toBe(12);
     });
