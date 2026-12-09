@@ -17,16 +17,7 @@ import {
     pcProgress,
 } from './progress';
 import type { Replay } from './replay';
-import type {
-    ApState,
-    AwarenessState,
-    LogEntry,
-    ObjectiveState,
-    ObstacleState,
-    OptionState,
-    RunState,
-    RunStatus,
-} from './state';
+import type { ApState, AwarenessState, LogEntry, ObjectiveState, ObstacleState, OptionState, RunState } from './state';
 
 const byId = <Element extends { id: string }, State>(elements: Element[], state: (element: Element) => State) =>
     Object.fromEntries(elements.map((element) => [element.id, state(element)]));
@@ -121,19 +112,19 @@ function objectiveState(replay: Replay, objective: Objective): ObjectiveState {
     };
 }
 
-// When both hold, success is shown: the party has done what it came for, whatever the house knows by now.
-function runStatus(replay: Replay): RunStatus {
+// A run with no objectives to complete has not succeeded: there was nothing to do.
+function hasSucceeded(replay: Replay): boolean {
     const { design, ledger } = replay;
     const counted = design.objectives.filter(({ id }) => !ledger.skippedObjectives.has(id));
-    if (counted.length > 0 && counted.every((objective) => isComplete(replay, objective))) return 'succeeded';
-    return totalAp(ledger) >= design.awareness.failAt ? 'failed' : 'running';
+    return counted.length > 0 && counted.every((objective) => isComplete(replay, objective));
 }
 
 export function runState(replay: Replay, facts: ConditionFacts, log: LogEntry[]): RunState {
     const { design, ledger } = replay;
     return {
         phase: ledger.phase,
-        status: runStatus(replay),
+        succeeded: hasSucceeded(replay),
+        failed: totalAp(ledger) >= design.awareness.failAt,
         started: ledger.started,
         ...(ledger.startOption !== undefined && { startOption: ledger.startOption }),
         round: ledger.round,

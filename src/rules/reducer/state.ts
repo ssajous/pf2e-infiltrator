@@ -8,9 +8,6 @@ import type { LogEvent, Phase } from '../schema/events';
 // Everything here is plain data that survives JSON: no maps, no sets, and no key that is present but undefined. A
 // field that does not apply is left out.
 
-/** `succeeded` and `failed` are what the GM is shown. Neither stops later events from applying. */
-export type RunStatus = 'running' | 'succeeded' | 'failed';
-
 export interface ClockState {
     paused: boolean;
     /** The Awareness Points the next End round adds: 0 while the clock is paused or switched off. */
@@ -134,7 +131,10 @@ export interface LogEntry {
 /** Everything about a run that is derived from its log. Never stored. */
 export interface RunState {
     phase: Phase;
-    status: RunStatus;
+    /** Every objective that was not skipped is complete. Shown to the GM; it stops nothing. */
+    succeeded: boolean;
+    /** The total is at or past the failure threshold. It can hold together with `succeeded`, and it stops nothing. */
+    failed: boolean;
     started: boolean;
     startOption?: string;
     round: number;
