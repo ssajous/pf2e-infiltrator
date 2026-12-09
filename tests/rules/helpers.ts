@@ -1,5 +1,6 @@
 import { expect } from 'vitest';
 import type { ConditionFacts } from '../../src/rules/conditions';
+import { DESIGN_SCHEMA_VERSION } from '../../src/rules/migrations';
 import { type Design, type DesignInput, parseDesign } from '../../src/rules/schema/design';
 
 type DesignParts = Partial<Omit<DesignInput, 'schemaVersion'>>;
@@ -11,7 +12,7 @@ type OptionInput = DesignInput['obstacles'] extends (infer Obstacle)[] | undefin
 
 /** The smallest design that parses, with any parts a test cares about laid over it. */
 export function designInput(parts: DesignParts = {}): DesignInput {
-    return { schemaVersion: 1, awareness: { failAt: 10 }, ...parts };
+    return { schemaVersion: DESIGN_SCHEMA_VERSION, awareness: { failAt: 10 }, ...parts };
 }
 
 export function design(parts: DesignParts = {}): Design {
