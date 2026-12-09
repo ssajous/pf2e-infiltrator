@@ -17,18 +17,20 @@ Out of scope: other subsystems (chases, research, influence), Starfinder, and la
 
 **Stack:** TypeScript, built with Vite. Vitest for unit tests, ESLint and Prettier for lint and formatting.
 
-## Status and commands
+## Commands
 
-The repository has not been scaffolded yet. No `package.json`, build, or tests exist, so do not run or cite npm commands
-until they do. The scaffolding PR must provide these `package.json` scripts and replace this paragraph with the real
-command list (including how to run a single test):
+| Command                                                         | What it does                               |
+| --------------------------------------------------------------- | ------------------------------------------ |
+| `npm ci`                                                        | Clean install from the lockfile            |
+| `npm run build`                                                 | Vite production build into `dist/`         |
+| `npm run dev`                                                   | Vite watch build for local Foundry testing |
+| `npm run typecheck`                                             | `tsc --noEmit`                             |
+| `npm run lint`                                                  | ESLint                                     |
+| `npm run format` / `npm run format:check`                       | Prettier write / check (CI uses the check) |
+| `npm test`                                                      | Vitest, once, non-interactive              |
+| `npx vitest run tests/manifest.test.ts -t "uses the module id"` | One test file, one test by name            |
 
-- `build`: Vite production build of the module
-- `dev`: Vite watch build for local Foundry testing
-- `typecheck`: `tsc --noEmit`
-- `lint`: ESLint
-- `format`: Prettier write (plus a check variant used by CI)
-- `test`: Vitest, run once and non-interactively
+`dist/` is the complete module directory, and static files Foundry reads live in `public/`.
 
 Pin the Node version in `.nvmrc` and keep `package.json` `engines` and CI on the same major. Use `npm ci` for clean
 installs, and keep `package-lock.json` changes only when dependencies changed on purpose.
