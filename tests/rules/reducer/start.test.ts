@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { flagChange, phaseChange, play, start } from './helpers';
+import { endRound, flagChange, phaseChange, play, result, start } from './helpers';
 
 const prepared = { preparation: { activities: [{ id: 'scout', name: 'Scout' }] } };
 const options = {
@@ -84,6 +84,19 @@ describe('start', () => {
         const state = play(options, [start('loud'), start('quiet')]);
         expect(state).toMatchObject({ startOption: 'loud', ap: { total: 3 } });
         expect(state.log[1].changes).toEqual([]);
+    });
+});
+
+describe('what the GM may do before the start', () => {
+    const design = {
+        ...prepared,
+        obstacles: [{ id: 'gate', name: 'Gate', scope: 'group' as const, ip: 2, options: [] }],
+    };
+
+    it('applies results and adjustments in the preparation phase too, since the phase gates nothing', () => {
+        const state = play(design, [result('gate', 'success'), result('gate', 'failure'), endRound()]);
+        expect(state).toMatchObject({ phase: 'preparation', started: false, round: 2, ap: { visible: 2 } });
+        expect(state.obstacles.gate.ip).toBe(1);
     });
 });
 

@@ -54,7 +54,7 @@ export function elementIds(design: Design): Record<ElementKind, string[]> {
 /** The kinds of element that offer check options. */
 export const CHECKED_KINDS = ['obstacle', 'complication', 'opportunity', 'activity'] as const satisfies ElementKind[];
 
-export interface CheckedElement {
+interface CheckedElement {
     id: string;
     options: CheckOption[];
 }

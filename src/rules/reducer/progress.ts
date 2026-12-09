@@ -83,7 +83,7 @@ export const offCardProgress = ({ ledger }: Replay, objective: Objective): numbe
     ledger.offCard.get(objective.id) ?? 0;
 
 /** How far an objective is, in the unit of its completion kind, and whether that alone completes it. */
-export interface ObjectiveTally {
+interface ObjectiveTally {
     progress: number;
     target: number;
     met: boolean;

@@ -28,7 +28,7 @@ export function settle(replay: Replay, facts: ConditionFacts): void {
 }
 
 /** What a run has achieved so far, to tell what an event newly achieved. */
-export interface Milestones {
+interface Milestones {
     overcome: Set<string>;
     complete: Set<string>;
     highestTotalAp: number;

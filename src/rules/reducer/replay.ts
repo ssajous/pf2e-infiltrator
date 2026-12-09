@@ -95,5 +95,5 @@ export function openReplay(design: Design, party: Party): Replay {
     };
 }
 
-/** The key of something recorded about a pair of ids. Design ids hold no colon, so the pair reads back unambiguously. */
+/** The key of something recorded about a pair of ids. The first is a design id, which holds no colon. */
 export const pairKey = (first: string, second: string): string => `${first}:${second}`;

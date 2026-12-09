@@ -6,7 +6,7 @@ import { earnIp } from './progress';
 import type { Replay } from './replay';
 
 /** What an effect needs to know about the event that carries it. */
-export interface EffectContext {
+interface EffectContext {
     /** The PC the event belongs to, who receives IP that an effect gives to an individual obstacle. */
     pc?: string;
 }

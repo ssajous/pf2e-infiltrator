@@ -225,7 +225,7 @@ describe('jumps', () => {
         expect(play(design(), [to(13), apReason('alarm')]).ap.total).toBe(13);
     });
 
-    it('asks for confirmation of a second jump before the next End round, when the design says one per encounter', () => {
+    it('asks before a second jump in the same round when the design says one jump per encounter', () => {
         const strict = design({ oncePerEncounter: true });
         expect(play(strict, []).awareness.jump.needsConfirmation).toBe(false);
         expect(play(strict, [jump()]).awareness.jump.needsConfirmation).toBe(true);
