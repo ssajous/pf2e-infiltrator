@@ -265,7 +265,6 @@ describe('events whose handling comes later', () => {
         ],
         ['an opportunity result', { kind: 'opportunityResult', opportunity: 'hide', degree: 'success' }],
         ['a preparation result', { kind: 'preparationResult', activity: 'scout', degree: 'criticalFailure' }],
-        ['a timer start', { kind: 'timerStart', timer: 'bell' }],
     ])('keeps %s in the log and changes nothing', (_label, fields) => {
         const state = play(later, [raw(fields)]);
         expect(state.log).toHaveLength(1);

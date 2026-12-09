@@ -9,6 +9,7 @@ import { setFlag } from './flags';
 import { earnIp } from './progress';
 import { type Replay, pairKey } from './replay';
 import type { Change } from './state';
+import { clearTimer, startTimer, tickTimers } from './timers';
 
 function setPhase(replay: Replay, phase: Phase): void {
     if (replay.ledger.phase === phase) return;
@@ -78,9 +79,11 @@ function adjustProgress({ objective, amount }: EventOf<'adjustProgress'>, replay
     replay.changes.push({ kind: 'offCard', objective, amount: after - before });
 }
 
-// The clock's points are for the round that ends, so they are added before the round advances.
+// Timers count the round that ends before the clock adds its points for it, so a timer that those points start
+// keeps its full length. The points are added before the round advances.
 function endRound(_event: EventOf<'endRound'>, replay: Replay): void {
     const { ledger } = replay;
+    tickTimers(replay);
     changeAp(replay, 'visible', clockAmount(replay));
     ledger.round += 1;
     ledger.jumpedThisRound = false;
@@ -115,6 +118,14 @@ function jump({ band }: EventOf<'jump'>, replay: Replay): void {
 // The opportunity itself is not replayed yet. Its use is noted, so that a fight can make it available again.
 function opportunityResult({ opportunity }: EventOf<'opportunityResult'>, replay: Replay): void {
     replay.ledger.fightSinceLastUse.set(opportunity, false);
+}
+
+// The timer is cleared before its effects apply, so that an effect can start the same timer again.
+function timerEffectsApplied({ timer: id }: EventOf<'timerEffectsApplied'>, replay: Replay): void {
+    const timer = replay.design.timers.find((candidate) => candidate.id === id);
+    if (!timer) return;
+    clearTimer(replay, id);
+    applyEffects(replay, timer.effects);
 }
 
 /** Adds a mark to a set or takes it away, and records the change when the set really changed. */
@@ -161,7 +172,7 @@ export const applyEvent = byKind<LogEvent, [replay: Replay], void>({
     complicationGroupResolved: notReplayedYet,
     opportunityResult,
     preparationResult: notReplayedYet,
-    timerStart: notReplayedYet,
-    timerEffectsApplied: notReplayedYet,
-    timerDismissed: notReplayedYet,
+    timerStart: ({ timer }, replay) => startTimer(replay, timer),
+    timerEffectsApplied,
+    timerDismissed: ({ timer }, replay) => clearTimer(replay, timer),
 });

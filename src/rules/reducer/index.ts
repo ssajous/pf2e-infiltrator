@@ -6,7 +6,7 @@ import { factsOf } from './facts';
 import { applyEvent } from './handlers';
 import { missingReference } from './orphans';
 import { openReplay } from './replay';
-import { milestonesOf, newMilestones, settle } from './settle';
+import { NOTHING_YET, followThrough } from './aftermath';
 import type { LogEntry, RunState } from './state';
 import { runState } from './view';
 
@@ -17,8 +17,8 @@ import { runState } from './view';
 export function reduce(design: Design, party: Party, log: Log): RunState {
     const replay = openReplay(design, party);
     const facts = factsOf(replay);
-    settle(replay, facts);
-    let achieved = milestonesOf(replay);
+    // What already holds when the run opens follows through too. It belongs to no event, so it is noted nowhere.
+    let standing = followThrough(replay, facts, NOTHING_YET);
 
     const entries = inReplayOrder(log).map((event): LogEntry => {
         const entry: LogEntry = { event, round: replay.ledger.round, changes: [] };
@@ -30,10 +30,7 @@ export function reduce(design: Design, party: Party, log: Log): RunState {
         replay.changes = entry.changes;
         replay.grantsByEffect = 0;
         applyEvent(event, replay);
-        settle(replay, facts);
-        const now = milestonesOf(replay);
-        entry.changes.push(...newMilestones(replay, achieved, now));
-        achieved = now;
+        standing = followThrough(replay, facts, standing);
         return entry;
     });
 

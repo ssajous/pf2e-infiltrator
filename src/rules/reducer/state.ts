@@ -108,6 +108,16 @@ export interface OpportunityState {
     fightSinceLastUse: boolean;
 }
 
+export interface TimerState {
+    /** `fired` waits for the GM to apply its effects or dismiss it. */
+    status: 'idle' | 'running' | 'fired';
+    /** Present while the timer is running. */
+    roundsLeft?: number;
+}
+
+/** Something waiting for the GM, in the order it came up. A fired timer lists the effects the GM can apply. */
+export type AttentionItem = { kind: 'timer'; timer: string; effects: Effect[] };
+
 /** An Edge Point the party holds. Its id is stable across replays of the same log. */
 export interface HeldEdgePoint {
     /** The id of the grant event, or that of the event whose effect granted it, a hyphen and its number. */
@@ -138,6 +148,9 @@ export type Change =
     | { kind: 'objectiveComplete'; objective: string }
     | { kind: 'thresholdReached'; threshold: string }
     | { kind: 'edgePointGranted'; edgePoint: string }
+    | { kind: 'timerStarted'; timer: string }
+    | { kind: 'timerFired'; timer: string }
+    | { kind: 'timerCleared'; timer: string }
     | Reminder;
 
 export interface LogEntry {
@@ -168,8 +181,11 @@ export interface RunState {
     objectives: Record<string, ObjectiveState>;
     obstacles: Record<string, ObstacleState>;
     opportunities: Record<string, OpportunityState>;
+    timers: Record<string, TimerState>;
     /** The Edge Points the party holds, in the order they were granted. */
     edgePoints: HeldEdgePoint[];
+    /** What waits for the GM, oldest first. Orphaned events are in `orphans`. */
+    attention: AttentionItem[];
     /** Every event in replay order, undone ones included. */
     log: LogEntry[];
     /** The entries of `log` whose event is live and orphaned. */

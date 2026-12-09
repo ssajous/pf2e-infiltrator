@@ -36,6 +36,10 @@ export interface Ledger {
     autoCompleted: Set<string>;
     fightSinceLastUse: Map<string, boolean>;
     edgePoints: HeldEdgePoint[];
+    /** Rounds left by timer. A timer that is not in the map is idle; one with no rounds left has fired. */
+    timers: Map<string, number>;
+    /** What waits for the GM, oldest first. */
+    attention: { kind: 'timer'; id: string }[];
     /** Obstacles whose last result was a success that named no option. */
     unnamedSuccess: Set<string>;
 }
@@ -84,6 +88,8 @@ function openLedger(design: Design): Ledger {
         autoCompleted: new Set(),
         fightSinceLastUse: new Map(design.opportunities.map(({ id }) => [id, false])),
         edgePoints: [],
+        timers: new Map(),
+        attention: [],
         unnamedSuccess: new Set(),
     };
 }

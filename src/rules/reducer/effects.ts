@@ -5,6 +5,7 @@ import { grantByEffect } from './edge-points';
 import { setFlag } from './flags';
 import { earnIp } from './progress';
 import type { Replay } from './replay';
+import { startTimer } from './timers';
 import type { Reminder } from './state';
 
 /** What an effect needs to know about the event that carries it. */
@@ -31,7 +32,7 @@ const applyEffect = byKind<Effect, [replay: Replay, context: EffectContext], voi
     },
     setFlag: ({ flag, value }, replay) => setFlag(replay, flag, value),
     grantEdgePoint: ({ edgePoint }, replay) => grantByEffect(replay, edgePoint),
-    startTimer: notAppliedYet,
+    startTimer: ({ timer }, replay) => startTimer(replay, timer),
     triggerComplication: notAppliedYet,
     bonusNote: remind,
     encounterNote: remind,

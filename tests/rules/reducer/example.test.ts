@@ -166,6 +166,8 @@ describe('the example design played to failure', () => {
             { kind: 'thresholdReached', threshold: 'uneasy-1' },
             { kind: 'thresholdReached', threshold: 'uneasy-2' },
             { kind: 'thresholdReached', threshold: 'roused-1' },
+            { kind: 'timerStarted', timer: 'watch-sergeant' },
+            { kind: 'timerStarted', timer: 'ledger-moved' },
         ]);
     });
 

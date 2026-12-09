@@ -17,6 +17,7 @@ import {
     pcProgress,
 } from './progress';
 import type { Replay } from './replay';
+import { timerState } from './timers';
 import type { ApState, AwarenessState, LogEntry, ObjectiveState, ObstacleState, OptionState, RunState } from './state';
 
 const byId = <Element extends { id: string }, State>(elements: Element[], state: (element: Element) => State) =>
@@ -145,7 +146,13 @@ export function runState(replay: Replay, facts: ConditionFacts, log: LogEntry[])
         opportunities: byId(design.opportunities, ({ id }) => ({
             fightSinceLastUse: ledger.fightSinceLastUse.get(id) ?? false,
         })),
+        timers: byId(design.timers, (timer) => timerState(replay, timer)),
         edgePoints: ledger.edgePoints,
+        attention: ledger.attention.map(({ id }) => ({
+            kind: 'timer',
+            timer: id,
+            effects: design.timers.find((timer) => timer.id === id)?.effects ?? [],
+        })),
         log,
         orphans: log.filter(({ missing }) => missing !== undefined),
     };
