@@ -14,6 +14,7 @@ import {
 } from './common';
 import { complicationSchema } from './complications';
 import { libraryEdgePointSchema } from './edge-points';
+import { type SchemaError, schemaErrors } from './errors';
 import { objectiveSchema } from './objectives';
 import { obstacleSchema } from './obstacles';
 import { opportunitySchema } from './opportunities';
@@ -70,37 +71,12 @@ export type Design = z.infer<typeof designSchema>;
 /** A design as an author writes it, with defaulted fields optional. */
 export type DesignInput = z.input<typeof designSchema>;
 
-type Issue = z.core.$ZodIssue;
-
-/**
- * Where a design is wrong: the path to the value, the validator's code for the problem, and that problem's data. For
- * a value that fits none of the shapes it may take, `data.branches` holds each shape's errors, with paths from that
- * value.
- */
-export interface DesignError {
-    path: PropertyKey[];
-    code: string;
-    data: Record<string, unknown>;
-}
-
-export type ParsedDesign = { ok: true; design: Design } | { ok: false; errors: DesignError[] };
-
-// Rules code hands back codes and data, and the Foundry layer decides how to word them, so the validator's English
-// wording is left out, along with the offending input.
-const ISSUE_FIELDS_LEFT_OUT = new Set(['path', 'code', 'message', 'note', 'input', 'errors']);
-
-function toDesignError(issue: Issue): DesignError {
-    const data = Object.fromEntries(Object.entries(issue).filter(([field]) => !ISSUE_FIELDS_LEFT_OUT.has(field)));
-    if ('errors' in issue) data.branches = issue.errors.map((branch) => branch.map(toDesignError));
-    return { path: issue.path, code: issue.code, data };
-}
+export type ParsedDesign = { ok: true; design: Design } | { ok: false; errors: SchemaError[] };
 
 /** Validates a design of the current schema version. Run `migrateDesign` first on stored or imported data. */
 export function parseDesign(raw: unknown): ParsedDesign {
     const parsed = designSchema.safeParse(raw);
-    return parsed.success
-        ? { ok: true, design: parsed.data }
-        : { ok: false, errors: parsed.error.issues.map(toDesignError) };
+    return parsed.success ? { ok: true, design: parsed.data } : { ok: false, errors: schemaErrors(parsed.error) };
 }
 
 /** The JSON Schema of a design as an author writes it. */
