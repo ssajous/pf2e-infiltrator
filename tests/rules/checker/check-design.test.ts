@@ -651,6 +651,31 @@ describe('checkDesign on obstacles and objectives', () => {
     });
 });
 
+describe('checkDesign on required obstacles', () => {
+    const closes = { closedWhen: { kind: 'apAtLeast', ap: 5 } };
+    const pooled = (required: string[]) => ({
+        id: 'vault',
+        name: 'Vault',
+        obstacles: ['gate', 'wall'],
+        completion: { kind: 'ipTarget' as const, target: 2, required },
+    });
+
+    it('warns about a required obstacle that can close, which would leave the objective out of reach', () => {
+        const parts = {
+            objectives: [pooled(['gate', 'wall'])],
+            obstacles: [obstacle('gate', closes), obstacle('wall')],
+        };
+        expect(warningsOf(parts)).toEqual([
+            { code: 'requiredObstacleCanClose', elementId: 'vault', data: { obstacle: 'gate' } },
+        ]);
+    });
+
+    it('accepts an obstacle that can close when the objective does not require it', () => {
+        const parts = { objectives: [pooled(['wall'])], obstacles: [obstacle('gate', closes), obstacle('wall')] };
+        expect(warningsOf(parts)).toEqual([]);
+    });
+});
+
 describe('checkDesign on how complications and opportunities resolve', () => {
     const check = { options: [optionInput('run')] };
     const automatic = { automaticResult: {} };

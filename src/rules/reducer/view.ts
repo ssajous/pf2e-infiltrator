@@ -7,6 +7,7 @@ import { apFloor, currentStep, highestBandStep, nextBandStep, totalAp } from './
 import { clockAmount } from './clock';
 import {
     ipNeeded,
+    isClosed,
     isComplete,
     isOvercome,
     missingRequired,
@@ -63,13 +64,13 @@ function optionStates(replay: Replay, obstacle: Obstacle): Record<string, Option
     }));
 }
 
-/** The first earlier obstacle of a strictly ordered objective that is still to be overcome. */
+/** The first earlier obstacle of a strictly ordered objective still to be overcome. A closed one is stepped over. */
 function waitsFor(replay: Replay, obstacle: Obstacle): string | undefined {
     for (const { order, obstacles } of replay.design.objectives) {
         const position = obstacles.indexOf(obstacle.id);
         if (order !== 'strict' || position < 0) continue;
         const earlier = obstacles.slice(0, position).flatMap((id) => replay.obstacles.get(id) ?? []);
-        const blocking = earlier.find((before) => !isOvercome(replay, before));
+        const blocking = earlier.find((before) => !isOvercome(replay, before) && !isClosed(replay, before));
         if (blocking) return blocking.id;
     }
     return undefined;
@@ -77,7 +78,7 @@ function waitsFor(replay: Replay, obstacle: Obstacle): string | undefined {
 
 function obstacleStatus(replay: Replay, obstacle: Obstacle): Pick<ObstacleState, 'status' | 'lock'> {
     if (isOvercome(replay, obstacle)) return { status: 'overcome' };
-    if (holds(replay, obstacle.closedWhen)) return { status: 'closed' };
+    if (isClosed(replay, obstacle)) return { status: 'closed' };
     const { condition } = obstacle.requirements;
     if (condition && !evaluateCondition(condition, replay.facts))
         return { status: 'locked', lock: { by: 'requirements' } };

@@ -61,6 +61,8 @@ export interface Replay {
     changes: Change[];
     /** How many Edge Points the effects of the current event have granted. */
     grantsByEffect: number;
+    /** The objectives whose completion is being worked out right now, to stop a condition from asking in circles. */
+    beingCompleted: Set<string>;
 }
 
 const FIRST_ROUND = 1;
@@ -111,6 +113,7 @@ export function openReplay(design: Design, party: Party): Omit<Replay, 'facts'> 
         ledger: openLedger(design),
         changes: [],
         grantsByEffect: 0,
+        beingCompleted: new Set(),
     };
 }
 

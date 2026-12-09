@@ -1,6 +1,6 @@
 import type { Design } from '../schema/design';
 import { duplicateIdWarnings } from './ids';
-import { ipTargetWarnings } from './objectives';
+import { ipTargetWarnings, requiredObstacleWarnings } from './objectives';
 import { dependsOnNamedOptionWarnings, optionCountWarnings, resolutionWarnings } from './options';
 import { referenceWarnings } from './references';
 import { thresholdWarnings } from './thresholds';
@@ -27,6 +27,7 @@ export function checkDesign(design: Design, { smallestParty = LONE_PC }: CheckOp
         ...optionCountWarnings(design),
         ...resolutionWarnings(design),
         ...ipTargetWarnings(design, smallestParty),
+        ...requiredObstacleWarnings(design),
         ...dependsOnNamedOptionWarnings(design),
     ];
 }

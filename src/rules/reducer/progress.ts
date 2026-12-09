@@ -1,3 +1,4 @@
+import { evaluateCondition } from '../conditions';
 import { byKind } from '../kinds';
 import { resolveScaled } from '../scaled';
 import type { Completion, Objective } from '../schema/objectives';
@@ -69,6 +70,15 @@ function ipTowardTarget(replay: Replay, obstacle: Obstacle): number {
         .reduce((total, { ip, done }) => total + (done ? need : ip), 0);
 }
 
+/**
+ * A closed obstacle is one the party can no longer attempt: its `closedWhen` holds. It is removed from what an
+ * objective still needs. An obstacle that is overcome is never closed, whenever it was overcome.
+ */
+export function isClosed(replay: Replay, obstacle: Obstacle): boolean {
+    const { closedWhen } = obstacle;
+    return closedWhen !== undefined && !isOvercome(replay, obstacle) && evaluateCondition(closedWhen, replay.facts);
+}
+
 const obstaclesOf = (replay: Replay, objective: Objective): Obstacle[] =>
     objective.obstacles.flatMap((id) => replay.obstacles.get(id) ?? []);
 
@@ -103,9 +113,10 @@ interface ObjectiveTally {
 }
 
 const tallyByCompletion = byKind<Completion, [replay: Replay, objective: Objective], ObjectiveTally>({
-    // An objective with no obstacles is not complete by default: only a mark or its own condition completes it.
+    // Closed obstacles are no longer needed. An objective with no obstacles left to need is not complete by that
+    // alone: only a mark or its own condition completes it.
     allObstacles: (_completion, replay, objective) => {
-        const target = obstaclesOf(replay, objective).length;
+        const target = obstaclesOf(replay, objective).filter((obstacle) => !isClosed(replay, obstacle)).length;
         const progress = overcomeCount(replay, objective);
         return { progress, target, met: target > 0 && progress === target };
     },
@@ -132,8 +143,18 @@ const tallyByCompletion = byKind<Completion, [replay: Replay, objective: Objecti
 export const objectiveTally = (replay: Replay, objective: Objective): ObjectiveTally =>
     tallyByCompletion(objective.completion, replay, objective);
 
+/**
+ * Whether an objective is complete. A condition on one of its own obstacles may ask this very question (an obstacle
+ * that closes once its objective is complete), so while the answer is being worked out, the answer is no.
+ */
 export function isComplete(replay: Replay, objective: Objective): boolean {
-    const { ledger } = replay;
+    const { ledger, beingCompleted } = replay;
     if (ledger.markedObjectives.has(objective.id) || ledger.autoCompleted.has(objective.id)) return true;
-    return objectiveTally(replay, objective).met;
+    if (beingCompleted.has(objective.id)) return false;
+    beingCompleted.add(objective.id);
+    try {
+        return objectiveTally(replay, objective).met;
+    } finally {
+        beingCompleted.delete(objective.id);
+    }
 }
