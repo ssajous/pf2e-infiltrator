@@ -176,7 +176,8 @@ describe('the example design exercises', () => {
     it('a library with good, restricted, dud, cursed and leaky Edge Points', () => {
         expect(design.edgeLibrary.map(({ kind }) => kind).sort()).toEqual(['cursed', 'dud', 'good', 'good', 'leaky']);
         expect(design.edgeLibrary.filter(({ restriction }) => restriction)).toHaveLength(1);
-        expect(design.edgeLibrary.find(({ kind }) => kind === 'leaky')?.hiddenAp).toEqual({ amount: 1, when: 'spent' });
+        const leaky = design.edgeLibrary.find(({ kind }) => kind === 'leaky');
+        expect(leaky).toMatchObject({ hiddenAp: { amount: 1, when: 'spent' } });
     });
 
     // The six preparation activities of GM Core pg. 196 to 199 (https://2e.aonprd.com/Rules.aspx?ID=3071), by their

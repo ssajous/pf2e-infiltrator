@@ -403,6 +403,20 @@ describe('parseDesign errors', () => {
         ]);
     });
 
+    it('requires hidden Awareness Points on a leaky Edge Point', () => {
+        const raw = designInput({ edgeLibrary: [{ id: 'tip', name: 'Tip', kind: 'leaky' } as never] });
+        expect(errorsOf(raw)).toEqual([
+            { path: ['edgeLibrary', 0, 'hiddenAp'], code: 'invalid_type', data: { expected: 'object' } },
+        ]);
+    });
+
+    it.each(['good', 'dud', 'cursed', undefined])('allows no hidden Awareness Points on a %s Edge Point', (kind) => {
+        const edgePoint = { id: 'tip', name: 'Tip', kind, hiddenAp: { amount: 1, when: 'spent' } };
+        expect(errorsOf(designInput({ edgeLibrary: [edgePoint as never] }))).toEqual([
+            { path: ['edgeLibrary', 0], code: 'unrecognized_keys', data: { keys: ['hiddenAp'] } },
+        ]);
+    });
+
     it('rejects another schema version', () => {
         expect(errorsOf({ ...designInput(), schemaVersion: 2 })[0].path).toEqual(['schemaVersion']);
     });
