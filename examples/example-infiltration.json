@@ -693,12 +693,12 @@
                                     "degree": "failure"
                                 },
                                 {
-                                    "successes": "none",
-                                    "degree": "criticalFailure"
-                                },
-                                {
                                     "successes": "fewerThanHalf",
                                     "degree": "failure"
+                                },
+                                {
+                                    "successes": "none",
+                                    "degree": "criticalFailure"
                                 }
                             ]
                         },

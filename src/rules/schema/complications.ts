@@ -15,17 +15,22 @@ const triggerKinds = {
 const triggerSchema = kindUnion(triggerKinds);
 export type Trigger = z.infer<typeof triggerSchema>;
 
+/**
+ * The degree for one share of successes among the PCs who rolled. The four shares do not overlap (`fewerThanHalf`
+ * is at least one success, `none` is zero), so the order of the rules does not matter.
+ */
 const groupScoringRuleSchema = z.strictObject({
     successes: z.enum(['moreThanHalf', 'exactlyHalf', 'fewerThanHalf', 'none']),
     degree: degreeSchema,
 });
+export type GroupScoringRule = z.infer<typeof groupScoringRuleSchema>;
 
 /** Who rolls. */
 const rollerKinds = {
     /** One PC rolls, and the others may Aid. */
     onePc: {},
     everyPc: {},
-    /** Every PC rolls, and the first rule that fits the count of successes gives the one degree that applies. */
+    /** Every PC rolls, and the rule for their share of successes gives the one degree that applies. */
     groupScored: { rules: z.array(groupScoringRuleSchema).min(1) },
 };
 const rollersSchema = kindUnion(rollerKinds);
