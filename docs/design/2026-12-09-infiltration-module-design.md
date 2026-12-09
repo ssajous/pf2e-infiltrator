@@ -358,10 +358,10 @@ All of this lives in the reducer and is covered by tests.
 **Roll links**
 
 - Each row becomes a pf2e `@Check[...]` (or `[[/act ...]]` for an action with a variant) built at render time: the DC
-  with band increase and overrides applied, `showDC:gm`, `traits:secret` when the option is secret, and a roll option of
+  with the threshold's DC increase and overrides applied, `showDC:gm`, `traits:secret` when the option is secret, and a roll option of
   the form `pf2e-infiltrator:<run>:<element>:<option>`.
 - Verified in source: with `showDC:gm` the DC label is removed for players, and the result message hides the DC unless
-  the world's pf2e "show DCs" metagame setting is on. The module warns the GM when that setting is on.
+  the world's pf2e "show DCs" metagame setting is on. That setting is the GM's choice and the module leaves it alone.
 - A row with no link: pf2e has no inline Strike against a fixed AC, and it cannot roll a Lore the character lacks. Those
   rows show the approach and "the GM resolves this roll", and the GM uses the result buttons.
 
@@ -371,7 +371,7 @@ One ApplicationV2 window per run, opened from a button on the run journal, a key
 changes a count is inside a collapsed panel.
 
 - **Top strip:** the round with End round and pause; visible AP and hidden AP, each with minus and plus; the total; the
-  current band and its DC increase; the jump button naming its target; a track of bands and thresholds from 0 to the failure threshold; and
+  current band and the DC increase in force; the jump button naming its target; a track of bands and thresholds from 0 to the failure threshold; and
   the AP reason buttons.
 - **Left column:** objectives in order with progress. Each obstacle has its state (locked and why, open, overcome,
   closed), IP with minus and plus, the four result buttons, a chip for each option that has a twist (click it before a
@@ -395,7 +395,8 @@ changes a count is inside a collapsed panel.
 - **Apply button:** when a chat message carries this module's roll option and pf2e has recorded an outcome
   (`flags.pf2e.context.outcome`, verified), the GM sees an Apply button on it naming the effect ("Success: +1 IP, Locked
   Door"). It appends the same event as the quick button and then shows as applied. Nothing is applied automatically.
-- **Chat cards:** band crossings, a complication shown to players, Edge Point spends, round ends, a timer with
+- **Chat cards:** band changes (public, with the band's `playerText`), threshold crossings inside a band (GM only,
+  since what players are told has not changed), a complication shown to players, Edge Point spends, round ends, a timer with
   `playerText` starting or firing, a preparation result (the text the players are shown), and failure or success (their
   `playerText`, when set) post a short public card, with GM-only details whispered to GMs. Chat cards can be turned off.
   Undo does not remove chat cards.
