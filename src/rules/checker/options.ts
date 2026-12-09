@@ -22,6 +22,16 @@ export function optionCountWarnings(design: Design): DesignWarning[] {
         );
 }
 
+/** A complication or an opportunity resolves by a check or by its automatic result, never both and never neither. */
+export function resolutionWarnings(design: Design): DesignWarning[] {
+    return [...design.complications, ...design.opportunities].flatMap(({ id, options, automaticResult }) => {
+        const hasCheck = options.length > 0;
+        if (hasCheck && automaticResult) return [warning('automaticResultWithCheck', id, { options: options.length })];
+        if (!hasCheck && !automaticResult) return [warning('noCheckOrAutomaticResult', id, {})];
+        return [];
+    });
+}
+
 const namesAnOption = (condition: Condition | undefined): boolean =>
     condition !== undefined && conditionParts(condition).some((part) => part.kind === 'successOnOption');
 

@@ -19,6 +19,10 @@ interface WarningData {
     /** The element exists but has no such option. */
     unknownOption: { element: string; option: string };
     obstacleOptionCount: { count: number; minimum: number; maximum: number };
+    /** A complication or opportunity has check options and an automatic result, which then never applies. */
+    automaticResultWithCheck: { options: number };
+    /** A complication or opportunity has neither check options nor an automatic result, so nothing resolves it. */
+    noCheckOrAutomaticResult: Record<string, never>;
     /** The obstacles of the objective offer less IP than its target, for a party of `partySize`. */
     ipTargetUnreachable: { target: number; available: number; partySize: number };
     /**

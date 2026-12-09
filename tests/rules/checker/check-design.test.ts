@@ -18,6 +18,9 @@ const obstacle = (id: string, extra: Record<string, unknown> = {}) => ({
     options: twoOptions(),
     ...extra,
 });
+// A complication and an opportunity that resolve without a check, so that tests about other things stay quiet.
+const dog = { id: 'dog', name: 'Dog', automaticResult: {} };
+const keys = { id: 'keys', name: 'Keys', automaticResult: {} };
 const warningsOf = (parts: Parts) => checkDesign(design(parts));
 
 describe('checkDesign on a sound design', () => {
@@ -62,9 +65,7 @@ describe('checkDesign on a sound design', () => {
                     ],
                 }),
             ],
-            complications: [
-                { id: 'dog', name: 'Dog', triggers: [{ kind: 'criticalFailure', obstacle: 'gate', option: 'force' }] },
-            ],
+            complications: [{ ...dog, triggers: [{ kind: 'criticalFailure', obstacle: 'gate', option: 'force' }] }],
             timers: [{ id: 'bell', name: 'Bell', rounds: 2, startsWhen: { threshold: 'roused-1' } }],
             edgeLibrary: [
                 { id: 'seal', name: 'Seal', restriction: { text: 'Paperwork only', targets: ['gate', 'dog'] } },
@@ -413,9 +414,7 @@ describe('checkDesign on ids', () => {
         [
             'a threshold trigger',
             {
-                complications: [
-                    { id: 'dog', name: 'Dog', triggers: [{ kind: 'thresholdFirstReached', threshold: 'nowhere' }] },
-                ],
+                complications: [{ ...dog, triggers: [{ kind: 'thresholdFirstReached', threshold: 'nowhere' }] }],
             },
             'dog',
             missing('threshold'),
@@ -423,9 +422,7 @@ describe('checkDesign on ids', () => {
         [
             'an every-time threshold trigger',
             {
-                complications: [
-                    { id: 'dog', name: 'Dog', triggers: [{ kind: 'thresholdEveryTime', threshold: 'nowhere' }] },
-                ],
+                complications: [{ ...dog, triggers: [{ kind: 'thresholdEveryTime', threshold: 'nowhere' }] }],
             },
             'dog',
             missing('threshold'),
@@ -433,25 +430,21 @@ describe('checkDesign on ids', () => {
         [
             'a critical failure trigger',
             {
-                complications: [
-                    { id: 'dog', name: 'Dog', triggers: [{ kind: 'criticalFailure', obstacle: 'nowhere' }] },
-                ],
+                complications: [{ ...dog, triggers: [{ kind: 'criticalFailure', obstacle: 'nowhere' }] }],
             },
             'dog',
             missing('obstacle'),
         ],
         [
             'the condition on a trigger',
-            { complications: [{ id: 'dog', name: 'Dog', onlyIf: { kind: 'flag', flag: 'nowhere' } }] },
+            { complications: [{ ...dog, onlyIf: { kind: 'flag', flag: 'nowhere' } }] },
             'dog',
             missing('flag'),
         ],
         [
             'an automatic result',
             {
-                complications: [
-                    { id: 'dog', name: 'Dog', automaticResult: { effects: [{ kind: 'setFlag', flag: 'nowhere' }] } },
-                ],
+                complications: [{ ...dog, automaticResult: { effects: [{ kind: 'setFlag', flag: 'nowhere' }] } }],
             },
             'dog',
             missing('flag'),
@@ -459,9 +452,7 @@ describe('checkDesign on ids', () => {
         [
             'an opportunity requirement',
             {
-                opportunities: [
-                    { id: 'keys', name: 'Keys', requirements: { condition: { kind: 'flag', flag: 'nowhere' } } },
-                ],
+                opportunities: [{ ...keys, requirements: { condition: { kind: 'flag', flag: 'nowhere' } } }],
             },
             'keys',
             missing('flag'),
@@ -471,8 +462,7 @@ describe('checkDesign on ids', () => {
             {
                 opportunities: [
                     {
-                        id: 'keys',
-                        name: 'Keys',
+                        ...keys,
                         results: { success: { effects: [{ kind: 'setFlag', flag: 'nowhere' }] } },
                     },
                 ],
@@ -564,15 +554,13 @@ describe('checkDesign on ids', () => {
             obstacles: [obstacle('gate')],
             complications: [
                 {
-                    id: 'dog',
-                    name: 'Dog',
+                    ...dog,
                     triggers: [{ kind: 'criticalFailure', obstacle: 'gate', option: 'nowhere' }],
                 },
             ],
             opportunities: [
                 {
-                    id: 'keys',
-                    name: 'Keys',
+                    ...keys,
                     requirements: { condition: { kind: 'successOnOption', element: 'gate', option: 'missing' } },
                 },
             ],
@@ -587,8 +575,7 @@ describe('checkDesign on ids', () => {
         const parts = {
             opportunities: [
                 {
-                    id: 'keys',
-                    name: 'Keys',
+                    ...keys,
                     requirements: { condition: { kind: 'successOnOption' as const, element: 'nowhere', option: 'a' } },
                 },
             ],
@@ -659,6 +646,30 @@ describe('checkDesign on obstacles and objectives', () => {
             { code: 'ipTargetUnreachable', elementId: 'vault', data: { target: 7, available: 6, partySize: 5 } },
         ]);
         expect(checkDesign(design(parts), { smallestParty: 6 })).toEqual([]);
+    });
+});
+
+describe('checkDesign on how complications and opportunities resolve', () => {
+    const check = { options: [optionInput('run')] };
+    const automatic = { automaticResult: {} };
+    const sideEvents: [string, (extra: Record<string, unknown>) => Parts, string][] = [
+        ['a complication', (extra) => ({ complications: [{ id: 'dog', name: 'Dog', ...extra }] }), 'dog'],
+        ['an opportunity', (extra) => ({ opportunities: [{ id: 'keys', name: 'Keys', ...extra }] }), 'keys'],
+    ];
+
+    it.each(sideEvents)('accepts %s with a check or with an automatic result', (_label, parts) => {
+        expect(warningsOf(parts(check))).toEqual([]);
+        expect(warningsOf(parts(automatic))).toEqual([]);
+    });
+
+    it.each(sideEvents)('warns about %s with both, whose automatic result would never apply', (_label, parts, id) => {
+        expect(warningsOf(parts({ ...check, ...automatic }))).toEqual([
+            { code: 'automaticResultWithCheck', elementId: id, data: { options: 1 } },
+        ]);
+    });
+
+    it.each(sideEvents)('warns about %s with neither, which nothing can resolve', (_label, parts, id) => {
+        expect(warningsOf(parts({}))).toEqual([{ code: 'noCheckOrAutomaticResult', elementId: id, data: {} }]);
     });
 });
 
