@@ -1,0 +1,99 @@
+import { z } from 'zod';
+import { DC_ADJUSTMENTS, type DcAdjustment } from '../dc-table';
+import { kindUnion } from '../kinds';
+import { degreeSchema, idSchema, nameSchema, textSchema } from './common';
+import { conditionSchema } from './conditions';
+import { effectsSchema } from './effects';
+
+// Slugs as pf2e 8.7.0 spells them: CORE_SKILL_SLUGS and SAVE_TYPES in src/module/actor/values.ts.
+const SKILLS = [
+    'acrobatics',
+    'arcana',
+    'athletics',
+    'crafting',
+    'deception',
+    'diplomacy',
+    'intimidation',
+    'medicine',
+    'nature',
+    'occultism',
+    'performance',
+    'religion',
+    'society',
+    'stealth',
+    'survival',
+    'thievery',
+] as const;
+const SAVES = ['fortitude', 'reflex', 'will'] as const;
+
+/** What a check option rolls. */
+const rollKinds = {
+    skill: { skill: z.enum(SKILLS) },
+    perception: {},
+    save: { save: z.enum(SAVES) },
+    lore: { name: nameSchema },
+    flat: {},
+    /** A pf2e action by slug, as `[[/act]]` takes it (src/module/system/text-editor.ts in pf2e 8.7.0). */
+    action: { action: nameSchema, variant: nameSchema.optional() },
+    /** A Strike. The option's DC is the Armor Class. */
+    strike: {},
+};
+const rollSchema = kindUnion(rollKinds);
+export type Roll = z.infer<typeof rollSchema>;
+
+const DC_ADJUSTMENT_NAMES = Object.keys(DC_ADJUSTMENTS) as [DcAdjustment, ...DcAdjustment[]];
+
+const dcKinds = {
+    fixed: { value: z.int() },
+    /** The level-based DC for the party's level, with a named adjustment. */
+    level: { adjustment: z.enum(DC_ADJUSTMENT_NAMES).default('standard') },
+};
+const dcSchema = kindUnion(dcKinds).meta({ id: 'Dc' });
+export type Dc = z.infer<typeof dcSchema>;
+
+export const DIFFICULTY_TAGS = ['easier', 'harder', 'none'] as const;
+export type DifficultyTag = (typeof DIFFICULTY_TAGS)[number];
+
+export const checkOptionSchema = z
+    .strictObject({
+        /** Unique within the element that offers the option. */
+        id: idSchema,
+        roll: rollSchema,
+        dc: dcSchema.prefault({ kind: 'level' }),
+        approach: textSchema,
+        /** `auto` compares the DC with the party's level-based DC. */
+        difficulty: z.enum([...DIFFICULTY_TAGS, 'auto']).default('auto'),
+        secret: z.boolean().default(false),
+        onSuccess: effectsSchema,
+        /** The first entry whose condition holds replaces the DC. */
+        dcOverrides: z.array(z.strictObject({ when: conditionSchema, dc: dcSchema })).default([]),
+        closedWhen: conditionSchema.optional(),
+    })
+    .meta({ id: 'CheckOption' });
+export type CheckOption = z.infer<typeof checkOptionSchema>;
+
+const resultShape = { gmText: textSchema, playerText: textSchema, effects: effectsSchema };
+
+const resultSchema = z.strictObject(resultShape).meta({ id: 'Result' });
+
+/** `fakeAs` is the degree the players are shown instead of the real one. */
+const preparationResultSchema = z.strictObject({ ...resultShape, fakeAs: degreeSchema.optional() });
+
+const resultsByDegree = <Result extends z.ZodType>(result: Result) => z.partialRecord(degreeSchema, result).default({});
+
+/** Results by degree of success. A degree left out has nothing beyond the core result. */
+export const resultsSchema = resultsByDegree(resultSchema);
+
+export const preparationResultsSchema = resultsByDegree(preparationResultSchema);
+
+/** What complications and opportunities share. Without check options, resolving one applies `automaticResult`. */
+export const sideEventShape = {
+    id: idSchema,
+    name: nameSchema,
+    art: textSchema,
+    gmText: textSchema,
+    playerText: textSchema,
+    options: z.array(checkOptionSchema).default([]),
+    results: resultsSchema,
+    automaticResult: resultSchema.optional(),
+};

@@ -1,0 +1,11 @@
+import { z } from 'zod';
+import { sideEventShape } from './checks';
+import { requirementsSchema } from './conditions';
+
+export const opportunitySchema = z.strictObject({
+    ...sideEventShape,
+    /** How often it can be attempted. `oncePerFight` comes back after each Awareness reason marked as a fight. */
+    availability: z.enum(['once', 'repeatable', 'untilSuccess', 'oncePerFight']).default('once'),
+    requirements: requirementsSchema,
+});
+export type Opportunity = z.infer<typeof opportunitySchema>;

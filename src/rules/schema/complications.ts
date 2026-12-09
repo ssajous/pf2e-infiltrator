@@ -1,0 +1,47 @@
+import { z } from 'zod';
+import { kindUnion } from '../kinds';
+import { sideEventShape } from './checks';
+import { degreeSchema, idSchema, positiveCountSchema, scaledNumberSchema } from './common';
+import { conditionSchema } from './conditions';
+
+/** What flags a complication for the GM by itself. The GM can always trigger one by hand. */
+const triggerKinds = {
+    thresholdFirstReached: { threshold: idSchema },
+    thresholdEveryTime: { threshold: idSchema },
+    /** A critical failure on the obstacle, or only on one of its options when `option` is given. */
+    criticalFailure: { obstacle: idSchema, option: idSchema.optional() },
+    round: { round: positiveCountSchema },
+};
+const triggerSchema = kindUnion(triggerKinds);
+export type Trigger = z.infer<typeof triggerSchema>;
+
+const groupScoringRuleSchema = z.strictObject({
+    successes: z.enum(['moreThanHalf', 'exactlyHalf', 'fewerThanHalf', 'none']),
+    degree: degreeSchema,
+});
+
+/** Who rolls. */
+const rollerKinds = {
+    /** One PC rolls, and the others may Aid. */
+    onePc: {},
+    everyPc: {},
+    /** Every PC rolls, and the first rule that fits the count of successes gives the one degree that applies. */
+    groupScored: { rules: z.array(groupScoringRuleSchema).min(1) },
+};
+const rollersSchema = kindUnion(rollerKinds);
+
+export const complicationSchema = z.strictObject({
+    ...sideEventShape,
+    /** With IP the complication is worked on like an obstacle. */
+    ip: scaledNumberSchema.optional(),
+    triggers: z.array(triggerSchema).default([]),
+    /** A trigger only fires while this holds. */
+    onlyIf: conditionSchema.optional(),
+    rollers: rollersSchema.prefault({ kind: 'onePc' }),
+    /**
+     * The PCs who cannot work on obstacles until it is resolved. The default follows the core rule that the PCs
+     * involved must overcome it first (GM Core pg. 196 to 199, https://2e.aonprd.com/Rules.aspx?ID=3067).
+     */
+    blocks: z.enum(['none', 'rollers', 'everyPc']).default('rollers'),
+});
+export type Complication = z.infer<typeof complicationSchema>;
