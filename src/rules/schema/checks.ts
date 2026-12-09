@@ -39,7 +39,6 @@ const rollKinds = {
     strike: {},
 };
 const rollSchema = kindUnion(rollKinds);
-export type Roll = z.infer<typeof rollSchema>;
 
 const DC_ADJUSTMENT_NAMES = Object.keys(DC_ADJUSTMENTS) as [DcAdjustment, ...DcAdjustment[]];
 
