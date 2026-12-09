@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { twoOptions } from '../helpers';
-import { type Step, adjustAp, endRound, flagChange, markObjectiveComplete, play, result } from './helpers';
+import {
+    type Step,
+    adjustAp,
+    edgePointGrant,
+    endRound,
+    flagChange,
+    markObjectiveComplete,
+    play,
+    result,
+} from './helpers';
 
 // Each fact is asked through an obstacle that is locked until a condition on it holds.
 const bands = [
@@ -68,8 +77,15 @@ describe('the facts conditions ask of a replay', () => {
         expect(lockedUntil({ kind: 'thresholdReached', threshold: 'nowhere' }, [adjustAp('visible', 9)])).toBe(true);
     });
 
-    it('answers that no activity has succeeded and no Edge Point is held, until those are replayed', () => {
+    it('answers that no activity has succeeded, until preparation results are replayed', () => {
         expect(lockedUntil({ kind: 'activitySucceeded', activity: 'scout' }, [])).toBe(true);
-        expect(lockedUntil({ kind: 'unspentEdgePoints', equals: 0 }, [])).toBe(false);
+    });
+
+    it('answers the number of Edge Points held, every one of them unspent until spending is replayed', () => {
+        const none = { kind: 'unspentEdgePoints', equals: 0 };
+        const pass = { name: 'Pass', playerText: '', gmTruth: '', kind: 'good' as const };
+        expect(lockedUntil(none, [])).toBe(false);
+        expect(lockedUntil(none, [edgePointGrant(pass)])).toBe(true);
+        expect(lockedUntil({ kind: 'unspentEdgePoints', equals: 1 }, [edgePointGrant(pass)])).toBe(false);
     });
 });

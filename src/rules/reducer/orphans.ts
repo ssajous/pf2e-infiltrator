@@ -1,4 +1,4 @@
-import type { ElementKind, ElementReference } from '../elements';
+import { type ElementKind, type ElementReference, isDefined } from '../elements';
 import { byKind } from '../kinds';
 import type { LogEvent } from '../schema/events';
 import type { Replay } from './replay';
@@ -25,7 +25,7 @@ const referencesOf = byKind<LogEvent, [], ElementReference[]>({
     apReason: ({ reason }) => one('reason', reason),
     jump: ({ band }) => one('band', band),
     flagChange: ({ flag }) => one('flag', flag),
-    applyOptionEffect: ({ target }) => one('obstacle', target),
+    applyOptionEffect: ({ target, option }) => [{ expected: ['obstacle'], id: target, option }],
     // A granted Edge Point is a copy, so it outlives the library entry it came from.
     edgePointGrant: nothing,
     edgePointSpend: nothing,
@@ -42,6 +42,10 @@ const referencesOf = byKind<LogEvent, [], ElementReference[]>({
 });
 
 /** What makes an event an orphan: the first id it points at that the design no longer has. */
-export function missingReference({ ids }: Replay, event: LogEvent): ElementReference | undefined {
-    return referencesOf(event).find(({ expected, id }) => !expected.some((kind) => ids[kind].includes(id)));
+export function missingReference({ design, ids }: Replay, event: LogEvent): ElementReference | undefined {
+    const missing = referencesOf(event).find((reference) => !isDefined(design, reference));
+    if (!missing) return undefined;
+    // When the element itself is gone, the option it was asked for is beside the point.
+    const elementExists = missing.expected.some((kind) => ids[kind].includes(missing.id));
+    return elementExists ? missing : { expected: missing.expected, id: missing.id };
 }

@@ -395,6 +395,7 @@ describe('effects of results and of obstacles that complete themselves', () => {
         expect(loud.log[0].changes).toEqual([
             { kind: 'ip', obstacle: 'gate', amount: 1 },
             { kind: 'ap', pool: 'visible', amount: 1 },
+            { kind: 'bonusNote', text: 'Everyone heard that' },
         ]);
     });
 

@@ -87,6 +87,13 @@ function obstacleStatus(
     return { status: 'open' };
 }
 
+function pendingOptionEffects(replay: Replay, facts: ConditionFacts, obstacle: Obstacle): string[] {
+    if (!replay.ledger.unnamedSuccess.has(obstacle.id)) return [];
+    return obstacle.options
+        .filter((option) => option.onSuccess.length > 0 && !holds(option.closedWhen, facts))
+        .map(({ id }) => id);
+}
+
 function obstacleState(replay: Replay, facts: ConditionFacts, obstacle: Obstacle): ObstacleState {
     const tracked = obstacle.scope === 'individual' ? replay.party.members : [];
     return {
@@ -95,6 +102,7 @@ function obstacleState(replay: Replay, facts: ConditionFacts, obstacle: Obstacle
         ip: ipEarned(replay, obstacle),
         pcs: byId(tracked, ({ id }) => pcProgress(replay, obstacle, id)),
         options: optionStates(replay, facts, obstacle),
+        pendingOptionEffects: pendingOptionEffects(replay, facts, obstacle),
     };
 }
 
@@ -137,6 +145,7 @@ export function runState(replay: Replay, facts: ConditionFacts, log: LogEntry[])
         opportunities: byId(design.opportunities, ({ id }) => ({
             fightSinceLastUse: ledger.fightSinceLastUse.get(id) ?? false,
         })),
+        edgePoints: ledger.edgePoints,
         log,
         orphans: log.filter(({ missing }) => missing !== undefined),
     };

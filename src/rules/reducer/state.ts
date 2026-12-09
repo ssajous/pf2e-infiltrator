@@ -2,7 +2,8 @@ import type { TrackThreshold } from '../awareness';
 import type { ResolvedDc } from '../dc';
 import type { ElementReference } from '../elements';
 import type { DifficultyTag } from '../schema/checks';
-import type { ApPool } from '../schema/effects';
+import type { EdgePoint } from '../schema/edge-points';
+import type { ApPool, Effect } from '../schema/effects';
 import type { LogEvent, Phase } from '../schema/events';
 
 // Everything here is plain data that survives JSON: no maps, no sets, and no key that is present but undefined. A
@@ -78,6 +79,11 @@ export interface ObstacleState {
     /** For an individual obstacle, each party member's progress by PC id. Empty for a group obstacle. */
     pcs: Record<string, PcProgress>;
     options: Record<string, OptionState>;
+    /**
+     * The open options whose `onSuccess` effects may be owed: the last result on the obstacle was a success that
+     * named no option, so none of them was applied. Empty otherwise. An `applyOptionEffect` event applies one.
+     */
+    pendingOptionEffects: string[];
 }
 
 export interface ObjectiveState {
@@ -102,6 +108,20 @@ export interface OpportunityState {
     fightSinceLastUse: boolean;
 }
 
+/** An Edge Point the party holds. Its id is stable across replays of the same log. */
+export interface HeldEdgePoint {
+    /** The id of the grant event, or that of the event whose effect granted it, a hyphen and its number. */
+    id: string;
+    edgePoint: EdgePoint;
+    /** The library entry it was copied from. */
+    libraryId?: string;
+    /** The event that granted it. Absent when it was granted before any event. */
+    grantedBy?: string;
+}
+
+/** A reminder effect: shown to the GM where it came up, never applied. */
+export type Reminder = Extract<Effect, { kind: 'bonusNote' | 'encounterNote' }>;
+
 /** One thing an event changed, as it happened: amounts are what was really applied, after caps and the floor. */
 export type Change =
     | { kind: 'phase'; phase: Phase }
@@ -116,7 +136,9 @@ export type Change =
     | { kind: 'objectiveMarked'; objective: string; marked: boolean }
     | { kind: 'obstacleOvercome'; obstacle: string }
     | { kind: 'objectiveComplete'; objective: string }
-    | { kind: 'thresholdReached'; threshold: string };
+    | { kind: 'thresholdReached'; threshold: string }
+    | { kind: 'edgePointGranted'; edgePoint: string }
+    | Reminder;
 
 export interface LogEntry {
     event: LogEvent;
@@ -146,6 +168,8 @@ export interface RunState {
     objectives: Record<string, ObjectiveState>;
     obstacles: Record<string, ObstacleState>;
     opportunities: Record<string, OpportunityState>;
+    /** The Edge Points the party holds, in the order they were granted. */
+    edgePoints: HeldEdgePoint[];
     /** Every event in replay order, undone ones included. */
     log: LogEntry[];
     /** The entries of `log` whose event is live and orphaned. */

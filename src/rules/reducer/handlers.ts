@@ -4,6 +4,7 @@ import type { EventOf, LogEvent, Phase } from '../schema/events';
 import { adjustApByHand, changeAp, jumpToBand, jumpToNextBand, totalAp } from './awareness';
 import { clockAmount } from './clock';
 import { applyEffects } from './effects';
+import { grantByEvent } from './edge-points';
 import { setFlag } from './flags';
 import { earnIp } from './progress';
 import { type Replay, pairKey } from './replay';
@@ -42,13 +43,25 @@ function result(event: EventOf<'result'>, replay: Replay): void {
     changeAp(replay, 'visible', ap);
     applyEffects(replay, obstacle.results[event.degree]?.effects ?? [], context);
 
+    replay.ledger.unnamedSuccess.delete(obstacle.id);
     if (!isSuccess(event.degree)) return;
     replay.ledger.successes.add(obstacle.id);
     // An option the design no longer has leaves a result on the obstacle alone.
     const option = obstacle.options.find(({ id }) => id === event.option);
-    if (!option) return;
+    if (!option) {
+        replay.ledger.unnamedSuccess.add(obstacle.id);
+        return;
+    }
     replay.ledger.successes.add(pairKey(obstacle.id, option.id));
     applyEffects(replay, option.onSuccess, context);
+}
+
+// The effects of one option on their own. It is no result: it earns nothing and records no success.
+function applyOptionEffect({ target, option: id }: EventOf<'applyOptionEffect'>, replay: Replay): void {
+    const option = replay.obstacles.get(target)?.options.find((candidate) => candidate.id === id);
+    if (!option) return;
+    replay.ledger.unnamedSuccess.delete(target);
+    applyEffects(replay, option.onSuccess);
 }
 
 function adjustIp({ obstacle: id, amount, pc }: EventOf<'adjustIp'>, replay: Replay): void {
@@ -138,8 +151,8 @@ export const applyEvent = byKind<LogEvent, [replay: Replay], void>({
     apReason,
     jump,
     flagChange: ({ flag, value }, replay) => setFlag(replay, flag, value),
-    applyOptionEffect: notReplayedYet,
-    edgePointGrant: notReplayedYet,
+    applyOptionEffect,
+    edgePointGrant: (event, replay) => grantByEvent(replay, event),
     edgePointSpend: notReplayedYet,
     edgePointReveal: notReplayedYet,
     complicationTriggered: notReplayedYet,

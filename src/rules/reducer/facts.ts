@@ -3,9 +3,8 @@ import { bandStart, totalAp } from './awareness';
 import { isComplete, isOvercome } from './progress';
 import { type Replay, pairKey } from './replay';
 
-// Preparation results and Edge Points are in the log but not replayed, so these two facts have fixed answers.
+// Preparation results are in the log but not replayed, so no activity is known to have succeeded.
 const NO_ACTIVITY_HAS_SUCCEEDED = (): boolean => false;
-const NO_EDGE_POINTS_HELD = 0;
 
 /** What conditions can ask, answered from the replay as it stands when they ask. */
 export function factsOf(replay: Replay): ConditionFacts {
@@ -32,6 +31,9 @@ export function factsOf(replay: Replay): ConditionFacts {
         get round() {
             return ledger.round;
         },
-        unspentEdgePoints: NO_EDGE_POINTS_HELD,
+        // Spending is not replayed yet, so every Edge Point held counts as unspent.
+        get unspentEdgePoints() {
+            return ledger.edgePoints.length;
+        },
     };
 }

@@ -3,10 +3,10 @@ import { type ElementKind, elementIds } from '../elements';
 import type { Party } from '../party';
 import type { Design } from '../schema/design';
 import type { ApPool } from '../schema/effects';
-import type { Phase } from '../schema/events';
+import type { LogEvent, Phase } from '../schema/events';
 import type { Objective } from '../schema/objectives';
 import type { Obstacle } from '../schema/obstacles';
-import type { Change } from './state';
+import type { Change, HeldEdgePoint } from './state';
 
 /** The facts a replay accumulates. Everything else about a run is worked out from these and the design. */
 export interface Ledger {
@@ -35,6 +35,9 @@ export interface Ledger {
     /** Obstacles and objectives whose `autoComplete` has held once. They stay complete. */
     autoCompleted: Set<string>;
     fightSinceLastUse: Map<string, boolean>;
+    edgePoints: HeldEdgePoint[];
+    /** Obstacles whose last result was a success that named no option. */
+    unnamedSuccess: Set<string>;
 }
 
 /** A replay in progress: the design and party it runs against, the ledger, and what the current event changed. */
@@ -46,7 +49,11 @@ export interface Replay {
     obstacles: Map<string, Obstacle>;
     objectives: Map<string, Objective>;
     ledger: Ledger;
+    /** The event being replayed. None while the run is opened, before the first event. */
+    event?: LogEvent;
     changes: Change[];
+    /** How many Edge Points the effects of the current event have granted. */
+    grantsByEffect: number;
 }
 
 const FIRST_ROUND = 1;
@@ -76,6 +83,8 @@ function openLedger(design: Design): Ledger {
         markedPcs: new Set(),
         autoCompleted: new Set(),
         fightSinceLastUse: new Map(design.opportunities.map(({ id }) => [id, false])),
+        edgePoints: [],
+        unnamedSuccess: new Set(),
     };
 }
 
@@ -92,6 +101,7 @@ export function openReplay(design: Design, party: Party): Replay {
         objectives: byId(design.objectives),
         ledger: openLedger(design),
         changes: [],
+        grantsByEffect: 0,
     };
 }
 

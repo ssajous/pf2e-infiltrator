@@ -26,7 +26,9 @@ export function reduce(design: Design, party: Party, log: Log): RunState {
         const missing = missingReference(replay, event);
         if (missing) return { ...entry, missing };
 
+        replay.event = event;
         replay.changes = entry.changes;
+        replay.grantsByEffect = 0;
         applyEvent(event, replay);
         settle(replay, facts);
         const now = milestonesOf(replay);

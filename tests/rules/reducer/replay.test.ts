@@ -254,14 +254,6 @@ describe('events whose handling comes later', () => {
     };
 
     it.each<[string, Record<string, unknown>]>([
-        [
-            'an Edge Point grant',
-            {
-                kind: 'edgePointGrant',
-                edgePoint: { name: 'Pass', playerText: '', gmTruth: '', kind: 'good' },
-                libraryId: 'gone',
-            },
-        ],
         ['an Edge Point spend', { kind: 'edgePointSpend', edgePoint: 'e9' }],
         ['an Edge Point reveal', { kind: 'edgePointReveal', edgePoint: 'e9', to: 'everyone' }],
         ['a complication triggered', { kind: 'complicationTriggered', complication: 'dog' }],
