@@ -51,7 +51,7 @@ const dcKinds = {
 const dcSchema = kindUnion(dcKinds).meta({ id: 'Dc' });
 export type Dc = z.infer<typeof dcSchema>;
 
-export const DIFFICULTY_TAGS = ['easier', 'harder', 'none'] as const;
+const DIFFICULTY_TAGS = ['easier', 'harder', 'none'] as const;
 export type DifficultyTag = (typeof DIFFICULTY_TAGS)[number];
 
 export const checkOptionSchema = z

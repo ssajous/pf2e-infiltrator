@@ -1,0 +1,63 @@
+import { type ConditionFacts, evaluateCondition } from './conditions';
+import { DC_ADJUSTMENTS, levelDc } from './dc-table';
+import { byKind } from './kinds';
+import type { Party } from './party';
+import type { CheckOption, Dc, DifficultyTag } from './schema/checks';
+
+export interface DcContext {
+    /** Answers the conditions of the option's `dcOverrides`. */
+    facts: ConditionFacts;
+    /** The DC increase in force for this check: the current threshold's, or 0 where the design does not apply it. */
+    dcIncrease: number;
+}
+
+export interface ResolvedDc {
+    /** The option's own DC with its overrides, before the DC increase in force. */
+    beforeIncrease: number;
+    /** What the check is rolled against. */
+    value: number;
+}
+
+const dcForParty = byKind<Dc, [party: Party], number>({
+    fixed: ({ value }) => value,
+    level: ({ adjustment }, party) => levelDc(party.level) + DC_ADJUSTMENTS[adjustment],
+});
+
+function dcBeforeIncrease(
+    option: Pick<CheckOption, 'dc' | 'dcOverrides'>,
+    party: Party,
+    facts: ConditionFacts,
+): number {
+    const override = option.dcOverrides.find(({ when }) => evaluateCondition(when, facts));
+    return dcForParty(override?.dc ?? option.dc, party);
+}
+
+/** The option's DC for this party right now: its own DC, the first override that holds, then the DC increase. */
+export function resolveDc(
+    option: Pick<CheckOption, 'dc' | 'dcOverrides'>,
+    party: Party,
+    context: DcContext,
+): ResolvedDc {
+    const beforeIncrease = dcBeforeIncrease(option, party, context.facts);
+    return { beforeIncrease, value: beforeIncrease + context.dcIncrease };
+}
+
+function difficultyAgainstPartyLevel(dc: number, party: Party): DifficultyTag {
+    const partyLevelDc = levelDc(party.level);
+    if (dc < partyLevelDc) return 'easier';
+    if (dc > partyLevelDc) return 'harder';
+    return 'none';
+}
+
+/**
+ * The difficulty tag players see beside an option. On `auto` it compares the DC with the party's level-based DC,
+ * leaving out the DC increase in force, which raises every option alike.
+ */
+export function resolveDifficulty(
+    option: Pick<CheckOption, 'dc' | 'dcOverrides' | 'difficulty'>,
+    party: Party,
+    facts: ConditionFacts,
+): DifficultyTag {
+    if (option.difficulty !== 'auto') return option.difficulty;
+    return difficultyAgainstPartyLevel(dcBeforeIncrease(option, party, facts), party);
+}
