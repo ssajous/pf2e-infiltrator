@@ -6,8 +6,7 @@ import { type Replay, pairKey } from './replay';
 // Preparation results are in the log but not replayed, so no activity is known to have succeeded.
 const NO_ACTIVITY_HAS_SUCCEEDED = (): boolean => false;
 
-/** What conditions can ask, answered from the replay as it stands when they ask. */
-export function factsOf(replay: Replay): ConditionFacts {
+function factsOf(replay: Replay): ConditionFacts {
     const { ledger, track } = replay;
     const reached = (from: number | undefined): boolean => from !== undefined && ledger.highestTotalAp >= from;
     return {
@@ -36,4 +35,11 @@ export function factsOf(replay: Replay): ConditionFacts {
             return ledger.edgePoints.length;
         },
     };
+}
+
+/** Gives a newly opened replay its facts. They read the replay they belong to, so they are built over it. */
+export function withFacts(opened: Omit<Replay, 'facts'>): Replay {
+    const replay = opened as Replay;
+    replay.facts = factsOf(replay);
+    return replay;
 }

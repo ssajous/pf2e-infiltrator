@@ -2,7 +2,7 @@ import { inReplayOrder } from '../events';
 import type { Party } from '../party';
 import type { Design } from '../schema/design';
 import type { Log } from '../schema/run';
-import { factsOf } from './facts';
+import { withFacts } from './facts';
 import { applyEvent } from './handlers';
 import { missingReference } from './orphans';
 import { openReplay } from './replay';
@@ -15,10 +15,9 @@ import { runState } from './view';
  * importing a changed design or changing the party gives a new state by replaying the same log.
  */
 export function reduce(design: Design, party: Party, log: Log): RunState {
-    const replay = openReplay(design, party);
-    const facts = factsOf(replay);
+    const replay = withFacts(openReplay(design, party));
     // What already holds when the run opens follows through too. It belongs to no event, so it is noted nowhere.
-    let standing = followThrough(replay, facts, NOTHING_YET);
+    let standing = followThrough(replay, NOTHING_YET);
 
     const entries = inReplayOrder(log).map((event): LogEntry => {
         const entry: LogEntry = { event, round: replay.ledger.round, changes: [] };
@@ -30,9 +29,9 @@ export function reduce(design: Design, party: Party, log: Log): RunState {
         replay.changes = entry.changes;
         replay.grantsByEffect = 0;
         applyEvent(event, replay);
-        standing = followThrough(replay, facts, standing);
+        standing = followThrough(replay, standing);
         return entry;
     });
 
-    return runState(replay, facts, entries);
+    return runState(replay, entries);
 }

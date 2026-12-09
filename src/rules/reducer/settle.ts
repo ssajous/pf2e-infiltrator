@@ -1,9 +1,9 @@
-import { type ConditionFacts, evaluateCondition } from '../conditions';
+import { evaluateCondition } from '../conditions';
 import { applyEffects } from './effects';
 import type { Replay } from './replay';
 
-function autoCompleteWhatHolds(replay: Replay, facts: ConditionFacts): boolean {
-    const { design, ledger } = replay;
+function autoCompleteWhatHolds(replay: Replay): boolean {
+    const { design, ledger, facts } = replay;
     const before = ledger.autoCompleted.size;
     for (const { id, autoComplete } of design.obstacles) {
         if (!autoComplete || ledger.autoCompleted.has(id) || !evaluateCondition(autoComplete.when, facts)) continue;
@@ -21,6 +21,6 @@ function autoCompleteWhatHolds(replay: Replay, facts: ConditionFacts): boolean {
  * condition of another hold, so it repeats until nothing more completes. Each completes once and stays complete,
  * because its effects cannot be taken back.
  */
-export function settle(replay: Replay, facts: ConditionFacts): void {
-    while (autoCompleteWhatHolds(replay, facts));
+export function settle(replay: Replay): void {
+    while (autoCompleteWhatHolds(replay));
 }

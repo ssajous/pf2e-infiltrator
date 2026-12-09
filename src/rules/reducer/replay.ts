@@ -1,4 +1,5 @@
 import { type TrackThreshold, thresholdTrack } from '../awareness';
+import type { ConditionFacts } from '../conditions';
 import { type ElementKind, elementIds } from '../elements';
 import type { Party } from '../party';
 import type { Design } from '../schema/design';
@@ -53,6 +54,8 @@ export interface Replay {
     obstacles: Map<string, Obstacle>;
     objectives: Map<string, Objective>;
     ledger: Ledger;
+    /** What conditions can ask, answered from the replay as it stands when they ask. */
+    facts: ConditionFacts;
     /** The event being replayed. None while the run is opened, before the first event. */
     event?: LogEvent;
     changes: Change[];
@@ -97,7 +100,7 @@ function openLedger(design: Design): Ledger {
 const byId = <Element extends { id: string }>(elements: Element[]) =>
     new Map(elements.map((element) => [element.id, element]));
 
-export function openReplay(design: Design, party: Party): Replay {
+export function openReplay(design: Design, party: Party): Omit<Replay, 'facts'> {
     return {
         design,
         party,

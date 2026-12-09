@@ -1,4 +1,4 @@
-import { type ConditionFacts, evaluateCondition } from '../conditions';
+import { evaluateCondition } from '../conditions';
 import { resolveDc, resolveDifficulty } from '../dc';
 import type { Condition } from '../schema/conditions';
 import type { Objective } from '../schema/objectives';
@@ -23,8 +23,8 @@ import type { ApState, AwarenessState, LogEntry, ObjectiveState, ObstacleState, 
 const byId = <Element extends { id: string }, State>(elements: Element[], state: (element: Element) => State) =>
     Object.fromEntries(elements.map((element) => [element.id, state(element)]));
 
-const holds = (condition: Condition | undefined, facts: ConditionFacts): boolean =>
-    condition !== undefined && evaluateCondition(condition, facts);
+const holds = (replay: Replay, condition: Condition | undefined): boolean =>
+    condition !== undefined && evaluateCondition(condition, replay.facts);
 
 function apState(replay: Replay): ApState {
     const { ledger } = replay;
@@ -53,12 +53,13 @@ function awarenessState(replay: Replay): AwarenessState {
     };
 }
 
-function optionStates(replay: Replay, facts: ConditionFacts, obstacle: Obstacle): Record<string, OptionState> {
+function optionStates(replay: Replay, obstacle: Obstacle): Record<string, OptionState> {
+    const { facts } = replay;
     const dcIncrease = currentStep(replay)?.dcIncrease ?? 0;
     return byId(obstacle.options, (option) => ({
         dc: resolveDc(option, replay.party, { facts, dcIncrease }),
         difficulty: resolveDifficulty(option, replay.party, facts),
-        closed: holds(option.closedWhen, facts),
+        closed: holds(replay, option.closedWhen),
     }));
 }
 
@@ -74,36 +75,33 @@ function waitsFor(replay: Replay, obstacle: Obstacle): string | undefined {
     return undefined;
 }
 
-function obstacleStatus(
-    replay: Replay,
-    facts: ConditionFacts,
-    obstacle: Obstacle,
-): Pick<ObstacleState, 'status' | 'lock'> {
+function obstacleStatus(replay: Replay, obstacle: Obstacle): Pick<ObstacleState, 'status' | 'lock'> {
     if (isOvercome(replay, obstacle)) return { status: 'overcome' };
-    if (holds(obstacle.closedWhen, facts)) return { status: 'closed' };
+    if (holds(replay, obstacle.closedWhen)) return { status: 'closed' };
     const { condition } = obstacle.requirements;
-    if (condition && !evaluateCondition(condition, facts)) return { status: 'locked', lock: { by: 'requirements' } };
+    if (condition && !evaluateCondition(condition, replay.facts))
+        return { status: 'locked', lock: { by: 'requirements' } };
     const after = waitsFor(replay, obstacle);
     if (after !== undefined) return { status: 'locked', lock: { by: 'order', after } };
     return { status: 'open' };
 }
 
-function pendingOptionEffects(replay: Replay, facts: ConditionFacts, obstacle: Obstacle): string[] {
+function pendingOptionEffects(replay: Replay, obstacle: Obstacle): string[] {
     if (!replay.ledger.unnamedSuccess.has(obstacle.id)) return [];
     return obstacle.options
-        .filter((option) => option.onSuccess.length > 0 && !holds(option.closedWhen, facts))
+        .filter((option) => option.onSuccess.length > 0 && !holds(replay, option.closedWhen))
         .map(({ id }) => id);
 }
 
-function obstacleState(replay: Replay, facts: ConditionFacts, obstacle: Obstacle): ObstacleState {
+function obstacleState(replay: Replay, obstacle: Obstacle): ObstacleState {
     const tracked = obstacle.scope === 'individual' ? replay.party.members : [];
     return {
-        ...obstacleStatus(replay, facts, obstacle),
+        ...obstacleStatus(replay, obstacle),
         need: ipNeeded(replay, obstacle),
         ip: ipEarned(replay, obstacle),
         pcs: byId(tracked, ({ id }) => pcProgress(replay, obstacle, id)),
-        options: optionStates(replay, facts, obstacle),
-        pendingOptionEffects: pendingOptionEffects(replay, facts, obstacle),
+        options: optionStates(replay, obstacle),
+        pendingOptionEffects: pendingOptionEffects(replay, obstacle),
     };
 }
 
@@ -128,7 +126,7 @@ function hasSucceeded(replay: Replay): boolean {
     return counted.length > 0 && counted.every((objective) => isComplete(replay, objective));
 }
 
-export function runState(replay: Replay, facts: ConditionFacts, log: LogEntry[]): RunState {
+export function runState(replay: Replay, log: LogEntry[]): RunState {
     const { design, ledger } = replay;
     return {
         phase: ledger.phase,
@@ -142,7 +140,7 @@ export function runState(replay: Replay, facts: ConditionFacts, log: LogEntry[])
         awareness: awarenessState(replay),
         flags: Object.fromEntries(ledger.flags),
         objectives: byId(design.objectives, (objective) => objectiveState(replay, objective)),
-        obstacles: byId(design.obstacles, (obstacle) => obstacleState(replay, facts, obstacle)),
+        obstacles: byId(design.obstacles, (obstacle) => obstacleState(replay, obstacle)),
         opportunities: byId(design.opportunities, ({ id }) => ({
             fightSinceLastUse: ledger.fightSinceLastUse.get(id) ?? false,
         })),

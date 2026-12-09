@@ -1,4 +1,3 @@
-import type { ConditionFacts } from '../conditions';
 import { totalAp } from './awareness';
 import { isComplete, isOvercome } from './progress';
 import type { Replay } from './replay';
@@ -43,8 +42,8 @@ const added = (now: Set<string>, then: Set<string>): string[] => [...now].filter
  * they complete, the entry notes what was newly achieved, and the design's triggers fire. Returns where the run
  * stands now.
  */
-export function followThrough(replay: Replay, facts: ConditionFacts, before: Standing): Standing {
-    settle(replay, facts);
+export function followThrough(replay: Replay, before: Standing): Standing {
+    settle(replay);
     const after = standingOf(replay);
     const reached = replay.track
         .filter(({ from }) => from > before.highestTotalAp && from <= after.highestTotalAp)
