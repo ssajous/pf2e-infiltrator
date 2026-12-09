@@ -4,10 +4,9 @@ Status: draft for approval. Date: 2026-12-09.
 
 Rules sources used in this document (never restated from memory):
 
-- GM Core pg. 196 to 199, Infiltration, via Archives of Nethys: overview
-  (https://2e.aonprd.com/Rules.aspx?ID=3059), Objectives (ID=3061), Obstacles (ID=3062), Awareness Points (ID=3066),
-  Complications (ID=3067), Opportunities (ID=3068), PC Preparations (ID=3069), Edge Points (ID=3070), Preparation
-  Activities (ID=3071).
+- GM Core pg. 196 to 199, Infiltration, via Archives of Nethys: overview (https://2e.aonprd.com/Rules.aspx?ID=3059),
+  Objectives (ID=3061), Obstacles (ID=3062), Awareness Points (ID=3066), Complications (ID=3067), Opportunities
+  (ID=3068), PC Preparations (ID=3069), Edge Points (ID=3070), Preparation Activities (ID=3071).
 - GM Core Difficulty Classes (https://2e.aonprd.com/Rules.aspx?ID=2627): the level-based DC table and DC adjustments.
 - The `pf2e-infiltration` skill references (`core-rules.md`, `dc-guide.md`) and the `pf2e-compendium` MCP.
 
@@ -37,10 +36,10 @@ The priorities are in that order. Automation is the lowest, and manual control m
 - Let the GM improvise at the table: on-the-fly Edge Points and off-card point changes, without authoring anything.
 - Acceptance: a reference infiltration (a private campaign design, kept outside this repository) runs end to end. It
   exercises a pick-one individual objective, a pooled objective with gated obstacles and a loud option, an obstacle that
-  a prop auto-completes with a band jump, AP bands split into thresholds with first-time complications, +1 and +2 DC increases, the band
-  floor, two band-started timers, a 10 minute round clock, a group-scored complication, a complication with no check,
-  opportunities that reduce AP, secret and fake and cursed Edge Points from preparation, earlier-scene Edge Point grants,
-  on-the-fly Edge Points, and a starting AP chosen from start options.
+  a prop auto-completes with a band jump, AP bands split into thresholds with first-time complications, +1 and +2 DC
+  increases, the band floor, two band-started timers, a 10 minute round clock, a group-scored complication, a
+  complication with no check, opportunities that reduce AP, secret and fake and cursed Edge Points from preparation,
+  earlier-scene Edge Point grants, on-the-fly Edge Points, and a starting AP chosen from start options.
 
 **Non-goals (for now)**
 
@@ -101,25 +100,25 @@ target journal, the import target cannot hold anything live.
 
 Three layers:
 
-- **Rules core** (`src/rules/`): plain TypeScript. Types for the design and the run log, the reducer that turns a design,
-  a party and a log into the current state, condition and effect evaluation, the DC tables, the design checker, and
-  (phase 2) the feasibility estimate. No Foundry imports. All Vitest tests live against this layer.
-- **Foundry adapter** (`src/foundry/`): the three page sub-types and their data models, reading the party, appending
-  log events, creating and revealing card pages, chat cards, the chat Apply button, settings, and the macro API.
+- **Rules core** (`src/rules/`): plain TypeScript. Types for the design and the run log, the reducer that turns a
+  design, a party and a log into the current state, condition and effect evaluation, the DC tables, the design checker,
+  and (phase 2) the feasibility estimate. No Foundry imports. All Vitest tests live against this layer.
+- **Foundry adapter** (`src/foundry/`): the three page sub-types and their data models, reading the party, appending log
+  events, creating and revealing card pages, chat cards, the chat Apply button, settings, and the macro API.
 - **Interface** (`src/ui/`): the GM view (an ApplicationV2 window), the card page sheet, and small dialogs.
 
 ### Documents
 
 Three JournalEntryPage sub-types, declared in `module.json`:
 
-| Sub-type | Lives in | Seen by | Holds |
-| --- | --- | --- | --- |
-| `design` | the design journal | GM | the whole authored design, in `system` |
-| `run` | the run journal | GM | the run's settings and its event log |
-| `card` | the run journal | players, once revealed | a pointer to one design element |
+| Sub-type | Lives in           | Seen by                | Holds                                  |
+| -------- | ------------------ | ---------------------- | -------------------------------------- |
+| `design` | the design journal | GM                     | the whole authored design, in `system` |
+| `run`    | the run journal    | GM                     | the run's settings and its event log   |
+| `card`   | the run journal    | players, once revealed | a pointer to one design element        |
 
-- **Design journal:** created by the GM (or imported onto a stub). Default ownership none. It may hold ordinary text pages
-  next to the design page (GM notes), and they survive in the JSON like any page.
+- **Design journal:** created by the GM (or imported onto a stub). Default ownership none. It may hold ordinary text
+  pages next to the design page (GM notes), and they survive in the JSON like any page.
 - **Run journal:** created by "Start run" from a design and a start option. Entry default ownership is observer, the
   `run` page is none, and each `card` page is none until revealed. This is the same pattern as a hand-made card journal:
   the entry is visible, pages appear one at a time.
@@ -170,12 +169,15 @@ One `design` page per design journal. Every element has a stable string `id` cho
   - `dcOverrides`, a list of `when` condition and DC (a DC that drops after the first success);
   - `closedWhen`, a condition that removes the option.
 - **Condition:** a small data language evaluated by the rules core: a flag's value, an obstacle overcome, an objective
-  complete, a success recorded on an obstacle, a success recorded on a named option, total AP at least or below a number, a band or a threshold reached, a preparation activity succeeded, the round at least a number, the party's unspent Edge Points equal to a number, and `all`,
-  `any`, `not`. A success on an obstacle is always known. A success on a named option is known only when the result
-  named the option (section 8), so the design checker warns when a DC override or a closed option depends on one.
-- **Effect:** AP change to the visible or hidden pool (a negative amount reduces and respects the floor), jump to the next band or to a named band, IP to an obstacle, grant an Edge Point (a library id or inline data), start a timer, trigger a complication,
-  set a flag, and two reminder-only effects that are shown but never applied: a bonus or penalty note ("+1 circumstance
-  to the next obstacle check") and an encounter note.
+  complete, a success recorded on an obstacle, a success recorded on a named option, total AP at least or below a
+  number, a band or a threshold reached, a preparation activity succeeded, the round at least a number, the party's
+  unspent Edge Points equal to a number, and `all`, `any`, `not`. A success on an obstacle is always known. A success on
+  a named option is known only when the result named the option (section 8), so the design checker warns when a DC
+  override or a closed option depends on one.
+- **Effect:** AP change to the visible or hidden pool (a negative amount reduces and respects the floor), jump to the
+  next band or to a named band, IP to an obstacle, grant an Edge Point (a library id or inline data), start a timer,
+  trigger a complication, set a flag, and two reminder-only effects that are shown but never applied: a bonus or penalty
+  note ("+1 circumstance to the next obstacle check") and an encounter note.
 - **Results:** up to four degrees, each with `gmText`, optional `playerText`, and effects.
 
 **Awareness**
@@ -199,9 +201,9 @@ One `design` page per design journal. Every element has a stable string `id` cho
 
 **Objectives**
 
-- `id`, name, `gmText`, `playerText`, `hidden`, `order` (any or strict), and the obstacle ids. The name and
-  `playerText` appear as a heading on the cards of its obstacles. While `hidden` is set that heading is left off and the
-  GM view dims the objective. The GM can unhide it at any time.
+- `id`, name, `gmText`, `playerText`, `hidden`, `order` (any or strict), and the obstacle ids. The name and `playerText`
+  appear as a heading on the cards of its obstacles. While `hidden` is set that heading is left off and the GM view dims
+  the objective. The GM can unhide it at any time.
 - `completion`, one of:
   - `allObstacles`: every listed obstacle is overcome (the core rule, AoN 3061);
   - `ipTarget`: IP earned across its obstacles plus off-card progress reaches a scaled target, and every obstacle in
@@ -222,19 +224,19 @@ One `design` page per design journal. Every element has a stable string `id` cho
 **Complications**
 
 - `id`, name, card art, `gmText`, `playerText`, optional IP (it then behaves like an obstacle).
-- `triggers`: any of threshold first reached, threshold reached every time, a critical failure on a named obstacle or option, a
-  round number, or GM button only. `onlyIf` is an optional condition.
+- `triggers`: any of threshold first reached, threshold reached every time, a critical failure on a named obstacle or
+  option, a round number, or GM button only. `onlyIf` is an optional condition.
 - `rollers`: one PC (others may Aid), every PC, or group-scored. Group scoring maps the count of successes to a degree
   with ordered rules (more than half, exactly half, fewer than half, none).
 - Check options (none is allowed) and results. A complication with no check has one automatic result.
 - `blocks`: which PCs are marked blocked until it is resolved.
-- Bands and thresholds do not list complications. The GM view derives "first time: X" from the complications'
-  triggers.
+- Bands and thresholds do not list complications. The GM view derives "first time: X" from the complications' triggers.
 
 **Opportunities**
 
 - Same shape as complications for options and results, with no IP.
-- `availability`: once, repeatable, repeatable until it succeeds, or once per fight, plus an optional `onlyIf` condition and requirement text.
+- `availability`: once, repeatable, repeatable until it succeeds, or once per fight, plus an optional `onlyIf` condition
+  and requirement text.
 
 **Timers**
 
@@ -262,8 +264,8 @@ One `design` page per design journal. Every element has a stable string `id` cho
 - Activities: `id`, name, an optional compendium UUID for the rules text, traits (including `secret`), cost text,
   requirements (text plus an optional condition such as another activity having succeeded), check options, a maximum
   number of attempts, and four results. A result can carry `fakeAs`, the degree the players are shown instead.
-- The module ships a starter design whose six activities point at the GM Core activities in the pf2e compendium
-  (AoN 3071). Their rules text is linked, not copied.
+- The module ships a starter design whose six activities point at the GM Core activities in the pf2e compendium (AoN
+  3071). Their rules text is linked, not copied.
 
 ## 7. The run (live data)
 
@@ -271,29 +273,28 @@ The `run` page holds: `schemaVersion`, the design journal id, the party actor id
 round, and the log. The phase (`preparation`, `infiltration`, `ended`), the start option and the clock's paused state
 are log events, so they can be undone like anything else.
 
-- A run starts in the preparation phase when the design has preparation activities, otherwise in the infiltration
-  phase.
+- A run starts in the preparation phase when the design has preparation activities, otherwise in the infiltration phase.
 - The start option is chosen when the infiltration phase begins, not when the run is created, because preparation can
   change it (a botched contact can warn the house). The "prep done" lock asks for it.
 - An Edge Point grant stores the full Edge Point in the event, with the library id kept only for reference. A held Edge
   Point therefore never changes or disappears when the design is re-imported.
 
-Each log event has an id, a timestamp, the user, the round it happened in, a type, a payload and an `undone` mark. Types:
-start, result (target, option if known, PC if individual, degree, and whether it came from a button or a chat message),
-manual adjustment (IP, visible AP, hidden AP, off-card progress, mark a PC done, mark an obstacle overcome, mark an objective complete), end round, AP reason, band jump, flag
-change, Edge Point grant, spend and reveal, complication triggered, dismissed and resolved, opportunity result,
-preparation result, timer start, and phase change.
+Each log event has an id, a timestamp, the user, the round it happened in, a type, a payload and an `undone` mark.
+Types: start, result (target, option if known, PC if individual, degree, and whether it came from a button or a chat
+message), manual adjustment (IP, visible AP, hidden AP, off-card progress, mark a PC done, mark an obstacle overcome,
+mark an objective complete), end round, AP reason, band jump, flag change, Edge Point grant, spend and reveal,
+complication triggered, dismissed and resolved, opportunity result, preparation result, timer start, and phase change.
 
 ## 8. Rules behaviour
 
 All of this lives in the reducer and is covered by tests.
 
-- **Core results** (AoN 3059): critical success 2 IP, success 1 IP, failure 1 AP, critical failure 2 AP. IP never exceeds
-  what the obstacle needs. For an individual obstacle the result belongs to one PC, and a PC can overcome an individual
-  obstacle once per objective (AoN 3062).
+- **Core results** (AoN 3059): critical success 2 IP, success 1 IP, failure 1 AP, critical failure 2 AP. IP never
+  exceeds what the obstacle needs. For an individual obstacle the result belongs to one PC, and a PC can overcome an
+  individual obstacle once per objective (AoN 3062).
 - **Off-card progress:** each objective has a counter the GM can change directly, for improvised checks. It counts
-  toward an `ipTarget`. For `eachPcAnyOne` the GM can mark a PC done directly. The GM can also mark any obstacle overcome or any
-  objective complete directly (the party got past it some other way).
+  toward an `ipTarget`. For `eachPcAnyOne` the GM can mark a PC done directly. The GM can also mark any obstacle
+  overcome or any objective complete directly (the party got past it some other way).
 - **AP pools:** visible and hidden. The total drives bands, DC increases, triggers and failure. Failed-check AP and the
   clock go to the visible pool. AP from preparation results goes to the hidden pool.
 - **Bands and thresholds:** the current threshold is the last one whose `from` is at or below the total, and the current
@@ -304,8 +305,8 @@ All of this lives in the reducer and is covered by tests.
   visible pool only, so turning it on can let players infer hidden AP. It is off by default.
 - **Floor:** when on, effect-driven reductions cannot take the total below the start of the highest band reached. The
   GM's manual minus buttons are never blocked.
-- **Jump:** adds enough visible AP to reach the start of the next band. A jump effect that names a band raises the
-  total to that band's start, and does nothing if the total is already there. With "one jump per encounter" on, a second jump
+- **Jump:** adds enough visible AP to reach the start of the next band. A jump effect that names a band raises the total
+  to that band's start, and does nothing if the total is already there. With "one jump per encounter" on, a second jump
   before the next End round asks for confirmation instead of being refused.
 - **Clock:** End round advances the round, clears "has acted", ticks timers, and adds the clock's AP unless paused.
 - **Timers:** a timer with `startsWhen` starts by itself when its threshold is first reached, as part of the event that
@@ -327,10 +328,10 @@ All of this lives in the reducer and is covered by tests.
   success. Spending is manual first: Spend marks it used and posts a chat note, and the GM presses the result button.
   For a poisoned one the GM's card states what really happens (nothing, a critical failure, or hidden AP) and offers the
   matching button. A leaky Edge Point adds its hidden AP when gained or when spent, as authored. Reveal shows the truth
-  to everyone or to the holder. A result that grants nothing creates nothing, and undoing a grant removes the Edge Point.
-  Edge Points are a party pool. Each may have a holder, the PC who earned it: set automatically from a preparation
-  result, optional everywhere else, and never required by quick create. Without a holder, reveal is to everyone. The GM
-  can set or change the holder at any time, in one step, from the Edge Point's card in the GM view.
+  to everyone or to the holder. A result that grants nothing creates nothing, and undoing a grant removes the Edge
+  Point. Edge Points are a party pool. Each may have a holder, the PC who earned it: set automatically from a
+  preparation result, optional everywhere else, and never required by quick create. Without a holder, reveal is to
+  everyone. The GM can set or change the holder at any time, in one step, from the Edge Point's card in the GM view.
 - **Party:** PCs are the character members of pf2e's active party. Party size and level feed scaled numbers and
   level-based DCs. With no active party the GM view shows a warning and individual tracking is unavailable.
 
@@ -358,8 +359,8 @@ All of this lives in the reducer and is covered by tests.
 **Roll links**
 
 - Each row becomes a pf2e `@Check[...]` (or `[[/act ...]]` for an action with a variant) built at render time: the DC
-  with the threshold's DC increase and overrides applied, `showDC:gm`, `traits:secret` when the option is secret, and a roll option of
-  the form `pf2e-infiltrator:<run>:<element>:<option>`.
+  with the threshold's DC increase and overrides applied, `showDC:gm`, `traits:secret` when the option is secret, and a
+  roll option of the form `pf2e-infiltrator:<run>:<element>:<option>`.
 - Verified in source: with `showDC:gm` the DC label is removed for players, and the result message hides the DC unless
   the world's pf2e "show DCs" metagame setting is on. That setting is the GM's choice and the module leaves it alone.
 - A row with no link: pf2e has no inline Strike against a fixed AC, and it cannot roll a Lore the character lacks. Those
@@ -371,23 +372,23 @@ One ApplicationV2 window per run, opened from a button on the run journal, a key
 changes a count is inside a collapsed panel.
 
 - **Top strip:** the round with End round and pause; visible AP and hidden AP, each with minus and plus; the total; the
-  current band and the DC increase in force; the jump button naming its target; a track of bands and thresholds from 0 to the failure threshold; and
-  the AP reason buttons.
+  current band and the DC increase in force; the jump button naming its target; a track of bands and thresholds from 0
+  to the failure threshold; and the AP reason buttons.
 - **Left column:** objectives in order with progress. Each obstacle has its state (locked and why, open, overcome,
   closed), IP with minus and plus, the four result buttons, a chip for each option that has a twist (click it before a
   result to name the option, or click its effect to apply just that), and a show-to-players control that also indicates
-  what is currently shown. Individual obstacles have a row of PC chips: pick a PC, then a result. Finished PCs
-  are marked, which is also how the GM sees who can use Smooth the Path (AoN 3068). Gate flags have a toggle in place.
-  Each objective has its off-card progress counter. Opportunities sit below the objectives with their availability.
+  what is currently shown. Individual obstacles have a row of PC chips: pick a PC, then a result. Finished PCs are
+  marked, which is also how the GM sees who can use Smooth the Path (AoN 3068). Gate flags have a toggle in place. Each
+  objective has its off-card progress counter. Opportunities sit below the objectives with their availability.
 - **Right column:** "Needs attention" (triggered complications, fired timers, orphaned events after a re-import), active
-  timers, Edge Points with their truth, a holder picker, and Spend and Reveal, the two always-visible buttons New Good EP and New Poisoned
-  EP, the library to grant from, "has acted" toggles per PC, and the log with undo on every entry.
+  timers, Edge Points with their truth, a holder picker, and Spend and Reveal, the two always-visible buttons New Good
+  EP and New Poisoned EP, the library to grant from, "has acted" toggles per PC, and the log with undo on every entry.
 - **Quick create:** each button opens a tiny form with only the name focused, and Enter creates it. Optional fields:
   player text, restriction, poison type (cursed by default), hidden AP, holder, and "save to library", which adds it to
   the design page. A re-import replaces the design, so a saved entry lasts only if the author also adds it to the source
   file. The GM view says so when saving. Foundry's own Export Data on the design journal gets it back out.
-- **Preparation tab:** activities with attempts used, a PC picker and four result buttons each, the limits, the extra-day
-  consequences, and a "prep done" lock that moves the run to the infiltration phase.
+- **Preparation tab:** activities with attempts used, a PC picker and four result buttons each, the limits, the
+  extra-day consequences, and a "prep done" lock that moves the run to the infiltration phase.
 - **Design check:** a panel listing the design checker's warnings (section 12).
 
 ## 11. Light automation and chat
@@ -395,8 +396,8 @@ changes a count is inside a collapsed panel.
 - **Apply button:** when a chat message carries this module's roll option and pf2e has recorded an outcome
   (`flags.pf2e.context.outcome`, verified), the GM sees an Apply button on it naming the effect ("Success: +1 IP, Locked
   Door"). It appends the same event as the quick button and then shows as applied. Nothing is applied automatically.
-- **Chat cards:** band changes (public, with the band's `playerText`), threshold crossings inside a band (GM only,
-  since what players are told has not changed), a complication shown to players, Edge Point spends, round ends, a timer with
+- **Chat cards:** band changes (public, with the band's `playerText`), threshold crossings inside a band (GM only, since
+  what players are told has not changed), a complication shown to players, Edge Point spends, round ends, a timer with
   `playerText` starting or firing, a preparation result (the text the players are shown), and failure or success (their
   `playerText`, when set) post a short public card, with GM-only details whispered to GMs. Chat cards can be turned off.
   Undo does not remove chat cards.
@@ -408,9 +409,11 @@ changes a count is inside a collapsed panel.
 - The repository ships a JSON Schema for the design, a format document, and a small invented example design used by
   tests. Campaign designs are not committed here.
 - Hard errors (wrong types, missing required fields) are caught by the data model when Foundry imports.
-- **The design checker** is a pure function that returns warnings: thresholds not starting at 0 or out of
-  order; a band with no threshold; a DC increase that drops at a later threshold; ids that point at nothing; duplicate ids; an `ipTarget` the smallest party
-  cannot reach with the obstacles offered; an obstacle with fewer than 2 or more than 5 options; a failure threshold at or below the last threshold. The API exposes it so an import workflow can read the warnings back.
+- **The design checker** is a pure function that returns warnings: thresholds not starting at 0 or out of order; a band
+  with no threshold; a DC increase that drops at a later threshold; ids that point at nothing; duplicate ids; an
+  `ipTarget` the smallest party cannot reach with the obstacles offered; an obstacle with fewer than 2 or more than 5
+  options; a failure threshold at or below the last threshold. The API exposes it so an import workflow can read the
+  warnings back.
 - **PF2e Subsystems import (phase 2):** a pure converter from that module's export format to a design. Its events keep
   their ids as design ids. Live progress in the export is ignored.
 
@@ -422,8 +425,8 @@ users), undo, read the current state, and check a design.
 
 ## 14. Settings
 
-World settings: the active run (what the API and keybinding target by default), status strip band line on or off,
-status strip Edge Points on or off, show the visible AP number to players (off by default), and chat cards on or off.
+World settings: the active run (what the API and keybinding target by default), status strip band line on or off, status
+strip Edge Points on or off, show the visible AP number to players (off by default), and chat cards on or off.
 
 ## 15. Versioning
 
@@ -433,8 +436,8 @@ design still imports. A change that older versions cannot read is a breaking cha
 ## 16. Testing
 
 - Vitest against the rules core, with no Foundry: degrees to IP and AP, IP caps, individual tracking, every completion
-  type, scaled numbers, bands and DC increases, the floor, jumps, the clock and its overrides, timers, triggers
-  (first time, every time, critical failure, round, `onlyIf`), group scoring, Edge Point grant, spend and reveal for each
+  type, scaled numbers, bands and DC increases, the floor, jumps, the clock and its overrides, timers, triggers (first
+  time, every time, critical failure, round, `onlyIf`), group scoring, Edge Point grant, spend and reveal for each
   poison type, preparation results and limits, undo of any entry, replay against a changed design, the design checker,
   the converter, and migrations.
 - Foundry-facing code is verified by running it in a throwaway world, as the repository's verification gate requires.
@@ -446,13 +449,13 @@ Each phase is several PRs, one concern each.
 - **Phase 0, scaffold.** Project scaffold and CI, as the repository's instructions describe. No spike: the module's own
   Foundry-facing code is checked in a throwaway world as each PR is built, under the normal verification gate.
 - **Phase 1, the acceptance test.** Rules core; documents and Start run; the GM view's run tab; player cards and roll
-  links; Edge Points including quick create; complications, opportunities and timers; the preparation tab; chat cards and
-  the Apply button; and the API calls the import workflow needs (check a design, start a run, grant an Edge Point,
+  links; Edge Points including quick create; complications, opportunities and timers; the preparation tab; chat cards
+  and the Apply button; and the API calls the import workflow needs (check a design, start a run, grant an Edge Point,
   read the state). The last task converts the reference infiltration from its prose design into the JSON format, in the
   campaign's own workspace and not in this repository, imports it with Foundry's `importFromJSON`, and runs it end to
   end in a throwaway or duplicated world. That design exists today as prose only.
-- **Phase 2.** The feasibility panel (checks, rounds and expected AP for the party size, using the planning arithmetic in
-  the skill's `dc-guide.md`, labelled as an estimate), the PF2e Subsystems converter, and the rest of the API.
+- **Phase 2.** The feasibility panel (checks, rounds and expected AP for the party size, using the planning arithmetic
+  in the skill's `dc-guide.md`, labelled as an estimate), the PF2e Subsystems converter, and the rest of the API.
 - **Phase 3.** The in-Foundry editor: an edit mode covering every design field, with the design checker live.
 
 ## 18. Left to the builder

@@ -17,18 +17,20 @@ Out of scope: other subsystems (chases, research, influence), Starfinder, and la
 
 **Stack:** TypeScript, built with Vite. Vitest for unit tests, ESLint and Prettier for lint and formatting.
 
-## Status and commands
+## Commands
 
-The repository has not been scaffolded yet. No `package.json`, build, or tests exist, so do not run or cite npm
-commands until they do. The scaffolding PR must provide these `package.json` scripts and replace this paragraph with the
-real command list (including how to run a single test):
+| Command                                                         | What it does                               |
+| --------------------------------------------------------------- | ------------------------------------------ |
+| `npm ci`                                                        | Clean install from the lockfile            |
+| `npm run build`                                                 | Vite production build into `dist/`         |
+| `npm run dev`                                                   | Vite watch build for local Foundry testing |
+| `npm run typecheck`                                             | `tsc --noEmit`                             |
+| `npm run lint`                                                  | ESLint                                     |
+| `npm run format` / `npm run format:check`                       | Prettier write / check (CI uses the check) |
+| `npm test`                                                      | Vitest, once, non-interactive              |
+| `npx vitest run tests/manifest.test.ts -t "uses the module id"` | One test file, one test by name            |
 
-- `build`: Vite production build of the module
-- `dev`: Vite watch build for local Foundry testing
-- `typecheck`: `tsc --noEmit`
-- `lint`: ESLint
-- `format`: Prettier write (plus a check variant used by CI)
-- `test`: Vitest, run once and non-interactively
+`dist/` is the complete module directory, and static files Foundry reads live in `public/`.
 
 Pin the Node version in `.nvmrc` and keep `package.json` `engines` and CI on the same major. Use `npm ci` for clean
 installs, and keep `package-lock.json` changes only when dependencies changed on purpose.
@@ -45,15 +47,15 @@ installs, and keep `package-lock.json` changes only when dependencies changed on
 
 ## Git workflow
 
-The goal is a `main` branch that is a simple chain of working features: one squash commit per PR, each one passing
-the verification gate.
+The goal is a `main` branch that is a simple chain of working features: one squash commit per PR, each one passing the
+verification gate.
 
 ### Branches
 
 - Never commit to `main` directly, including small docs or config changes. The only exception is the repository's
   initial commit, which cannot go through a PR, and only when the user asks for it.
-- Do each task in its own git worktree on a branch named `<type>/<short-kebab-slug>`, cut from an up-to-date `main`,
-  for example `feat/edge-point-quick-create` or `fix/ap-floor-after-undo`. `<type>` is one of the commit types below.
+- Do each task in its own git worktree on a branch named `<type>/<short-kebab-slug>`, cut from an up-to-date `main`, for
+  example `feat/edge-point-quick-create` or `fix/ap-floor-after-undo`. `<type>` is one of the commit types below.
 - Before creating a worktree, run `git status --short --branch` in the primary checkout. Do not start from an
   unexplained dirty tree: find out what the changes are and ask before moving, stashing, or discarding them.
 - One concern per branch and PR. If you find unrelated work along the way, note it for the user instead of folding it
@@ -80,8 +82,8 @@ Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/):
   accurate when the scope of a PR changes.
 - The PR description states what changed and why, how it was verified (commands run and their results, plus any live
   Foundry check), and anything not verified.
-- Push and open a PR only when the user asks. The user reviews and squash-merges; agents never merge, approve, or
-  enable auto-merge on a PR.
+- Push and open a PR only when the user asks. The user reviews and squash-merges; agents never merge, approve, or enable
+  auto-merge on a PR.
 - Until a GitHub remote exists: finish on a verified task branch and stop. Squash it onto `main` locally only when the
   user says to, as exactly one conventional commit.
 - Never force-push to `main`, rewrite its history, delete branches you did not create, or drop stashes without the
@@ -91,8 +93,8 @@ Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/):
 
 Before asking for review, and again on the final branch state, run `typecheck`, `lint`, the Prettier check, `test`, and
 `build`, plus `git diff --check`. Read each command's final output and exit code; do not infer success from partial
-output or an earlier run. Passing unit tests do not show that the UI works: a change to Foundry-facing code is
-verified only after it has run in Foundry. If that was not possible, say so in the PR instead of claiming it works.
+output or an earlier run. Passing unit tests do not show that the UI works: a change to Foundry-facing code is verified
+only after it has run in Foundry. If that was not possible, say so in the PR instead of claiming it works.
 
 ## Clean code
 
@@ -125,8 +127,8 @@ The aim is a codebase where a typical change touches few files, because every fa
   globals, so Vitest can test them without Foundry. Foundry hooks, documents, sockets, and UI call into that logic and
   stay thin.
 - **PF2e rules are never stated from memory.** Take them from the `pf2e-infiltration` skill references (core rules, DC
-  guide, published examples) and the `pf2e-compendium` MCP, and cite the source in code comments or docs where a
-  number or rule comes from the book.
+  guide, published examples) and the `pf2e-compendium` MCP, and cite the source in code comments or docs where a number
+  or rule comes from the book.
 - **PF2e and Foundry internals are verified against source at the target version.** Before relying on a pf2e flag path,
   hook, enricher option, or data shape, check it in the pf2e 8.x or Foundry v14 source, not from recall. A local pf2e
   checkout on another version does not count.
@@ -144,8 +146,8 @@ The campaign's Foundry server is shared and live. Its notes (access, paths, rule
 `AGENTS.local.md`; read them before touching it.
 
 - The server is read-only by default.
-- Installing or updating this module on the server, or restarting Foundry, needs the user's explicit OK every time.
-  An OK for one install does not cover the next.
+- Installing or updating this module on the server, or restarting Foundry, needs the user's explicit OK every time. An
+  OK for one install does not cover the next.
 - Never edit world databases on disk. World content changes go through Foundry's own import code inside a running
   Foundry.
 - Test in a throwaway or duplicated world, never directly in the campaign world, unless the user says otherwise.

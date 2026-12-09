@@ -1,0 +1,38 @@
+{
+    "id": "pf2e-infiltrator",
+    "title": "PF2e Infiltrator",
+    "description": "Runs the GM Core Infiltration subsystem for the Pathfinder Second Edition system.",
+    "version": "0.0.0",
+    "compatibility": {
+        "minimum": "14",
+        "verified": "14.371",
+        "maximum": "14"
+    },
+    "relationships": {
+        "systems": [
+            {
+                "id": "pf2e",
+                "type": "system",
+                "compatibility": {
+                    "minimum": "8.0.0",
+                    "verified": "8.7.0"
+                }
+            }
+        ]
+    },
+    "esmodules": ["pf2e-infiltrator.js"],
+    "styles": ["styles/pf2e-infiltrator.css"],
+    "languages": [
+        {
+            "lang": "en",
+            "name": "English",
+            "path": "lang/en.json"
+        }
+    ],
+    "flags": {
+        "hotReload": {
+            "extensions": ["css", "hbs", "json"],
+            "paths": ["styles", "templates", "lang"]
+        }
+    }
+}
