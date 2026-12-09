@@ -1,7 +1,7 @@
 import { CORE_RESULTS, isSuccess } from '../core-results';
 import { byKind } from '../kinds';
 import type { EventOf, LogEvent, Phase } from '../schema/events';
-import { changeAp } from './awareness';
+import { adjustApByHand, changeAp } from './awareness';
 import { applyEffects } from './effects';
 import { setFlag } from './flags';
 import { earnIp } from './progress';
@@ -55,6 +55,15 @@ function adjustIp({ obstacle: id, amount, pc }: EventOf<'adjustIp'>, replay: Rep
     if (obstacle) earnIp(replay, obstacle, amount, pc);
 }
 
+function adjustProgress({ objective, amount }: EventOf<'adjustProgress'>, replay: Replay): void {
+    const { offCard } = replay.ledger;
+    const before = offCard.get(objective) ?? 0;
+    const after = Math.max(0, before + amount);
+    if (after === before) return;
+    offCard.set(objective, after);
+    replay.changes.push({ kind: 'offCard', objective, amount: after - before });
+}
+
 /** Adds a mark to a set or takes it away, and records the change when the set really changed. */
 function mark(replay: Replay, marks: Set<string>, key: string, marked: boolean, change: Change): void {
     if (marks.has(key) === marked) return;
@@ -71,12 +80,19 @@ export const applyEvent = byKind<LogEvent, [replay: Replay], void>({
     phaseChange: ({ phase }, replay) => setPhase(replay, phase),
     result,
     adjustIp,
-    adjustAp: notReplayedYet,
-    adjustProgress: notReplayedYet,
-    markPcDone: notReplayedYet,
+    adjustAp: ({ pool, amount }, replay) => adjustApByHand(replay, pool, amount),
+    adjustProgress,
+    markPcDone: ({ objective, pc, marked }, replay) =>
+        mark(replay, replay.ledger.markedPcs, pairKey(objective, pc), marked, {
+            kind: 'pcMarked',
+            objective,
+            pc,
+            marked,
+        }),
     markObstacleOvercome: ({ obstacle, marked }, replay) =>
         mark(replay, replay.ledger.markedObstacles, obstacle, marked, { kind: 'obstacleMarked', obstacle, marked }),
-    markObjectiveComplete: notReplayedYet,
+    markObjectiveComplete: ({ objective, marked }, replay) =>
+        mark(replay, replay.ledger.markedObjectives, objective, marked, { kind: 'objectiveMarked', objective, marked }),
     endRound: notReplayedYet,
     clockPause: notReplayedYet,
     apReason: notReplayedYet,
