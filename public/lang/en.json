@@ -1,5 +1,26 @@
 {
     "PF2EInfiltrator": {
-        "Title": "PF2e Infiltrator"
+        "Title": "PF2e Infiltrator",
+        "Errors": {
+            "GmOnly": "Only a GM can change an infiltration.",
+            "InvalidPage": "This {type} page does not match its schema: {errors}"
+        },
+        "Run": {
+            "JournalName": "{design} (run)",
+            "PageName": "Run"
+        },
+        "Settings": {
+            "activeRun": {
+                "Name": "Active run",
+                "Hint": "The run journal the GM view acts on by default."
+            }
+        }
+    },
+    "TYPES": {
+        "JournalEntryPage": {
+            "pf2e-infiltrator.design": "Infiltration design",
+            "pf2e-infiltrator.run": "Infiltration run",
+            "pf2e-infiltrator.card": "Infiltration card"
+        }
     }
 }

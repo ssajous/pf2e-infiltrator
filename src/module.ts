@@ -1,5 +1,7 @@
-import { MODULE_ID } from './constants';
+import { registerDataModels } from './foundry/data-models';
+import { registerSettings } from './foundry/settings';
 
 Hooks.once('init', () => {
-    console.log(`${MODULE_ID} | init`);
+    registerDataModels();
+    registerSettings();
 });

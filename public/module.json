@@ -20,6 +20,13 @@
             }
         ]
     },
+    "documentTypes": {
+        "JournalEntryPage": {
+            "design": {},
+            "run": {},
+            "card": {}
+        }
+    },
     "esmodules": ["pf2e-infiltrator.js"],
     "styles": ["styles/pf2e-infiltrator.css"],
     "languages": [

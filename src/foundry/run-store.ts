@@ -1,0 +1,91 @@
+import { nextSequence } from '../rules/events';
+import type { Party } from '../rules/party';
+import { reduce } from '../rules/reducer';
+import type { RunState } from '../rules/reducer/state';
+import type { Design } from '../rules/schema/design';
+import type { SchemaError } from '../rules/schema/errors';
+import type { EventStamp, LogEvent } from '../rules/schema/events';
+import type { Log, Run } from '../rules/schema/run';
+import { RunPageModel } from './data-models';
+import { type DesignProblem, readDesign } from './design';
+import { localize } from './i18n';
+import { PAGE_TYPES } from './page-types';
+import { type PartyReading, partyActorFor, readParty } from './party';
+
+type JournalEntry = foundry.documents.JournalEntry;
+type JournalEntryPage = foundry.documents.JournalEntryPage;
+
+/**
+ * Without a party there are no PCs to track, and level-based DCs are worked out for a level 1 party. The GM view
+ * warns that there is no party.
+ */
+const NO_PARTY: Party = { members: [], level: 1 };
+
+export type RunProblem = 'runInvalid' | DesignProblem;
+
+/** A run as every client sees it: its stored data, what it plays against, and the state replayed from its log. */
+export interface RunView {
+    run: Run;
+    design: Design;
+    designEntry: JournalEntry;
+    party: PartyReading;
+    state: RunState;
+}
+
+export type RunReading = { ok: true; view: RunView } | { ok: false; problem: RunProblem; errors?: SchemaError[] };
+
+/** The run page of a run journal, found by type. */
+export function runPageOf(entry: JournalEntry): JournalEntryPage | undefined {
+    return entry.pages.find(({ type }) => type === PAGE_TYPES.run);
+}
+
+export function isRunJournal(entry: JournalEntry): boolean {
+    return runPageOf(entry) !== undefined;
+}
+
+function storedRun(runPage: JournalEntryPage): { ok: true; run: Run } | { ok: false; errors: SchemaError[] } {
+    if (!(runPage.system instanceof RunPageModel)) return { ok: false, errors: [] };
+    return runPage.system.parsed;
+}
+
+/**
+ * The run's current state, replayed from its log against the design and the party as they are now. Every client
+ * computes it for itself; nothing derived is stored.
+ */
+export function currentState(runPage: JournalEntryPage): RunReading {
+    const stored = storedRun(runPage);
+    if (!stored.ok) return { ok: false, problem: 'runInvalid', errors: stored.errors };
+    const { run } = stored;
+    const design = readDesign(run.designId);
+    if (!design.ok) return design;
+    const party = readParty(partyActorFor(run.partyId));
+    const state = reduce(design.design, party.found ? party.party : NO_PARTY, run.log);
+    return { ok: true, view: { run, design: design.design, designEntry: design.entry, party, state } };
+}
+
+/** What every new event carries: a fresh id, the next place in the log, the time and the user. */
+export function stampFor(log: Log): EventStamp {
+    return { id: foundry.utils.randomID(), seq: nextSequence(log), time: Date.now(), user: game.user.id };
+}
+
+/** Only GM users write a run (spec section 5). Players never update a document. */
+function mayWrite(): boolean {
+    if (game.user.isGM) return true;
+    ui.notifications.warn(localize('Errors.GmOnly'));
+    return false;
+}
+
+/** Appends one event to the run's log, in one update of one key. */
+export async function appendEvent(runPage: JournalEntryPage, build: (stamp: EventStamp) => LogEvent): Promise<void> {
+    if (!mayWrite()) return;
+    const stored = storedRun(runPage);
+    if (!stored.ok) return;
+    const event = build(stampFor(stored.run.log));
+    await runPage.update({ [`system.log.${event.id}`]: event });
+}
+
+/** Undoes an event, or takes the undo back. The event stays in the log either way. */
+export async function setUndone(runPage: JournalEntryPage, eventId: string, undone: boolean): Promise<void> {
+    if (!mayWrite()) return;
+    await runPage.update({ [`system.log.${eventId}.undone`]: undone });
+}

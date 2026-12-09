@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MODULE_ID } from '../src/constants';
+import { PAGE_SUBTYPES, PAGE_TYPES } from '../src/foundry/page-types';
 import viteConfig from '../vite.config';
 
 const repoUrl = (path: string): URL => new URL(`../${path}`, import.meta.url);
@@ -49,5 +50,14 @@ describe('module.json', () => {
 
     it('has a title string in the language file', () => {
         expect(readJson('public/lang/en.json').PF2EInfiltrator.Title).toBe('PF2e Infiltrator');
+    });
+
+    it('declares the three JournalEntryPage sub-types the module registers', () => {
+        expect(Object.keys(manifest.documentTypes.JournalEntryPage)).toEqual([...PAGE_SUBTYPES]);
+    });
+
+    it('labels each page sub-type by the name Foundry gives it at run time', () => {
+        const labels = readJson('public/lang/en.json').TYPES.JournalEntryPage;
+        expect(Object.keys(labels)).toEqual(Object.values(PAGE_TYPES));
     });
 });
