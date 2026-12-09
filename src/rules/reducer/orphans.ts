@@ -1,0 +1,43 @@
+import type { ElementKind, ElementReference } from '../elements';
+import { byKind } from '../kinds';
+import type { LogEvent } from '../schema/events';
+import type { Replay } from './replay';
+
+const NO_REFERENCES: ElementReference[] = [];
+const nothing = (): ElementReference[] => NO_REFERENCES;
+const one = (kind: ElementKind, id: string | undefined): ElementReference[] =>
+    id === undefined ? NO_REFERENCES : [{ expected: [kind], id }];
+
+/** The design elements each kind of event points at. PCs and held Edge Points are not design elements. */
+const referencesOf = byKind<LogEvent, [], ElementReference[]>({
+    start: ({ startOption }) => one('startOption', startOption),
+    phaseChange: nothing,
+    // A result lands on an obstacle, or on a complication that has IP.
+    result: ({ target }) => [{ expected: ['obstacle', 'complication'], id: target }],
+    adjustIp: ({ obstacle }) => one('obstacle', obstacle),
+    adjustAp: nothing,
+    adjustProgress: ({ objective }) => one('objective', objective),
+    markPcDone: ({ objective }) => one('objective', objective),
+    markObstacleOvercome: ({ obstacle }) => one('obstacle', obstacle),
+    markObjectiveComplete: ({ objective }) => one('objective', objective),
+    endRound: nothing,
+    clockPause: nothing,
+    apReason: ({ reason }) => one('reason', reason),
+    jump: ({ band }) => one('band', band),
+    flagChange: ({ flag }) => one('flag', flag),
+    // A granted Edge Point is a copy, so it outlives the library entry it came from.
+    edgePointGrant: nothing,
+    edgePointSpend: nothing,
+    edgePointReveal: nothing,
+    complicationTriggered: ({ complication }) => one('complication', complication),
+    complicationDismissed: ({ complication }) => one('complication', complication),
+    complicationResolved: ({ complication }) => one('complication', complication),
+    opportunityResult: ({ opportunity }) => one('opportunity', opportunity),
+    preparationResult: ({ activity }) => one('activity', activity),
+    timerStart: ({ timer }) => one('timer', timer),
+});
+
+/** What makes an event an orphan: the first id it points at that the design no longer has. */
+export function missingReference({ ids }: Replay, event: LogEvent): ElementReference | undefined {
+    return referencesOf(event).find(({ expected, id }) => !expected.some((kind) => ids[kind].includes(id)));
+}

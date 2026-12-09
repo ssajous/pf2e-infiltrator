@@ -1,0 +1,152 @@
+import { type ConditionFacts, evaluateCondition } from '../conditions';
+import { resolveDc, resolveDifficulty } from '../dc';
+import type { Condition } from '../schema/conditions';
+import type { Objective } from '../schema/objectives';
+import type { Obstacle } from '../schema/obstacles';
+import { apFloor, currentStep, highestBandStep, nextBandStep, totalAp } from './awareness';
+import { clockAmount } from './clock';
+import {
+    ipEarned,
+    ipNeeded,
+    isComplete,
+    isOvercome,
+    missingRequired,
+    objectiveTally,
+    offCardProgress,
+    pcIsDone,
+    pcProgress,
+} from './progress';
+import type { Replay } from './replay';
+import type {
+    ApState,
+    AwarenessState,
+    LogEntry,
+    ObjectiveState,
+    ObstacleState,
+    OptionState,
+    RunState,
+    RunStatus,
+} from './state';
+
+const byId = <Element extends { id: string }, State>(elements: Element[], state: (element: Element) => State) =>
+    Object.fromEntries(elements.map((element) => [element.id, state(element)]));
+
+const holds = (condition: Condition | undefined, facts: ConditionFacts): boolean =>
+    condition !== undefined && evaluateCondition(condition, facts);
+
+function apState(replay: Replay): ApState {
+    const { ledger } = replay;
+    return { ...ledger.ap, total: totalAp(ledger), floor: apFloor(replay) };
+}
+
+function awarenessState(replay: Replay): AwarenessState {
+    const { design, ledger, track } = replay;
+    const current = currentStep(replay);
+    const highest = highestBandStep(replay);
+    const next = nextBandStep(replay);
+    return {
+        track: track.map((step) => ({
+            ...step,
+            reached: step.from <= ledger.highestTotalAp,
+            current: step.id === current?.id,
+        })),
+        ...(current && { threshold: current.id, band: current.band }),
+        ...(highest && { highestBand: highest.band }),
+        dcIncrease: current?.dcIncrease ?? 0,
+        failAt: design.awareness.failAt,
+        jump: {
+            ...(next && { target: { band: next.band, ap: next.from - totalAp(ledger) } }),
+            needsConfirmation: design.awareness.jump.oncePerEncounter && ledger.jumpedThisRound,
+        },
+    };
+}
+
+function optionStates(replay: Replay, facts: ConditionFacts, obstacle: Obstacle): Record<string, OptionState> {
+    const dcIncrease = currentStep(replay)?.dcIncrease ?? 0;
+    return byId(obstacle.options, (option) => ({
+        dc: resolveDc(option, replay.party, { facts, dcIncrease }),
+        difficulty: resolveDifficulty(option, replay.party, facts),
+        closed: holds(option.closedWhen, facts),
+    }));
+}
+
+/** The first earlier obstacle of a strictly ordered objective that is still to be overcome. */
+function waitsFor(replay: Replay, obstacle: Obstacle): string | undefined {
+    for (const { order, obstacles } of replay.design.objectives) {
+        const position = obstacles.indexOf(obstacle.id);
+        if (order !== 'strict' || position < 0) continue;
+        const earlier = obstacles.slice(0, position).flatMap((id) => replay.obstacles.get(id) ?? []);
+        const blocking = earlier.find((before) => !isOvercome(replay, before));
+        if (blocking) return blocking.id;
+    }
+    return undefined;
+}
+
+function obstacleStatus(
+    replay: Replay,
+    facts: ConditionFacts,
+    obstacle: Obstacle,
+): Pick<ObstacleState, 'status' | 'lock'> {
+    if (isOvercome(replay, obstacle)) return { status: 'overcome' };
+    if (holds(obstacle.closedWhen, facts)) return { status: 'closed' };
+    const { condition } = obstacle.requirements;
+    if (condition && !evaluateCondition(condition, facts)) return { status: 'locked', lock: { by: 'requirements' } };
+    const after = waitsFor(replay, obstacle);
+    if (after !== undefined) return { status: 'locked', lock: { by: 'order', after } };
+    return { status: 'open' };
+}
+
+function obstacleState(replay: Replay, facts: ConditionFacts, obstacle: Obstacle): ObstacleState {
+    const tracked = obstacle.scope === 'individual' ? replay.party.members : [];
+    return {
+        ...obstacleStatus(replay, facts, obstacle),
+        need: ipNeeded(replay, obstacle),
+        ip: ipEarned(replay, obstacle),
+        pcs: byId(tracked, ({ id }) => pcProgress(replay, obstacle, id)),
+        options: optionStates(replay, facts, obstacle),
+    };
+}
+
+function objectiveState(replay: Replay, objective: Objective): ObjectiveState {
+    const { progress, target } = objectiveTally(replay, objective);
+    const tracked = objective.completion.kind === 'eachPcAnyOne' ? replay.party.members : [];
+    return {
+        complete: isComplete(replay, objective),
+        skipped: replay.ledger.skippedObjectives.has(objective.id),
+        progress,
+        target,
+        offCard: offCardProgress(replay, objective),
+        missingRequired: missingRequired(replay, objective),
+        pcs: byId(tracked, ({ id }) => pcIsDone(replay, objective, id)),
+    };
+}
+
+// When both hold, success is shown: the party has done what it came for, whatever the house knows by now.
+function runStatus(replay: Replay): RunStatus {
+    const { design, ledger } = replay;
+    const counted = design.objectives.filter(({ id }) => !ledger.skippedObjectives.has(id));
+    if (counted.length > 0 && counted.every((objective) => isComplete(replay, objective))) return 'succeeded';
+    return totalAp(ledger) >= design.awareness.failAt ? 'failed' : 'running';
+}
+
+export function runState(replay: Replay, facts: ConditionFacts, log: LogEntry[]): RunState {
+    const { design, ledger } = replay;
+    return {
+        phase: ledger.phase,
+        status: runStatus(replay),
+        started: ledger.started,
+        ...(ledger.startOption !== undefined && { startOption: ledger.startOption }),
+        round: ledger.round,
+        clock: { paused: ledger.clockPaused, nextAmount: clockAmount(replay) },
+        ap: apState(replay),
+        awareness: awarenessState(replay),
+        flags: Object.fromEntries(ledger.flags),
+        objectives: byId(design.objectives, (objective) => objectiveState(replay, objective)),
+        obstacles: byId(design.obstacles, (obstacle) => obstacleState(replay, facts, obstacle)),
+        opportunities: byId(design.opportunities, ({ id }) => ({
+            fightSinceLastUse: ledger.fightSinceLastUse.get(id) ?? false,
+        })),
+        log,
+        orphans: log.filter(({ missing }) => missing !== undefined),
+    };
+}

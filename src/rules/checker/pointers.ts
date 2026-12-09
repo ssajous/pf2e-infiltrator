@@ -11,12 +11,10 @@ import type { Obstacle } from '../schema/obstacles';
 import type { Opportunity } from '../schema/opportunities';
 import type { Activity } from '../schema/preparation';
 import type { Timer } from '../schema/timers';
-import { type ElementKind, type ElementMappers, mapElements } from '../elements';
+import { type ElementKind, type ElementMappers, type ElementReference, mapElements } from '../elements';
 
-/** An id that must name an element of one of the `expected` kinds, and an option of that element when one is given. */
-export interface Target {
-    expected: readonly ElementKind[];
-    id: string;
+/** A reference that, when it names an option, must also find that option on the element. */
+export interface Target extends ElementReference {
     option?: string;
 }
 

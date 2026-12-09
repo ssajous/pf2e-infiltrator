@@ -1,0 +1,153 @@
+import type { TrackThreshold } from '../awareness';
+import type { ResolvedDc } from '../dc';
+import type { ElementReference } from '../elements';
+import type { DifficultyTag } from '../schema/checks';
+import type { ApPool } from '../schema/effects';
+import type { LogEvent, Phase } from '../schema/events';
+
+// Everything here is plain data that survives JSON: no maps, no sets, and no key that is present but undefined. A
+// field that does not apply is left out.
+
+/** `succeeded` and `failed` are what the GM is shown. Neither stops later events from applying. */
+export type RunStatus = 'running' | 'succeeded' | 'failed';
+
+export interface ClockState {
+    paused: boolean;
+    /** The Awareness Points the next End round adds: 0 while the clock is paused or switched off. */
+    nextAmount: number;
+}
+
+export interface ApState {
+    visible: number;
+    hidden: number;
+    total: number;
+    /** The lowest total an effect can reduce to. The GM's manual changes are not held by it. */
+    floor: number;
+}
+
+/** A threshold on the Awareness track and where the run stands against it. */
+export interface TrackStep extends TrackThreshold {
+    /** The total has been at or above it at some point in the run. */
+    reached: boolean;
+    /** It is the threshold in force: the last one at or below the total. */
+    current: boolean;
+}
+
+export interface JumpState {
+    /** Where the jump button goes and the visible AP it adds. Absent in the last band. */
+    target?: { band: string; ap: number };
+    /** With one jump per encounter on: a jump has already been made this round, so the next one asks first. */
+    needsConfirmation: boolean;
+}
+
+export interface AwarenessState {
+    track: TrackStep[];
+    /** The threshold in force and its band. Absent while the total is below the first threshold. */
+    threshold?: string;
+    band?: string;
+    /** The highest band the total has ever reached, which the floor holds. */
+    highestBand?: string;
+    /** The DC increase of the threshold in force. The design says which checks it applies to. */
+    dcIncrease: number;
+    failAt: number;
+    jump: JumpState;
+}
+
+export interface OptionState {
+    dc: ResolvedDc;
+    difficulty: DifficultyTag;
+    /** Its `closedWhen` holds, so it is no longer offered. */
+    closed: boolean;
+}
+
+/** Why an obstacle is locked: its own requirements, or an earlier obstacle of a strictly ordered objective. */
+export type ObstacleLock = { by: 'requirements' } | { by: 'order'; after: string };
+
+export interface PcProgress {
+    ip: number;
+    /** The PC has earned the IP the obstacle needs. */
+    done: boolean;
+}
+
+export interface ObstacleState {
+    /** A hint for the GM, not a gate: results and adjustments apply whatever the status. */
+    status: 'locked' | 'open' | 'overcome' | 'closed';
+    /** Present while the status is `locked`. */
+    lock?: ObstacleLock;
+    /** The IP it needs, for this party: from the pool for a group obstacle, from each PC for an individual one. */
+    need: number;
+    /** The IP earned: the pool of a group obstacle, or every party member's IP on an individual one together. */
+    ip: number;
+    /** For an individual obstacle, each party member's progress by PC id. Empty for a group obstacle. */
+    pcs: Record<string, PcProgress>;
+    options: Record<string, OptionState>;
+}
+
+export interface ObjectiveState {
+    complete: boolean;
+    skipped: boolean;
+    /**
+     * How far along it is, in the unit of its completion kind: obstacles overcome (`allObstacles`, `pickN`), IP with
+     * off-card progress (`ipTarget`), or PCs who are done (`eachPcAnyOne`).
+     */
+    progress: number;
+    target: number;
+    /** The GM's counter for improvised progress. It counts toward an `ipTarget`. */
+    offCard: number;
+    /** The `required` obstacles of an `ipTarget` that are not yet overcome. */
+    missingRequired: string[];
+    /** For `eachPcAnyOne`, whether each party member is done, by PC id. Empty for the other kinds. */
+    pcs: Record<string, boolean>;
+}
+
+export interface OpportunityState {
+    /** A fight has happened since the opportunity was last attempted. False until the first fight. */
+    fightSinceLastUse: boolean;
+}
+
+/** One thing an event changed, as it happened: amounts are what was really applied, after caps and the floor. */
+export type Change =
+    | { kind: 'phase'; phase: Phase }
+    | { kind: 'round'; round: number }
+    | { kind: 'clock'; paused: boolean }
+    | { kind: 'ap'; pool: ApPool; amount: number }
+    | { kind: 'ip'; obstacle: string; amount: number; pc?: string }
+    | { kind: 'offCard'; objective: string; amount: number }
+    | { kind: 'flag'; flag: string; value: boolean }
+    | { kind: 'pcMarked'; objective: string; pc: string; marked: boolean }
+    | { kind: 'obstacleMarked'; obstacle: string; marked: boolean }
+    | { kind: 'objectiveMarked'; objective: string; marked: boolean }
+    | { kind: 'obstacleOvercome'; obstacle: string }
+    | { kind: 'objectiveComplete'; objective: string }
+    | { kind: 'thresholdReached'; threshold: string };
+
+export interface LogEntry {
+    event: LogEvent;
+    /** The round the event happened in. */
+    round: number;
+    /** Empty for an undone event, an orphaned one, and one that changed nothing. */
+    changes: Change[];
+    /** The event points at an id the design no longer has, so it had no effect. */
+    missing?: ElementReference;
+}
+
+/** Everything about a run that is derived from its log. Never stored. */
+export interface RunState {
+    phase: Phase;
+    status: RunStatus;
+    started: boolean;
+    startOption?: string;
+    round: number;
+    clock: ClockState;
+    ap: ApState;
+    awareness: AwarenessState;
+    flags: Record<string, boolean>;
+    /** By id. The design gives the order. */
+    objectives: Record<string, ObjectiveState>;
+    obstacles: Record<string, ObstacleState>;
+    opportunities: Record<string, OpportunityState>;
+    /** Every event in replay order, undone ones included. */
+    log: LogEntry[];
+    /** The entries of `log` whose event is live and orphaned. */
+    orphans: LogEntry[];
+}

@@ -25,6 +25,12 @@ type ElementLists = ReturnType<typeof elementLists>;
 
 export type ElementKind = keyof ElementLists;
 
+/** An id that must name an element of one of the `expected` kinds. */
+export interface ElementReference {
+    expected: readonly ElementKind[];
+    id: string;
+}
+
 /** One function for each kind of element. A kind without one does not compile. */
 export type ElementMappers<Result> = {
     [Kind in ElementKind]: (element: ElementLists[Kind][number]) => Result;

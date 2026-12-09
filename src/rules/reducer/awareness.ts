@@ -1,0 +1,76 @@
+import type { TrackThreshold } from '../awareness';
+import type { ApPool } from '../schema/effects';
+import type { Ledger, Replay } from './replay';
+
+export const totalAp = ({ ap }: Ledger): number => ap.visible + ap.hidden;
+
+/** The threshold in force: the last one at or below the total. */
+export function currentStep({ track, ledger }: Replay): TrackThreshold | undefined {
+    return track.filter((step) => step.from <= totalAp(ledger)).at(-1);
+}
+
+/** Where each band starts: its first threshold. */
+function bandStarts(track: TrackThreshold[]): TrackThreshold[] {
+    return track.filter((step, index) => track.findIndex(({ band }) => band === step.band) === index);
+}
+
+export function bandStart({ track }: Replay, band: string): number | undefined {
+    return track.find((step) => step.band === band)?.from;
+}
+
+/** The start of the highest band the total has ever reached. */
+export function highestBandStep({ track, ledger }: Replay): TrackThreshold | undefined {
+    return bandStarts(track)
+        .filter((step) => step.from <= ledger.highestTotalAp)
+        .at(-1);
+}
+
+/** The start of the next band above the total, which is where a jump lands. Nothing in the last band. */
+export function nextBandStep({ track, ledger }: Replay): TrackThreshold | undefined {
+    return bandStarts(track).find((step) => step.from > totalAp(ledger));
+}
+
+/** The lowest total a reduction by the rules can reach: the start option's minimum, and the band floor when on. */
+export function apFloor(replay: Replay): number {
+    const { design, ledger } = replay;
+    const bandFloor = design.awareness.floor === 'highestBandReached' ? (highestBandStep(replay)?.from ?? 0) : 0;
+    return Math.max(ledger.minimumAp, bandFloor);
+}
+
+function setAp(replay: Replay, pool: ApPool, value: number): void {
+    const { ledger } = replay;
+    const amount = value - ledger.ap[pool];
+    if (amount === 0) return;
+    ledger.ap[pool] = value;
+    ledger.highestTotalAp = Math.max(ledger.highestTotalAp, totalAp(ledger));
+    replay.changes.push({ kind: 'ap', pool, amount });
+}
+
+/** The GM's own change. The floor never holds it back; a pool only stops at 0. */
+export function adjustApByHand(replay: Replay, pool: ApPool, amount: number): void {
+    setAp(replay, pool, Math.max(0, replay.ledger.ap[pool] + amount));
+}
+
+/** A change the rules or the design make. A reduction stops at the floor and never raises a total already below it. */
+export function changeAp(replay: Replay, pool: ApPool, amount: number): void {
+    const { ledger } = replay;
+    if (amount >= 0) return setAp(replay, pool, ledger.ap[pool] + amount);
+    const room = Math.max(0, totalAp(ledger) - apFloor(replay));
+    setAp(replay, pool, ledger.ap[pool] - Math.min(-amount, room, ledger.ap[pool]));
+}
+
+function raiseTotalApTo(replay: Replay, total: number): void {
+    changeAp(replay, 'visible', Math.max(0, total - totalAp(replay.ledger)));
+}
+
+/** Adds the visible AP that brings the total to the start of the next band. Does nothing in the last band. */
+export function jumpToNextBand(replay: Replay): void {
+    const next = nextBandStep(replay);
+    if (next) raiseTotalApTo(replay, next.from);
+}
+
+/** Raises the total to the start of the named band. Does nothing when it is already there or beyond. */
+export function jumpToBand(replay: Replay, band: string): void {
+    const start = bandStart(replay, band);
+    if (start !== undefined) raiseTotalApTo(replay, start);
+}

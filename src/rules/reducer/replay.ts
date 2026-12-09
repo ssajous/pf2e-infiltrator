@@ -1,0 +1,99 @@
+import { type TrackThreshold, thresholdTrack } from '../awareness';
+import { type ElementKind, elementIds } from '../elements';
+import type { Party } from '../party';
+import type { Design } from '../schema/design';
+import type { ApPool } from '../schema/effects';
+import type { Phase } from '../schema/events';
+import type { Objective } from '../schema/objectives';
+import type { Obstacle } from '../schema/obstacles';
+import type { Change } from './state';
+
+/** The facts a replay accumulates. Everything else about a run is worked out from these and the design. */
+export interface Ledger {
+    phase: Phase;
+    started: boolean;
+    startOption?: string;
+    /** The start option's floor for effect-driven reductions. */
+    minimumAp: number;
+    skippedObjectives: Set<string>;
+    round: number;
+    clockPaused: boolean;
+    jumpedThisRound: boolean;
+    ap: Record<ApPool, number>;
+    /** The highest the total has ever been. A band or threshold is reached once this is at or above its start. */
+    highestTotalAp: number;
+    flags: Map<string, boolean>;
+    /** IP by obstacle, then by who earned it: a PC, or the party's pool. */
+    ip: Map<string, Map<string, number>>;
+    /** Obstacles with a success recorded, and `element:option` pairs with a success that named the option. */
+    successes: Set<string>;
+    offCard: Map<string, number>;
+    markedObstacles: Set<string>;
+    markedObjectives: Set<string>;
+    /** PCs marked done, as `objective:pc`. */
+    markedPcs: Set<string>;
+    /** Obstacles and objectives whose `autoComplete` has held once. They stay complete. */
+    autoCompleted: Set<string>;
+    fightSinceLastUse: Map<string, boolean>;
+}
+
+/** A replay in progress: the design and party it runs against, the ledger, and what the current event changed. */
+export interface Replay {
+    design: Design;
+    party: Party;
+    ids: Record<ElementKind, string[]>;
+    track: TrackThreshold[];
+    obstacles: Map<string, Obstacle>;
+    objectives: Map<string, Objective>;
+    ledger: Ledger;
+    changes: Change[];
+}
+
+const FIRST_ROUND = 1;
+
+// A run with preparation activities starts by preparing; without any, the infiltration is already under way.
+function openingPhase(design: Design): Phase {
+    return design.preparation.activities.length > 0 ? 'preparation' : 'infiltration';
+}
+
+function openLedger(design: Design): Ledger {
+    return {
+        phase: openingPhase(design),
+        started: false,
+        minimumAp: 0,
+        skippedObjectives: new Set(),
+        round: FIRST_ROUND,
+        clockPaused: false,
+        jumpedThisRound: false,
+        ap: { visible: 0, hidden: 0 },
+        highestTotalAp: 0,
+        flags: new Map(design.flags.map(({ id, initial }) => [id, initial])),
+        ip: new Map(),
+        successes: new Set(),
+        offCard: new Map(),
+        markedObstacles: new Set(),
+        markedObjectives: new Set(),
+        markedPcs: new Set(),
+        autoCompleted: new Set(),
+        fightSinceLastUse: new Map(design.opportunities.map(({ id }) => [id, false])),
+    };
+}
+
+const byId = <Element extends { id: string }>(elements: Element[]) =>
+    new Map(elements.map((element) => [element.id, element]));
+
+export function openReplay(design: Design, party: Party): Replay {
+    return {
+        design,
+        party,
+        ids: elementIds(design),
+        track: thresholdTrack(design.awareness),
+        obstacles: byId(design.obstacles),
+        objectives: byId(design.objectives),
+        ledger: openLedger(design),
+        changes: [],
+    };
+}
+
+/** The key of something recorded about a pair of ids. Design ids hold no colon, so the pair reads back unambiguously. */
+export const pairKey = (first: string, second: string): string => `${first}:${second}`;
