@@ -26,10 +26,10 @@ interface WarningData {
     /** The obstacles of the objective offer less IP than its target, for a party of `partySize`. */
     ipTargetUnreachable: { target: number; available: number; partySize: number };
     /**
-     * A DC override or a closed option depends on a success on a named option, which the run only knows about when
-     * the result named its option.
+     * A condition of the element waits for a success on a named option, which the run only knows about when the
+     * result named its option. `element` and `option` are the option it waits for.
      */
-    dependsOnNamedOption: { option: string; field: 'dcOverrides' | 'closedWhen' };
+    dependsOnNamedOption: { element: string; option: string };
 }
 
 type WarningCode = keyof WarningData;

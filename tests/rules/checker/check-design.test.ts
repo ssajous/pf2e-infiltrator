@@ -568,6 +568,7 @@ describe('checkDesign on ids', () => {
         expect(warnings).toEqual([
             { code: 'unknownOption', elementId: 'dog', data: { element: 'gate', option: 'nowhere' } },
             { code: 'unknownOption', elementId: 'keys', data: { element: 'gate', option: 'missing' } },
+            { code: 'dependsOnNamedOption', elementId: 'keys', data: { element: 'gate', option: 'missing' } },
         ]);
     });
 
@@ -586,6 +587,7 @@ describe('checkDesign on ids', () => {
                 elementId: 'keys',
                 data: { expected: ['obstacle', 'complication', 'opportunity', 'activity'], id: 'nowhere' },
             },
+            { code: 'dependsOnNamedOption', elementId: 'keys', data: { element: 'nowhere', option: 'a' } },
         ]);
     });
 });
@@ -674,33 +676,76 @@ describe('checkDesign on how complications and opportunities resolve', () => {
 });
 
 describe('checkDesign on named options', () => {
-    const namesAnOption = { kind: 'successOnOption', element: 'gate', option: 'force' };
+    // A plain result button records a success on the obstacle only, so a condition that waits for a success on a named
+    // option may never see it, wherever the condition sits.
+    const named = { kind: 'successOnOption', element: 'gate', option: 'force' };
+    const gate = obstacle('gate', { options: [optionInput('force'), optionInput('pick')] });
+    const gateWith = (pick: Record<string, unknown>) =>
+        obstacle('gate', { options: [optionInput('force'), optionInput('pick', pick)] });
+    const override = { dcOverrides: [{ when: named, dc: { kind: 'fixed', value: 10 } }] };
+    const nested = { kind: 'any', conditions: [{ kind: 'not', condition: named }] };
 
-    it('warns when a DC override depends on a success on a named option', () => {
-        const options = [
-            optionInput('force'),
-            optionInput('pick', { dcOverrides: [{ when: namesAnOption, dc: { kind: 'fixed', value: 10 } }] }),
-        ];
-        expect(warningsOf({ obstacles: [obstacle('gate', { options })] })).toEqual([
-            { code: 'dependsOnNamedOption', elementId: 'gate', data: { option: 'pick', field: 'dcOverrides' } },
+    it.each<[string, Parts, string]>([
+        ['a DC override', { obstacles: [gateWith(override)] }, 'gate'],
+        ['an option that closes, however deeply nested', { obstacles: [gateWith({ closedWhen: nested })] }, 'gate'],
+        [
+            'an obstacle requirement',
+            { obstacles: [gate, obstacle('wall', { requirements: { condition: named } })] },
+            'wall',
+        ],
+        ['an obstacle that closes', { obstacles: [gate, obstacle('wall', { closedWhen: named })] }, 'wall'],
+        [
+            'an obstacle that completes itself',
+            { obstacles: [gate, obstacle('wall', { autoComplete: { when: named } })] },
+            'wall',
+        ],
+        [
+            'an objective that completes itself',
+            {
+                obstacles: [gate],
+                objectives: [{ id: 'in', name: 'In', obstacles: ['gate'], autoComplete: named as never }],
+            },
+            'in',
+        ],
+        [
+            'the condition on a trigger',
+            { obstacles: [gate], complications: [{ ...dog, onlyIf: named as never }] },
+            'dog',
+        ],
+        [
+            'an opportunity requirement',
+            { obstacles: [gate], opportunities: [{ ...keys, requirements: { condition: named as never } }] },
+            'keys',
+        ],
+        [
+            'an activity requirement',
+            {
+                obstacles: [gate],
+                preparation: {
+                    activities: [{ id: 'bribe', name: 'Bribe', requirements: { condition: named as never } }],
+                },
+            },
+            'bribe',
+        ],
+    ])('warns when %s waits for a success on a named option', (_label, parts, elementId) => {
+        expect(warningsOf(parts)).toEqual([
+            { code: 'dependsOnNamedOption', elementId, data: { element: 'gate', option: 'force' } },
         ]);
     });
 
-    it('warns when a closed option depends on one, however deeply nested', () => {
-        const closedWhen = { kind: 'any', conditions: [{ kind: 'not', condition: namesAnOption }] };
-        const options = [optionInput('force'), optionInput('pick', { closedWhen })];
-        expect(warningsOf({ obstacles: [obstacle('gate', { options })] })).toEqual([
-            { code: 'dependsOnNamedOption', elementId: 'gate', data: { option: 'pick', field: 'closedWhen' } },
+    it('warns once for each named option an element waits for', () => {
+        const other = { kind: 'successOnOption', element: 'gate', option: 'pick' };
+        const closedWhen = { kind: 'all', conditions: [named, other, named] };
+        expect(
+            warningsOf({ obstacles: [gate, obstacle('wall', { closedWhen, requirements: { condition: named } })] }),
+        ).toEqual([
+            { code: 'dependsOnNamedOption', elementId: 'wall', data: { element: 'gate', option: 'force' } },
+            { code: 'dependsOnNamedOption', elementId: 'wall', data: { element: 'gate', option: 'pick' } },
         ]);
     });
 
-    it('accepts a requirement that depends on one, since only overrides and closed options are at risk', () => {
-        const parts = {
-            obstacles: [
-                obstacle('gate', { options: [optionInput('force'), optionInput('pick')] }),
-                obstacle('wall', { requirements: { condition: namesAnOption } }),
-            ],
-        };
-        expect(warningsOf(parts)).toEqual([]);
+    it('accepts a condition that waits for a success on the obstacle, which is always known', () => {
+        const closedWhen = { kind: 'successOnObstacle', obstacle: 'gate' };
+        expect(warningsOf({ obstacles: [gate, obstacle('wall', { closedWhen })] })).toEqual([]);
     });
 });

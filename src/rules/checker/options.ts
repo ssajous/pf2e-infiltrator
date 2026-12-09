@@ -1,8 +1,5 @@
-import { conditionParts } from '../conditions';
-import type { CheckOption } from '../schema/checks';
-import type { Condition } from '../schema/conditions';
 import type { Design } from '../schema/design';
-import { type CheckedElement, checkedElements } from './elements';
+import { pointers } from './pointers';
 import { type DesignWarning, warning } from './warnings';
 
 // Every obstacle offers 2 to 5 ways through: the pattern across published infiltrations recorded in the
@@ -32,24 +29,15 @@ export function resolutionWarnings(design: Design): DesignWarning[] {
     });
 }
 
-const namesAnOption = (condition: Condition | undefined): boolean =>
-    condition !== undefined && conditionParts(condition).some((part) => part.kind === 'successOnOption');
-
-function namedOptionWarnings(element: CheckedElement, option: CheckOption): DesignWarning[] {
-    const dependsOn = (field: 'dcOverrides' | 'closedWhen') =>
-        warning('dependsOnNamedOption', element.id, { option: option.id, field });
-    return [
-        ...(option.dcOverrides.some(({ when }) => namesAnOption(when)) ? [dependsOn('dcOverrides')] : []),
-        ...(namesAnOption(option.closedWhen) ? [dependsOn('closedWhen')] : []),
-    ];
-}
-
 /**
- * A plain result button records a success on the obstacle, not on an option, so a DC override or a closed option that
- * waits for a success on a named option may never see it.
+ * A plain result button records a success on the obstacle, not on an option, so a condition that waits for a success
+ * on a named option may never see it, wherever in the design the condition sits. One warning for each named option an
+ * element waits for.
  */
 export function dependsOnNamedOptionWarnings(design: Design): DesignWarning[] {
-    return checkedElements(design).flatMap((element) =>
-        element.options.flatMap((option) => namedOptionWarnings(element, option)),
-    );
+    return pointers(design).flatMap(({ from, conditions }) => {
+        const named = conditions.filter((condition) => condition.kind === 'successOnOption');
+        const once = new Map(named.map(({ element, option }) => [`${element}:${option}`, { element, option }]));
+        return [...once.values()].map((dependency) => warning('dependsOnNamedOption', from, dependency));
+    });
 }
