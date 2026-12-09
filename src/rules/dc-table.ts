@@ -1,5 +1,7 @@
-// pf2e does not expose its level-based DC helper to modules, so the tables live here. Source: GM Core Difficulty
-// Classes (https://2e.aonprd.com/Rules.aspx?ID=2627), as recorded in the pf2e-infiltration skill's dc-guide.md.
+// pf2e does not expose its level-based DC helper to modules, so the tables live here. Source: GM Core pg. 53,
+// Difficulty Classes (https://2e.aonprd.com/Rules.aspx?ID=2627), as recorded in the pf2e-infiltration skill's
+// dc-guide.md. The page number is the one the pf2e system's own GM Screen journal gives for both tables
+// (Compendium.pf2e.journals.JournalEntry.S55aqwWIzpQRFhcq, pages "DCs by Level" and "DC Adjustments").
 
 /** Level-Based DCs table: the index is the level, from 0 to 25. */
 const LEVEL_DCS = [
