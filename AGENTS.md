@@ -94,6 +94,30 @@ Before asking for review, and again on the final branch state, run `typecheck`, 
 output or an earlier run. Passing unit tests do not show that the UI works: a change to Foundry-facing code is
 verified only after it has run in Foundry. If that was not possible, say so in the PR instead of claiming it works.
 
+## Clean code
+
+The aim is a codebase where a typical change touches few files, because every fact has exactly one home.
+
+- **One source of truth.** Each rule, constant, type, setting, string, and piece of logic is defined once and imported
+  everywhere else. Before adding one, search for an existing home and extend it instead of writing a second copy. Code
+  that only looks alike but changes for different reasons is not duplication; do not force a shared abstraction on it.
+- **Encapsulate logic behind a useful name.** When the same logic would appear a second time, extract it into a shared
+  function, type, or constant named for what it means in the game or the module, not for how it works. A reader should
+  understand a call site from the name and types alone. No unnamed magic numbers.
+- **Small functions that do one thing.** If describing a function takes "and", or it needs comments to separate its
+  parts, split it. Prefer early returns to deep nesting, and separate functions to boolean flags that switch behavior.
+- **Derive instead of listing in parallel.** When adding a new kind of something (an obstacle type, a point pool, a
+  setting) would mean editing a list or `switch` in several files, keep one registry or table and derive the rest from
+  it: types, defaults, UI, and language keys.
+- **Comments explain why, never what.** Do not write comments that restate the code; rename or extract until the code
+  says it. Comments are for intent, non-obvious constraints, workarounds, and rule citations (see "PF2e rules are never
+  stated from memory" below). No commented-out code and no history notes; git keeps history.
+- **Document each fact once and link to it.** Do not restate the same behavior, rule, or command list across the README,
+  `docs/`, TSDoc, and this file. Pick the one place that owns it and point to it from the others, so a change means
+  updating one place. Docs describe intent and usage; they do not narrate what the code already shows.
+- **Delete what is unused.** Remove dead code, unused exports and parameters, and leftover shims in the same change that
+  makes them unused.
+
 ## Code rules for this module
 
 - **Rules logic stays free of Foundry.** IP and AP math, caps, floors, band jumps, threshold triggers, Edge Point
