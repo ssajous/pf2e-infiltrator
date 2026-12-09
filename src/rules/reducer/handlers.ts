@@ -1,8 +1,12 @@
+import { CORE_RESULTS, isSuccess } from '../core-results';
 import { byKind } from '../kinds';
 import type { EventOf, LogEvent, Phase } from '../schema/events';
 import { changeAp } from './awareness';
+import { applyEffects } from './effects';
 import { setFlag } from './flags';
-import type { Replay } from './replay';
+import { earnIp } from './progress';
+import { type Replay, pairKey } from './replay';
+import type { Change } from './state';
 
 function setPhase(replay: Replay, phase: Phase): void {
     if (replay.ledger.phase === phase) return;
@@ -26,18 +30,52 @@ function start({ startOption }: EventOf<'start'>, replay: Replay): void {
     for (const objective of option.skipObjectives) ledger.skippedObjectives.add(objective);
 }
 
+// A result on a complication that has IP reaches this handler too. It is not replayed yet, so only obstacles count.
+function result(event: EventOf<'result'>, replay: Replay): void {
+    const obstacle = replay.obstacles.get(event.target);
+    if (!obstacle) return;
+    const { ip, ap } = CORE_RESULTS[event.degree];
+    const context = { pc: event.pc };
+    earnIp(replay, obstacle, ip, event.pc);
+    // A failed check alerts the house in the open: its Awareness Points go to the pool players may be shown.
+    changeAp(replay, 'visible', ap);
+    applyEffects(replay, obstacle.results[event.degree]?.effects ?? [], context);
+
+    if (!isSuccess(event.degree)) return;
+    replay.ledger.successes.add(obstacle.id);
+    // An option the design no longer has leaves a result on the obstacle alone.
+    const option = obstacle.options.find(({ id }) => id === event.option);
+    if (!option) return;
+    replay.ledger.successes.add(pairKey(obstacle.id, option.id));
+    applyEffects(replay, option.onSuccess, context);
+}
+
+function adjustIp({ obstacle: id, amount, pc }: EventOf<'adjustIp'>, replay: Replay): void {
+    const obstacle = replay.obstacles.get(id);
+    if (obstacle) earnIp(replay, obstacle, amount, pc);
+}
+
+/** Adds a mark to a set or takes it away, and records the change when the set really changed. */
+function mark(replay: Replay, marks: Set<string>, key: string, marked: boolean, change: Change): void {
+    if (marks.has(key) === marked) return;
+    if (marked) marks.add(key);
+    else marks.delete(key);
+    replay.changes.push(change);
+}
+
 /** An event kind the replay does not act on yet. It stays in the log and changes nothing. */
 const notReplayedYet = (): void => {};
 
 export const applyEvent = byKind<LogEvent, [replay: Replay], void>({
     start,
     phaseChange: ({ phase }, replay) => setPhase(replay, phase),
-    result: notReplayedYet,
-    adjustIp: notReplayedYet,
+    result,
+    adjustIp,
     adjustAp: notReplayedYet,
     adjustProgress: notReplayedYet,
     markPcDone: notReplayedYet,
-    markObstacleOvercome: notReplayedYet,
+    markObstacleOvercome: ({ obstacle, marked }, replay) =>
+        mark(replay, replay.ledger.markedObstacles, obstacle, marked, { kind: 'obstacleMarked', obstacle, marked }),
     markObjectiveComplete: notReplayedYet,
     endRound: notReplayedYet,
     clockPause: notReplayedYet,
