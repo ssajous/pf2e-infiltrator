@@ -1,12 +1,15 @@
 import { z } from 'zod';
 
 /**
- * An author's id for a design element. The character set keeps an id usable inside a pf2e roll option, where `:` and
- * `,` are separators.
+ * An author's id for a design element. The character set keeps an id usable inside the roll option that names the
+ * element (`pf2e-infiltrator:<run>:<element>:<option>`), which pf2e writes in a comma-separated list.
  */
 export const idSchema = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]*$/);
 
 export const nameSchema = z.string().min(1);
+
+/** A pf2e slug, such as an action or a trait: lower case words joined by hyphens. */
+export const slugSchema = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 
 /** Text that an element cannot do without. */
 export const requiredTextSchema = z.string().min(1);
@@ -24,7 +27,7 @@ export const scaledNumberSchema = z
     .meta({ id: 'ScaledNumber' });
 export type ScaledNumber = z.infer<typeof scaledNumberSchema>;
 
-export const DEGREES = ['criticalSuccess', 'success', 'failure', 'criticalFailure'] as const;
+const DEGREES = ['criticalSuccess', 'success', 'failure', 'criticalFailure'] as const;
 export const degreeSchema = z.enum(DEGREES);
 export type Degree = z.infer<typeof degreeSchema>;
 

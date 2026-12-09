@@ -24,11 +24,11 @@ export type ElementKind = keyof ReturnType<typeof elementLists>;
 
 /** The ids a design defines, by kind of element. */
 export function elementIds(design: Design): Record<ElementKind, string[]> {
-    const lists = Object.entries(elementLists(design)) as [ElementKind, { id: string }[]][];
-    return Object.fromEntries(lists.map(([kind, elements]) => [kind, elements.map(({ id }) => id)])) as Record<
-        ElementKind,
-        string[]
-    >;
+    const idsByKind = Object.entries(elementLists(design)).map(([kind, elements]) => [
+        kind,
+        elements.map(({ id }) => id),
+    ]);
+    return Object.fromEntries(idsByKind);
 }
 
 /** The kinds of element that offer check options. */

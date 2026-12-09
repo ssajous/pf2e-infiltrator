@@ -16,7 +16,7 @@ export function kindUnion<Shapes extends KindShapes>(shapes: Shapes): z.ZodDiscr
 type Kinded = { kind: string };
 
 /** One handler for each kind of a union. A kind without a handler does not compile. */
-export type KindHandlers<Union extends Kinded, Args extends unknown[], Result> = {
+type KindHandlers<Union extends Kinded, Args extends unknown[], Result> = {
     [Kind in Union['kind']]: (value: Extract<Union, { kind: Kind }>, ...args: Args) => Result;
 };
 

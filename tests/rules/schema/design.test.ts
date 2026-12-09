@@ -391,6 +391,18 @@ describe('parseDesign errors', () => {
         expect(error.path).toEqual(['flags', 0, 'id']);
     });
 
+    it.each(['Create a Diversion', 'create_a_diversion', ''])('rejects the action slug %j', (action) => {
+        const option = optionInput('a', { roll: { kind: 'action', action } });
+        const raw = designInput({ complications: [{ id: 'dog', name: 'Dog', options: [option] }] });
+        expect(errorsOf(raw)[0].path).toEqual(['complications', 0, 'options', 0, 'roll', 'action']);
+    });
+
+    it('rejects a rules link that is not a Foundry UUID', () => {
+        const activity = { id: 'scout', name: 'Scout', uuid: 'Scout Location' };
+        const [error] = errorsOf(designInput({ preparation: { activities: [activity] } }));
+        expect(error.path).toEqual(['preparation', 'activities', 0, 'uuid']);
+    });
+
     it('rejects another schema version', () => {
         expect(errorsOf({ ...designInput(), schemaVersion: 2 })[0].path).toEqual(['schemaVersion']);
     });

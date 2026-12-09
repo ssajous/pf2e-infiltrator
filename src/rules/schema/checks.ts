@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { DC_ADJUSTMENTS, type DcAdjustment } from '../dc-table';
 import { kindUnion } from '../kinds';
-import { degreeSchema, idSchema, nameSchema, textSchema } from './common';
+import { degreeSchema, idSchema, nameSchema, slugSchema, textSchema } from './common';
 import { conditionSchema } from './conditions';
 import { effectsSchema } from './effects';
 
@@ -34,7 +34,7 @@ const rollKinds = {
     lore: { name: nameSchema },
     flat: {},
     /** A pf2e action by slug, as `[[/act]]` takes it (src/module/system/text-editor.ts in pf2e 8.7.0). */
-    action: { action: nameSchema, variant: nameSchema.optional() },
+    action: { action: slugSchema, variant: slugSchema.optional() },
     /** A Strike. The option's DC is the Armor Class. */
     strike: {},
 };

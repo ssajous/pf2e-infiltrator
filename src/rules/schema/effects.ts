@@ -20,7 +20,7 @@ const effectKinds = {
     encounterNote: { text: requiredTextSchema },
 };
 
-export const effectSchema = kindUnion(effectKinds).meta({ id: 'Effect' });
+const effectSchema = kindUnion(effectKinds).meta({ id: 'Effect' });
 export type Effect = z.infer<typeof effectSchema>;
 
 export const effectsSchema = z.array(effectSchema).default([]);

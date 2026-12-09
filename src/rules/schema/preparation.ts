@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { checkOptionSchema, preparationResultsSchema } from './checks';
-import { countSchema, idSchema, nameSchema, positiveCountSchema, textSchema } from './common';
+import { countSchema, idSchema, nameSchema, positiveCountSchema, slugSchema, textSchema } from './common';
 import { requirementsSchema } from './conditions';
 import { effectsSchema } from './effects';
 
@@ -15,10 +15,13 @@ const extraDaySchema = z.strictObject({
 const activitySchema = z.strictObject({
     id: idSchema,
     name: nameSchema,
-    /** The compendium entry that holds the rules text, which is linked and never copied. */
-    uuid: nameSchema.optional(),
+    /** The Foundry UUID of the compendium entry that holds the rules text, which is linked and never copied. */
+    uuid: z
+        .string()
+        .regex(/^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)+$/)
+        .optional(),
     /** pf2e trait slugs. `secret` makes the roll a secret check. */
-    traits: z.array(nameSchema).default([]),
+    traits: z.array(slugSchema).default([]),
     /** Left off the players' Preparation card. */
     hidden: z.boolean().default(false),
     cost: textSchema,
