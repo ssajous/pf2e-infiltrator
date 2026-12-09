@@ -6,6 +6,9 @@ import { z } from 'zod';
  */
 export const idSchema = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]*$/);
 
+/** The id Foundry gave a document: a journal, an actor, a user. Foundry owns its format. */
+export const foundryIdSchema = z.string().min(1);
+
 export const nameSchema = z.string().min(1);
 
 /** A pf2e slug, such as an action or a trait. Whether pf2e knows it can only be told inside Foundry. */

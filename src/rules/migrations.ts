@@ -40,3 +40,12 @@ export const DESIGN_SCHEMA_VERSION = currentSchemaVersion(DESIGN_MIGRATIONS);
 export function migrateDesign(raw: unknown): unknown {
     return runMigrations(raw, DESIGN_MIGRATIONS);
 }
+
+/** In version order. Appending a migration is what bumps the run's schema version. */
+const RUN_MIGRATIONS: readonly Migration[] = [];
+
+export const RUN_SCHEMA_VERSION = currentSchemaVersion(RUN_MIGRATIONS);
+
+export function migrateRun(raw: unknown): unknown {
+    return runMigrations(raw, RUN_MIGRATIONS);
+}

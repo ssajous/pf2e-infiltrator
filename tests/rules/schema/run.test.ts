@@ -1,0 +1,162 @@
+import { describe, expect, it } from 'vitest';
+import { RUN_SCHEMA_VERSION, migrateRun } from '../../../src/rules/migrations';
+import { parseRun, runJsonSchema } from '../../../src/rules/schema/run';
+
+const stamp = { id: 'e1', seq: 1, time: 1000, user: 'gm' };
+const runInput = (log: Record<string, unknown> = {}) => ({ schemaVersion: 1, designId: 'journal1', log });
+
+function parsed(raw: unknown) {
+    const result = parseRun(raw);
+    if (!result.ok) expect.fail(`the run does not parse: ${JSON.stringify(result.errors)}`);
+    return result.run;
+}
+
+function errorsOf(raw: unknown) {
+    const result = parseRun(raw);
+    if (result.ok) expect.fail('expected the run to be rejected');
+    return result.errors;
+}
+
+describe('parseRun', () => {
+    it('fills a new run with defaults', () => {
+        expect(parsed({ schemaVersion: 1, designId: 'journal1' })).toEqual({
+            schemaVersion: 1,
+            designId: 'journal1',
+            partyId: null,
+            hasActed: [],
+            log: {},
+        });
+    });
+
+    it('keeps the party, who has acted and the log', () => {
+        const run = parsed({
+            ...runInput({ e1: { ...stamp, kind: 'endRound' } }),
+            partyId: 'party1',
+            hasActed: ['pc1'],
+        });
+        expect(run.partyId).toBe('party1');
+        expect(run.hasActed).toEqual(['pc1']);
+        expect(run.log).toEqual({ e1: { ...stamp, undone: false, kind: 'endRound' } });
+    });
+
+    it('parses its own output again without changing it', () => {
+        const once = parsed(runInput({ e1: { ...stamp, kind: 'result', target: 'gate', degree: 'success' } }));
+        expect(parseRun(once)).toEqual({ ok: true, run: once });
+    });
+
+    // One row per event kind of spec section 7. Defaults are given when they differ from what was written.
+    it.each<[Record<string, unknown>, Record<string, unknown>?]>([
+        [{ kind: 'start' }],
+        [{ kind: 'start', startOption: 'quiet' }],
+        [{ kind: 'phaseChange', phase: 'ended' }],
+        [{ kind: 'result', target: 'gate', degree: 'criticalFailure' }, { source: 'button' }],
+        [{ kind: 'result', target: 'gate', degree: 'success', option: 'pick', pc: 'pc1', source: 'chat' }],
+        [{ kind: 'adjustIp', obstacle: 'gate', amount: -1 }],
+        [{ kind: 'adjustIp', obstacle: 'gate', amount: 1, pc: 'pc1' }],
+        [{ kind: 'adjustAp', pool: 'hidden', amount: 2 }],
+        [{ kind: 'adjustProgress', objective: 'vault', amount: 1 }],
+        [{ kind: 'markPcDone', objective: 'in', pc: 'pc1' }, { marked: true }],
+        [{ kind: 'markObstacleOvercome', obstacle: 'gate' }, { marked: true }],
+        [{ kind: 'markObjectiveComplete', objective: 'in', marked: false }],
+        [{ kind: 'endRound' }],
+        [{ kind: 'clockPause', paused: true }],
+        [{ kind: 'apReason', reason: 'fight' }],
+        [{ kind: 'jump' }],
+        [{ kind: 'jump', band: 'roused' }],
+        [{ kind: 'flagChange', flag: 'warned', value: true }],
+        [
+            { kind: 'edgePointGrant', edgePoint: { name: 'Pass' }, libraryId: 'pass', holder: 'pc1' },
+            { edgePoint: { name: 'Pass', playerText: '', gmTruth: '', kind: 'good' } },
+        ],
+        [{ kind: 'edgePointSpend', edgePoint: 'e7' }],
+        [{ kind: 'edgePointReveal', edgePoint: 'e7', to: 'holder' }],
+        [{ kind: 'complicationTriggered', complication: 'dog' }],
+        [{ kind: 'complicationDismissed', complication: 'dog' }],
+        [{ kind: 'complicationResolved', complication: 'dog' }],
+        [{ kind: 'complicationResolved', complication: 'dog', degree: 'failure', option: 'run', pc: 'pc1' }],
+        [{ kind: 'opportunityResult', opportunity: 'keys', degree: 'success' }],
+        [{ kind: 'preparationResult', activity: 'scout', degree: 'criticalFailure', option: 'watch', pc: 'pc1' }],
+        [{ kind: 'timerStart', timer: 'bell' }],
+    ])('accepts the event %j', (event, defaults = {}) => {
+        const run = parsed(runInput({ e1: { ...stamp, ...event } }));
+        expect(run.log.e1).toEqual({ ...stamp, undone: false, ...event, ...defaults });
+    });
+
+    it('reports a missing field of an event with its path', () => {
+        expect(errorsOf(runInput({ e1: { ...stamp, kind: 'result', target: 'gate' } }))).toEqual([
+            { path: ['log', 'e1', 'degree'], code: 'invalid_value', data: expect.anything() },
+        ]);
+    });
+
+    it('reports an unknown event kind and a misspelled field', () => {
+        const [unknown] = errorsOf(runInput({ e1: { ...stamp, kind: 'explode' } }));
+        expect(unknown).toMatchObject({ path: ['log', 'e1', 'kind'], code: 'invalid_union' });
+        const [misspelled] = errorsOf(runInput({ e1: { ...stamp, kind: 'endRound', undon: true } }));
+        expect(misspelled).toEqual({ path: ['log', 'e1'], code: 'unrecognized_keys', data: { keys: ['undon'] } });
+    });
+
+    it('rejects an event filed under a key that is not its id', () => {
+        expect(errorsOf(runInput({ e2: { ...stamp, kind: 'endRound' } }))).toEqual([
+            { path: ['log', 'e2', 'id'], code: 'custom', data: { params: { expected: 'e2' } } },
+        ]);
+    });
+
+    it('rejects an event id with a dot, which Foundry would read as a path', () => {
+        const [error] = errorsOf(runInput({ 'a.b': { ...stamp, id: 'a.b', kind: 'endRound' } }));
+        expect(error.path.slice(0, 2)).toEqual(['log', 'a.b']);
+        expect(JSON.stringify(error)).not.toMatch(/message|Invalid/);
+    });
+
+    it('rejects another schema version, a missing design and a value that is no run', () => {
+        expect(errorsOf({ ...runInput(), schemaVersion: 2 })[0].path).toEqual(['schemaVersion']);
+        expect(errorsOf({ schemaVersion: 1 })[0].path).toEqual(['designId']);
+        expect(errorsOf(null)).toEqual([{ path: [], code: 'invalid_type', data: { expected: 'object' } }]);
+    });
+});
+
+describe('runJsonSchema', () => {
+    const schema = runJsonSchema() as {
+        required: string[];
+        properties: { log: { additionalProperties: { oneOf: { properties: { kind: { const: string } } }[] } } };
+    };
+
+    it('requires only what has no default', () => {
+        expect(schema.required).toEqual(['schemaVersion', 'designId']);
+    });
+
+    it('lists every event kind of spec section 7', () => {
+        expect(schema.properties.log.additionalProperties.oneOf.map((event) => event.properties.kind.const)).toEqual([
+            'start',
+            'phaseChange',
+            'result',
+            'adjustIp',
+            'adjustAp',
+            'adjustProgress',
+            'markPcDone',
+            'markObstacleOvercome',
+            'markObjectiveComplete',
+            'endRound',
+            'clockPause',
+            'apReason',
+            'jump',
+            'flagChange',
+            'edgePointGrant',
+            'edgePointSpend',
+            'edgePointReveal',
+            'complicationTriggered',
+            'complicationDismissed',
+            'complicationResolved',
+            'opportunityResult',
+            'preparationResult',
+            'timerStart',
+        ]);
+    });
+});
+
+describe('migrateRun', () => {
+    it('is the identity while version 1 is the only version', () => {
+        const raw = runInput();
+        expect(RUN_SCHEMA_VERSION).toBe(1);
+        expect(migrateRun(raw)).toBe(raw);
+    });
+});

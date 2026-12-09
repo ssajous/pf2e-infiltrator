@@ -1,0 +1,85 @@
+import { z } from 'zod';
+import { kindUnionWith } from '../kinds';
+import { countSchema, degreeSchema, foundryIdSchema, idSchema } from './common';
+import { edgePointSchema } from './edge-points';
+import { apPoolSchema } from './effects';
+
+/**
+ * An event's id is also its key in the stored log, where Foundry reads a dot in a key as a path into nested objects
+ * (`expandObjectInPlace` in common/utils/helpers.mjs, Foundry 14.371).
+ */
+export const eventIdSchema = z.string().regex(/^[^.]+$/);
+
+const eventStampShape = {
+    id: eventIdSchema,
+    /** The event's place in the log. Events replay in rising order, and an append takes the next number. */
+    seq: countSchema,
+    /** When it was appended, in milliseconds since the Unix epoch. */
+    time: countSchema,
+    user: foundryIdSchema,
+};
+/** What the Foundry layer supplies when it appends an event. */
+export type EventStamp = z.infer<z.ZodObject<typeof eventStampShape>>;
+
+// The round an event happened in is not stored: the reducer derives it from the End round events before it.
+const sharedShape = {
+    ...eventStampShape,
+    /** An undone event stays in the log and has no effect. */
+    undone: z.boolean().default(false),
+};
+
+const phaseSchema = z.enum(['preparation', 'infiltration', 'ended']);
+export type Phase = z.infer<typeof phaseSchema>;
+
+/** A check someone rolled: the degree, and the option and the PC when they are known. */
+const rollShape = { option: idSchema.optional(), pc: foundryIdSchema.optional() };
+
+const marked = z.boolean().default(true);
+
+/** The id a run gives an Edge Point it holds. */
+const heldEdgePointSchema = z.string().min(1);
+
+const eventKinds = {
+    /** The infiltration begins, with the start option the GM chose if the design offers any. */
+    start: { startOption: idSchema.optional() },
+    phaseChange: { phase: phaseSchema },
+    /** A result on an obstacle, or on a complication that has IP. `source` is where the GM applied it from. */
+    result: {
+        target: idSchema,
+        degree: degreeSchema,
+        ...rollShape,
+        source: z.enum(['button', 'chat']).default('button'),
+    },
+    /** The GM's manual changes. None of them is held back by a cap in the rules except that counts stop at 0. */
+    adjustIp: { obstacle: idSchema, amount: z.int(), pc: foundryIdSchema.optional() },
+    adjustAp: { pool: apPoolSchema, amount: z.int() },
+    adjustProgress: { objective: idSchema, amount: z.int() },
+    markPcDone: { objective: idSchema, pc: foundryIdSchema, marked },
+    markObstacleOvercome: { obstacle: idSchema, marked },
+    markObjectiveComplete: { objective: idSchema, marked },
+    endRound: {},
+    clockPause: { paused: z.boolean() },
+    apReason: { reason: idSchema },
+    /** To the named band, or to the next band when none is named. */
+    jump: { band: idSchema.optional() },
+    flagChange: { flag: idSchema, value: z.boolean() },
+    /**
+     * The whole Edge Point is stored, so a held one never changes when the design is imported again. `libraryId` only
+     * records where it came from.
+     */
+    edgePointGrant: { edgePoint: edgePointSchema, libraryId: idSchema.optional(), holder: foundryIdSchema.optional() },
+    edgePointSpend: { edgePoint: heldEdgePointSchema },
+    edgePointReveal: { edgePoint: heldEdgePointSchema, to: z.enum(['everyone', 'holder']) },
+    complicationTriggered: { complication: idSchema },
+    complicationDismissed: { complication: idSchema },
+    /** Without a degree it resolves a complication that has no check. */
+    complicationResolved: { complication: idSchema, degree: degreeSchema.optional(), ...rollShape },
+    opportunityResult: { opportunity: idSchema, degree: degreeSchema.optional(), ...rollShape },
+    preparationResult: { activity: idSchema, degree: degreeSchema, ...rollShape },
+    timerStart: { timer: idSchema },
+};
+
+export const eventSchema = kindUnionWith(sharedShape, eventKinds);
+export type LogEvent = z.infer<typeof eventSchema>;
+export type EventKind = LogEvent['kind'];
+export type EventOf<Kind extends EventKind> = Extract<LogEvent, { kind: Kind }>;

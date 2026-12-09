@@ -3,9 +3,13 @@ import { kindUnion } from '../kinds';
 import { flagValueShape, idSchema, requiredTextSchema } from './common';
 import { edgePointSchema } from './edge-points';
 
+/** The two Awareness Point pools. Players may be shown the visible one; bands follow the two together. */
+export const apPoolSchema = z.enum(['visible', 'hidden']);
+export type ApPool = z.infer<typeof apPoolSchema>;
+
 const effectKinds = {
     /** A negative amount reduces the pool and respects the floor. */
-    ap: { amount: z.int(), pool: z.enum(['visible', 'hidden']).default('visible') },
+    ap: { amount: z.int(), pool: apPoolSchema.default('visible') },
     jumpToNextBand: {},
     jumpToBand: { band: idSchema },
     ip: { obstacle: idSchema, amount: z.int() },
