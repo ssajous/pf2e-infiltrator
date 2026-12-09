@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest';
+import * as events from '../../src/rules/events';
+import type { LogEvent } from '../../src/rules/schema/events';
+import { parseRun } from '../../src/rules/schema/run';
+
+const stamp = { id: 'e1', seq: 4, time: 1000, user: 'gm' };
+
+describe('event constructors', () => {
+    it.each<[string, LogEvent, Record<string, unknown>]>([
+        ['start with an option', events.startEvent(stamp, 'quiet'), { kind: 'start', startOption: 'quiet' }],
+        ['start without one', events.startEvent(stamp), { kind: 'start' }],
+        ['phase change', events.phaseChangeEvent(stamp, 'ended'), { kind: 'phaseChange', phase: 'ended' }],
+        [
+            'result from a button',
+            events.resultEvent(stamp, { target: 'gate', degree: 'success' }),
+            { kind: 'result', target: 'gate', degree: 'success', source: 'button' },
+        ],
+        [
+            'result from chat, with its option and PC',
+            events.resultEvent(stamp, { target: 'gate', degree: 'failure', option: 'pick', pc: 'pc1', source: 'chat' }),
+            { kind: 'result', target: 'gate', degree: 'failure', option: 'pick', pc: 'pc1', source: 'chat' },
+        ],
+        [
+            'IP adjustment',
+            events.adjustIpEvent(stamp, { obstacle: 'gate', amount: -1 }),
+            { kind: 'adjustIp', obstacle: 'gate', amount: -1 },
+        ],
+        [
+            'IP adjustment for one PC',
+            events.adjustIpEvent(stamp, { obstacle: 'gate', amount: 1, pc: 'pc1' }),
+            { kind: 'adjustIp', obstacle: 'gate', amount: 1, pc: 'pc1' },
+        ],
+        ['AP adjustment', events.adjustApEvent(stamp, 'hidden', 2), { kind: 'adjustAp', pool: 'hidden', amount: 2 }],
+        [
+            'off-card progress',
+            events.adjustProgressEvent(stamp, 'vault', 1),
+            { kind: 'adjustProgress', objective: 'vault', amount: 1 },
+        ],
+        [
+            'PC marked done',
+            events.markPcDoneEvent(stamp, { objective: 'in', pc: 'pc1' }),
+            { kind: 'markPcDone', objective: 'in', pc: 'pc1', marked: true },
+        ],
+        [
+            'PC unmarked',
+            events.markPcDoneEvent(stamp, { objective: 'in', pc: 'pc1', marked: false }),
+            { kind: 'markPcDone', objective: 'in', pc: 'pc1', marked: false },
+        ],
+        [
+            'obstacle marked overcome',
+            events.markObstacleOvercomeEvent(stamp, 'gate'),
+            { kind: 'markObstacleOvercome', obstacle: 'gate', marked: true },
+        ],
+        [
+            'objective unmarked',
+            events.markObjectiveCompleteEvent(stamp, 'in', false),
+            { kind: 'markObjectiveComplete', objective: 'in', marked: false },
+        ],
+        ['end round', events.endRoundEvent(stamp), { kind: 'endRound' }],
+        ['clock pause', events.clockPauseEvent(stamp, true), { kind: 'clockPause', paused: true }],
+        ['AP reason', events.apReasonEvent(stamp, 'fight'), { kind: 'apReason', reason: 'fight' }],
+        ['jump to the next band', events.jumpEvent(stamp), { kind: 'jump' }],
+        ['jump to a named band', events.jumpEvent(stamp, 'roused'), { kind: 'jump', band: 'roused' }],
+        [
+            'flag change',
+            events.flagChangeEvent(stamp, 'warned', true),
+            { kind: 'flagChange', flag: 'warned', value: true },
+        ],
+    ])('builds a %s event that the run schema stores unchanged', (_label, event, fields) => {
+        expect(event).toStrictEqual({ ...stamp, undone: false, ...fields });
+        expect(parseRun({ schemaVersion: 1, designId: 'journal1', log: { e1: event } })).toStrictEqual({
+            ok: true,
+            run: { schemaVersion: 1, designId: 'journal1', partyId: null, hasActed: [], log: { e1: event } },
+        });
+    });
+});
+
+describe('the order of a log', () => {
+    const at = (id: string, seq: number) => events.endRoundEvent({ id, seq, time: 0, user: 'gm' });
+
+    it('starts sequence numbers at 1 and continues after the highest one', () => {
+        expect(events.nextSequence({})).toBe(1);
+        expect(events.nextSequence({ a: at('a', 3), b: at('b', 7), c: at('c', 5) })).toBe(8);
+    });
+
+    it('replays by sequence number, and by id when two clients took the same number', () => {
+        const log = { z: at('z', 2), b: at('b', 3), a: at('a', 3), B: at('B', 3), y: at('y', 1) };
+        expect(events.inReplayOrder(log).map((event) => event.id)).toEqual(['y', 'z', 'B', 'a', 'b']);
+    });
+});
