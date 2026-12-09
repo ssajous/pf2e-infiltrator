@@ -21,7 +21,22 @@ function elementLists(design: Design) {
     } satisfies Record<string, { id: string }[]>;
 }
 
-export type ElementKind = keyof ReturnType<typeof elementLists>;
+type ElementLists = ReturnType<typeof elementLists>;
+
+export type ElementKind = keyof ElementLists;
+
+/** One function for each kind of element. A kind without one does not compile. */
+export type ElementMappers<Result> = {
+    [Kind in ElementKind]: (element: ElementLists[Kind][number]) => Result;
+};
+
+/** Maps every element of a design with the function for its kind, kind by kind. */
+export function mapElements<Result>(design: Design, mappers: ElementMappers<Result>): Result[] {
+    const lists = elementLists(design);
+    // TypeScript cannot follow that the function picked by a kind takes the elements listed under that kind.
+    const mapperOf = mappers as Record<ElementKind, (element: { id: string }) => Result>;
+    return (Object.keys(lists) as ElementKind[]).flatMap((kind) => lists[kind].map(mapperOf[kind]));
+}
 
 /** The ids a design defines, by kind of element. */
 export function elementIds(design: Design): Record<ElementKind, string[]> {

@@ -11,7 +11,14 @@ import type { Obstacle } from '../schema/obstacles';
 import type { Opportunity } from '../schema/opportunities';
 import type { Activity } from '../schema/preparation';
 import type { Timer } from '../schema/timers';
-import { CHECKED_KINDS, type ElementKind, checkedElements, elementIds } from './elements';
+import {
+    CHECKED_KINDS,
+    type ElementKind,
+    type ElementMappers,
+    checkedElements,
+    elementIds,
+    mapElements,
+} from './elements';
 import { type DesignWarning, warning } from './warnings';
 
 /** An id that must name an element of one of the `expected` kinds, and an option of that element when one is given. */
@@ -150,20 +157,23 @@ const edgePointPointers = (edgePoint: LibraryEdgePoint): Pointers => ({
     targets: restrictionTargets(edgePoint),
 });
 
-function pointers(design: Design): Pointers[] {
-    return [
-        ...design.startOptions.map(startOptionPointers),
-        ...design.awareness.reasons.map(effectPointers),
-        ...design.objectives.map(objectivePointers),
-        ...design.obstacles.map(obstaclePointers),
-        ...design.complications.map(complicationPointers),
-        ...design.opportunities.map(requirementPointers),
-        ...design.timers.map(timerPointers),
-        ...design.edgeLibrary.map(edgePointPointers),
-        ...design.preparation.extraDays.map(effectPointers),
-        ...design.preparation.activities.map(requirementPointers),
-    ];
-}
+const pointsAtNothing = ({ id }: { id: string }): Pointers => ({ from: id });
+
+const pointersByKind: ElementMappers<Pointers> = {
+    flag: pointsAtNothing,
+    startOption: startOptionPointers,
+    band: pointsAtNothing,
+    threshold: pointsAtNothing,
+    reason: effectPointers,
+    objective: objectivePointers,
+    obstacle: obstaclePointers,
+    complication: complicationPointers,
+    opportunity: requirementPointers,
+    timer: timerPointers,
+    edgePoint: edgePointPointers,
+    extraDay: effectPointers,
+    activity: requirementPointers,
+};
 
 function allTargets({ targets = [], conditions = [], effects = [] }: Pointers): Target[] {
     const written = conditions.filter((condition) => condition !== undefined);
@@ -188,7 +198,7 @@ export function referenceWarnings(design: Design): DesignWarning[] {
         return [warning('unknownOption', from, { element: id, option })];
     };
 
-    return pointers(design).flatMap((element) =>
+    return mapElements(design, pointersByKind).flatMap((element) =>
         allTargets(element).flatMap((target) => missing(element.from, target)),
     );
 }
