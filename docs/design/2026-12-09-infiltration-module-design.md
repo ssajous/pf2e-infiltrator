@@ -37,7 +37,7 @@ The priorities are in that order. Automation is the lowest, and manual control m
 - Let the GM improvise at the table: on-the-fly Edge Points and off-card point changes, without authoring anything.
 - Acceptance: a reference infiltration (a private campaign design, kept outside this repository) runs end to end. It
   exercises a pick-one individual objective, a pooled objective with gated obstacles and a loud option, an obstacle that
-  a prop auto-completes with a band jump, seven AP bands with first-time complications, +1 and +2 DC increases, the band
+  a prop auto-completes with a band jump, AP bands split into thresholds with first-time complications, +1 and +2 DC increases, the band
   floor, two band-started timers, a 10 minute round clock, a group-scored complication, a complication with no check,
   opportunities that reduce AP, secret and fake and cursed Edge Points from preparation, earlier-scene Edge Point grants,
   on-the-fly Edge Points, and a starting AP chosen from start options.
@@ -170,20 +170,26 @@ One `design` page per design journal. Every element has a stable string `id` cho
   - `dcOverrides`, a list of `when` condition and DC (a DC that drops after the first success);
   - `closedWhen`, a condition that removes the option.
 - **Condition:** a small data language evaluated by the rules core: a flag's value, an obstacle overcome, an objective
-  complete, a success recorded on an obstacle, a success recorded on a named option, total AP at least or below a
-  number, a band reached, the round at least a number, the party's unspent Edge Points equal to a number, and `all`,
+  complete, a success recorded on an obstacle, a success recorded on a named option, total AP at least or below a number, a band or a threshold reached, a preparation activity succeeded, the round at least a number, the party's unspent Edge Points equal to a number, and `all`,
   `any`, `not`. A success on an obstacle is always known. A success on a named option is known only when the result
   named the option (section 8), so the design checker warns when a DC override or a closed option depends on one.
-- **Effect:** AP change to the visible or hidden pool (a negative amount reduces and respects the floor), jump to the
-  next band, IP to an obstacle, grant an Edge Point (a library id or inline data), start a timer, trigger a complication,
+- **Effect:** AP change to the visible or hidden pool (a negative amount reduces and respects the floor), jump to the next band or to a named band, IP to an obstacle, grant an Edge Point (a library id or inline data), start a timer, trigger a complication,
   set a flag, and two reminder-only effects that are shown but never applied: a bonus or penalty note ("+1 circumstance
   to the next obstacle check") and an encounter note.
 - **Results:** up to four degrees, each with `gmText`, optional `playerText`, and effects.
 
 **Awareness**
 
-- `bands`: an ordered list. Each has `id`, `from` (the AP where it starts), a name, `gmText`, a short in-fiction
-  `playerText`, and `dcIncrease` (the total increase while in this band, not cumulative).
+- `bands`: an ordered list of named alert levels. Each has `id`, a name, `gmText`, a short in-fiction `playerText`, an
+  optional `successText` (shown to the GM when the infiltration is completed while in this band), and one or more
+  `thresholds`.
+- A threshold has `id`, `from` (the AP where it starts), optional `gmText`, and optional `dcIncrease` (the total
+  increase from this threshold on, not cumulative; when omitted it carries over from the previous threshold). A band
+  starts at its first threshold, and the first band starts at 0.
+- Bands are what players are told, what a jump aims at, and what the floor holds. Thresholds are where DC increases and
+  first-time triggers sit. Example: a band "Uneasy" with thresholds at 6 and at 9 (+1 DC), then "Roused" at 12 and 15
+  (+2 DC). A jump from 7 lands on 12, and at 10 a reduction can go down to 6. A band with one threshold is the simple
+  case.
 - `failAt`, with failure `gmText` and optional `playerText`. The design also has success `gmText` and `playerText`.
 - `dcIncreaseAppliesTo`: obstacles only, or obstacles and complications.
 - `floor`: none, or "never below the start of the highest band reached".
@@ -216,23 +222,33 @@ One `design` page per design journal. Every element has a stable string `id` cho
 **Complications**
 
 - `id`, name, card art, `gmText`, `playerText`, optional IP (it then behaves like an obstacle).
-- `triggers`: any of band first reached, band reached every time, a critical failure on a named obstacle or option, a
+- `triggers`: any of threshold first reached, threshold reached every time, a critical failure on a named obstacle or option, a
   round number, or GM button only. `onlyIf` is an optional condition.
 - `rollers`: one PC (others may Aid), every PC, or group-scored. Group scoring maps the count of successes to a degree
   with ordered rules (more than half, exactly half, fewer than half, none).
 - Check options (none is allowed) and results. A complication with no check has one automatic result.
 - `blocks`: which PCs are marked blocked until it is resolved.
-- Bands do not list complications. The GM view derives "first time: X" from the complications' triggers.
+- Bands and thresholds do not list complications. The GM view derives "first time: X" from the complications'
+  triggers.
 
 **Opportunities**
 
 - Same shape as complications for options and results, with no IP.
-- `availability`: once, repeatable, or once per fight, plus an optional `onlyIf` condition and requirement text.
+- `availability`: once, repeatable, repeatable until it succeeds, or once per fight, plus an optional `onlyIf` condition and requirement text.
 
 **Timers**
 
 - `id`, name, length in rounds, `gmText`, optional `playerText`, and effects when it fires.
-- Started by an effect, or by `startsWhen`: the first time a named band is reached.
+- Started by an effect, or by `startsWhen`: the first time a named threshold is reached.
+
+**Patterns that need no extra schema**
+
+- A gate with its own check (search for the hidden door, and a failure costs no AP) is an opportunity that is repeatable
+  until it succeeds and whose success sets the flag the obstacle requires.
+- A result that depends on a condition ("if the doors are barred, use the Failure result instead") stays GM text. The GM
+  presses the other result button.
+- A prop that finishes an obstacle outright and raises the alarm is the obstacle's `autoComplete` on a flag, with a jump
+  effect that names the band.
 
 **Edge Point library**
 
@@ -264,7 +280,7 @@ are log events, so they can be undone like anything else.
 
 Each log event has an id, a timestamp, the user, the round it happened in, a type, a payload and an `undone` mark. Types:
 start, result (target, option if known, PC if individual, degree, and whether it came from a button or a chat message),
-manual adjustment (IP, visible AP, hidden AP, off-card progress, mark a PC done), end round, AP reason, band jump, flag
+manual adjustment (IP, visible AP, hidden AP, off-card progress, mark a PC done, mark an obstacle overcome, mark an objective complete), end round, AP reason, band jump, flag
 change, Edge Point grant, spend and reveal, complication triggered, dismissed and resolved, opportunity result,
 preparation result, timer start, and phase change.
 
@@ -276,20 +292,23 @@ All of this lives in the reducer and is covered by tests.
   what the obstacle needs. For an individual obstacle the result belongs to one PC, and a PC can overcome an individual
   obstacle once per objective (AoN 3062).
 - **Off-card progress:** each objective has a counter the GM can change directly, for improvised checks. It counts
-  toward an `ipTarget`. For `eachPcAnyOne` the GM can mark a PC done directly.
+  toward an `ipTarget`. For `eachPcAnyOne` the GM can mark a PC done directly. The GM can also mark any obstacle overcome or any
+  objective complete directly (the party got past it some other way).
 - **AP pools:** visible and hidden. The total drives bands, DC increases, triggers and failure. Failed-check AP and the
   clock go to the visible pool. AP from preparation results goes to the hidden pool.
-- **Bands:** the current band is the last one whose `from` is at or below the total. The DC increase is the current
-  band's value, added to obstacle checks, and to complication checks when the design says so.
+- **Bands and thresholds:** the current threshold is the last one whose `from` is at or below the total, and the current
+  band is the band that holds it. The DC increase is the current threshold's value, added to obstacle checks, and to
+  complication checks when the design says so.
 - **What players see of AP:** there is one band, driven by the total, and player surfaces show that band's name and
   fiction text. Hidden AP can therefore move the band players see, without showing why. The optional AP number shows the
   visible pool only, so turning it on can let players infer hidden AP. It is off by default.
 - **Floor:** when on, effect-driven reductions cannot take the total below the start of the highest band reached. The
   GM's manual minus buttons are never blocked.
-- **Jump:** adds enough visible AP to reach the start of the next band. With "one jump per encounter" on, a second jump
+- **Jump:** adds enough visible AP to reach the start of the next band. A jump effect that names a band raises the
+  total to that band's start, and does nothing if the total is already there. With "one jump per encounter" on, a second jump
   before the next End round asks for confirmation instead of being refused.
 - **Clock:** End round advances the round, clears "has acted", ticks timers, and adds the clock's AP unless paused.
-- **Timers:** a timer with `startsWhen` starts by itself when its band is first reached, as part of the event that
+- **Timers:** a timer with `startsWhen` starts by itself when its threshold is first reached, as part of the event that
   crossed it, and is undone with that event. Timers count down on End round. When one fires it appears under "Needs
   attention" with its effects ready to apply. Firing never applies effects without a GM click.
 - **Triggers:** after every event the reducer checks complication triggers. A newly triggered complication is flagged
@@ -299,7 +318,7 @@ All of this lives in the reducer and is covered by tests.
   option chip before the result button (an optional extra click). A plain result button records a result on the obstacle
   only.
 - **Failure and completion:** reaching `failAt` shows the failure state and text. Completing every objective that was
-  not skipped shows the success state. Neither locks the GM out.
+  not skipped shows the success state, with the current band's `successText` when it has one. Neither locks the GM out.
 - **Effects and automation:** when the module knows the context (a complication or opportunity result button, or a chat
   Apply that names the option), mechanical effects are applied in the same log entry. When it does not (an obstacle's
   quick buttons do not know which option was rolled), option-specific effects appear as one-click chips beside the
@@ -352,7 +371,7 @@ One ApplicationV2 window per run, opened from a button on the run journal, a key
 changes a count is inside a collapsed panel.
 
 - **Top strip:** the round with End round and pause; visible AP and hidden AP, each with minus and plus; the total; the
-  current band and its DC increase; the jump button naming its target; a band track from 0 to the failure threshold; and
+  current band and its DC increase; the jump button naming its target; a track of bands and thresholds from 0 to the failure threshold; and
   the AP reason buttons.
 - **Left column:** objectives in order with progress. Each obstacle has its state (locked and why, open, overcome,
   closed), IP with minus and plus, the four result buttons, a chip for each option that has a twist (click it before a
@@ -388,10 +407,9 @@ changes a count is inside a collapsed panel.
 - The repository ships a JSON Schema for the design, a format document, and a small invented example design used by
   tests. Campaign designs are not committed here.
 - Hard errors (wrong types, missing required fields) are caught by the data model when Foundry imports.
-- **The design checker** is a pure function that returns warnings: bands not starting at 0, out of order or overlapping;
-  a DC increase that drops in a later band; ids that point at nothing; duplicate ids; an `ipTarget` the smallest party
-  cannot reach with the obstacles offered; an obstacle with fewer than 2 or more than 5 options; a failure threshold
-  inside a band. The API exposes it so an import workflow can read the warnings back.
+- **The design checker** is a pure function that returns warnings: thresholds not starting at 0 or out of
+  order; a band with no threshold; a DC increase that drops at a later threshold; ids that point at nothing; duplicate ids; an `ipTarget` the smallest party
+  cannot reach with the obstacles offered; an obstacle with fewer than 2 or more than 5 options; a failure threshold at or below the last threshold. The API exposes it so an import workflow can read the warnings back.
 - **PF2e Subsystems import (phase 2):** a pure converter from that module's export format to a design. Its events keep
   their ids as design ids. Live progress in the export is ignored.
 
