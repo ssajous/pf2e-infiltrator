@@ -1,7 +1,8 @@
 import { CORE_RESULTS, isSuccess } from '../core-results';
 import { byKind } from '../kinds';
 import type { EventOf, LogEvent, Phase } from '../schema/events';
-import { adjustApByHand, changeAp } from './awareness';
+import { adjustApByHand, changeAp, jumpToBand, jumpToNextBand } from './awareness';
+import { clockAmount } from './clock';
 import { applyEffects } from './effects';
 import { setFlag } from './flags';
 import { earnIp } from './progress';
@@ -64,6 +65,43 @@ function adjustProgress({ objective, amount }: EventOf<'adjustProgress'>, replay
     replay.changes.push({ kind: 'offCard', objective, amount: after - before });
 }
 
+// The clock's points are for the round that ends, so they are added before the round advances.
+function endRound(_event: EventOf<'endRound'>, replay: Replay): void {
+    const { ledger } = replay;
+    changeAp(replay, 'visible', clockAmount(replay));
+    ledger.round += 1;
+    ledger.jumpedThisRound = false;
+    replay.changes.push({ kind: 'round', round: ledger.round });
+}
+
+function clockPause({ paused }: EventOf<'clockPause'>, replay: Replay): void {
+    if (replay.ledger.clockPaused === paused) return;
+    replay.ledger.clockPaused = paused;
+    replay.changes.push({ kind: 'clock', paused });
+}
+
+function apReason({ reason: id }: EventOf<'apReason'>, replay: Replay): void {
+    const reason = replay.design.awareness.reasons.find((candidate) => candidate.id === id);
+    if (!reason) return;
+    applyEffects(replay, reason.effects);
+    if (!reason.fight) return;
+    for (const opportunity of replay.ledger.fightSinceLastUse.keys()) {
+        replay.ledger.fightSinceLastUse.set(opportunity, true);
+    }
+}
+
+// Only a jump the GM makes counts toward one jump per encounter. A jump made by an effect is the design's doing.
+function jump({ band }: EventOf<'jump'>, replay: Replay): void {
+    if (band === undefined) jumpToNextBand(replay);
+    else jumpToBand(replay, band);
+    replay.ledger.jumpedThisRound = true;
+}
+
+// The opportunity itself is not replayed yet. Its use is noted, so that a fight can make it available again.
+function opportunityResult({ opportunity }: EventOf<'opportunityResult'>, replay: Replay): void {
+    replay.ledger.fightSinceLastUse.set(opportunity, false);
+}
+
 /** Adds a mark to a set or takes it away, and records the change when the set really changed. */
 function mark(replay: Replay, marks: Set<string>, key: string, marked: boolean, change: Change): void {
     if (marks.has(key) === marked) return;
@@ -93,10 +131,10 @@ export const applyEvent = byKind<LogEvent, [replay: Replay], void>({
         mark(replay, replay.ledger.markedObstacles, obstacle, marked, { kind: 'obstacleMarked', obstacle, marked }),
     markObjectiveComplete: ({ objective, marked }, replay) =>
         mark(replay, replay.ledger.markedObjectives, objective, marked, { kind: 'objectiveMarked', objective, marked }),
-    endRound: notReplayedYet,
-    clockPause: notReplayedYet,
-    apReason: notReplayedYet,
-    jump: notReplayedYet,
+    endRound,
+    clockPause,
+    apReason,
+    jump,
     flagChange: ({ flag, value }, replay) => setFlag(replay, flag, value),
     edgePointGrant: notReplayedYet,
     edgePointSpend: notReplayedYet,
@@ -104,7 +142,7 @@ export const applyEvent = byKind<LogEvent, [replay: Replay], void>({
     complicationTriggered: notReplayedYet,
     complicationDismissed: notReplayedYet,
     complicationResolved: notReplayedYet,
-    opportunityResult: notReplayedYet,
+    opportunityResult,
     preparationResult: notReplayedYet,
     timerStart: notReplayedYet,
 });

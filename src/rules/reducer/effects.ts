@@ -1,5 +1,8 @@
 import { byKind } from '../kinds';
 import type { Effect } from '../schema/effects';
+import { changeAp, jumpToBand, jumpToNextBand } from './awareness';
+import { setFlag } from './flags';
+import { earnIp } from './progress';
 import type { Replay } from './replay';
 
 /** What an effect needs to know about the event that carries it. */
@@ -15,11 +18,14 @@ const reminderOnly = (): void => {};
 const notAppliedYet = (): void => {};
 
 const applyEffect = byKind<Effect, [replay: Replay, context: EffectContext], void>({
-    ap: notAppliedYet,
-    jumpToNextBand: notAppliedYet,
-    jumpToBand: notAppliedYet,
-    ip: notAppliedYet,
-    setFlag: notAppliedYet,
+    ap: ({ pool, amount }, replay) => changeAp(replay, pool, amount),
+    jumpToNextBand: (_effect, replay) => jumpToNextBand(replay),
+    jumpToBand: ({ band }, replay) => jumpToBand(replay, band),
+    ip: ({ obstacle: id, amount }, replay, { pc }) => {
+        const obstacle = replay.obstacles.get(id);
+        if (obstacle) earnIp(replay, obstacle, amount, pc);
+    },
+    setFlag: ({ flag, value }, replay) => setFlag(replay, flag, value),
     grantEdgePoint: notAppliedYet,
     startTimer: notAppliedYet,
     triggerComplication: notAppliedYet,
