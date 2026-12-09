@@ -1,0 +1,1429 @@
+{
+    "name": "Example Infiltration: The Brass Heron Counting House",
+    "pages": [
+        {
+            "name": "Design",
+            "type": "pf2e-infiltrator.design",
+            "system": {
+                "schemaVersion": 1,
+                "round": "10 minutes",
+                "clock": {
+                    "changes": [
+                        {
+                            "fromRound": 7,
+                            "amount": 2
+                        }
+                    ]
+                },
+                "startOptions": [
+                    {
+                        "id": "quiet-night",
+                        "label": "A quiet night"
+                    },
+                    {
+                        "id": "house-on-edge",
+                        "label": "The house is on edge",
+                        "ap": 3,
+                        "minimumAp": 3,
+                        "setFlags": [
+                            {
+                                "flag": "house-warned"
+                            }
+                        ]
+                    }
+                ],
+                "flags": [
+                    {
+                        "id": "house-warned",
+                        "label": "The house was warned"
+                    },
+                    {
+                        "id": "password-known",
+                        "label": "The party knows tonight's password"
+                    },
+                    {
+                        "id": "grate-blown",
+                        "label": "The party blew the cellar grate"
+                    }
+                ],
+                "awareness": {
+                    "bands": [
+                        {
+                            "id": "calm",
+                            "name": "Calm",
+                            "gmText": "The night staff go about their work.",
+                            "playerText": "The counting house is quiet.",
+                            "successText": "Nobody will know the ledger is gone until the morning count.",
+                            "thresholds": [
+                                {
+                                    "id": "calm-0",
+                                    "from": 0
+                                }
+                            ]
+                        },
+                        {
+                            "id": "uneasy",
+                            "name": "Uneasy",
+                            "gmText": "The staff sense that something is off and start checking doors.",
+                            "playerText": "Heads turn at small noises, and doors are being checked.",
+                            "successText": "The staff find signs of a break-in within the hour.",
+                            "thresholds": [
+                                {
+                                    "id": "uneasy-1",
+                                    "from": 4
+                                },
+                                {
+                                    "id": "uneasy-2",
+                                    "from": 7,
+                                    "gmText": "Lamps are relit on every floor.",
+                                    "dcIncrease": 1
+                                }
+                            ]
+                        },
+                        {
+                            "id": "roused",
+                            "name": "Roused",
+                            "gmText": "The steward is awake and the house is searching for intruders.",
+                            "playerText": "Shouts echo through the house. They know someone is inside.",
+                            "successText": "The party gets out with the ledger and with the house at its heels.",
+                            "thresholds": [
+                                {
+                                    "id": "roused-1",
+                                    "from": 10
+                                },
+                                {
+                                    "id": "roused-2",
+                                    "from": 13,
+                                    "gmText": "Every hand in the house joins the search.",
+                                    "dcIncrease": 2
+                                }
+                            ]
+                        }
+                    ],
+                    "failAt": 16,
+                    "failure": {
+                        "gmText": "The house seals the strongroom and sends for the watch. The ledger leaves by river at dawn.",
+                        "playerText": "Bars drop across the doors. The Brass Heron will not be robbed tonight."
+                    },
+                    "dcIncreaseAppliesTo": "obstaclesAndComplications",
+                    "floor": "highestBandReached",
+                    "jump": {
+                        "oncePerEncounter": true
+                    },
+                    "reasons": [
+                        {
+                            "id": "fight",
+                            "label": "A fight breaks out",
+                            "effects": [
+                                {
+                                    "kind": "ap",
+                                    "amount": 2
+                                }
+                            ],
+                            "fight": true
+                        },
+                        {
+                            "id": "loud-noise",
+                            "label": "A loud noise",
+                            "effects": [
+                                {
+                                    "kind": "ap",
+                                    "amount": 1
+                                }
+                            ]
+                        },
+                        {
+                            "id": "alarm-bell",
+                            "label": "Someone rings the alarm bell",
+                            "effects": [
+                                {
+                                    "kind": "jumpToNextBand"
+                                },
+                                {
+                                    "kind": "startTimer",
+                                    "timer": "watch-sergeant"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "success": {
+                    "gmText": "The party leaves with the seized ledger.",
+                    "playerText": "The ledger is yours, and the Brass Heron's secrets with it."
+                },
+                "objectives": [
+                    {
+                        "id": "get-inside",
+                        "name": "Get inside",
+                        "gmText": "Each character picks one way into the counting house.",
+                        "playerText": "Three ways in, and each of you needs only one.",
+                        "obstacles": ["wharf-door", "roof-skylight", "coal-chute"],
+                        "completion": {
+                            "kind": "eachPcAnyOne"
+                        }
+                    },
+                    {
+                        "id": "reach-the-ledger",
+                        "name": "Reach the ledger",
+                        "gmText": "The party pools its progress. The strongroom door must be opened whatever else they do.",
+                        "playerText": "The ledger sits in the strongroom below the counting floor.",
+                        "obstacles": ["night-clerks", "counting-floor", "cellar-grate", "strongroom-door"],
+                        "completion": {
+                            "kind": "ipTarget",
+                            "target": {
+                                "base": 5,
+                                "add": 1,
+                                "beyond": 4
+                            },
+                            "required": ["strongroom-door"]
+                        }
+                    }
+                ],
+                "obstacles": [
+                    {
+                        "id": "wharf-door",
+                        "name": "The Wharf Door",
+                        "scope": "individual",
+                        "ip": 1,
+                        "gmText": "A porter checks everyone who comes in from the wharf.",
+                        "playerText": "A bored porter minds the door where the night's deliveries come in.",
+                        "requirements": {
+                            "text": "The house has not been warned.",
+                            "condition": {
+                                "kind": "flag",
+                                "flag": "house-warned",
+                                "value": false
+                            }
+                        },
+                        "options": [
+                            {
+                                "id": "talk-past",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "deception"
+                                },
+                                "approach": "Pass yourself off as a late delivery."
+                            },
+                            {
+                                "id": "slip-by",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "stealth"
+                                },
+                                "dc": {
+                                    "kind": "level",
+                                    "adjustment": "hard"
+                                },
+                                "approach": "Slip past while the porter signs for a crate."
+                            }
+                        ]
+                    },
+                    {
+                        "id": "roof-skylight",
+                        "name": "The Roof Skylight",
+                        "scope": "individual",
+                        "ip": 1,
+                        "gmText": "The skylight over the stairwell is unlatched in summer.",
+                        "playerText": "Slate roofs, a long drop, and a skylight left ajar.",
+                        "sizeNote": "Three storeys up.",
+                        "options": [
+                            {
+                                "id": "climb",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "athletics"
+                                },
+                                "approach": "Climb the drainpipe."
+                            },
+                            {
+                                "id": "balance",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "acrobatics"
+                                },
+                                "approach": "Cross the ridge from the next roof."
+                            },
+                            {
+                                "id": "hold-on",
+                                "roll": {
+                                    "kind": "save",
+                                    "save": "reflex"
+                                },
+                                "dc": {
+                                    "kind": "level",
+                                    "adjustment": "hard"
+                                },
+                                "approach": "Jump the gap and catch the gutter."
+                            }
+                        ]
+                    },
+                    {
+                        "id": "coal-chute",
+                        "name": "The Coal Chute",
+                        "scope": "individual",
+                        "ip": 1,
+                        "gmText": "The chute drops into the boiler room. It is narrow and filthy.",
+                        "playerText": "An iron hatch in the alley, just wide enough for a determined person.",
+                        "options": [
+                            {
+                                "id": "squeeze",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "acrobatics"
+                                },
+                                "approach": "Squeeze down the chute."
+                            },
+                            {
+                                "id": "know-the-works",
+                                "roll": {
+                                    "kind": "lore",
+                                    "name": "Engineering Lore"
+                                },
+                                "dc": {
+                                    "kind": "level",
+                                    "adjustment": "easy"
+                                },
+                                "approach": "Find the catch that widens the hatch."
+                            },
+                            {
+                                "id": "brace",
+                                "roll": {
+                                    "kind": "save",
+                                    "save": "fortitude"
+                                },
+                                "approach": "Hold your breath through the coal dust."
+                            }
+                        ],
+                        "results": {
+                            "criticalFailure": {
+                                "gmText": "The character arrives coughing and black with soot.",
+                                "effects": [
+                                    {
+                                        "kind": "bonusNote",
+                                        "text": "-1 circumstance penalty to this character's next check to overcome an obstacle."
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "id": "night-clerks",
+                        "name": "The Night Clerks",
+                        "scope": "group",
+                        "ip": 2,
+                        "gmText": "Two clerks work late on the mezzanine. Once the house is roused they are sent home.",
+                        "playerText": "Two clerks bend over their ledgers by candlelight, between you and the stairs.",
+                        "closedWhen": {
+                            "kind": "bandReached",
+                            "band": "roused"
+                        },
+                        "options": [
+                            {
+                                "id": "small-talk",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "diplomacy"
+                                },
+                                "approach": "Keep them talking while the others pass."
+                            },
+                            {
+                                "id": "distract",
+                                "roll": {
+                                    "kind": "action",
+                                    "action": "create-a-diversion",
+                                    "variant": "gesture"
+                                },
+                                "approach": "Draw their eyes to the far window."
+                            },
+                            {
+                                "id": "read-the-room",
+                                "roll": {
+                                    "kind": "perception"
+                                },
+                                "dc": {
+                                    "kind": "level",
+                                    "adjustment": "hard"
+                                },
+                                "approach": "Wait for the moment both look down."
+                            }
+                        ],
+                        "results": {
+                            "criticalFailure": {
+                                "gmText": "A clerk calls the porter over.",
+                                "effects": [
+                                    {
+                                        "kind": "triggerComplication",
+                                        "complication": "curious-porter"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "id": "counting-floor",
+                        "name": "The Counting Floor",
+                        "scope": "group",
+                        "ip": 2,
+                        "gmText": "A guard at the rail challenges anyone who crosses the floor.",
+                        "playerText": "A wide floor of desks and scales under the eye of a guard at the rail.",
+                        "requirements": {
+                            "text": "The party knows tonight's password.",
+                            "condition": {
+                                "kind": "flag",
+                                "flag": "password-known"
+                            }
+                        },
+                        "options": [
+                            {
+                                "id": "give-the-password",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "deception"
+                                },
+                                "dc": {
+                                    "kind": "level",
+                                    "adjustment": "easy"
+                                },
+                                "approach": "Answer the challenge as if you belong."
+                            },
+                            {
+                                "id": "keep-to-the-shadows",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "stealth"
+                                },
+                                "approach": "Cross between the desks."
+                            },
+                            {
+                                "id": "wait-for-the-lamp",
+                                "roll": {
+                                    "kind": "flat"
+                                },
+                                "dc": {
+                                    "kind": "fixed",
+                                    "value": 9
+                                },
+                                "approach": "Wait for the guard's lamp to gutter.",
+                                "difficulty": "none"
+                            }
+                        ]
+                    },
+                    {
+                        "id": "cellar-grate",
+                        "name": "The Cellar Grate",
+                        "scope": "group",
+                        "ip": 2,
+                        "gmText": "An iron grate closes the old river cellar. Blasting powder opens it at once, and wakes the house.",
+                        "playerText": "A rusted grate bars the way from the river cellar to the strongroom passage.",
+                        "autoComplete": {
+                            "when": {
+                                "kind": "flag",
+                                "flag": "grate-blown"
+                            },
+                            "effects": [
+                                {
+                                    "kind": "jumpToBand",
+                                    "band": "roused"
+                                }
+                            ]
+                        },
+                        "options": [
+                            {
+                                "id": "work-the-bolts",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "thievery"
+                                },
+                                "approach": "Work the bolts loose."
+                            },
+                            {
+                                "id": "lift-it",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "athletics"
+                                },
+                                "dc": {
+                                    "kind": "level",
+                                    "adjustment": "hard"
+                                },
+                                "approach": "Lift the grate off its pins."
+                            },
+                            {
+                                "id": "cut-the-chain",
+                                "roll": {
+                                    "kind": "strike"
+                                },
+                                "dc": {
+                                    "kind": "fixed",
+                                    "value": 18
+                                },
+                                "approach": "Cut the chain with one clean blow.",
+                                "difficulty": "harder"
+                            }
+                        ]
+                    },
+                    {
+                        "id": "strongroom-door",
+                        "name": "The Strongroom Door",
+                        "scope": "group",
+                        "ip": 3,
+                        "gmText": "A three-tumbler lock. Once one tumbler gives, the rest are easier to feel.",
+                        "playerText": "A banded door with a lock as big as a fist.",
+                        "twists": "<p>Each success with the hinges is loud.</p>",
+                        "payoff": "The ledger lies on the middle shelf, wrapped in oilcloth.",
+                        "requirements": {
+                            "text": "The party has crossed the counting floor or opened the cellar grate.",
+                            "condition": {
+                                "kind": "any",
+                                "conditions": [
+                                    {
+                                        "kind": "obstacleOvercome",
+                                        "obstacle": "counting-floor"
+                                    },
+                                    {
+                                        "kind": "obstacleOvercome",
+                                        "obstacle": "cellar-grate"
+                                    }
+                                ]
+                            }
+                        },
+                        "options": [
+                            {
+                                "id": "pick-the-lock",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "thievery"
+                                },
+                                "dc": {
+                                    "kind": "level",
+                                    "adjustment": "hard"
+                                },
+                                "approach": "Pick the lock, one tumbler at a time.",
+                                "dcOverrides": [
+                                    {
+                                        "when": {
+                                            "kind": "successOnObstacle",
+                                            "obstacle": "strongroom-door"
+                                        },
+                                        "dc": {
+                                            "kind": "level",
+                                            "adjustment": "standard"
+                                        }
+                                    }
+                                ]
+                            },
+                            {
+                                "id": "read-the-maker",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "crafting"
+                                },
+                                "dc": {
+                                    "kind": "level",
+                                    "adjustment": "hard"
+                                },
+                                "approach": "Work out the lock from its maker's mark."
+                            },
+                            {
+                                "id": "force-the-hinges",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "athletics"
+                                },
+                                "approach": "Force the hinges.",
+                                "onSuccess": [
+                                    {
+                                        "kind": "ap",
+                                        "amount": 1
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ],
+                "complications": [
+                    {
+                        "id": "curious-porter",
+                        "name": "A Curious Porter",
+                        "gmText": "A porter wonders aloud who the newcomer is.",
+                        "playerText": "A porter with a lantern stops and squints at you.",
+                        "options": [
+                            {
+                                "id": "brush-off",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "deception"
+                                },
+                                "approach": "Give a name and keep walking."
+                            },
+                            {
+                                "id": "make-a-friend",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "diplomacy"
+                                },
+                                "approach": "Share a complaint about the night shift."
+                            }
+                        ],
+                        "results": {
+                            "success": {
+                                "gmText": "The porter shrugs and moves on."
+                            },
+                            "failure": {
+                                "gmText": "The porter mentions it to the next person he meets.",
+                                "effects": [
+                                    {
+                                        "kind": "ap",
+                                        "amount": 1
+                                    }
+                                ]
+                            },
+                            "criticalFailure": {
+                                "gmText": "The porter goes straight to the steward.",
+                                "effects": [
+                                    {
+                                        "kind": "ap",
+                                        "amount": 2
+                                    }
+                                ]
+                            }
+                        },
+                        "triggers": [
+                            {
+                                "kind": "thresholdFirstReached",
+                                "threshold": "uneasy-1"
+                            }
+                        ]
+                    },
+                    {
+                        "id": "lamps-relit",
+                        "name": "The Lamps Are Relit",
+                        "gmText": "The staff light every lamp. There is nothing to roll.",
+                        "playerText": "One by one the lamps flare up, and the shadows shrink.",
+                        "automaticResult": {
+                            "gmText": "Hiding is harder for a while.",
+                            "effects": [
+                                {
+                                    "kind": "bonusNote",
+                                    "text": "-1 circumstance penalty to Stealth checks until the end of the next round."
+                                }
+                            ]
+                        },
+                        "triggers": [
+                            {
+                                "kind": "thresholdFirstReached",
+                                "threshold": "uneasy-2"
+                            }
+                        ],
+                        "blocks": "none"
+                    },
+                    {
+                        "id": "roll-call",
+                        "name": "Roll Call",
+                        "gmText": "The steward counts heads. Everyone rolls, and the party is judged as one.",
+                        "playerText": "A bell rings. Everyone in the house is to show their face in the hall.",
+                        "options": [
+                            {
+                                "id": "answer-in-character",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "deception"
+                                },
+                                "dc": {
+                                    "kind": "level",
+                                    "adjustment": "hard"
+                                },
+                                "approach": "Answer to a name on the roll."
+                            },
+                            {
+                                "id": "stay-out-of-sight",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "stealth"
+                                },
+                                "dc": {
+                                    "kind": "level",
+                                    "adjustment": "hard"
+                                },
+                                "approach": "Be somewhere the count does not look."
+                            }
+                        ],
+                        "results": {
+                            "success": {
+                                "gmText": "The count comes out right, near enough."
+                            },
+                            "failure": {
+                                "gmText": "The count is short and the search tightens.",
+                                "effects": [
+                                    {
+                                        "kind": "ap",
+                                        "amount": 1
+                                    }
+                                ]
+                            },
+                            "criticalFailure": {
+                                "gmText": "The steward points straight at the party.",
+                                "effects": [
+                                    {
+                                        "kind": "ap",
+                                        "amount": 2
+                                    },
+                                    {
+                                        "kind": "encounterNote",
+                                        "text": "Four house guards attack."
+                                    }
+                                ]
+                            }
+                        },
+                        "triggers": [
+                            {
+                                "kind": "thresholdFirstReached",
+                                "threshold": "roused-1"
+                            }
+                        ],
+                        "rollers": {
+                            "kind": "groupScored",
+                            "rules": [
+                                {
+                                    "successes": "moreThanHalf",
+                                    "degree": "success"
+                                },
+                                {
+                                    "successes": "exactlyHalf",
+                                    "degree": "failure"
+                                },
+                                {
+                                    "successes": "none",
+                                    "degree": "criticalFailure"
+                                },
+                                {
+                                    "successes": "fewerThanHalf",
+                                    "degree": "failure"
+                                }
+                            ]
+                        },
+                        "blocks": "everyPc"
+                    },
+                    {
+                        "id": "watch-patrol",
+                        "name": "The Watch Walks By",
+                        "gmText": "The harbor watch tries the doors on its round. It does not matter once the house is roused.",
+                        "playerText": "Boots and a swinging lantern pass outside, and a hand rattles the latch.",
+                        "options": [
+                            {
+                                "id": "freeze",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "stealth"
+                                },
+                                "approach": "Keep still until they pass."
+                            },
+                            {
+                                "id": "look-busy",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "performance"
+                                },
+                                "approach": "Look like someone who works here."
+                            }
+                        ],
+                        "results": {
+                            "failure": {
+                                "gmText": "The watch lingers and peers through the shutters.",
+                                "effects": [
+                                    {
+                                        "kind": "ap",
+                                        "amount": 1
+                                    }
+                                ]
+                            }
+                        },
+                        "triggers": [
+                            {
+                                "kind": "round",
+                                "round": 4
+                            }
+                        ],
+                        "onlyIf": {
+                            "kind": "not",
+                            "condition": {
+                                "kind": "bandReached",
+                                "band": "roused"
+                            }
+                        },
+                        "rollers": {
+                            "kind": "everyPc"
+                        }
+                    },
+                    {
+                        "id": "snapped-pick",
+                        "name": "A Snapped Pick",
+                        "gmText": "The pick breaks off in the lock and must be drawn out before anyone tries it again.",
+                        "playerText": "The pick snaps, and half of it stays in the lock.",
+                        "options": [
+                            {
+                                "id": "tease-it-out",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "thievery"
+                                },
+                                "approach": "Tease the broken end out."
+                            },
+                            {
+                                "id": "make-a-hook",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "crafting"
+                                },
+                                "approach": "Bend a hook from wire."
+                            }
+                        ],
+                        "ip": 1,
+                        "triggers": [
+                            {
+                                "kind": "criticalFailure",
+                                "obstacle": "strongroom-door",
+                                "option": "pick-the-lock"
+                            }
+                        ]
+                    }
+                ],
+                "opportunities": [
+                    {
+                        "id": "listen-at-the-stair",
+                        "name": "Listen at the Stair",
+                        "gmText": "The guards trade the night's password at the foot of the stair. Failing costs nothing.",
+                        "playerText": "Voices drift up the stairwell. Someone down there is asking for a password.",
+                        "options": [
+                            {
+                                "id": "listen",
+                                "roll": {
+                                    "kind": "perception"
+                                },
+                                "approach": "Catch the words."
+                            },
+                            {
+                                "id": "guess-the-custom",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "society"
+                                },
+                                "dc": {
+                                    "kind": "level",
+                                    "adjustment": "hard"
+                                },
+                                "approach": "Guess the password from the house's habits."
+                            }
+                        ],
+                        "results": {
+                            "criticalSuccess": {
+                                "gmText": "The party learns the password and when the guard at the rail looks away.",
+                                "effects": [
+                                    {
+                                        "kind": "setFlag",
+                                        "flag": "password-known"
+                                    },
+                                    {
+                                        "kind": "ap",
+                                        "amount": -1
+                                    },
+                                    {
+                                        "kind": "ip",
+                                        "obstacle": "counting-floor",
+                                        "amount": 1
+                                    }
+                                ]
+                            },
+                            "success": {
+                                "gmText": "The party learns the password.",
+                                "effects": [
+                                    {
+                                        "kind": "setFlag",
+                                        "flag": "password-known"
+                                    },
+                                    {
+                                        "kind": "ap",
+                                        "amount": -1
+                                    }
+                                ]
+                            }
+                        },
+                        "availability": "untilSuccess"
+                    },
+                    {
+                        "id": "hide-the-evidence",
+                        "name": "Hide the Evidence",
+                        "gmText": "After a fight the party can hide the signs of it.",
+                        "playerText": "A quiet moment to drag things out of sight.",
+                        "options": [
+                            {
+                                "id": "tidy-up",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "stealth"
+                                },
+                                "approach": "Hide what the fight left behind."
+                            },
+                            {
+                                "id": "stage-an-accident",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "deception"
+                                },
+                                "approach": "Make it look like a fallen shelf."
+                            }
+                        ],
+                        "results": {
+                            "success": {
+                                "gmText": "Nobody will find it tonight.",
+                                "effects": [
+                                    {
+                                        "kind": "ap",
+                                        "amount": -2
+                                    }
+                                ]
+                            }
+                        },
+                        "availability": "oncePerFight"
+                    },
+                    {
+                        "id": "last-gasp-distraction",
+                        "name": "A Last Gasp Distraction",
+                        "gmText": "With nothing left in reserve, the party gets one desperate chance to calm things down.",
+                        "playerText": "You are out of tricks. Almost.",
+                        "options": [
+                            {
+                                "id": "play-the-drunk",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "performance"
+                                },
+                                "approach": "Stagger through as a lost reveller."
+                            },
+                            {
+                                "id": "spin-a-story",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "deception"
+                                },
+                                "approach": "Send the searchers the wrong way."
+                            }
+                        ],
+                        "results": {
+                            "criticalSuccess": {
+                                "gmText": "The whole house chases a rumor.",
+                                "effects": [
+                                    {
+                                        "kind": "ap",
+                                        "amount": -2
+                                    }
+                                ]
+                            },
+                            "success": {
+                                "gmText": "The search drifts elsewhere.",
+                                "effects": [
+                                    {
+                                        "kind": "ap",
+                                        "amount": -1
+                                    }
+                                ]
+                            },
+                            "failure": {
+                                "gmText": "Nobody is fooled.",
+                                "effects": [
+                                    {
+                                        "kind": "ap",
+                                        "amount": 1
+                                    }
+                                ]
+                            }
+                        },
+                        "requirements": {
+                            "text": "The party has no unspent Edge Points.",
+                            "condition": {
+                                "kind": "unspentEdgePoints",
+                                "equals": 0
+                            }
+                        }
+                    }
+                ],
+                "timers": [
+                    {
+                        "id": "watch-sergeant",
+                        "name": "The Watch Sergeant Arrives",
+                        "rounds": 3,
+                        "gmText": "The house has sent a runner for the watch.",
+                        "playerText": "A runner slipped out of the side door.",
+                        "effects": [
+                            {
+                                "kind": "ap",
+                                "amount": 2
+                            },
+                            {
+                                "kind": "encounterNote",
+                                "text": "A watch sergeant and two constables arrive."
+                            }
+                        ],
+                        "startsWhen": {
+                            "threshold": "roused-1"
+                        }
+                    },
+                    {
+                        "id": "ledger-moved",
+                        "name": "The Ledger Is Moved",
+                        "rounds": 4,
+                        "gmText": "The steward orders the strongroom emptied into a river skiff.",
+                        "effects": [
+                            {
+                                "kind": "ap",
+                                "amount": 1
+                            },
+                            {
+                                "kind": "encounterNote",
+                                "text": "The steward and two porters carry the ledger out."
+                            }
+                        ],
+                        "startsWhen": {
+                            "threshold": "roused-1"
+                        }
+                    }
+                ],
+                "edgeLibrary": [
+                    {
+                        "id": "dock-pass",
+                        "name": "A Dockworker's Pass",
+                        "playerText": "A stamped pass that says you belong on the wharf.",
+                        "gmTruth": "Genuine."
+                    },
+                    {
+                        "id": "forged-manifest",
+                        "name": "A Forged Manifest",
+                        "playerText": "Paperwork for a delivery that never existed.",
+                        "gmTruth": "Good work. It holds up wherever papers are checked.",
+                        "restriction": {
+                            "text": "Only where someone checks papers.",
+                            "targets": ["wharf-door", "night-clerks", "curious-porter"]
+                        }
+                    },
+                    {
+                        "id": "worthless-pass",
+                        "name": "A Dockworker's Pass",
+                        "playerText": "A stamped pass that says you belong on the wharf.",
+                        "gmTruth": "The stamp is last season's. It does nothing.",
+                        "kind": "dud"
+                    },
+                    {
+                        "id": "false-floor-plan",
+                        "name": "A Floor Plan of the House",
+                        "playerText": "A sketch of every door and stair.",
+                        "gmTruth": "The plan shows a door that was bricked up years ago.",
+                        "kind": "cursed"
+                    },
+                    {
+                        "id": "chatty-contact",
+                        "name": "A Talkative Boatman",
+                        "playerText": "A boatman who knows the house's routines.",
+                        "gmTruth": "He helps, and then he tells the story in every tavern.",
+                        "kind": "leaky",
+                        "hiddenAp": {
+                            "amount": 1,
+                            "when": "spent"
+                        }
+                    }
+                ],
+                "preparation": {
+                    "limits": {
+                        "perPc": 1,
+                        "perParty": 5
+                    },
+                    "extraDays": [
+                        {
+                            "id": "second-day",
+                            "gmText": "Strangers asking questions for a second day get noticed.",
+                            "playerText": "You can take another day, though people are starting to talk.",
+                            "effects": [
+                                {
+                                    "kind": "ap",
+                                    "amount": 1,
+                                    "pool": "hidden"
+                                }
+                            ]
+                        }
+                    ],
+                    "activities": [
+                        {
+                            "id": "gain-contact",
+                            "name": "Gain Contact",
+                            "uuid": "Compendium.pf2e.actionspf2e.Item.MLchOIG6uLvzK3r0",
+                            "traits": ["downtime"],
+                            "options": [
+                                {
+                                    "id": "befriend",
+                                    "roll": {
+                                        "kind": "skill",
+                                        "skill": "diplomacy"
+                                    },
+                                    "approach": "Befriend someone on the night shift."
+                                },
+                                {
+                                    "id": "ask-around",
+                                    "roll": {
+                                        "kind": "skill",
+                                        "skill": "society"
+                                    },
+                                    "approach": "Find out who in the house holds a grudge."
+                                },
+                                {
+                                    "id": "old-acquaintance",
+                                    "roll": {
+                                        "kind": "lore",
+                                        "name": "Underworld Lore"
+                                    },
+                                    "dc": {
+                                        "kind": "level",
+                                        "adjustment": "easy"
+                                    },
+                                    "approach": "Call on someone you already know."
+                                }
+                            ],
+                            "maxAttempts": 2,
+                            "results": {
+                                "success": {
+                                    "gmText": "A scullery hand agrees to help.",
+                                    "playerText": "You have a friend in the kitchens.",
+                                    "effects": [
+                                        {
+                                            "kind": "grantEdgePoint",
+                                            "edgePoint": {
+                                                "name": "A Friend in the Kitchens",
+                                                "playerText": "A scullery hand who will open a door for you.",
+                                                "gmTruth": "Reliable."
+                                            }
+                                        }
+                                    ]
+                                },
+                                "criticalFailure": {
+                                    "gmText": "Word gets round that someone is asking.",
+                                    "effects": [
+                                        {
+                                            "kind": "bonusNote",
+                                            "text": "-2 circumstance penalty to further attempts to Gain Contact."
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        {
+                            "id": "bribe-contact",
+                            "name": "Bribe Contact",
+                            "uuid": "Compendium.pf2e.actionspf2e.Item.IGPbMkKjnlFW1w1a",
+                            "traits": ["downtime", "secret"],
+                            "cost": "A bribe the GM sets for the party's level.",
+                            "requirements": {
+                                "text": "A contact gained with Gain Contact.",
+                                "condition": {
+                                    "kind": "activitySucceeded",
+                                    "activity": "gain-contact"
+                                }
+                            },
+                            "options": [
+                                {
+                                    "id": "grease-a-palm",
+                                    "roll": {
+                                        "kind": "skill",
+                                        "skill": "diplomacy"
+                                    },
+                                    "dc": {
+                                        "kind": "level",
+                                        "adjustment": "hard"
+                                    },
+                                    "approach": "Make it worth their while.",
+                                    "secret": true
+                                },
+                                {
+                                    "id": "promise-the-moon",
+                                    "roll": {
+                                        "kind": "skill",
+                                        "skill": "deception"
+                                    },
+                                    "dc": {
+                                        "kind": "level",
+                                        "adjustment": "hard"
+                                    },
+                                    "approach": "Promise more than you mean to pay.",
+                                    "secret": true
+                                }
+                            ],
+                            "results": {
+                                "success": {
+                                    "gmText": "The contact hands over a real pass.",
+                                    "playerText": "Your contact comes through.",
+                                    "effects": [
+                                        {
+                                            "kind": "grantEdgePoint",
+                                            "edgePoint": "dock-pass"
+                                        }
+                                    ]
+                                },
+                                "failure": {
+                                    "gmText": "The contact pockets the bribe and tells a friend.",
+                                    "playerText": "Your contact comes through.",
+                                    "effects": [
+                                        {
+                                            "kind": "grantEdgePoint",
+                                            "edgePoint": "worthless-pass"
+                                        },
+                                        {
+                                            "kind": "ap",
+                                            "amount": 1,
+                                            "pool": "hidden"
+                                        }
+                                    ],
+                                    "fakeAs": "success"
+                                },
+                                "criticalFailure": {
+                                    "gmText": "The contact pockets the bribe and tells the steward.",
+                                    "playerText": "Your contact comes through.",
+                                    "effects": [
+                                        {
+                                            "kind": "grantEdgePoint",
+                                            "edgePoint": "worthless-pass"
+                                        },
+                                        {
+                                            "kind": "ap",
+                                            "amount": 2,
+                                            "pool": "hidden"
+                                        }
+                                    ],
+                                    "fakeAs": "success"
+                                }
+                            }
+                        },
+                        {
+                            "id": "forge-documents",
+                            "name": "Forge Documents",
+                            "uuid": "Compendium.pf2e.actionspf2e.Item.7dq6bpYvLArJ5odx",
+                            "traits": ["downtime", "secret"],
+                            "options": [
+                                {
+                                    "id": "forge",
+                                    "roll": {
+                                        "kind": "skill",
+                                        "skill": "society"
+                                    },
+                                    "dc": {
+                                        "kind": "level",
+                                        "adjustment": "hard"
+                                    },
+                                    "approach": "Draw up a manifest in the house's own hand.",
+                                    "secret": true
+                                }
+                            ],
+                            "results": {
+                                "success": {
+                                    "gmText": "The manifest would fool the steward himself.",
+                                    "playerText": "The manifest looks right to you.",
+                                    "effects": [
+                                        {
+                                            "kind": "grantEdgePoint",
+                                            "edgePoint": "forged-manifest"
+                                        }
+                                    ]
+                                },
+                                "failure": {
+                                    "gmText": "The seal is last year's. Nobody is fooled.",
+                                    "playerText": "The manifest looks right to you.",
+                                    "effects": [
+                                        {
+                                            "kind": "grantEdgePoint",
+                                            "edgePoint": {
+                                                "name": "A Forged Manifest",
+                                                "playerText": "Paperwork for a delivery that never existed.",
+                                                "gmTruth": "The seal is last year's. It does nothing.",
+                                                "kind": "dud"
+                                            }
+                                        }
+                                    ],
+                                    "fakeAs": "success"
+                                }
+                            }
+                        },
+                        {
+                            "id": "gossip",
+                            "name": "Gossip",
+                            "uuid": "Compendium.pf2e.actionspf2e.Item.BCp3tn2HATUOUEdQ",
+                            "traits": ["downtime", "secret"],
+                            "options": [
+                                {
+                                    "id": "buy-a-round",
+                                    "roll": {
+                                        "kind": "skill",
+                                        "skill": "diplomacy"
+                                    },
+                                    "approach": "Buy a round where the clerks drink.",
+                                    "secret": true
+                                }
+                            ],
+                            "results": {
+                                "criticalSuccess": {
+                                    "gmText": "The party learns the night's routine in detail.",
+                                    "playerText": "You hear how the night shift really runs.",
+                                    "effects": [
+                                        {
+                                            "kind": "bonusNote",
+                                            "text": "+2 circumstance bonus to the party's later preparation checks."
+                                        }
+                                    ]
+                                },
+                                "success": {
+                                    "gmText": "The party learns that the porter drinks on duty.",
+                                    "playerText": "You hear that the wharf porter likes his flask."
+                                },
+                                "criticalFailure": {
+                                    "gmText": "The questions are remembered.",
+                                    "playerText": "Nobody has much to say.",
+                                    "effects": [
+                                        {
+                                            "kind": "ap",
+                                            "amount": 1,
+                                            "pool": "hidden"
+                                        },
+                                        {
+                                            "kind": "bonusNote",
+                                            "text": "-2 circumstance penalty to this character's next preparation check."
+                                        }
+                                    ],
+                                    "fakeAs": "failure"
+                                }
+                            }
+                        },
+                        {
+                            "id": "scout-location",
+                            "name": "Scout Location",
+                            "uuid": "Compendium.pf2e.actionspf2e.Item.EcDcowQ8vS6cEfXd",
+                            "traits": ["downtime", "secret"],
+                            "options": [
+                                {
+                                    "id": "watch-the-house",
+                                    "roll": {
+                                        "kind": "perception"
+                                    },
+                                    "approach": "Watch the house for a night.",
+                                    "secret": true
+                                },
+                                {
+                                    "id": "pull-the-deeds",
+                                    "roll": {
+                                        "kind": "skill",
+                                        "skill": "society"
+                                    },
+                                    "approach": "Find the building's plans at the registry.",
+                                    "secret": true
+                                },
+                                {
+                                    "id": "walk-the-roofs",
+                                    "roll": {
+                                        "kind": "skill",
+                                        "skill": "stealth"
+                                    },
+                                    "approach": "Walk the roofs after dark.",
+                                    "secret": true
+                                }
+                            ],
+                            "results": {
+                                "success": {
+                                    "gmText": "The party has an accurate plan of the house.",
+                                    "playerText": "You come away with a floor plan.",
+                                    "effects": [
+                                        {
+                                            "kind": "grantEdgePoint",
+                                            "edgePoint": {
+                                                "name": "A Floor Plan of the House",
+                                                "playerText": "A sketch of every door and stair.",
+                                                "gmTruth": "Accurate."
+                                            }
+                                        }
+                                    ]
+                                },
+                                "criticalFailure": {
+                                    "gmText": "The plan is out of date in the one place that matters.",
+                                    "playerText": "You come away with a floor plan.",
+                                    "effects": [
+                                        {
+                                            "kind": "grantEdgePoint",
+                                            "edgePoint": "false-floor-plan"
+                                        }
+                                    ],
+                                    "fakeAs": "success"
+                                }
+                            }
+                        },
+                        {
+                            "id": "secure-disguises",
+                            "name": "Secure Disguises",
+                            "uuid": "Compendium.pf2e.actionspf2e.Item.iEYZ5PAim5Cvbila",
+                            "traits": ["downtime"],
+                            "options": [
+                                {
+                                    "id": "sew-livery",
+                                    "roll": {
+                                        "kind": "skill",
+                                        "skill": "crafting"
+                                    },
+                                    "approach": "Sew the house's livery."
+                                },
+                                {
+                                    "id": "borrow-a-uniform",
+                                    "roll": {
+                                        "kind": "skill",
+                                        "skill": "deception"
+                                    },
+                                    "approach": "Talk a laundress out of a uniform."
+                                },
+                                {
+                                    "id": "study-the-part",
+                                    "roll": {
+                                        "kind": "skill",
+                                        "skill": "performance"
+                                    },
+                                    "approach": "Learn to walk and talk like a clerk."
+                                },
+                                {
+                                    "id": "learn-the-ranks",
+                                    "roll": {
+                                        "kind": "skill",
+                                        "skill": "society"
+                                    },
+                                    "approach": "Learn who answers to whom."
+                                }
+                            ],
+                            "results": {
+                                "success": {
+                                    "gmText": "The disguises pass a close look.",
+                                    "playerText": "You look the part.",
+                                    "effects": [
+                                        {
+                                            "kind": "grantEdgePoint",
+                                            "edgePoint": {
+                                                "name": "House Livery",
+                                                "playerText": "The grey and brass of the counting house staff.",
+                                                "gmTruth": "A good fit.",
+                                                "restriction": {
+                                                    "text": "Only to keep up a cover identity."
+                                                }
+                                            }
+                                        }
+                                    ]
+                                },
+                                "failure": {
+                                    "gmText": "The disguises would not fool anyone.",
+                                    "playerText": "The livery never looks right."
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        }
+    ]
+}
