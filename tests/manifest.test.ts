@@ -1,9 +1,19 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MODULE_ID } from '../src/constants';
+import viteConfig from '../vite.config';
 
-const readJson = (path: string) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
+const repoUrl = (path: string): URL => new URL(`../${path}`, import.meta.url);
+const readJson = (path: string) => JSON.parse(readFileSync(repoUrl(path), 'utf8'));
 const manifest = readJson('public/module.json');
+
+function bundleFileName(): string {
+    const lib = viteConfig.build?.lib;
+    if (!lib || typeof lib.fileName !== 'function') {
+        throw new Error('vite.config.ts must set build.lib.fileName as a function');
+    }
+    return lib.fileName('es', 'module');
+}
 
 describe('module.json', () => {
     it('uses the module id', () => {
@@ -11,8 +21,17 @@ describe('module.json', () => {
     });
 
     it('manifest points at the bundle Vite writes', () => {
-        expect(manifest.esmodules).toEqual([`${MODULE_ID}.js`]);
+        expect(manifest.esmodules).toEqual([bundleFileName()]);
         expect(manifest.styles).toEqual([`styles/${MODULE_ID}.css`]);
+    });
+
+    it('names only static files that exist in public/', () => {
+        const staticFiles = [
+            ...manifest.styles,
+            ...manifest.languages.map((language: { path: string }) => language.path),
+        ];
+        const missing = staticFiles.filter((path) => !existsSync(repoUrl(`public/${path}`)));
+        expect(missing).toEqual([]);
     });
 
     it('manifest targets Foundry v14 and pf2e 8', () => {

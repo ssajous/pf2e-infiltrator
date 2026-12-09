@@ -1,19 +1,23 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { extname, join, relative } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 // Written as an escape so this file does not match itself.
 const EM_DASH = '\u2014';
-const CHECKED_DIRECTORIES = ['src', 'public', 'tests', 'docs'];
-const CHECKED_ROOT_FILES = ['AGENTS.md', 'CLAUDE.md', 'package.json'];
 const TEXT_EXTENSIONS = new Set(['.ts', '.js', '.json', '.md', '.hbs', '.css', '.yml']);
 
-function textFilesUnder(directory: string): string[] {
-    return readdirSync(join(REPO_ROOT, directory), { recursive: true, withFileTypes: true })
-        .filter((entry) => entry.isFile() && TEXT_EXTENSIONS.has(extname(entry.name)))
-        .map((entry) => relative(REPO_ROOT, join(entry.parentPath, entry.name)));
+// Git decides what belongs to the repository, so the guard needs no directory list of its own. Files that are new
+// and not yet staged are included, so an em dash is caught before its first commit.
+function repositoryFiles(): string[] {
+    return execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], {
+        cwd: REPO_ROOT,
+        encoding: 'utf8',
+    })
+        .split('\0')
+        .filter((path) => path !== '' && existsSync(join(REPO_ROOT, path)));
 }
 
 function emDashLocations(path: string): string[] {
@@ -23,7 +27,9 @@ function emDashLocations(path: string): string[] {
 }
 
 function findEmDashes(): string[] {
-    return [...CHECKED_DIRECTORIES.flatMap(textFilesUnder), ...CHECKED_ROOT_FILES].flatMap(emDashLocations);
+    return repositoryFiles()
+        .filter((path) => TEXT_EXTENSIONS.has(extname(path)))
+        .flatMap(emDashLocations);
 }
 
 it('no em dashes in tracked text', () => {
