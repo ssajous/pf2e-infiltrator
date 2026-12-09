@@ -63,7 +63,7 @@ export type ObstacleLock = { by: 'requirements' } | { by: 'order'; after: string
 
 export interface PcProgress {
     ip: number;
-    /** The PC has earned the IP the obstacle needs. */
+    /** The PC has earned the IP the obstacle needs, or the obstacle was overcome outright, which is for everyone. */
     done: boolean;
 }
 
@@ -72,10 +72,14 @@ export interface ObstacleState {
     status: 'locked' | 'open' | 'overcome' | 'closed';
     /** Present while the status is `locked`. */
     lock?: ObstacleLock;
-    /** The IP it needs, for this party: from the pool for a group obstacle, from each PC for an individual one. */
+    scope: 'group' | 'individual';
+    /** The IP it needs, for this party: in its pool for a group obstacle, from each PC for an individual one. */
     need: number;
-    /** The IP earned: the pool of a group obstacle, or every party member's IP on an individual one together. */
-    ip: number;
+    /**
+     * The IP in the pool of a group obstacle. An individual obstacle has no pool and so no `ip`: its IP is each
+     * PC's own, in `pcs`, and each is measured against `need`.
+     */
+    ip?: number;
     /** For an individual obstacle, each party member's progress by PC id. Empty for a group obstacle. */
     pcs: Record<string, PcProgress>;
     options: Record<string, OptionState>;

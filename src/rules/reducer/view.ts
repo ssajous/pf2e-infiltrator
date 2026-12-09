@@ -6,7 +6,6 @@ import type { Obstacle } from '../schema/obstacles';
 import { apFloor, currentStep, highestBandStep, nextBandStep, totalAp } from './awareness';
 import { clockAmount } from './clock';
 import {
-    ipEarned,
     ipNeeded,
     isComplete,
     isOvercome,
@@ -15,6 +14,7 @@ import {
     offCardProgress,
     pcIsDone,
     pcProgress,
+    pooledIp,
 } from './progress';
 import type { Replay } from './replay';
 import { timerState } from './timers';
@@ -97,8 +97,9 @@ function obstacleState(replay: Replay, obstacle: Obstacle): ObstacleState {
     const tracked = obstacle.scope === 'individual' ? replay.party.members : [];
     return {
         ...obstacleStatus(replay, obstacle),
+        scope: obstacle.scope,
         need: ipNeeded(replay, obstacle),
-        ip: ipEarned(replay, obstacle),
+        ...(obstacle.scope === 'group' && { ip: pooledIp(replay, obstacle) }),
         pcs: byId(tracked, ({ id }) => pcProgress(replay, obstacle, id)),
         options: optionStates(replay, obstacle),
         pendingOptionEffects: pendingOptionEffects(replay, obstacle),
