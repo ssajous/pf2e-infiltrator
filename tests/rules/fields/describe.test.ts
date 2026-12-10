@@ -150,6 +150,17 @@ describe('describeDesignFields', () => {
         ]);
     });
 
+    it('says by which rule a new value starts, where the least that parses would take effect at once', () => {
+        expect(at('obstacles.closedWhen')).toMatchObject({ starts: 'neverHolds' });
+        expect(at('obstacles.autoComplete')).toMatchObject({ starts: 'neverCompletes' });
+        expect(at('objectives.autoComplete')).toMatchObject({ starts: 'neverHolds' });
+        expect(at('objectives.completion')).toMatchObject({ starts: 'reachableTarget' });
+        expect(at('closedWhen', definitions.CheckOption)).toMatchObject({ starts: 'neverHolds' });
+        expect(at('dcOverrides', definitions.CheckOption)).toMatchObject({ item: { starts: 'optionsOwnDc' } });
+        expect(at('clock.changes')).toMatchObject({ item: { starts: 'nextClockChange' } });
+        expect('starts' in at('obstacles.requirements.condition')).toBe(false);
+    });
+
     it('marks the list of pointers whose elements belong to the element it is in', () => {
         expect(at('objectives.obstacles')).toMatchObject({ control: 'list', groups: true });
         expect('groups' in at('startOptions.skipObjectives')).toBe(false);
@@ -280,6 +291,7 @@ describe('describeDesignFields', () => {
             control: 'definition',
             name: 'ScaledNumber',
             optional: false,
+            starts: 'one',
         });
         expect(at('complications.ip')).toMatchObject({ control: 'definition', name: 'ScaledNumber', optional: true });
         expect(at('obstacles.options.dc')).toMatchObject({

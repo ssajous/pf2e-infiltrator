@@ -26,6 +26,21 @@ export const CHECKED_KINDS = ['obstacle', 'complication', 'opportunity', 'activi
 export type IdOwner = ElementKind | 'option';
 
 /**
+ * The rules by which a new value starts as something that changes nothing until the author edits it. A design is
+ * live as soon as it is stored, so a new value must not close an obstacle, drop a DC or complete an objective by
+ * being there. The schema names the rule at the field, and the editing rules carry each one out.
+ *
+ * - `neverHolds`: a condition that closes or completes something while it holds starts as one that never does.
+ * - `neverCompletes`: the same for an automatic completion, which is a condition with effects.
+ * - `one`: a scaled number starts at 1, since something that needs 0 Infiltration Points is done already.
+ * - `optionsOwnDc`: a DC override starts at the DC the option has.
+ * - `nextClockChange`: a change of the clock starts after every other, at the amount the clock adds by then.
+ * - `reachableTarget`: an IP target starts at what the objective's obstacles offer the smallest party.
+ */
+export type StartRule =
+    'neverHolds' | 'neverCompletes' | 'one' | 'optionsOwnDc' | 'nextClockChange' | 'reachableTarget';
+
+/**
  * What the schema of a field cannot say by its type, written once where the field is defined. Whatever reads a design
  * field by field takes it from here: the editor's description of the fields, the checker's search for ids that point
  * at nothing, and a rename that has to find every pointer.
@@ -52,6 +67,8 @@ export interface FieldMeta<Value = string> {
     groups?: true;
     /** The value of this field tells an element that has no name from the others of its kind. */
     marks?: true;
+    /** How a new value of the field starts, when the least that parses would take effect at once. */
+    starts?: StartRule;
 }
 
 /**

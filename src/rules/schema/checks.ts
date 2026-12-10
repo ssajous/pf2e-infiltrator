@@ -12,7 +12,7 @@ import {
     textSchema,
 } from './common';
 import { conditionSchema } from './conditions';
-import { withChoiceWords } from './field-meta';
+import { fieldMeta, withChoiceWords } from './field-meta';
 import { effectsSchema } from './effects';
 
 // Slugs as pf2e 8.7.0 spells them: CORE_SKILL_SLUGS and SAVE_TYPES in src/module/actor/values.ts.
@@ -82,8 +82,12 @@ export const checkOptionSchema = z
         secret: z.boolean().default(false),
         onSuccess: effectsSchema,
         /** The first entry whose condition holds replaces the DC. */
-        dcOverrides: z.array(z.strictObject({ when: conditionSchema, dc: dcSchema })).default([]),
-        closedWhen: conditionSchema.optional(),
+        dcOverrides: z
+            .array(
+                z.strictObject({ when: conditionSchema, dc: dcSchema }).register(fieldMeta, { starts: 'optionsOwnDc' }),
+            )
+            .default([]),
+        closedWhen: conditionSchema.optional().register(fieldMeta, { starts: 'neverHolds' }),
     })
     .meta({ id: DEFINITIONS.checkOption });
 export type CheckOption = z.infer<typeof checkOptionSchema>;

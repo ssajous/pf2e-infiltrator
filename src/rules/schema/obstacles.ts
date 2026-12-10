@@ -11,6 +11,7 @@ import {
 } from './common';
 import { conditionSchema, requirementsSchema } from './conditions';
 import { effectsSchema } from './effects';
+import { fieldMeta } from './field-meta';
 
 export const obstacleSchema = z.strictObject({
     id: ownIdSchema('obstacle'),
@@ -27,9 +28,12 @@ export const obstacleSchema = z.strictObject({
     payoff: longTextSchema,
     /** While its condition is false the obstacle is locked. */
     requirements: requirementsSchema,
-    closedWhen: conditionSchema.optional(),
+    closedWhen: conditionSchema.optional().register(fieldMeta, { starts: 'neverHolds' }),
     /** Overcomes the obstacle outright when the condition holds, and applies the effects. */
-    autoComplete: z.strictObject({ when: conditionSchema, effects: effectsSchema }).optional(),
+    autoComplete: z
+        .strictObject({ when: conditionSchema, effects: effectsSchema })
+        .register(fieldMeta, { starts: 'neverCompletes' })
+        .optional(),
     options: z.array(checkOptionSchema),
     /** Effects on top of the core result for a degree. */
     results: resultsSchema,

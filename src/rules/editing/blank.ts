@@ -1,10 +1,13 @@
 import { thresholdTrack } from '../awareness';
+import { LONE_PC } from '../checker';
 import { FEWEST_OPTIONS } from '../checker/options';
+import { clockAmountAt } from '../clock';
+import { ipOffered } from '../obstacle-ip';
 import { elementIds, optionsIn } from '../elements';
 import type { Field, FieldDescription, FieldOf, Fields } from '../fields/description';
 import { freeId, idFromName } from '../ids';
 import { type Design, parseDesign } from '../schema/design';
-import type { ElementKind, IdOwner } from '../schema/field-meta';
+import type { ElementKind, IdOwner, StartRule } from '../schema/field-meta';
 import { DESIGN_SCHEMA_VERSION } from '../migrations';
 
 type Plain = Record<string, unknown>;
@@ -51,6 +54,8 @@ export interface Making {
     taken: Set<string>;
     /** The ids of the check options beside a new option, to which every option id made is added. */
     takenOptions: Set<string>;
+    /** The object that holds the field or the list that the new value goes into. */
+    holder?: Plain;
 }
 
 // The least Awareness Points a design can fail at. A blank design has to name some number, and the author sets it.
@@ -129,6 +134,45 @@ function blankFields(making: Making, fields: Fields): Plain {
 // An obstacle that needs no IP is overcome as soon as it exists, which a running run would show at once.
 const FIRST_IP = 1;
 
+// Any of no conditions never holds, and all of no conditions always does.
+const NEVER = { kind: 'any', conditions: [] };
+const ALWAYS = { kind: 'all', conditions: [] };
+
+/** The IP that the obstacles an objective lists offer the smallest party: what the checker holds a target to. */
+function reachableBy(design: Design, objective: Plain | undefined): number {
+    const listed = Array.isArray(objective?.obstacles) ? objective.obstacles : [];
+    const offered = design.obstacles
+        .filter(({ id }) => listed.includes(id))
+        .reduce((total, obstacle) => total + ipOffered(obstacle, LONE_PC), 0);
+    return offered || FIRST_IP;
+}
+
+/** A change of the clock that changes nothing: after every other, at what the clock adds by then. */
+function nextClockChange({ clock }: Design): Plain {
+    const fromRound = Math.max(1, ...clock.changes.map((change) => change.fromRound)) + 1;
+    return { fromRound, amount: clockAmountAt({ ...clock, enabled: true }, fromRound) };
+}
+
+/**
+ * Each rule the schema can name for how a new value starts (`StartRule`). `least` is the least that parses, for a
+ * rule that only changes part of it, and `as` the kind or alternative that was asked for.
+ */
+const STARTS: Record<StartRule, (making: Making, least: () => unknown, as?: string) => unknown> = {
+    neverHolds: () => structuredClone(NEVER),
+    neverCompletes: (_making, least) => ({ ...(least() as Plain), when: structuredClone(NEVER) }),
+    one: (_making, least, as) => (as === undefined ? FIRST_IP : least()),
+    optionsOwnDc: ({ holder }, least) => ({
+        ...(least() as Plain),
+        when: structuredClone(ALWAYS),
+        ...(holder?.dc !== undefined && { dc: structuredClone(holder.dc) }),
+    }),
+    nextClockChange: ({ design }) => nextClockChange(design),
+    reachableTarget: ({ design, holder }, least) => {
+        const blank = least() as Plain;
+        return 'target' in blank ? { ...blank, target: reachableBy(design, holder) } : blank;
+    },
+};
+
 const itemOf = (field: Field): Field => (field.control === 'list' ? field.item : field);
 
 /** What a new element starts with beyond what its schema asks for. */
@@ -143,7 +187,7 @@ const STARTS_WITH: Partial<Record<IdOwner, (making: Making, fields: Fields) => P
     obstacle: (making, { options }) => {
         const inside = { ...making, takenOptions: new Set<string>() };
         const option = itemOf(options);
-        return { ip: FIRST_IP, options: Array.from({ length: FEWEST_OPTIONS }, () => blankFor(inside, option)) };
+        return { options: Array.from({ length: FEWEST_OPTIONS }, () => blankFor(inside, option)) };
     },
 };
 
@@ -182,9 +226,14 @@ function blankAlternative(making: Making, { alternatives }: FieldOf<'oneOf'>, as
  * kind of a kind-switched value, or for an alternative by the control it is.
  */
 export function blankFor(making: Making, field: Field, as?: string): unknown {
+    const least = () => leastFor(making, field, as);
+    return field.starts ? STARTS[field.starts](making, least, as) : least();
+}
+
+function leastFor(making: Making, field: Field, as?: string): unknown {
     switch (field.control) {
         case 'definition':
-            return blankFor(making, making.description.definitions[field.name], as);
+            return leastFor(making, making.description.definitions[field.name], as);
         case 'oneOf':
             return blankAlternative(making, field, as);
         case 'kindSwitch':

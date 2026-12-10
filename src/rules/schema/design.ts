@@ -17,6 +17,7 @@ import {
 import { complicationSchema } from './complications';
 import { libraryEdgePointSchema } from './edge-points';
 import { type SchemaError, schemaErrors } from './errors';
+import { fieldMeta } from './field-meta';
 import { objectiveSchema } from './objectives';
 import { obstacleSchema } from './obstacles';
 import { opportunitySchema } from './opportunities';
@@ -31,7 +32,13 @@ const clockSchema = z.strictObject({
      */
     amount: z.int().default(1),
     /** From round `fromRound` on, End round adds `amount` instead. */
-    changes: z.array(z.strictObject({ fromRound: positiveCountSchema, amount: z.int() })).default([]),
+    changes: z
+        .array(
+            z
+                .strictObject({ fromRound: positiveCountSchema, amount: z.int() })
+                .register(fieldMeta, { starts: 'nextClockChange' }),
+        )
+        .default([]),
 });
 
 const startOptionSchema = z.strictObject({

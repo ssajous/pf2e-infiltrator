@@ -52,7 +52,8 @@ export const positiveCountSchema = z.int().min(1);
 /** A plain number, or one that grows with the party: `base`, plus `add` for each PC beyond `beyond`. */
 export const scaledNumberSchema = z
     .union([countSchema, z.strictObject({ base: countSchema, add: z.int(), beyond: countSchema })])
-    .meta({ id: DEFINITIONS.scaledNumber });
+    .meta({ id: DEFINITIONS.scaledNumber })
+    .register(fieldMeta, { starts: 'one' });
 export type ScaledNumber = z.infer<typeof scaledNumberSchema>;
 
 const DEGREES = ['criticalSuccess', 'success', 'failure', 'criticalFailure'] as const;
