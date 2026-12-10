@@ -28,6 +28,12 @@ describe('word', () => {
         ).toBe('Porter resolved (Failure)');
     });
 
+    it('says the degree a group-scored complication was judged to have', () => {
+        expect(
+            word('Change', { kind: 'complicationResolved', details: { complication: 'Roll Call', degree: 'failure' } }),
+        ).toBe('Roll Call resolved (Failure)');
+    });
+
     it('words a reveal by whom it reached: everyone, or the PC who holds the Edge Point', () => {
         const revealed = (to: string, extra: object = {}) =>
             word('Change', { kind: 'edgePointRevealed', details: { edgePoint: 'A Key', to, ...extra } });

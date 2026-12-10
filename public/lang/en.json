@@ -135,7 +135,8 @@
                     "closed": "Recorded while closed",
                     "unavailable": "Recorded while unavailable",
                     "requirementsUnmet": "Recorded with requirements unmet",
-                    "overLimit": "Recorded past the limit"
+                    "overLimit": "Recorded past the limit",
+                    "notWaiting": "Recorded while not waiting"
                 }
             },
             "Event": {

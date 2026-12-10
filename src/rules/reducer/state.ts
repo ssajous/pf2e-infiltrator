@@ -292,7 +292,8 @@ export type Change =
     | { kind: 'complicationTriggered'; complication: string; pc?: string }
     | { kind: 'complicationPc'; complication: string; pc: string }
     | { kind: 'complicationDismissed'; complication: string }
-    | { kind: 'complicationResolved'; complication: string }
+    /** `degree`: the degree a group-scored complication's rollers were judged to have. */
+    | { kind: 'complicationResolved'; complication: string; degree?: Degree }
     | { kind: 'complicationIp'; complication: string; amount: number }
     | Reminder;
 
@@ -314,12 +315,13 @@ export interface LogEntry {
     declined?: true;
     /**
      * What stood against a result when it was recorded: the obstacle was locked or closed, the opportunity
-     * unavailable, the activity's requirements unmet, or a preparation limit used up. It applied all the same.
+     * unavailable, the activity's requirements unmet, a preparation limit used up, or the complication resolved was
+     * not waiting (its trigger undone, or never triggered). It applied all the same.
      */
     recordedWhile?: RecordedWhile;
 }
 
-export type RecordedWhile = 'locked' | 'closed' | 'unavailable' | 'requirementsUnmet' | 'overLimit';
+export type RecordedWhile = 'locked' | 'closed' | 'unavailable' | 'requirementsUnmet' | 'overLimit' | 'notWaiting';
 
 /** Everything about a run that is derived from its log. Never stored. */
 export interface RunState {

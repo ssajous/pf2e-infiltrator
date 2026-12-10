@@ -1,6 +1,7 @@
 import type { LogEvent } from '../schema/events';
 import { whyOpportunityUnavailable } from './opportunities';
 import { pcIsOverLimit, whyActivityUnavailable } from './preparation';
+import { isWaiting } from './complications';
 import type { Replay } from './replay';
 import type { RecordedWhile } from './state';
 import { obstacleStatus } from './view';
@@ -30,6 +31,11 @@ export function recordedWhile(replay: Replay, event: LogEvent): RecordedWhile | 
             if (why !== undefined) return 'overLimit';
             return event.pc !== undefined && pcIsOverLimit(replay, event.pc) ? 'overLimit' : undefined;
         }
+        case 'complicationResolved':
+        case 'complicationGroupResolved':
+            return replay.complications.has(event.complication) && !isWaiting(replay, event.complication)
+                ? 'notWaiting'
+                : undefined;
         default:
             return undefined;
     }

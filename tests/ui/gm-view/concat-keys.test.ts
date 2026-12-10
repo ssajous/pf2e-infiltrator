@@ -35,6 +35,7 @@ const RECORDED_WHILE: Record<RecordedWhile, true> = {
     unavailable: true,
     requirementsUnmet: true,
     overLimit: true,
+    notWaiting: true,
 };
 const PICK_PC: Record<Exclude<Complication['rollers']['kind'], 'groupScored'>, true> = { onePc: true, everyPc: true };
 

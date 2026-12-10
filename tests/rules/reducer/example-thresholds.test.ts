@@ -144,7 +144,8 @@ describe('the example design played through every threshold', () => {
         expect(state.ap.total).toBe(11);
         expect(state.complications['roll-call']).toMatchObject({ active: false, blocked: [] });
         expect(state.log[14].changes).toEqual([
-            { kind: 'complicationResolved', complication: 'roll-call' },
+            // The degree the party was judged to have, for the log to say.
+            { kind: 'complicationResolved', complication: 'roll-call', degree: 'failure' },
             { kind: 'ap', pool: 'visible', amount: 1 },
         ]);
     });

@@ -77,7 +77,7 @@ export function complicationGroupResolved(event: EventOf<'complicationGroupResol
     if (!complication) return;
     const rules = complication.rollers.kind === 'groupScored' ? complication.rollers.rules : [];
     const degree = groupDegree(rules, event.successes, event.rollers);
-    resolveComplication(replay, complication.id);
+    resolveComplication(replay, complication.id, degree);
     if (degree !== undefined) applyOutcome(replay, complication, { degree });
 }
 

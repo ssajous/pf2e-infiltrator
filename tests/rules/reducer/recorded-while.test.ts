@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { example, run } from '../../ui/gm-view/helpers';
-import { adjustAp, opportunityResult, preparationResult, result, start } from './helpers';
+import { adjustAp, complicationResolved, opportunityResult, preparationResult, result, start } from './helpers';
 
 const last = (state: ReturnType<typeof run>) => state.log.at(-1);
 
@@ -32,6 +32,20 @@ describe('what stood against a result when it was recorded', () => {
             preparationResult({ activity: 'scout-location', degree: 'success', pc: 'pc1' }),
         );
         expect(again.log.map(({ recordedWhile }) => recordedWhile)).toEqual([undefined, 'overLimit']);
+    });
+
+    it('marks a resolution of a complication that was not waiting, as when its trigger was undone', () => {
+        const unasked = run(
+            start('quiet-night'),
+            complicationResolved({ complication: 'curious-porter', degree: 'success', pc: 'pc1' }),
+        );
+        expect(last(unasked)?.recordedWhile).toBe('notWaiting');
+        const waiting = run(
+            start('quiet-night'),
+            adjustAp('visible', 4),
+            complicationResolved({ complication: 'curious-porter', degree: 'success', pc: 'pc1' }),
+        );
+        expect(last(waiting)).not.toHaveProperty('recordedWhile');
     });
 
     it('reads the run as it was before the event, not after', () => {
