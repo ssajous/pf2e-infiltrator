@@ -12,6 +12,7 @@ import { EDITOR_ACTIONS, keepPresses } from '../editor/actions';
 import { listenToRichText, markTyping, takeChange } from '../editor/changes';
 import { DesignEditor } from '../editor/design-editor';
 import { foundryWords } from '../editor/foundry-words';
+import { designView } from '../editor/models/design-view';
 import { designSummary } from '../editor/models/summary';
 import { localize } from '../../foundry/i18n';
 import { EDITOR_PARTS, EDITOR_POSITION } from '../editor/parts';
@@ -30,7 +31,7 @@ export class DesignPageSheet extends JournalEntryPageHandlebarsSheet {
     static override DEFAULT_OPTIONS: ApplicationOptions<DesignPageSheet> = {
         classes: [MODULE_ID, 'design-editor'],
         viewClasses: [`${MODULE_ID}-design`],
-        // Only owners, in practice GMs, see a design: a journal shared by mistake still shows players nothing.
+        // Only owners see the page, and only a GM reads the design on it (`designView`).
         viewPermission: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER,
         position: EDITOR_POSITION,
         actions: { pf2eInfiltratorStartRun: DesignPageSheet.#startRun, ...EDITOR_ACTIONS },
@@ -110,7 +111,7 @@ export class DesignPageSheet extends JournalEntryPageHandlebarsSheet {
         // change to the design draws the sheet again, and so the estimate.
         const root = this.element.querySelector<HTMLElement>('.pf2e-infiltrator-feasibility-mount');
         const reading = readDesignPage(this.page);
-        if (!root || !reading.ok) return;
+        if (!root || !reading.ok || !game.user.isGM) return;
         const party = readParty(game.actors.party);
         const inputs = { ...defaultInputs(foundParty(party)), ...this.#feasibilityTouched };
         await mountFeasibilityPanel(root, { design: reading.design, partyFound: party.found }, inputs, (key, value) =>
@@ -119,16 +120,21 @@ export class DesignPageSheet extends JournalEntryPageHandlebarsSheet {
     }
 
     override async _prepareContentContext(context: ApplicationRenderContext): Promise<void> {
-        const reading = readDesignPage(this.page);
         context.title = this.page.parent?.name ?? this.page.name;
-        if (!reading.ok) {
-            context.invalid = true;
-            context.errors = (reading.errors ?? []).map(schemaErrorMessage);
-            return;
-        }
-        context.summary = designSummary(outlineOf(reading.design), foundryWords);
-        context.warnings = checkDesign(reading.design).map(warningMessage);
-        context.canStart = game.user.isGM;
+        Object.assign(
+            context,
+            designView(game.user.isGM, () => this.#viewContent()),
+        );
+    }
+
+    /** What view mode shows of the design, for a GM: what it holds and what the design check finds. */
+    #viewContent() {
+        const reading = readDesignPage(this.page);
+        if (!reading.ok) return { invalid: true, errors: (reading.errors ?? []).map(schemaErrorMessage) };
+        return {
+            summary: designSummary(outlineOf(reading.design), foundryWords),
+            warnings: checkDesign(reading.design).map(warningMessage),
+        };
     }
 
     static async #startRun(this: DesignPageSheet): Promise<void> {

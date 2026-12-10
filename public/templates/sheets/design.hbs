@@ -1,5 +1,7 @@
 <div class="journal-page-content">
-    {{#if invalid}}
+    {{#if gmOnly}}
+        <p>{{localize "PF2EInfiltrator.Editor.Ui.GmOnlyDesign"}}</p>
+    {{else if invalid}}
         <h2>{{localize "PF2EInfiltrator.Design.Invalid"}}</h2>
         <ul class="design-errors">
             {{#each errors}}<li>{{this}}</li>{{/each}}
@@ -17,11 +19,7 @@
         {{else}}
             <p>{{localize "PF2EInfiltrator.Design.NoWarnings"}}</p>
         {{/if}}
-        {{#if canStart}}
-            <button type="button" data-action="pf2eInfiltratorStartRun">{{localize
-                    "PF2EInfiltrator.Design.StartRun"
-                }}</button>
-        {{/if}}
+        <button type="button" data-action="pf2eInfiltratorStartRun">{{localize "PF2EInfiltrator.Design.StartRun"}}</button>
         <div class="pf2e-infiltrator-feasibility-mount"></div>
     {{/if}}
 </div>

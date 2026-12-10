@@ -1470,6 +1470,7 @@
                 "Accept": "OK",
                 "NotSaved": "The change could not be written to the design.",
                 "NotCreated": "The new design could not be made.",
+                "GmOnlyDesign": "Only a GM can read an infiltration design.",
                 "Unnamed": {
                     "threshold": "{within}, from {mark} AP",
                     "extraDay": "Extra day {id}",
