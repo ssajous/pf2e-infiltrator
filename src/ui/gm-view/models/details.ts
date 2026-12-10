@@ -26,9 +26,6 @@ const FIELD_ROLES: Record<FieldOf<LogEvent | Change | Effect>, FieldRole> = {
     message: 'skip',
     granted: 'skip',
     source: 'skip',
-    triggeredBy: 'skip',
-    startedBy: 'skip',
-    was: 'skip',
     startOption: 'name',
     target: 'name',
     obstacle: 'name',
@@ -60,6 +57,9 @@ const FIELD_ROLES: Record<FieldOf<LogEvent | Change | Effect>, FieldRole> = {
     rollers: 'plain',
     round: 'plain',
     text: 'plain',
+    triggeredBy: 'skip',
+    startedBy: 'skip',
+    was: 'plain',
 };
 
 const roleOf = (field: string): FieldRole => FIELD_ROLES[field as keyof typeof FIELD_ROLES] ?? 'plain';

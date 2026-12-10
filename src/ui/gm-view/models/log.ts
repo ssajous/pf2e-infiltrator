@@ -1,4 +1,4 @@
-import type { Change, LogEntry } from '../../../rules/reducer/state';
+import type { Change, LogEntry, RecordedWhile } from '../../../rules/reducer/state';
 import type { EventKind } from '../../../rules/schema/events';
 import { type Worded, worded } from './details';
 import type { GmViewInput } from './input';
@@ -13,6 +13,8 @@ export interface LogRow {
     orphaned: boolean;
     /** The run gave the event nothing to do, so it had no effect. */
     declined: boolean;
+    /** What stood against the result when it was recorded (it applied all the same). */
+    recordedWhile?: RecordedWhile;
     event: Worded;
     /** What the event really did, after caps and the floor. Empty for an undone or orphaned event. */
     changes: Worded[];
@@ -35,6 +37,7 @@ export function logModel(input: GmViewInput): LogModel {
             undone: entry.event.undone,
             orphaned: entry.missing !== undefined,
             declined: entry.declined === true,
+            ...(entry.recordedWhile && { recordedWhile: entry.recordedWhile }),
             event: worded(entry.event, name),
             changes: entry.changes.map((change: Change) => worded(change, name)),
         }))

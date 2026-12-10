@@ -1,11 +1,11 @@
 import { MODULE_ID } from '../constants';
 import { langKey, localize } from '../foundry/i18n';
-import { activeRunId } from '../foundry/settings';
+import { runEntryOf } from '../foundry/run-store';
 import { openGmView } from './gm-view/gm-view';
 
 /** Opens the GM view of the active run, or says there is none. */
 function openActiveRun(): boolean {
-    const run = game.journal.get(activeRunId());
+    const run = runEntryOf();
     if (run) openGmView(run);
     else ui.notifications.warn(localize('GmView.NoActiveRun'));
     return true;

@@ -6,7 +6,9 @@ import {
     type Step,
     adjustAp,
     edgePointGrant,
+    edgePointReveal,
     edgePointSpend,
+    opportunityResult,
     endRound,
     logOf,
     markObjectiveComplete,
@@ -236,6 +238,13 @@ describe('chat cards for Edge Points and preparation', () => {
             data: { degree: 'failure', shown: 'success' },
         });
     });
+    it("gives the GM the success result's text for a critical success with no result of its own", () => {
+        const cards = cardsOf([preparationResult({ activity: 'gain-contact', degree: 'criticalSuccess', pc: 'pc1' })]);
+        expect(cards.find(({ audience }) => audience === 'gm')).toMatchObject({
+            data: { degree: 'criticalSuccess' },
+            text: 'A scullery hand agrees to help.',
+        });
+    });
 });
 
 describe("the order of an event's cards", () => {
@@ -247,6 +256,45 @@ describe("the order of an event's cards", () => {
             edgePointSpend('e3'),
         ]);
         expect(publicCards(cards).map(({ kind }) => kind)).toEqual(['edgePointSpent', 'bandChanged']);
+    });
+});
+
+describe('band cards from a correction, and a band entered at its first threshold', () => {
+    it('tells only the GMs of a band the GM lowered by hand, and everyone of one raised by hand', () => {
+        const down = cardsOf([start('quiet-night'), adjustAp('visible', 4), adjustAp('visible', -1)]);
+        expect(down.filter(({ kind }) => kind === 'bandChanged').map(({ audience }) => audience)).toEqual(['gm']);
+        const up = cardsOf([
+            start('quiet-night'),
+            adjustAp('visible', 4),
+            adjustAp('visible', -1),
+            adjustAp('visible', 1),
+        ]);
+        expect(up.filter(({ kind }) => kind === 'bandChanged').map(({ audience }) => audience)).toEqual([
+            'public',
+            'gm',
+        ]);
+    });
+
+    it('tells everyone of a band lowered by an effect: only a lowering by hand is a correction', () => {
+        // Without the band floor, an opportunity's AP reduction can take the run back down a band.
+        const noFloor = { ...example, awareness: { ...example.awareness, floor: 'none' as const } };
+        const lowered = cardsOf(
+            [
+                start('quiet-night'),
+                adjustAp('visible', 4),
+                opportunityResult({ opportunity: 'hide-the-evidence', degree: 'success', pc: 'pc1' }),
+            ],
+            noFloor,
+        );
+        expect(lowered.filter(({ kind }) => kind === 'bandChanged').map(({ audience }) => audience)).toEqual([
+            'public',
+            'gm',
+        ]);
+    });
+
+    it('posts no threshold card for the first threshold of a band just entered', () => {
+        const roused = cardsOf([start('quiet-night'), adjustAp('visible', 10)]);
+        expect(roused.map(({ kind }) => kind)).not.toContain('thresholdCrossed');
     });
 });
 
@@ -289,5 +337,28 @@ describe('the card that announces a complication shown to players', () => {
         expect(JSON.stringify(complicationShownCard(example, 'curious-porter', 'everyone'))).not.toContain(
             porter.gmText,
         );
+    });
+});
+
+describe('the card that tells players what an Edge Point really is', () => {
+    it('goes to everyone, or only to the players of its holder, with what the projection gives them', () => {
+        const grant = edgePointGrant(library('false-floor-plan'), 'false-floor-plan', 'pc2');
+        const everyone = cardsOf([start('quiet-night'), grant, edgePointReveal('e2', 'everyone')]);
+        expect(everyone).toEqual([
+            {
+                audience: 'public',
+                kind: 'edgePointRevealed',
+                data: { edgePoint: 'A Floor Plan of the House', kind: 'cursed' },
+                text: 'The plan shows a door that was bricked up years ago.',
+            },
+        ]);
+        const holder = cardsOf([start('quiet-night'), grant, edgePointReveal('e2', 'holder')]);
+        expect(holder).toMatchObject([{ kind: 'edgePointRevealed', whisperPcs: ['pc2'] }]);
+        const noHolder = cardsOf([
+            start('quiet-night'),
+            edgePointGrant(library('false-floor-plan'), 'false-floor-plan'),
+            edgePointReveal('e2', 'holder'),
+        ]);
+        expect(noHolder[0]).not.toHaveProperty('whisperPcs');
     });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ObstacleState, OpportunityState } from '../../../src/rules/reducer/state';
+import type { ObstacleState, OpportunityState, RecordedWhile } from '../../../src/rules/reducer/state';
 import type { Complication } from '../../../src/rules/schema/complications';
 import type { Objective } from '../../../src/rules/schema/objectives';
 import type { Opportunity } from '../../../src/rules/schema/opportunities';
@@ -29,9 +29,21 @@ const UNIT: Record<Objective['completion']['kind'], true> = {
     pickN: true,
     eachPcAnyOne: true,
 };
+const RECORDED_WHILE: Record<RecordedWhile, true> = {
+    locked: true,
+    closed: true,
+    unavailable: true,
+    requirementsUnmet: true,
+    overLimit: true,
+    notWaiting: true,
+};
 const PICK_PC: Record<Exclude<Complication['rollers']['kind'], 'groupScored'>, true> = { onePc: true, everyPc: true };
 
 describe('keys the GM view templates build', () => {
+    it('GmView.Log.RecordedWhile has a line for every value', () => {
+        expect(Object.keys(gmView.Log.RecordedWhile).sort()).toEqual(Object.keys(RECORDED_WHILE).sort());
+    });
+
     it.each([
         ['Status', STATUS],
         ['Unavailable', UNAVAILABLE],

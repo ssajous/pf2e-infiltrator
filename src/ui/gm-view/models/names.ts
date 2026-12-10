@@ -28,7 +28,7 @@ export const optionKey = (element: string, option: string): string => `${element
  * band and where it starts, and an option (by its `optionKey`) as its approach line. An id nothing knows is shown as
  * it is.
  */
-export function nameLookup({ design, state, members }: GmViewInput): NameOf {
+export function nameLookup({ design, state, members }: Pick<GmViewInput, 'design' | 'state' | 'members'>): NameOf {
     const names = new Map(mapElements(design, NAMES));
     for (const { id, band, from } of state.awareness.track) names.set(id, `${names.get(band) ?? band} ${from}`);
     for (const { id, name } of members) names.set(id, name);

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { designCheckModel } from '../../../src/ui/gm-view/models/design-check';
 import { detailsOf } from '../../../src/ui/gm-view/models/details';
 import { hasActedModel } from '../../../src/ui/gm-view/models/party';
-import { start } from '../../rules/reducer/helpers';
+import { adjustAp, start } from '../../rules/reducer/helpers';
 import { example, inputOf, run } from './helpers';
 
 describe('hasActedModel', () => {
@@ -14,6 +14,18 @@ describe('hasActedModel', () => {
             ['pc3', false],
             ['pc4', false],
         ]);
+    });
+
+    it('marks the PCs a waiting complication holds up, naming it', () => {
+        // Roll Call waits from the first Roused threshold and holds up every PC (it blocks its rollers, all of them).
+        const chips = hasActedModel(inputOf(run(start('quiet-night'), adjustAp('visible', 10))));
+        expect(chips.map(({ blocked, blockedBy }) => [blocked, blockedBy])).toEqual([
+            [true, 'Roll Call'],
+            [true, 'Roll Call'],
+            [true, 'Roll Call'],
+            [true, 'Roll Call'],
+        ]);
+        expect(hasActedModel(inputOf(run(start('quiet-night'))))[0]).toMatchObject({ blocked: false });
     });
 });
 

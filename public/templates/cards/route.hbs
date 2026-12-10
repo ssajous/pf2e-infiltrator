@@ -3,7 +3,9 @@
 {{#if overcome}}
     <p class="card-status">{{localize "PF2EInfiltrator.Card.Overcome"}}</p>
 {{else}}
-    {{#if (eq viewerDone true)}}<p class="card-status">{{localize "PF2EInfiltrator.Card.YouAreDone"}}</p>{{/if}}
-    {{#if (eq viewerDone false)}}<p class="card-status">{{localize "PF2EInfiltrator.Card.YouAreNotDone"}}</p>{{/if}}
+    {{#unless throughAbove}}
+        {{#if (eq viewerDone true)}}<p class="card-status">{{localize "PF2EInfiltrator.Card.YouAreDone"}}</p>{{/if}}
+        {{#if (eq viewerDone false)}}<p class="card-status">{{localize "PF2EInfiltrator.Card.YouAreNotDone"}}</p>{{/if}}
+    {{/unless}}
     {{> "modules/pf2e-infiltrator/templates/cards/ways.hbs"}}
 {{/if}}

@@ -21,14 +21,14 @@
         {{else unless (eq status "overcome")}}
             <button type="button" data-action="markObstacleOvercome" data-obstacle="{{id}}" data-marked="true">{{localize "PF2EInfiltrator.GmView.MarkOvercome"}}</button>
         {{/if}}
-        {{#if edgePoints.length}}<span class="gm-tag gm-usable" title="{{localize "PF2EInfiltrator.GmView.EdgePoints.UsableHere"}}"><i class="fa-solid fa-ticket"></i> {{#each edgePoints}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</span>{{/if}}
+        {{#if edgePoints.length}}<span class="gm-tag gm-usable" data-tooltip="{{localize "PF2EInfiltrator.GmView.EdgePoints.UsableHere"}}: {{#each edgePoints}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}"><i class="fa-solid fa-ticket"></i> {{#each edgePoints}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</span>{{/if}}
         {{> "modules/pf2e-infiltrator/templates/gm-view/show.hbs"}}
     </div>
     {{#if individual}}
         <div class="gm-row gm-pcs">
             {{#each pcs}}
                 <button type="button" class="gm-pc {{ifThen picked "is-picked" ""}} {{ifThen done "is-done" ""}} {{ifThen blocked "is-blocked" ""}}" data-action="pickPc" data-element="{{../id}}" data-pc="{{id}}" aria-pressed="{{picked}}">
-                    {{#if done}}<i class="fa-solid fa-check" title="{{localize "PF2EInfiltrator.GmView.Done"}}"></i> {{/if}}{{#if blocked}}<i class="fa-solid fa-ban" title="{{localize "PF2EInfiltrator.GmView.Blocked"}}"></i> {{/if}}{{name}} {{ip}}/{{../need}}
+                    {{#if done}}<i class="fa-solid fa-check" title="{{localize "PF2EInfiltrator.GmView.Done"}}"></i> {{/if}}{{#if blocked}}<i class="fa-solid fa-ban" data-tooltip="{{localize "PF2EInfiltrator.GmView.BlockedBy" complications=blockedBy}}"></i> {{/if}}{{name}} {{ip}}/{{../need}}
                 </button>
             {{/each}}
             {{#if needsPc}}<span class="gm-label">{{localize "PF2EInfiltrator.GmView.PickPcFirst"}}</span>{{/if}}
@@ -39,12 +39,12 @@
         <div class="gm-row gm-pending">
             <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Pending"}}</span>
             {{#each pending}}
-                <button type="button" data-action="applyOptionEffect" data-obstacle="{{../id}}" data-option="{{id}}"><i class="fa-solid fa-wand-sparkles"></i> {{approach}}</button>
+                <button type="button" data-action="applyOptionEffect" data-obstacle="{{../id}}" data-option="{{id}}"><i class="fa-solid fa-wand-sparkles"></i> {{approach}}{{#if effectsText}}: {{effectsText}}{{/if}}</button>
             {{/each}}
         </div>
     {{/if}}
     <div class="gm-row">
-        {{> "modules/pf2e-infiltrator/templates/gm-view/degrees.hbs" action="result" idKey="obstacle" id=id disabled=needsPc}}
+        {{> "modules/pf2e-infiltrator/templates/gm-view/degrees.hbs" action="result" idKey="obstacle" id=id disabled=needsPc subdued=subdued}}
     </div>
     {{#if gmText}}<p class="gm-gm-text">{{gmText}}</p>{{/if}}
     {{#if twistsHtml}}<div class="gm-twists">{{{twistsHtml}}}</div>{{/if}}

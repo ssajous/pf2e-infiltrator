@@ -4,6 +4,7 @@ import type { EdgePoint } from '../rules/schema/edge-points';
 import type { SchemaError } from '../rules/schema/errors';
 import { DesignPageModel } from './data-models';
 import { PAGE_TYPES } from './page-types';
+import type { DesignJournalExport } from './journal-export';
 import { mayWrite } from './permissions';
 import { keyedQueue } from './write-queue';
 
@@ -65,6 +66,42 @@ export async function saveEdgePointToLibrary(entry: JournalEntry, edgePoint: Edg
  * one before it left: the library saves of the GM view and the editor's edits.
  */
 export const designWrites = keyedQueue();
+
+/** A new design journal, or the schema errors of a design Foundry imported but this module cannot read. */
+/**
+ * A new design journal, or why it could not be read after the import: the schema errors of a design this module
+ * cannot read, or `pageMissing` when the import kept no design page.
+ */
+export type CreatedDesign =
+    { ok: true; entry: JournalEntry } | { ok: false; problem: DesignProblem; errors: SchemaError[] };
+
+/**
+ * A new design journal made from an exported one with Foundry's own import, onto a stub entry, as a GM does it from
+ * the sidebar. A stub whose design does not read after the import (Foundry dropped or kept a page this module cannot
+ * read) is removed, as is one whose import fails. Undefined for a non-GM.
+ */
+export async function createDesignJournal(
+    source: DesignJournalExport,
+    folder?: string,
+): Promise<CreatedDesign | undefined> {
+    if (!mayWrite()) return undefined;
+    const stub = await foundry.documents.JournalEntry.implementation.create({
+        name: source.name,
+        folder: folder ?? null,
+    });
+    if (!stub) return undefined;
+    try {
+        await stub.importFromJSON(JSON.stringify(source));
+    } catch (error) {
+        await stub.delete();
+        throw error;
+    }
+    const entry = game.journal.get(stub.id) ?? stub;
+    const reading = readDesignOf(entry);
+    if (reading.ok) return { ok: true, entry };
+    await entry.delete();
+    return { ok: false, problem: reading.problem, errors: reading.errors ?? [] };
+}
 
 /** The design a run plays, read from the design journal by its id. */
 export function readDesign(designId: string): DesignReading {

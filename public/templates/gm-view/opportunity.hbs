@@ -14,9 +14,9 @@
     {{> "modules/pf2e-infiltrator/templates/gm-view/options.hbs"}}
     <div class="gm-row">
         {{#if automatic}}
-            <button type="button" data-action="opportunityResult" data-opportunity="{{id}}">{{localize "PF2EInfiltrator.GmView.ApplyAutomatic"}}</button>
+            <button type="button" class="{{ifThen subdued "is-subdued" ""}}" data-action="opportunityResult" data-opportunity="{{id}}">{{localize "PF2EInfiltrator.GmView.ApplyAutomatic"}}</button>
         {{else}}
-            {{> "modules/pf2e-infiltrator/templates/gm-view/degrees.hbs" action="opportunityResult" idKey="opportunity" id=id}}
+            {{> "modules/pf2e-infiltrator/templates/gm-view/degrees.hbs" action="opportunityResult" idKey="opportunity" id=id subdued=subdued}}
         {{/if}}
     </div>
     {{#if gmText}}<p class="gm-gm-text">{{gmText}}</p>{{/if}}

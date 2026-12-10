@@ -1,4 +1,9 @@
 <section class="gm-column gm-right tab {{tab.cssClass}}" data-group="primary" data-tab="run">
+    <nav class="gm-jump-bar" aria-label="{{localize "PF2EInfiltrator.GmView.JumpBar.Label"}}">
+        {{#each jumpBar}}
+            <button type="button" class="gm-inline" data-action="scrollToSection" data-section="{{section}}">{{localize (concat "PF2EInfiltrator.GmView.JumpBar." label)}}{{#if count}} ({{count}}){{/if}}</button>
+        {{/each}}
+    </nav>
     {{#unless problem}}
     <section class="gm-panel gm-attention {{ifThen attention.length "has-items" ""}}">
         <h3><i class="fa-solid fa-bell"></i> {{localize "PF2EInfiltrator.GmView.Attention"}} {{#if attention.length}}<span class="gm-count">{{attention.length}}</span>{{/if}}</h3>
@@ -19,7 +24,7 @@
         <section class="gm-panel gm-timers">
             <h3><i class="fa-solid fa-hourglass-half"></i> {{localize "PF2EInfiltrator.GmView.Timers"}}</h3>
             {{#each activeTimers}}
-                <div class="gm-row"><span class="gm-name">{{name}}</span> <span class="gm-count">{{localize "PF2EInfiltrator.GmView.RoundsLeft" rounds=roundsLeft}}</span></div>
+                <div class="gm-row"><span class="gm-name">{{name}}</span> <span class="gm-count">{{localize "PF2EInfiltrator.GmView.RoundsLeft" rounds=roundsLeft}}</span> <button type="button" class="gm-inline" data-action="dismissTimer" data-timer="{{id}}" data-tooltip="{{localize "PF2EInfiltrator.GmView.CancelTimerHint"}}">{{localize "PF2EInfiltrator.GmView.CancelTimer"}}</button></div>
             {{/each}}
         </section>
     {{/if}}
@@ -27,8 +32,8 @@
     <section class="gm-panel gm-has-acted gm-row">
         <span class="gm-label">{{localize "PF2EInfiltrator.GmView.HasActed"}}</span>
         {{#each hasActed}}
-            <button type="button" class="gm-pc {{ifThen acted "is-done" ""}}" data-action="toggleHasActed" data-pc="{{id}}" data-acted="{{acted}}" aria-pressed="{{acted}}">
-                {{#if acted}}<i class="fa-solid fa-check"></i> {{/if}}{{name}}
+            <button type="button" class="gm-pc {{ifThen acted "is-done" ""}} {{ifThen blocked "is-blocked" ""}}" data-action="toggleHasActed" data-pc="{{id}}" data-acted="{{acted}}" aria-pressed="{{acted}}" {{#if blocked}}data-tooltip="{{localize "PF2EInfiltrator.GmView.BlockedBy" complications=blockedBy}}"{{/if}}>
+                {{#if acted}}<i class="fa-solid fa-check"></i> {{/if}}{{#if blocked}}<i class="fa-solid fa-ban"></i> {{/if}}{{name}}
             </button>
         {{/each}}
     </section>

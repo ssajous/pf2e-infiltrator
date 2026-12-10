@@ -3,6 +3,7 @@ import type { Condition } from '../../../rules/schema/conditions';
 import type { Objective } from '../../../rules/schema/objectives';
 import type { Obstacle } from '../../../rules/schema/obstacles';
 import { type GmViewInput, type PcChip, namedOptionOf, pickedMember } from './input';
+import { type Worded, worded } from './details';
 import { type NameOf, nameLookup } from './names';
 import { type OptionRow, optionRows } from './options';
 import { type ShowControl, showControl } from './show';
@@ -20,12 +21,16 @@ export interface ObstaclePcChip extends PcChip {
     done: boolean;
     /** A waiting complication keeps this PC from working on obstacles. */
     blocked: boolean;
+    /** The waiting complications that hold the PC up, by name. */
+    blockedBy?: string;
 }
 
 export interface ObstacleRow {
     id: string;
     name: string;
     status: 'locked' | 'open' | 'overcome' | 'closed';
+    /** Locked or closed: its result buttons stay live but look subdued, so a misclick is visible (spec section 2). */
+    subdued: boolean;
     lock?: LockRow;
     /** The GM marked it overcome. Only a mark can be cleared; one overcome through play stays so. */
     marked: boolean;
@@ -49,7 +54,7 @@ export interface ObstacleRow {
     /** The option named for the next result, if the GM picked one. */
     namedOption?: string;
     /** Options whose `onSuccess` effects may be owed, from a success that named no option. */
-    pending: { id: string; approach: string }[];
+    pending: { id: string; approach: string; effects: Worded[] }[];
     /** The flags its requirements, its closing condition and its `autoComplete` read, with their values. */
     gates: FlagToggle[];
     /** The names of the unspent Edge Points meant for a check here. A hint, never a block. */
@@ -103,14 +108,29 @@ export function edgePointNames({ state }: GmViewInput, ids: readonly string[]): 
     return state.edgePoints.filter(({ id }) => ids.includes(id)).map(({ edgePoint }) => edgePoint.name);
 }
 
-function blockedPcs({ state }: GmViewInput): Set<string> {
-    return new Set(Object.values(state.complications).flatMap(({ active, blocked }) => (active ? blocked : [])));
+/** The waiting complications that block each PC, by name: a PC blocked by none is not listed. */
+/** The waiting complications that block each PC, by name. */
+type Blocking = Map<string, string[]>;
+
+export function blockingComplications({ design, state }: GmViewInput): Blocking {
+    const blocking = new Map<string, string[]>();
+    for (const { id, name } of design.complications) {
+        const { active, blocked } = state.complications[id];
+        if (!active) continue;
+        for (const pc of blocked) blocking.set(pc, [...(blocking.get(pc) ?? []), name]);
+    }
+    return blocking;
 }
 
-function obstaclePcs(input: GmViewInput, obstacle: Obstacle): ObstaclePcChip[] {
+/** A PC's blocked mark: whether a waiting complication holds them up, and which, for a tooltip. */
+export function blockedBy(blocking: Map<string, string[]>, pc: string): { blocked: boolean; blockedBy?: string } {
+    const names = blocking.get(pc);
+    return names ? { blocked: true, blockedBy: names.join(', ') } : { blocked: false };
+}
+
+function obstaclePcs(input: GmViewInput, obstacle: Obstacle, blocking: Blocking): ObstaclePcChip[] {
     const state = input.state.obstacles[obstacle.id];
     if (state.scope !== 'individual') return [];
-    const blocked = blockedPcs(input);
     const picked = pickedMember(input.members, input.pickedPcs, obstacle.id);
     return input.members.map(({ id, name }) => ({
         id,
@@ -118,20 +138,21 @@ function obstaclePcs(input: GmViewInput, obstacle: Obstacle): ObstaclePcChip[] {
         picked: id === picked,
         ip: state.pcs[id]?.ip ?? 0,
         done: state.pcs[id]?.done ?? false,
-        blocked: blocked.has(id),
+        ...blockedBy(blocking, id),
     }));
 }
 
-function obstacleRow(input: GmViewInput, obstacle: Obstacle, name: NameOf): ObstacleRow {
+function obstacleRow(input: GmViewInput, obstacle: Obstacle, name: NameOf, blocking: Blocking): ObstacleRow {
     const state = input.state.obstacles[obstacle.id];
     const individual = state.scope === 'individual';
-    const pcs = obstaclePcs(input, obstacle);
+    const pcs = obstaclePcs(input, obstacle, blocking);
     const lock = lockOf(input, obstacle, name);
     const named = namedOptionOf(obstacle.options, input.namedOptions, obstacle.id);
     return {
         id: obstacle.id,
         name: obstacle.name,
         status: state.status,
+        subdued: state.status === 'locked' || state.status === 'closed',
         ...(lock && { lock }),
         marked: state.marked,
         ...(state.ip !== undefined && { ip: state.ip }),
@@ -146,7 +167,13 @@ function obstacleRow(input: GmViewInput, obstacle: Obstacle, name: NameOf): Obst
         options: optionRows(obstacle.options, state.options),
         ...(named !== undefined && { namedOption: named }),
         pending: state.pendingOptionEffects.flatMap((id) =>
-            obstacle.options.filter((option) => option.id === id).map(({ approach }) => ({ id, approach })),
+            obstacle.options
+                .filter((option) => option.id === id)
+                .map(({ approach, onSuccess }) => ({
+                    id,
+                    approach,
+                    effects: onSuccess.map((effect) => worded(effect, name)),
+                })),
         ),
         gates: flagsRead(input, [obstacle.requirements.condition, obstacle.closedWhen, obstacle.autoComplete?.when]),
         edgePoints: edgePointNames(input, state.usableEdgePoints),
@@ -165,7 +192,7 @@ function objectivePcs(input: GmViewInput, objective: Objective): ObjectiveRow['p
     }));
 }
 
-function objectiveRow(input: GmViewInput, objective: Objective, name: NameOf): ObjectiveRow {
+function objectiveRow(input: GmViewInput, objective: Objective, name: NameOf, blocking: Blocking): ObjectiveRow {
     const state = input.state.objectives[objective.id];
     const obstacles = objective.obstacles.flatMap(
         (id) => input.design.obstacles.find((obstacle) => obstacle.id === id) ?? [],
@@ -183,7 +210,7 @@ function objectiveRow(input: GmViewInput, objective: Objective, name: NameOf): O
         completion: objective.completion.kind,
         offCard: state.offCard,
         pcs: objectivePcs(input, objective),
-        obstacles: obstacles.map((obstacle) => obstacleRow(input, obstacle, name)),
+        obstacles: obstacles.map((obstacle) => obstacleRow(input, obstacle, name, blocking)),
         // Only an objective each PC completes on their own has a card (spec section 9).
         ...(objective.completion.kind === 'eachPcAnyOne' && {
             show: showControl(input, { kind: 'objective', id: objective.id }),
@@ -194,7 +221,9 @@ function objectiveRow(input: GmViewInput, objective: Objective, name: NameOf): O
 /** The objectives in the design's order, each with its obstacles in order. */
 export function objectivesModel(input: GmViewInput): ObjectiveRow[] {
     const name = nameLookup(input);
-    return input.design.objectives.map((objective) => objectiveRow(input, objective, name));
+    // Worked out once for every obstacle's chips.
+    const blocking = blockingComplications(input);
+    return input.design.objectives.map((objective) => objectiveRow(input, objective, name, blocking));
 }
 
 /** Every flag of the design, once, with its value. */

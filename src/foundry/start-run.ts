@@ -1,15 +1,25 @@
-import { startEvent } from '../rules/events';
+import { beginInfiltration } from './commands';
 import { RUN_SCHEMA_VERSION } from '../rules/migrations';
+import type { Design } from '../rules/schema/design';
 import type { Run } from '../rules/schema/run';
 import { format, localize } from './i18n';
 import { PAGE_TYPES } from './page-types';
 import { mayWrite } from './permissions';
-import { appendEvent, runPageOf } from './run-store';
+import { freeName } from './run-names';
+import { runPageOf } from './run-store';
 import { setActiveRun } from './settings';
 
 type JournalEntry = foundry.documents.JournalEntry;
 
 const { NONE, OBSERVER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+
+/** The new run journal's name: the design's, numbered when a journal already has that name. */
+function runJournalName(designEntry: JournalEntry): string {
+    const design = designEntry.name;
+    const taken = new Set(game.journal.map(({ name }) => name));
+    const numbered = (number: number) => format('Run.JournalNameNumbered', { design, number });
+    return freeName(format('Run.JournalName', { design }), numbered, taken);
+}
 
 /** A new run of the design, with an empty log. */
 function newRun(designEntry: JournalEntry): Run {
@@ -22,6 +32,9 @@ function newRun(designEntry: JournalEntry): Run {
     };
 }
 
+/** A run of this design opens in the preparation phase: the design has preparation activities (spec section 7). */
+export const opensInPreparation = (design: Design): boolean => design.preparation.activities.length > 0;
+
 /**
  * A run whose infiltration begins at once, with the start option chosen if the design offers any. For a design
  * with no preparation activities. The start goes through the store like every other event, so it records what it
@@ -30,7 +43,7 @@ function newRun(designEntry: JournalEntry): Run {
 export async function startRun(designEntry: JournalEntry, startOption?: string): Promise<JournalEntry | undefined> {
     const entry = await createRun(designEntry);
     const runPage = entry && runPageOf(entry);
-    if (runPage) await appendEvent(runPage, (stamp) => startEvent(stamp, startOption));
+    if (runPage) await beginInfiltration(runPage, startOption);
     return entry;
 }
 
@@ -47,7 +60,7 @@ export const openPreparation = (designEntry: JournalEntry): Promise<JournalEntry
 async function createRun(designEntry: JournalEntry): Promise<JournalEntry | undefined> {
     if (!mayWrite()) return undefined;
     const entry = await foundry.documents.JournalEntry.implementation.create({
-        name: format('Run.JournalName', { design: designEntry.name }),
+        name: runJournalName(designEntry),
         folder: designEntry.folder?.id ?? null,
         ownership: { default: OBSERVER },
         pages: [

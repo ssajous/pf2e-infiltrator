@@ -11,6 +11,7 @@ import { appliesWithoutIt, missingReference } from './orphans';
 import { DECLINED, type RecordedGrant, type Replay, openReplay } from './replay';
 import { NOTHING_YET, followThrough } from './aftermath';
 import type { LogEntry, RunState } from './state';
+import { recordedWhile } from './recorded-while';
 import { runState } from './view';
 
 /**
@@ -51,6 +52,8 @@ function replayOnce(design: Design, party: Party, events: LogEvent[], standingFo
         replay.changes = entry.changes;
         replay.grantsByEffect = 0;
         replay.unclaimed = [...(event.granted ?? [])];
+        const against = missing ? undefined : recordedWhile(replay, event);
+        if (against) entry.recordedWhile = against;
         const isDeclined =
             claimsMessageAgain(event, replay) ||
             ((!missing || appliesWithoutIt(event)) && applyEvent(event, replay) === DECLINED);

@@ -188,10 +188,10 @@ describe('the chat cards an append posts', () => {
         expect(create).toHaveBeenCalledTimes(2);
     });
 
-    it('posts nothing when the update did not land', async () => {
+    it('posts nothing, and gives no event id, when the update did not land', async () => {
         const fake = slowRunPage(5);
         const page = pageOf(fake, async () => undefined as never);
-        await store.appendEvent(page, endRoundEvent);
+        expect(await store.appendEvent(page, endRoundEvent)).toBeUndefined();
         expect(create).not.toHaveBeenCalled();
     });
 
@@ -201,7 +201,7 @@ describe('the chat cards an append posts', () => {
         await store.appendEvent(page, (stamp) => startEvent(stamp, 'quiet-night'));
         create.mockRejectedValue(new Error('chat is down'));
         const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-        await expect(store.appendEvent(page, endRoundEvent)).resolves.toBeUndefined();
+        await expect(store.appendEvent(page, endRoundEvent)).resolves.toEqual(expect.any(String));
         quiet.mockRestore();
         expect(Object.values(fake.source.log as object)).toHaveLength(2);
         expect(notifyError).toHaveBeenCalledWith('PF2EInfiltrator.Errors.ChatCardFailed');

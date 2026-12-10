@@ -1,0 +1,36 @@
+<div class="pf2e-infiltrator-import">
+    <p>{{localize "PF2EInfiltrator.Import.Intro"}}</p>
+    <label class="import-paste">{{localize "PF2EInfiltrator.Import.Paste"}}
+        <textarea name="export" rows="6" spellcheck="false">{{text}}</textarea>
+    </label>
+    <label class="import-file">{{localize "PF2EInfiltrator.Import.File"}}
+        <input type="file" name="file" accept=".json,application/json">
+    </label>
+    <button type="button" data-action="read"><i class="fa-solid fa-magnifying-glass"></i> {{localize "PF2EInfiltrator.Import.Read"}}</button>
+
+    {{#if errors.length}}
+        <ul class="import-errors" role="alert">
+            {{#each errors}}<li>{{this}}</li>{{/each}}
+        </ul>
+    {{/if}}
+
+    {{#if events.length}}
+        <h3>{{localize "PF2EInfiltrator.Import.Found"}}</h3>
+        {{#each events}}
+            <section class="import-event">
+                <label class="import-event-name">
+                    <input type="checkbox" data-source-id="{{sourceId}}" {{checked chosen}}> <strong>{{name}}</strong>
+                </label>
+                {{#each groups}}
+                    <div class="import-notes {{ifThen changesPlay "changes-play" ""}}">
+                        <h4>{{#if changesPlay}}<i class="fa-solid fa-triangle-exclamation"></i> {{/if}}{{title}}</h4>
+                        <ul>{{#each lines}}<li>{{this}}</li>{{/each}}</ul>
+                    </div>
+                {{else}}
+                    <p>{{localize "PF2EInfiltrator.Import.NoNotes"}}</p>
+                {{/each}}
+            </section>
+        {{/each}}
+        <button type="button" data-action="import"><i class="fa-solid fa-file-import"></i> {{localize "PF2EInfiltrator.Import.Import"}}</button>
+    {{/if}}
+</div>

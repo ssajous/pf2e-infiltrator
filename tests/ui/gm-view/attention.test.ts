@@ -160,3 +160,11 @@ describe('triggerChoices and activeTimers', () => {
         ]);
     });
 });
+
+describe('the PC picker of a complication', () => {
+    it('is left off one with no check that blocks nobody', () => {
+        const state = run(start('quiet-night'), adjustAp('visible', 7));
+        const lamps = attentionModel(inputOf(state)).find((row) => row.id === 'lamps-relit');
+        expect(lamps?.kind === 'complication' && lamps.pcs).toEqual([]);
+    });
+});

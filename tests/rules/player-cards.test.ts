@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardDcs, playerCard, wayLink } from '../../src/rules/player-cards';
+import { cardDcs, cardTitle, playerCard, wayLink } from '../../src/rules/player-cards';
 import { objectiveHiddenEvent } from '../../src/rules/events';
 import { reduce } from '../../src/rules/reducer';
 import type { CardSubject } from '../../src/rules/schema/card';
@@ -35,7 +35,9 @@ const subjectsOf = (design: Design): CardSubject[] => [
     ...design.obstacles.map(({ id }) => ({ kind: 'obstacle' as const, id })),
     ...design.complications.map(({ id }) => ({ kind: 'complication' as const, id })),
     ...design.opportunities.map(({ id }) => ({ kind: 'opportunity' as const, id })),
-    ...design.objectives.map(({ id }) => ({ kind: 'objective' as const, id })),
+    ...design.objectives
+        .filter(({ completion }) => completion.kind === 'eachPcAnyOne')
+        .map(({ id }) => ({ kind: 'objective' as const, id })),
     { kind: 'preparation' },
     { kind: 'howItWorks' },
 ];
@@ -110,14 +112,17 @@ describe('the shape of each card', () => {
         expect(keys(card({ kind: 'howItWorks' }))).toEqual(['kind', 'text']);
     });
 
-    it('says nothing of done to a viewer with no character, and of a group obstacle to anyone', () => {
+    it('says nothing of done to a viewer with no character in the party, and of a group obstacle to anyone', () => {
         expect(card({ kind: 'obstacle', id: 'wharf-door' }, nobody)).not.toHaveProperty('viewerDone');
         expect(card({ kind: 'obstacle', id: 'night-clerks' }, { pcs: ['pc1'] })).not.toHaveProperty('viewerDone');
         expect(card({ kind: 'objective', id: 'get-inside' }, nobody)).not.toHaveProperty('viewerDone');
-        expect(card({ kind: 'objective', id: 'reach-the-ledger' }, { pcs: ['pc1'] })).not.toHaveProperty('viewerDone');
+        expect(card({ kind: 'obstacle', id: 'wharf-door' }, { pcs: ['outsider'] })).not.toHaveProperty('viewerDone');
+        expect(card({ kind: 'objective', id: 'get-inside' }, { pcs: ['outsider'] })).not.toHaveProperty('viewerDone');
     });
 
-    it('is undefined for an element the design does not have', () => {
+    it('is undefined for an element the design does not have, and for an objective that has no card', () => {
+        expect(card({ kind: 'objective', id: 'reach-the-ledger' })).toBeUndefined();
+        expect(cardTitle(example, state, { kind: 'objective', id: 'reach-the-ledger' })).toBeUndefined();
         expect(card({ kind: 'obstacle', id: 'gone' })).toBeUndefined();
         expect(card({ kind: 'objective', id: 'gone' })).toBeUndefined();
     });
@@ -273,5 +278,28 @@ describe('the roll link of a way through, and the GM footer', () => {
             'coal-chute',
         ]);
         expect(cardDcs(design, state, { kind: 'howItWorks' })).toEqual([]);
+    });
+});
+
+describe('the name players read for a card', () => {
+    it('is the element name the design gives now, and nothing for a hidden objective or a card of the run', () => {
+        const state = play(example, start('quiet-night'));
+        expect(cardTitle(example, state, { kind: 'obstacle', id: 'wharf-door' })).toBe('The Wharf Door');
+        expect(cardTitle(example, state, { kind: 'objective', id: 'get-inside' })).toBe('Get inside');
+        expect(cardTitle(example, state, { kind: 'preparation' })).toBeUndefined();
+        expect(cardTitle(example, state, { kind: 'obstacle', id: 'gone' })).toBeUndefined();
+    });
+
+    it('never names a hidden objective, whatever its name holds', () => {
+        const secretName = {
+            ...example,
+            objectives: example.objectives.map((o) => ({ ...o, name: `${SECRET} name` })),
+        };
+        const hidden = play(secretName, start('quiet-night'), (stamp) =>
+            objectiveHiddenEvent(stamp, 'get-inside', true),
+        );
+        expect(cardTitle(secretName, hidden, { kind: 'objective', id: 'get-inside' })).toBeUndefined();
+        const shown = play(secretName, start('quiet-night'));
+        expect(cardTitle(secretName, shown, { kind: 'objective', id: 'get-inside' })).toContain(SECRET);
     });
 });

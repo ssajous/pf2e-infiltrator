@@ -35,7 +35,7 @@ function leftUnder(replay: Replay, limitPerDay: number | undefined, used: number
 }
 
 // An activity that has run out says so, whatever its requirements: meeting them would not bring it back.
-function whyUnavailable(replay: Replay, activity: Activity): Unavailable | undefined {
+export function whyActivityUnavailable(replay: Replay, activity: Activity): Unavailable | undefined {
     const { limits } = replay.design.preparation;
     const { maxAttempts, requirements } = activity;
     if (maxAttempts !== undefined && resultsOf(replay, activity.id).length >= maxAttempts) return 'attempts';
@@ -49,7 +49,7 @@ const NO_DC_INCREASE = 0;
 
 function activityState(replay: Replay, activity: Activity): ActivityState {
     const results = resultsOf(replay, activity.id);
-    const unavailable = whyUnavailable(replay, activity);
+    const unavailable = whyActivityUnavailable(replay, activity);
     const attemptsLeft =
         activity.maxAttempts === undefined ? {} : { attemptsLeft: Math.max(0, activity.maxAttempts - results.length) };
     return {
@@ -71,10 +71,18 @@ function activityState(replay: Replay, activity: Activity): ActivityState {
     };
 }
 
+/** A PC has used up the attempts the limit for one PC gives over the days taken. */
+/** How many preparation results a PC has had. */
+const attemptsBy = ({ ledger }: Replay, pc: string): number =>
+    ledger.preparationResults.filter((result) => result.pc === pc).length;
+
+export function pcIsOverLimit(replay: Replay, pc: string): boolean {
+    return leftUnder(replay, replay.design.preparation.limits.perPc, attemptsBy(replay, pc)).attemptsLeft === 0;
+}
+
 export function preparationState(replay: Replay): PreparationState {
     const { design, ledger } = replay;
     const { limits, activities, extraDays } = design.preparation;
-    const attemptsBy = (pc: string) => ledger.preparationResults.filter((result) => result.pc === pc).length;
     return {
         // Preparation is over once the run has left the preparation phase, which the start of the infiltration does.
         locked: ledger.phase !== 'preparation',
@@ -85,7 +93,7 @@ export function preparationState(replay: Replay): PreparationState {
         pcs: Object.fromEntries(
             memberIds(replay).map((pc) => [
                 pc,
-                { attempts: attemptsBy(pc), ...leftUnder(replay, limits.perPc, attemptsBy(pc)) },
+                { attempts: attemptsBy(replay, pc), ...leftUnder(replay, limits.perPc, attemptsBy(replay, pc)) },
             ]),
         ),
         activities: Object.fromEntries(activities.map((activity) => [activity.id, activityState(replay, activity)])),

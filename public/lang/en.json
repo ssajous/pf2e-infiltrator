@@ -7,12 +7,14 @@
             "SchemaError": "The value at {path} is not valid ({code})",
             "ChatCardFailed": "The change was made, but its chat card could not be posted. The browser console has the details.",
             "ApplyFailed": "The check could not be applied. The browser console has the details.",
-            "PickFailed": "The change could not be saved. The browser console has the details."
+            "PickFailed": "The change could not be saved. The browser console has the details.",
+            "RenameFailed": "A player card could not be renamed. The browser console has the details."
         },
         "Run": {
             "JournalName": "{design} (run)",
             "PageName": "Run",
-            "Explanation": "This page holds the run's log. Players never see it."
+            "Explanation": "This page holds the run's log. Players never see it.",
+            "JournalNameNumbered": "{design} (run {number})"
         },
         "Settings": {
             "activeRun": {
@@ -128,7 +130,15 @@
                 "Off": "off",
                 "Undone": "Undone",
                 "Opening": "Run opened",
-                "Declined": "Changed nothing"
+                "Declined": "Changed nothing",
+                "RecordedWhile": {
+                    "locked": "Recorded while locked",
+                    "closed": "Recorded while closed",
+                    "unavailable": "Recorded while unavailable",
+                    "requirementsUnmet": "Recorded with requirements unmet",
+                    "overLimit": "Recorded past the limit",
+                    "notWaiting": "Recorded while not waiting"
+                }
             },
             "Event": {
                 "start": "Infiltration started",
@@ -145,9 +155,12 @@
                 "apReason": "{reason}",
                 "jump": "Band jump",
                 "flagChange": "{flag}: {value}",
-                "edgePointGrant": "Edge Point granted",
+                "edgePointGrant": "Edge Point {edgePoint} granted",
                 "edgePointSpend": "Edge Point {edgePoint} spent",
-                "edgePointReveal": "Edge Point {edgePoint} revealed to {to}",
+                "edgePointReveal": {
+                    "everyone": "Edge Point {edgePoint} revealed to everyone",
+                    "holder": "Edge Point {edgePoint} revealed"
+                },
                 "complicationTriggered": "{complication} triggered",
                 "complicationDismissed": "{complication} dismissed",
                 "complicationResolved": "{complication} resolved",
@@ -157,7 +170,10 @@
                 "applyOptionEffect": "Option effects applied on {target}",
                 "complicationGroupResolved": "{complication} resolved: {successes} of {rollers} succeeded",
                 "timerEffectsApplied": "{timer} effects applied",
-                "timerDismissed": "{timer} dismissed",
+                "timerDismissed": {
+                    "running": "{timer} cancelled",
+                    "fired": "{timer} dismissed"
+                },
                 "objectiveHidden": "{objective} hidden from the cards: {hidden}",
                 "edgePointHolder": "Holder of Edge Point {edgePoint} changed",
                 "extraDay": "Extra day of preparation taken",
@@ -198,7 +214,10 @@
                 "complicationIp": "{amount} IP on {complication}",
                 "edgePointHolder": "Holder of Edge Point {edgePoint} changed",
                 "edgePointSpent": "Edge Point {edgePoint} spent",
-                "edgePointRevealed": "Edge Point {edgePoint} revealed to {to}",
+                "edgePointRevealed": {
+                    "everyone": "Edge Point {edgePoint} revealed to everyone",
+                    "holder": "Edge Point {edgePoint} revealed to {pc}"
+                },
                 "extraDayTaken": "Extra day of preparation taken",
                 "complicationPc": "{complication} falls on {pc}"
             },
@@ -250,7 +269,6 @@
             "ClearOvercome": "Clear the mark",
             "MarkOvercome": "Mark overcome",
             "Done": "Done",
-            "Blocked": "Held up by a complication",
             "Pending": "Owed effects",
             "Availability": {
                 "once": "Once",
@@ -288,13 +306,10 @@
                 "onePc": "Pick the PC it falls on first.",
                 "everyPc": "Pick whose result this is first."
             },
-            "Reveal": {
-                "everyone": "everyone",
-                "holder": "its holder"
-            },
             "Tab": {
                 "run": "Run",
-                "preparation": "Preparation"
+                "preparation": "Preparation",
+                "estimate": "Estimate"
             },
             "EdgePoints": {
                 "Title": "Edge Points",
@@ -368,7 +383,20 @@
             "ShownToEveryone": "Shown to everyone",
             "ShownTo": "Shown to {players}",
             "ShowTo": "Show to",
-            "Everyone": "Everyone"
+            "Everyone": "Everyone",
+            "PlayersSee": "Players see:",
+            "NothingShown": "No cards shown",
+            "BlockedBy": "Held up by {complications}",
+            "JumpBar": {
+                "Label": "Go to",
+                "attention": "Needs attention",
+                "timers": "Timers",
+                "edgePoints": "Edge Points",
+                "hasActed": "Has acted",
+                "log": "Log"
+            },
+            "CancelTimer": "Cancel",
+            "CancelTimerHint": "Stop this timer before it fires"
         },
         "Card": {
             "Roll": "Roll",
@@ -395,7 +423,7 @@
                 "howItWorks": "How Infiltration Works"
             },
             "VisibleAp": "{ap} Awareness Points",
-            "RoundsLeft": "({count} rounds left)",
+            "RoundsLeft": "(rounds left: {count})",
             "Resolved": "This has been dealt with.",
             "Rollers": {
                 "onePc": "One of you rolls; the others can help.",
@@ -408,7 +436,8 @@
             "PreparationIntro": "Before the job, each of you can try these. The GM tells you how many attempts you have. Results come in chat.",
             "Cost": "Cost:",
             "Requires": "Needs:",
-            "HowItWorksText": "<p>Each card in this journal is one part of the job: a way in, a problem that came up, or a chance the GM is offering. Its Ways Through list what you could roll and how you might go about it. Click a roll to make the check. Another idea? Tell the GM.</p><p>The more people notice you, the more alert the place becomes. The line at the top of a card says how things feel right now. You will not always know why that changes.</p><p>Edge Points are the advantages your party earned beforehand, listed at the top of the cards. When a check on an obstacle or a complication fails, ask the GM to spend one, and you succeed instead. Some work only in certain places, as the card says.</p><p>You can help each other with @UUID[Compendium.pf2e.actionspf2e.Item.HCl3pzVefiv9ZKQW]{Aid} and @UUID[Compendium.pf2e.actionspf2e.Item.tfa4Sh7wcxCEqL29]{Follow the Expert}.</p>"
+            "HowItWorksText": "<p>Each card in this journal is one part of the job: a way in, a problem that came up, or a chance the GM is offering. Its Ways Through list what you could roll and how you might go about it. Click a roll to make the check. Another idea? Tell the GM.</p><p>The more people notice you, the more alert the place becomes. The line at the top of a card says how things feel right now. You will not always know why that changes.</p><p>Edge Points are the advantages your party earned beforehand, listed at the top of the cards. When a check on an obstacle or a complication fails, ask the GM to spend one, and you succeed instead. Some work only in certain places, as the card says.</p><p>You can help each other with @UUID[Compendium.pf2e.actionspf2e.Item.HCl3pzVefiv9ZKQW]{Aid} and @UUID[Compendium.pf2e.actionspf2e.Item.tfa4Sh7wcxCEqL29]{Follow the Expert}.</p>",
+            "Ac": "AC"
         },
         "Roll": {
             "Perception": "Perception",
@@ -437,7 +466,7 @@
             },
             "timerStarted": {
                 "public": "Something is set in motion",
-                "gm": "Timer started: {timer} ({rounds} rounds)"
+                "gm": "Timer started: {timer}, rounds to go: {rounds}"
             },
             "timerFired": {
                 "public": "Time has run out",
@@ -479,6 +508,9 @@
             },
             "complicationShown": {
                 "public": "Complication: {complication}"
+            },
+            "edgePointRevealed": {
+                "public": "Edge Point revealed: {edgePoint} is {kind}"
             }
         },
         "Editor": {
@@ -1442,6 +1474,212 @@
                 "Accept": "OK",
                 "NotSaved": "The change could not be written to the design."
             }
+        },
+        "Starter": {
+            "Button": "Starter Design",
+            "Failed": "The starter design could not be created. The browser console has the details."
+        },
+        "Api": {
+            "NewDesignName": "New infiltration design",
+            "Error": {
+                "gmOnly": "Only a GM can use the infiltration API.",
+                "runUnreadable": "The run {id} cannot be read. Open its GM view to see why.",
+                "notAppended": "Nothing was written. The browser console may have the details.",
+                "badArguments": "The arguments do not fit at {path}: {message}",
+                "unknownDesign": "There is no design journal {id}, or it cannot be read.",
+                "designInvalid": "The design does not match the schema: {errors}",
+                "startOptionNeeded": "This design needs a start option: {options}.",
+                "unknownStartOption": "The design has no start option {id}.",
+                "startOptionAtPrepDone": "This design opens in preparation. Give the start option to beginInfiltration.",
+                "notPreparing": "This run is not in its preparation phase.",
+                "unknownReason": "The design has no Awareness reason {id}.",
+                "unknownBand": "The design has no band {id}.",
+                "unknownElement": "The design has no obstacle, complication, opportunity or activity {id}.",
+                "unknownLibraryEntry": "The design's library has no entry {id}.",
+                "notInParty": "{id} is not a member of the party.",
+                "needsPc": "A result on {id} is one PC's: name a party member as pc.",
+                "groupScored": "{id} is scored for the whole party: give successes (and rollers) instead of a degree.",
+                "faced": "That PC has already faced {id} this time.",
+                "unknownEvent": "The run's log has no event {id}.",
+                "noCard": "There is no {kind} card to show.",
+                "unknownUser": "{id} is not a player of this world.",
+                "unknownRun": "There is no run journal {id}.",
+                "noActiveRun": "There is no active run. Pass a run journal's id as { run }, or start a run.",
+                "unknownOption": "{id} has no option {option}.",
+                "degreeNeeded": "A result on {id} needs a degree: it has a check, or its result follows the core rule.",
+                "notGroupScored": "{id} is not scored for the whole party: give a degree instead of successes.",
+                "tooManySuccesses": "{successes} successes is more than the {rollers} rollers.",
+                "noRollers": "Nobody rolls on {id}: the party has no members. Pass rollers.",
+                "noCardFor": "There is no {kind} card for {id} to show.",
+                "importFailed": "Foundry could not import the design: {message}",
+                "showFailed": "The card could not be shown: Foundry did not save the page or its ownership.",
+                "notJson": "The export is not JSON.",
+                "unknownInfiltration": "The export has no infiltration event {id}.",
+                "noCheck": "{id} has no check: leave the degree out to apply its automatic result.",
+                "designPageMissing": "Foundry imported the journal but kept no design page: the source has no page of the design type."
+            },
+            "DesignPageName": "Design"
+        },
+        "Feasibility": {
+            "Title": "Feasibility estimate",
+            "IsEstimate": "An estimate from the planning guide's arithmetic and a few simplifications of this module's own, not a prediction. Real runs vary.",
+            "NoParty": "No party was found: the size and level below are defaults. Set them to the party you expect.",
+            "PartySize": "Party size",
+            "Level": "Party level",
+            "EdgePoints": "Edge Points",
+            "StartOption": "Start option",
+            "NoStartOption": "None",
+            "Totals": "Expected checks: {checks}. Expected rounds: {rounds}.",
+            "Objective": "Objective",
+            "Checks": "Checks",
+            "Through": "Through",
+            "Skipped": "Skipped by the start option",
+            "Unreachable": "Cannot be completed with the obstacles offered",
+            "ApHeading": "Expected AP at the finish",
+            "Ap": {
+                "fromChecks": "From checks",
+                "fromClock": "From the clock",
+                "fromStart": "From the start option",
+                "complications": "From complication checks",
+                "total": "Total"
+            },
+            "ComplicationsExpected": "Complications the estimate expects the run to reach:",
+            "ComplicationLine": "{name}: checks {checks}, AP {ap}",
+            "FinishWithout": "Without Edge Points: {ap} AP expected",
+            "FinishWith": "With {edgePoints} Edge Points: {ap} AP expected",
+            "FinishBand": "Expected to finish in {band}.",
+            "FinishBelowTrack": "Expected to finish below the first threshold.",
+            "ReachesFailAt": "The expected AP reaches the failure point.",
+            "Band": "Band",
+            "From": "Threshold at AP",
+            "Ratio": "Share of the expected AP",
+            "FailAt": "Failure",
+            "NoRatio": "No AP expected",
+            "GuideHeading": "From the planning guide",
+            "Guide": {
+                "levelDc": "Level DC for this party: {dc}.",
+                "rates": "At the level DC a check earns about {ip} IP and adds about {ap} AP.",
+                "shift": "The rates shift by about {shift} for every 2 points of DC away from the level DC.",
+                "rateAtOffset": "At {offset} from the level DC: {ip} IP and {ap} AP a check.",
+                "rounds": "Rounds are the checks shared out among the PCs, one check each a round, and the clock adds its AP each round.",
+                "edgePoint": "Each Edge Point takes about {ap} AP off, since it erases a failure.",
+                "targets": "Targets as shares of the expected AP: a first threshold at {first}, a second at {second}, and the failure point at {tense} (tense), {standard} (standard) or {forgiving} (forgiving)."
+            },
+            "OwnRulesHeading": "This module's own simplifications",
+            "OwnRule": {
+                "flatChecksLeftOut": "Flat checks count for no DC: no DC table calibrates them.",
+                "loreAndStrikeOnlyWithoutOtherOptions": "A Lore or a Strike is counted only where nothing else can be rolled.",
+                "closedOptionsLeftOut": "Options closed when the run begins are not counted.",
+                "dcOffsetWithinAdjustmentTable": "No DC is read further from the level DC than the widest DC adjustment, and no rate goes below 0.",
+                "noMoreIpThanNeeded": "A check never earns more IP than the obstacle still needs.",
+                "cheapestObstaclesFirst": "Where an objective asks for some of its obstacles, the cheapest are counted.",
+                "fastestIpTowardTarget": "Toward an IP target, the obstacles that earn the most IP a check are counted first.",
+                "obstaclesCountedInPart": "The last obstacle toward an IP target counts only for the IP still needed.",
+                "changedClockRoundByRound": "A changed clock counts round by round at the amount in force, a part round in part.",
+                "complicationsAtReachedTriggers": "A complication counts in full when the expected AP or rounds reach one of its triggers, otherwise not at all.",
+                "complicationChecksByRollers": "A complication takes its IP's checks, or one check, or one a PC, as its rollers say.",
+                "edgePointsEraseOnlyFailures": "Edge Points take off no more AP than failed checks are expected to add."
+            },
+            "NotModelledHeading": "Not modelled",
+            "NotModelled": {
+                "aid": "Turns spent preparing to Aid.",
+                "awarenessDcIncrease": "DCs rising as Awareness thresholds are reached.",
+                "authoredEffects": "AP from the design's own effects: results, loud options, reasons, timers and preparation.",
+                "requirements": "Requirements, closed obstacles and strict order, which can keep the party off its cheapest obstacles.",
+                "criticalFailureTriggers": "Complications triggered by a critical failure.",
+                "complicationRounds": "The rounds that complication checks take."
+            }
+        },
+        "Import": {
+            "Button": "Import PF2e Subsystems",
+            "Title": "Import from PF2e Subsystems",
+            "Intro": "Paste a PF2e Subsystems export, or choose its file. Nothing is created until you pick the events to import.",
+            "Paste": "Export (JSON)",
+            "File": "Or choose the file",
+            "Read": "Read the export",
+            "Import": "Import the chosen events",
+            "Found": "Infiltration events in the export",
+            "ChangesPlay": "Check before running: these change what happens at the table",
+            "Other": "What was left out or renamed",
+            "NoNotes": "Nothing to note.",
+            "NotesPageName": "Import notes",
+            "NotesIntro": "What the PF2e Subsystems import could not carry over, or carried over by an assumption.",
+            "Imported": "Imported {count} design journals.",
+            "NothingChosen": "Pick at least one event to import.",
+            "CreateFailed": "{name} could not be imported: {errors}",
+            "None": "none",
+            "NoGrant": "no Edge Point",
+            "GrantBasis": {
+                "coreActivity": "as GM Core gives it for this core activity",
+                "shownDegree": "assumed from the degree players are shown: check it"
+            },
+            "Field": {
+                "premise": "Premise",
+                "gmNotes": "GM notes",
+                "background": "Background image",
+                "description": "Description"
+            },
+            "Error": {
+                "notJson": "This is not JSON. Paste the whole export file, or choose it.",
+                "noInfiltrations": "The export holds no infiltration event.",
+                "designInvalid": "Event {event} does not convert to a valid design: {errors}",
+                "fileUnreadable": "The file could not be read."
+            },
+            "NoteTitle": {
+                "edgePointGrantInferred": "Edge Points from preparation",
+                "obstacleHidden": "Obstacles the source hid from players",
+                "failAtFromHighestBreakpoint": "The failure point, from the highest breakpoint",
+                "failAtFromIp": "The failure point, from the IP",
+                "complicationRollersAssumed": "Who rolls on complications",
+                "dcAdjustmentChosen": "DC adjustments",
+                "checkWithoutStatistic": "Checks left out: nothing to roll",
+                "unknownStatistic": "Checks left out: an unknown statistic",
+                "actionStatisticDropped": "Action statistics",
+                "apCountedByCoreResult": "Complication AP",
+                "resultsWithoutCheck": "Complications without a check",
+                "triggerAsText": "Complication triggers",
+                "opportunityResolvedByGm": "Opportunities",
+                "objectivesCompleteWhenAllOvercome": "Objectives",
+                "coreClockAssumed": "The clock",
+                "levelDcFromPartyLevel": "Level-based DCs",
+                "breakpointTextGmOnly": "Band text",
+                "idChanged": "Ids",
+                "startBandAdded": "A band from 0",
+                "bandsNamedByAp": "Band names",
+                "translationKey": "Translation keys",
+                "labelNotCarried": "Check labels",
+                "preparationNotUsed": "Preparation",
+                "textNotCarried": "Text not carried over",
+                "liveProgressIgnored": "A run in progress"
+            },
+            "Note": {
+                "edgePointGrantInferred": "{degree}: grants {kind}, {basis}.",
+                "obstacleHidden": "The source hid it from players. The design has no such switch: its card shows when you show it.",
+                "failAtFromHighestBreakpoint": "The source has no failure point, so its highest breakpoint ({breakpoint}) became the failure point, at {failAt} AP. Check that it meant failure. Its DC increase, which is dropped: {dcIncrease}.",
+                "failAtFromIp": "The source has no breakpoints, so the failure point is twice the IP of every obstacle ({ip} IP): {failAt} AP.",
+                "complicationRollersAssumed": "The source does not say who rolls or whom it blocks: one PC rolls, and it blocks whoever rolls.",
+                "dcAdjustmentChosen": "Option {option}: the source let the GM pick the DC adjustment at the table. The design takes the easiest, {chosen}, of {choices}.",
+                "checkWithoutStatistic": "Check {skill} of {check} had nothing to roll and was left out.",
+                "unknownStatistic": "Check {skill} of {check} rolls {statistic}, which the design does not know, and was left out.",
+                "actionStatisticDropped": "Option {option} rolled its action with {statistic}. The design rolls the action without it.",
+                "apCountedByCoreResult": "On a {degree} the source gave {sourceAp} AP. The core result already adds {coreAp}, so only what is beyond it is added.",
+                "resultsWithoutCheck": "It had results for {degrees} but no check: it resolves by the GM's word, with no effects.",
+                "triggerAsText": "Its trigger is free text, kept at the head of its GM text, and it waits for the GM's button: {text}",
+                "opportunityResolvedByGm": "The source opportunity has no check or results: the GM resolves it by hand, as often as needed.",
+                "objectivesCompleteWhenAllOvercome": "The source has no rule for completing an objective. These complete when every obstacle is overcome: {objectives}.",
+                "coreClockAssumed": "The source adds no AP at the end of a round. The design starts with the core clock.",
+                "levelDcFromPartyLevel": "Level-based DCs follow the party's level. The source showed the GM the DC for the highest member's level, and each player the DC for their own character's.",
+                "breakpointTextGmOnly": "The source could show players a breakpoint's text. These bands keep it as GM text only: {bands}. Write their player text.",
+                "idChanged": "Id {from} was not usable, so it became {to}.",
+                "startBandAdded": "The source track starts above 0, so a band {band} from 0 was added below its first breakpoint.",
+                "bandsNamedByAp": "Breakpoints have no names, so these bands are named by the AP they start at: {bands}.",
+                "translationKey": "The text is the source module's translation key {key}, which only that module can turn into words.",
+                "labelNotCarried": "Option {option} had the label {label}, which the design has no field for.",
+                "preparationNotUsed": "Preparation was off in the source, so its {activities} activities were left out.",
+                "textNotCarried": "{field}, which the design has no field for: {text}",
+                "liveProgressIgnored": "The export held a run in progress, which a design does not keep: {awarenessPoints} AP ({hiddenAwarenessPoints} hidden), {infiltrationPoints} IP, {outcomes} preparation outcomes and {edgePoints} Edge Points."
+            },
+            "NotPermitted": "Only a GM can import designs."
         }
     },
     "TYPES": {

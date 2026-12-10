@@ -16,6 +16,9 @@ const SETTINGS = {
 
 type SettingKey = keyof typeof SETTINGS;
 
+/** Every world setting the module registers, for checking that each is worded. */
+export const SETTING_KEYS = Object.keys(SETTINGS) as SettingKey[];
+
 /** What the status strip on player cards shows, by the world settings. */
 export interface StripSettings {
     band: boolean;

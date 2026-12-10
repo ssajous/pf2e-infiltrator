@@ -1,6 +1,6 @@
 import { nextSequence } from '../rules/events';
 import { withGrantSnapshot } from '../rules/grants';
-import { NO_PARTY } from '../rules/party';
+import { NO_PARTY, type PartyMember } from '../rules/party';
 import { reduce } from '../rules/reducer';
 import type { RunState } from '../rules/reducer/state';
 import type { Design } from '../rules/schema/design';
@@ -17,7 +17,7 @@ import { mayWrite } from './permissions';
 import { withActed } from './has-acted';
 import { keyedQueue } from './write-queue';
 import { localize } from './i18n';
-import { chatCardsOn } from './settings';
+import { activeRunId, chatCardsOn } from './settings';
 
 type JournalEntry = foundry.documents.JournalEntry;
 type JournalEntryPage = foundry.documents.JournalEntryPage;
@@ -42,6 +42,26 @@ export function runPageOf(entry: JournalEntry): JournalEntryPage | undefined {
 
 export function isRunJournal(entry: JournalEntry): boolean {
     return runPageOf(entry) !== undefined;
+}
+
+/** The PCs of a run as read now: its party's members, or none when there is no party. */
+export const membersOf = ({ party }: RunView): PartyMember[] => (party.found ? party.party.members : []);
+
+/** The design journal a run journal plays, if its run can be read. */
+export function designIdOfRun(runEntry: JournalEntry): string | undefined {
+    const system = runPageOf(runEntry)?.system;
+    if (!(system instanceof RunPageModel)) return undefined;
+    const parsed = system.parsed;
+    return parsed.ok ? parsed.run.designId : undefined;
+}
+
+/**
+ * The run journal a call acts on: the one named, else the active run (the world setting). The keybinding and the macro
+ * API both ask this. Undefined when there is no such run journal.
+ */
+export function runEntryOf(runId: string = activeRunId()): JournalEntry | undefined {
+    const entry = game.journal.get(runId);
+    return entry && isRunJournal(entry) ? entry : undefined;
 }
 
 function storedRun(runPage: JournalEntryPage): { ok: true; run: Run } | { ok: false; errors: SchemaError[] } {
@@ -76,27 +96,31 @@ const writes = keyedQueue();
  * Appends one event to the run's log in one update, then posts the chat cards it calls for, unless the world turned
  * them off. Only this client, the one that appended it, posts them, and only once the update has landed. `alongside`
  * holds other stored fields of the run that change with it in the same update, such as End round clearing who has
- * acted.
+ * acted. Resolves to the event's id, or undefined when nothing was appended (not a GM, an unreadable run, an update
+ * that did not land).
  */
 export async function appendEvent(
     runPage: JournalEntryPage,
     build: (stamp: EventStamp) => LogEvent,
     alongside: Partial<Pick<Run, 'hasActed'>> = {},
-): Promise<void> {
-    if (!mayWrite()) return;
+): Promise<string | undefined> {
+    if (!mayWrite()) return undefined;
     const posting = chatCardsOn();
-    const cards = await writes(runPage.uuid, async () => {
+    const appended = await writes(runPage.uuid, async () => {
         const stored = storedRun(runPage);
-        if (!stored.ok) return [];
+        if (!stored.ok) return undefined;
         const before = currentState(runPage);
         const event = snapshotGrants(before, stored.run.log, build(stampFor(stored.run.log)));
         const fields = Object.fromEntries(
             Object.entries(alongside).map(([field, value]) => [`system.${field}`, value]),
         );
         const updated = await runPage.update({ [`system.log.${event.id}`]: event, ...fields });
-        return posting && updated ? cardsAfter(before, currentState(runPage), event.id) : [];
+        if (!updated) return undefined;
+        return { id: event.id, cards: posting ? cardsAfter(before, currentState(runPage), event.id) : [] };
     });
-    await postReported(cards);
+    if (!appended) return undefined;
+    await postReported(appended.cards);
+    return appended.id;
 }
 
 /**
@@ -145,7 +169,8 @@ export async function setHasActed(runPage: JournalEntryPage, pc: string, acted: 
 }
 
 /** Undoes an event, or takes the undo back. The event stays in the log either way. */
-export async function setUndone(runPage: JournalEntryPage, eventId: string, undone: boolean): Promise<void> {
-    if (!mayWrite()) return;
-    await writes(runPage.uuid, () => runPage.update({ [`system.log.${eventId}.undone`]: undone }));
+export async function setUndone(runPage: JournalEntryPage, eventId: string, undone: boolean): Promise<boolean> {
+    if (!mayWrite()) return false;
+    const updated = await writes(runPage.uuid, () => runPage.update({ [`system.log.${eventId}.undone`]: undone }));
+    return updated !== undefined;
 }

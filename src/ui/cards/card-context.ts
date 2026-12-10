@@ -1,14 +1,16 @@
 import { cardOf } from '../../foundry/cards';
 import { localize } from '../../foundry/i18n';
-import { type RunView, currentState, runPageOf } from '../../foundry/run-store';
+import { type RunView, currentState, membersOf, runPageOf } from '../../foundry/run-store';
 import { stripSettings } from '../../foundry/settings';
 import { NO_PARTY } from '../../rules/party';
 import { type PlayerCard, type WayThrough, cardDcs, playerCard, wayLink } from '../../rules/player-cards';
 import { statusStrip } from '../../rules/player-view';
 import type { RollLink } from '../../rules/roll-links';
 import type { CardSubject } from '../../rules/schema/card';
-import { rollLabel } from '../roll-labels';
-import { CARD_KIND_VIEWS } from './card-kinds';
+import { pcsPlayedBy } from '../../foundry/players';
+import { nameLookup } from '../gm-view/models/names';
+import { rollLabel, targetLabel } from '../roll-labels';
+import { CARD_KIND_TEMPLATES } from './card-kinds';
 import { type CardViewer, type WayRow, stripView, wayRows } from './card-model';
 
 type JournalEntryPage = foundry.documents.JournalEntryPage;
@@ -17,7 +19,7 @@ function viewer(): CardViewer {
     const character = game.user.character;
     return {
         isGm: game.user.isGM,
-        pcs: character ? [character.id] : [],
+        pcs: pcsPlayedBy(game.user),
         hasStatistic: (statistic) => character?.skills?.[statistic] !== undefined,
     };
 }
@@ -103,8 +105,12 @@ function drawnStrip({ view, viewer: who }: Drawing) {
 /** Every DC of the card, for the GM's footer only. */
 function gmFooter({ view, viewer: who }: Drawing, subject: CardSubject) {
     if (!who.isGm) return undefined;
-    return cardDcs(view.design, view.state, subject).map(({ roll, approach, dc }) => ({
+    // Two routes or activities on one card can roll the same thing, so each line names its element.
+    const name = nameLookup({ design: view.design, state: view.state, members: membersOf(view) });
+    return cardDcs(view.design, view.state, subject).map(({ element, roll, approach, dc }) => ({
+        element: name(element),
         rolled: rollLabel(roll),
+        dcLabel: targetLabel(roll),
         approach,
         dc,
     }));
@@ -124,7 +130,7 @@ export async function cardContext(page: JournalEntryPage): Promise<ApplicationRe
     const card = playerCard(view.design, view.state, party, subject, { pcs: drawing.viewer.pcs });
     if (!card) return { problem: localize('Card.ElementMissing') };
     return {
-        partial: CARD_KIND_VIEWS[card.kind].template,
+        partial: CARD_KIND_TEMPLATES[card.kind],
         strip: drawnStrip(drawing),
         card: await drawnBody(card, drawing),
         dcs: gmFooter(drawing, subject),

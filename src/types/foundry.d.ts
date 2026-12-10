@@ -19,6 +19,8 @@ interface ApplicationOptions<App = never> {
     id?: string;
     classes?: string[];
     window?: {
+        /** `client/applications/api/application.mjs`: localized when the window renders. */
+        title?: string;
         icon?: string | false;
         resizable?: boolean;
     };
@@ -133,7 +135,7 @@ interface HookEvents {
      * `renderHTML` calls it too (`src/module/chat-message/document.ts` in pf2e 8.7.0).
      */
     renderChatMessageHTML: (message: foundry.documents.ChatMessage, html: HTMLElement) => void;
-    /** `client/applications/api/application.mjs:590`: after every render, once per class in the chain. */
+    /** `client/applications/api/application.mjs:590`: after every render, once per class in the chain: the Journal sidebar. */
     renderJournalDirectory: (app: foundry.applications.api.ApplicationV2, element: HTMLElement) => void;
     /** `client/applications/api/application.mjs:760`, called once per class in the chain. */
     getHeaderControlsJournalEntrySheet: (
@@ -184,7 +186,8 @@ declare const game: {
         set(namespace: string, key: string, value: unknown): Promise<unknown>;
     };
     journal: foundry.utils.Collection<foundry.documents.JournalEntry>;
-    users: foundry.utils.Collection<foundry.documents.User>;
+    /** `client/documents/collections/users.mjs`: `activeGM` is the active GM with the lowest id, or null. */
+    users: foundry.utils.Collection<foundry.documents.User> & { readonly activeGM: foundry.documents.User | null };
     messages: foundry.utils.Collection<foundry.documents.ChatMessage>;
     /** `client/helpers/interaction/client-keybindings.mjs:155`. Register during `init` only. */
     keybindings: {
@@ -196,6 +199,8 @@ declare const game: {
     };
     /** The pf2e system's API (`src/scripts/set-game-pf2e.ts` in pf2e 8.7.0). */
     pf2e: Pf2eGame;
+    /** `client/packages/module.mjs`: a module may set its own `api` for macros. */
+    modules: { get(id: string): { api?: unknown } | undefined };
 };
 
 declare namespace foundry {
@@ -204,6 +209,8 @@ declare namespace foundry {
         class Collection<Value> extends Map<string, Value> {
             find(predicate: (value: Value) => boolean): Value | undefined;
             filter(predicate: (value: Value) => boolean): Value[];
+            /** `common/utils/collection.mjs:152`. */
+            map<Mapped>(transformer: (value: Value) => Mapped): Mapped[];
         }
         /** `common/utils/helpers.mjs`: a random 16-character alphanumeric id. */
         function randomID(length?: number): string;
@@ -247,6 +254,9 @@ declare namespace foundry {
             readonly name: string;
             ownership: Record<string, OwnershipLevel>;
             update(data: FoundryData): Promise<this | undefined>;
+            delete(): Promise<this | undefined>;
+            /** `client/documents/abstract/client-document.mjs:1117`: replaces this document with an exported one. */
+            importFromJSON(json: string): Promise<this>;
         }
 
         class JournalEntry extends ClientDocument {
@@ -256,6 +266,11 @@ declare namespace foundry {
             readonly pages: foundry.utils.Collection<JournalEntryPage>;
             readonly sheet: foundry.applications.api.ApplicationV2;
             createEmbeddedDocuments(embeddedName: 'JournalEntryPage', data: FoundryData[]): Promise<JournalEntryPage[]>;
+            /** Each update names the page by `_id`. */
+            updateEmbeddedDocuments(
+                embeddedName: 'JournalEntryPage',
+                updates: FoundryData[],
+            ): Promise<JournalEntryPage[]>;
         }
 
         class JournalEntryPage extends ClientDocument {
@@ -269,6 +284,8 @@ declare namespace foundry {
 
         class User extends ClientDocument {
             readonly isGM: boolean;
+            /** This client's own user. */
+            readonly isSelf: boolean;
             readonly character: Actor | null;
         }
 
@@ -363,6 +380,8 @@ declare namespace foundry {
                     window: { title: string };
                     content: string;
                     ok: { label: string };
+                    /** Called on every render (`dialog.mjs:420`). */
+                    render?: (event: Event, dialog: ApplicationV2) => void;
                 }): Promise<Record<string, unknown> | null>;
                 /** Resolves to true for Yes, false for No, or null if the dialog was closed. */
                 static confirm(config: { window: { title: string }; content: string }): Promise<boolean | null>;

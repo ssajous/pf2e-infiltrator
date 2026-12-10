@@ -1,14 +1,11 @@
 import { localize } from '../../../foundry/i18n';
+import { applyTimer, dismissComplication, dismissTimer, resolveGroup } from '../../../foundry/commands';
 import { setHasActed, setUndone } from '../../../foundry/run-store';
 import {
-    complicationDismissedEvent,
-    complicationGroupResolvedEvent,
     complicationPcEvent,
     complicationResolvedEvent,
     complicationTriggeredEvent,
     resultEvent,
-    timerDismissedEvent,
-    timerEffectsAppliedEvent,
 } from '../../../rules/events';
 import { degreeSchema } from '../../../rules/schema/common';
 import { chosenTrigger } from '../models/input';
@@ -66,14 +63,15 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
         if (rollers < 1) return;
         const successes = Math.min(this.groupSuccesses.get(complication) ?? 0, rollers);
         this.groupSuccesses.delete(complication);
-        await this.append((stamp) => complicationGroupResolvedEvent(stamp, { complication, successes, rollers }));
+        const runPage = this.runPage;
+        if (runPage) await resolveGroup(runPage, complication, successes, rollers);
     },
     async dismissComplication(_event, target) {
         const complication = dataOf(target, 'complication');
-        // The dismissal names the trigger the GM saw waiting, so a replay never clears another one.
-        const seen = this.reading?.state.complications[complication];
-        if (!seen?.active) return;
-        await this.append((stamp) => complicationDismissedEvent(stamp, complication, seen));
+        const seen = this.seen?.complications[complication];
+        const runPage = this.runPage;
+        // Only a complication the GM saw waiting has a Dismiss control.
+        if (runPage && seen?.active) await dismissComplication(runPage, complication, seen);
     },
     async triggerComplication() {
         const complication = chosenTrigger(this.design?.complications ?? [], this.triggerChoice);
@@ -81,16 +79,15 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
     },
     async applyTimer(_event, target) {
         const timer = dataOf(target, 'timer');
-        const seen = this.reading?.state.timers[timer];
-        if (seen?.status !== 'fired') return;
-        await this.append((stamp) => timerEffectsAppliedEvent(stamp, timer, seen));
+        const seen = this.seen?.timers[timer];
+        const runPage = this.runPage;
+        if (runPage && seen?.status === 'fired') await applyTimer(runPage, timer, seen);
     },
     async dismissTimer(_event, target) {
         const timer = dataOf(target, 'timer');
-        // The dismissal records the timer as the GM saw it, so a replay never stops it in another state.
-        const seen = this.reading?.state.timers[timer];
-        if (!seen || seen.status === 'idle') return;
-        await this.append((stamp) => timerDismissedEvent(stamp, timer, seen));
+        const seen = this.seen?.timers[timer];
+        const runPage = this.runPage;
+        if (runPage && seen && seen.status !== 'idle') await dismissTimer(runPage, timer, seen);
     },
     async toggleHasActed(_event, target) {
         const runPage = this.runPage;

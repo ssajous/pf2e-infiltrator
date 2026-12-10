@@ -1,0 +1,12 @@
+<div class="gm-row gm-shown-cards">
+    <span class="gm-label"><i class="fa-solid fa-eye"></i> {{localize "PF2EInfiltrator.GmView.PlayersSee"}}</span>
+    {{#each shownCards}}
+        <span class="gm-tag is-shown">
+            {{#if name}}{{name}}{{else}}{{localize (concat "PF2EInfiltrator.Card.Kind." kind)}}{{/if}}
+            ({{#if everyone}}{{localize "PF2EInfiltrator.GmView.Everyone"}}{{else}}{{names}}{{/if}})
+            <button type="button" class="gm-inline" data-action="hideCard" data-card-kind="{{kind}}" data-card-id="{{id}}" aria-label="{{localize "PF2EInfiltrator.GmView.Hide"}}"><i class="fa-solid fa-eye-slash"></i></button>
+        </span>
+    {{else}}
+        <span class="gm-quiet">{{localize "PF2EInfiltrator.GmView.NothingShown"}}</span>
+    {{/each}}
+</div>

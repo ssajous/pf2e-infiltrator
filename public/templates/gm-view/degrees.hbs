@@ -1,4 +1,4 @@
-<span class="gm-degrees">
+<span class="gm-degrees {{ifThen subdued "is-subdued" ""}}">
     {{#each @root.degrees}}
         <button type="button" class="gm-degree degree-{{degree}}" data-action="{{../action}}" data-{{../idKey}}="{{../id}}" data-degree="{{degree}}" {{#if ../pc}}data-pc="{{../pc}}"{{/if}} {{#if ../needsPc}}data-needs-pc="true"{{/if}} {{#if ../rollers}}data-rollers="{{../rollers}}"{{/if}} {{#if ../disabled}}disabled{{/if}}>
             <i class="{{icon}}"></i> {{label}}

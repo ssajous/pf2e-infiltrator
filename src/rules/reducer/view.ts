@@ -108,7 +108,7 @@ function waitsFor(replay: Replay, obstacle: Obstacle): string | undefined {
     return undefined;
 }
 
-function obstacleStatus(replay: Replay, obstacle: Obstacle): Pick<ObstacleState, 'status' | 'lock'> {
+export function obstacleStatus(replay: Replay, obstacle: Obstacle): Pick<ObstacleState, 'status' | 'lock'> {
     if (isOvercome(replay, obstacle)) return { status: 'overcome' };
     if (isClosed(replay, obstacle)) return { status: 'closed' };
     const { condition } = obstacle.requirements;

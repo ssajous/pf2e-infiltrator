@@ -1,8 +1,8 @@
+import { grantEdgePoint } from '../../../foundry/commands';
 import { saveEdgePointToLibrary } from '../../../foundry/design';
 import { localize } from '../../../foundry/i18n';
 import {
     complicationResolvedEvent,
-    edgePointGrantEvent,
     edgePointHolderEvent,
     edgePointRevealEvent,
     edgePointSpendEvent,
@@ -79,14 +79,15 @@ export const EDGE_POINT_ACTIONS: Record<string, GmViewAction> = {
         const design = this.design;
         const edgePoint = design && libraryEdgePoint({ design }, id);
         if (!edgePoint) return;
-        const holder = this.libraryHolders.get(id) || undefined;
-        await this.append((stamp) => edgePointGrantEvent(stamp, edgePoint, id, holder));
+        const runPage = this.runPage;
+        if (runPage) await grantEdgePoint(runPage, edgePoint, id, this.libraryHolders.get(id) || undefined);
     },
     /** New Good EP and New Poisoned EP: a name and Enter is enough (spec section 10). */
     async newEdgePoint(_event, target) {
         const created = await askQuickEdgePoint(this.members, flagOf(target, 'poisoned'));
         if (!created) return;
         const libraryId = created.save ? await saveToLibraryReported(this.designEntry, created.edgePoint) : undefined;
-        await this.append((stamp) => edgePointGrantEvent(stamp, created.edgePoint, libraryId, created.holder));
+        const runPage = this.runPage;
+        if (runPage) await grantEdgePoint(runPage, created.edgePoint, libraryId, created.holder);
     },
 };

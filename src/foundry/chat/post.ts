@@ -1,5 +1,6 @@
 import { MODULE_ID } from '../../constants';
 import { format, localize, wordedValue } from '../i18n';
+import { playersOf } from '../players';
 import type { ChatCard } from './cards-model';
 
 const CARD_TEMPLATE = `modules/${MODULE_ID}/templates/chat/card.hbs`;
@@ -16,7 +17,8 @@ async function post(card: ChatCard): Promise<void> {
         title: format(`Chat.${card.kind}.${card.heading ?? card.audience}`, words(card.data)),
         text: card.text,
     });
-    const whisper = card.audience === 'gm' ? gmIds() : card.whisper && [...card.whisper, ...gmIds()];
+    const chosen = card.whisper ?? (card.whisperPcs && playersOf(card.whisperPcs));
+    const whisper = card.audience === 'gm' ? gmIds() : chosen && [...chosen, ...gmIds()];
     // `gm` keeps a whisper list it is given (`ChatMessage.applyMode`, `client/documents/chat-message.mjs:165`).
     await foundry.documents.ChatMessage.implementation.create(
         {

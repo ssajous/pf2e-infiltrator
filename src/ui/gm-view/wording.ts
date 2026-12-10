@@ -16,9 +16,22 @@ function wordedDetail(field: string, value: Detail): string | number {
     return wordedValue(field, value) ?? value;
 }
 
-/** One line: the record's kind worded by the language file, filled in with its details. */
-export function word(section: WordedSection, { kind, details }: Worded): string {
+/** Fields whose value can pick the line: the language then has one line per value under the kind. */
+const VARIANT_FIELDS = ['to', 'was'];
+
+/** The language key of a record's line: its kind's, or the line for its variant when the language has one. */
+function lineKey(section: WordedSection, { kind, details }: Worded): string {
     const key = `GmView.${section}.${kind}`;
+    const variant = VARIANT_FIELDS.map((field) => details[field]).find((value) => typeof value === 'string');
+    if (typeof variant !== 'string') return key;
+    const variantKey = `${key}.${variant}`;
+    return game.i18n.localize(langKey(variantKey)) === langKey(variantKey) ? key : variantKey;
+}
+
+/** One line: the record's kind worded by the language file, filled in with its details. */
+export function word(section: WordedSection, worded: Worded): string {
+    const { details } = worded;
+    const key = lineKey(section, worded);
     const words = Object.fromEntries(
         Object.entries(details).map(([field, value]) => [field, wordedDetail(field, value)]),
     );
@@ -34,14 +47,15 @@ export const wordAll = (section: WordedSection, items: Worded[]): string =>
     items.map((item) => word(section, item)).join('; ');
 
 /**
- * An event and what it changed, as two strings. A change worded exactly as its event (a manual mark, a dismissal)
- * says nothing new and is left out.
+ * An event and what it changed, as two strings, with nothing said twice. A change whose words the event's line already
+ * holds (a manual mark, a dismissal, a grant) is left out; a change that says what the event says and more (a reveal
+ * that names the PC it reached) stands in for the event's line.
  */
 export function logLine(event: Worded, changes: Worded[]): { text: string; changesText: string } {
-    const text = word('Event', event);
-    const changesText = changes
-        .map((change) => word('Change', change))
-        .filter((line) => line !== text)
-        .join('; ');
+    const said = word('Event', event);
+    const lines = changes.map((change) => word('Change', change));
+    const fuller = lines.find((line) => line.length > said.length && line.startsWith(said));
+    const text = fuller ?? said;
+    const changesText = lines.filter((line) => line !== fuller && !text.startsWith(line)).join('; ');
     return { text, changesText };
 }

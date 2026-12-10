@@ -24,7 +24,7 @@ const RUN_OUT: Record<Opportunity['availability'], (replay: Replay, id: string) 
 };
 
 // An opportunity that has run out says so, whatever its requirement: meeting the requirement would not bring it back.
-function whyUnavailable(replay: Replay, opportunity: Opportunity): Unavailable | undefined {
+export function whyOpportunityUnavailable(replay: Replay, opportunity: Opportunity): Unavailable | undefined {
     const runOut = RUN_OUT[opportunity.availability](replay, opportunity.id);
     if (runOut) return runOut;
     const { condition } = opportunity.requirements;
@@ -36,7 +36,7 @@ const NO_DC_INCREASE = 0;
 
 export function opportunityState(replay: Replay, opportunity: Opportunity): OpportunityState {
     const { ledger } = replay;
-    const unavailable = whyUnavailable(replay, opportunity);
+    const unavailable = whyOpportunityUnavailable(replay, opportunity);
     return {
         available: unavailable === undefined,
         ...(unavailable !== undefined && { unavailable }),

@@ -1,10 +1,11 @@
 import { defineConfig } from 'vitest/config';
+import { copyDesignSchema } from './build/design-schema.ts';
 import { watchPublic } from './build/watch-public.ts';
 import { MODULE_ID } from './src/constants.ts';
 
 export default defineConfig({
     publicDir: 'public',
-    plugins: [watchPublic()],
+    plugins: [watchPublic(), copyDesignSchema()],
     build: {
         lib: {
             entry: 'src/module.ts',

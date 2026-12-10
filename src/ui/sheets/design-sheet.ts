@@ -1,7 +1,10 @@
 import { MODULE_ID } from '../../constants';
 import { readDesignPage } from '../../foundry/design';
+import { type PartyReading, readParty } from '../../foundry/party';
+import { type FeasibilityInputs, defaultInputs } from '../feasibility/model';
+import { mountFeasibilityPanel } from '../feasibility/panel';
 import { schemaErrorMessage } from '../../foundry/schema-messages';
-import { openPreparation, startRun } from '../../foundry/start-run';
+import { openPreparation, opensInPreparation, startRun } from '../../foundry/start-run';
 import { checkDesign } from '../../rules/checker';
 import type { Design } from '../../rules/schema/design';
 import { warningMessage } from '../design-messages';
@@ -28,10 +31,19 @@ function summary(design: Design) {
 
 const { JournalEntryPageHandlebarsSheet } = foundry.applications.sheets.journal;
 
+/** The feasibility panel's choices for each design page, kept while the world is open, so a re-render keeps them. */
+const panelInputs = new Map<string, FeasibilityInputs>();
+
+function inputsOf(pageUuid: string, party: PartyReading): FeasibilityInputs {
+    const kept = panelInputs.get(pageUuid) ?? defaultInputs(party.found ? party.party : undefined);
+    panelInputs.set(pageUuid, kept);
+    return kept;
+}
+
 /**
- * The design page, which only the GM sees. View mode shows what the design holds, what the checker found, and Start
- * run; edit mode is the editor (spec section 19), with core's page header and without its Save button, since every
- * change is written as it is made.
+ * The design page, which only the GM sees. View mode shows what the design holds, what the checker found, Start run
+ * and the feasibility panel; edit mode is the editor (spec section 19), with core's page header and without its Save
+ * button, since every change is written as it is made.
  */
 export class DesignPageSheet extends JournalEntryPageHandlebarsSheet {
     static override DEFAULT_OPTIONS: ApplicationOptions<DesignPageSheet> = {
@@ -102,6 +114,15 @@ export class DesignPageSheet extends JournalEntryPageHandlebarsSheet {
     override async _onRender(context: ApplicationRenderContext, options: ApplicationRenderOptions): Promise<void> {
         await super._onRender(context, options);
         if (!this.isView) listenToRichText(this.element, this.editor);
+        const root = this.element.querySelector<HTMLElement>('.pf2e-infiltrator-feasibility-mount');
+        const reading = readDesignPage(this.page);
+        if (!root || !reading.ok) return;
+        const party = readParty(game.actors.party);
+        await mountFeasibilityPanel(
+            root,
+            { design: reading.design, partyFound: party.found },
+            inputsOf(this.page.uuid, party),
+        );
     }
 
     override async _prepareContentContext(context: ApplicationRenderContext): Promise<void> {
@@ -120,7 +141,7 @@ export class DesignPageSheet extends JournalEntryPageHandlebarsSheet {
     static async #startRun(this: DesignPageSheet): Promise<void> {
         const reading = readDesignPage(this.page);
         if (!reading.ok) return;
-        if (reading.design.preparation.activities.length > 0) {
+        if (opensInPreparation(reading.design)) {
             const run = await openPreparation(reading.entry);
             if (run) openGmView(run);
             return;

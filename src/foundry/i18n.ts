@@ -18,7 +18,6 @@ const WORDED_VALUES: Record<string, string> = {
     fakeAs: 'Degree',
     pool: 'GmView.Pool',
     phase: 'GmView.Phase',
-    to: 'GmView.Reveal',
     kind: 'GmView.EdgePoints.Kind',
 };
 

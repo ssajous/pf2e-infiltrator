@@ -153,7 +153,11 @@ describe('objectivesModel', () => {
         ).toBeUndefined();
         const owed = run(start('quiet-night'), result('strongroom-door', 'success'));
         expect(obstacle(owed, 'strongroom-door')?.pending).toEqual([
-            { id: 'force-the-hinges', approach: 'Force the hinges.' },
+            {
+                id: 'force-the-hinges',
+                approach: 'Force the hinges.',
+                effects: [{ kind: 'ap', details: { amount: 1, pool: 'visible' } }],
+            },
         ]);
     });
 

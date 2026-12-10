@@ -105,13 +105,13 @@
 }
 
 .pf2e-infiltrator .gm-tag.is-shown {
-    color: var(--color-text-accent);
+    color: var(--color-text-emphatic);
     border-color: var(--color-text-accent);
 }
 
 .pf2e-infiltrator .gm-notice {
     margin: 0;
-    color: var(--color-text-accent);
+    color: var(--color-text-emphatic);
 }
 
 .pf2e-infiltrator .gm-quiet {
@@ -217,7 +217,7 @@
 
 .pf2e-infiltrator .gm-track-step.is-current {
     font-weight: bold;
-    color: var(--color-text-accent);
+    color: var(--color-text-emphatic);
 }
 
 .pf2e-infiltrator .gm-track-first {
@@ -385,9 +385,15 @@
     color: var(--color-text-secondary);
 }
 
+/*
+ * Status lines read in both themes: the accent (#ee9b3a in both) is far too light on parchment, so it marks the line
+ * with a border and the text takes the theme's own emphatic colour.
+ */
 .pf2e-infiltrator-card .card-status {
     font-weight: bold;
-    color: var(--color-text-accent);
+    color: var(--color-text-emphatic);
+    padding-left: 0.4rem;
+    border-left: 3px solid var(--color-text-accent);
 }
 
 .pf2e-infiltrator-card .card-difficulty,
@@ -979,4 +985,121 @@
 /* The New design button in the Journal sidebar sits with core's create buttons. */
 .pf2e-infiltrator-new-design {
     flex: 1 1 100%;
+}
+
+/* What the players see now: each shown card with a small Hide button inside its tag. */
+.pf2e-infiltrator .gm-shown-cards .gm-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.pf2e-infiltrator .gm-shown-cards button.gm-inline {
+    flex: none;
+    width: auto;
+    padding: 0 0.25rem;
+    line-height: 1.2;
+}
+
+/* Result buttons for something locked, closed, unavailable or past a limit: still live, visibly subdued. */
+.pf2e-infiltrator .gm-degrees.is-subdued,
+.pf2e-infiltrator button.is-subdued {
+    opacity: 0.55;
+    filter: grayscale(0.6);
+}
+
+.pf2e-infiltrator .gm-tag.is-warning {
+    border-color: var(--color-level-warning);
+}
+
+/*
+ * The right column's jump bar stays at the top of the column while it scrolls. It blurs what passes under it rather
+ * than taking the window's background: the light theme's is a relative image URL (`--background`), which would resolve
+ * against this stylesheet and miss.
+ */
+.pf2e-infiltrator .gm-jump-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding: 0.2rem 0;
+    backdrop-filter: blur(8px);
+}
+
+.pf2e-infiltrator .gm-jump-bar button {
+    flex: 0 0 auto;
+    width: auto;
+}
+
+/* A long list of usable Edge Points is cut short; its tooltip holds the whole list. */
+.pf2e-infiltrator .gm-usable {
+    max-width: 18rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Success and failure banners stay one line until opened. */
+.pf2e-infiltrator details.gm-outcome summary {
+    cursor: pointer;
+}
+
+/* The feasibility panel: on the design sheet, in the GM view's Estimate tab, and wherever else a host mounts it. */
+.pf2e-infiltrator-feasibility .feasibility-inputs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+}
+
+.pf2e-infiltrator-feasibility .feasibility-inputs input[type='number'] {
+    width: 4rem;
+}
+
+.pf2e-infiltrator-feasibility .feasibility-label,
+.pf2e-infiltrator-feasibility .feasibility-notice {
+    font-style: italic;
+    color: var(--color-text-secondary);
+}
+
+/* A warning reads in both themes: the theme's emphatic text, marked by the error colour as a border, not as text. */
+.pf2e-infiltrator-feasibility .feasibility-warning {
+    font-weight: bold;
+    color: var(--color-text-emphatic);
+    padding-left: 0.3rem;
+    border-left: 3px solid var(--color-level-error);
+}
+
+.pf2e-infiltrator-feasibility table {
+    margin: 0.25rem 0;
+}
+
+.pf2e-infiltrator-feasibility .is-total,
+.pf2e-infiltrator-feasibility .is-fail {
+    font-weight: bold;
+}
+
+.pf2e-infiltrator .gm-estimate {
+    padding: 0.5rem;
+}
+
+/* The PF2e Subsystems import dialog. */
+.pf2e-infiltrator-import textarea {
+    width: 100%;
+    font-family: var(--font-monospace, monospace);
+}
+
+.pf2e-infiltrator-import .import-errors li,
+.pf2e-infiltrator-import .changes-play h4 {
+    color: var(--color-text-emphatic);
+    padding-left: 0.3rem;
+    border-left: 3px solid var(--color-level-error);
+}
+
+.pf2e-infiltrator-import .import-event {
+    margin: 0.5rem 0;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--color-border, currentColor);
+    border-radius: 4px;
 }

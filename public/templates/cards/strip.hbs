@@ -10,7 +10,7 @@
             {{#each strip.edgePoints}}
                 <li>
                     <i class="fa-solid fa-ticket"></i> <strong>{{name}}</strong>{{#if holderName}} ({{holderName}}){{/if}}{{#if restriction}}: {{restriction}}{{/if}}
-                    {{#if truth}}<span class="card-truth">{{localize (concat "PF2EInfiltrator.GmView.EdgePoints.Kind." truth.kind)}}: {{truth.gmTruth}}</span>{{/if}}
+                    {{#if truth}}<span class="card-truth">{{localize (concat "PF2EInfiltrator.GmView.EdgePoints.Kind." truth.kind)}}{{#if truth.gmTruth}}: {{truth.gmTruth}}{{/if}}</span>{{/if}}
                 </li>
             {{/each}}
         </ul>

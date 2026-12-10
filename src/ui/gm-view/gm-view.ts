@@ -5,6 +5,7 @@ import { format, localize } from '../../foundry/i18n';
 import { partyActorFor, readParty } from '../../foundry/party';
 import { type RunView, appendEvent, currentState, runPageOf } from '../../foundry/run-store';
 import type { PartyMember } from '../../rules/party';
+import type { RunState } from '../../rules/reducer/state';
 import { RunPageModel } from '../../foundry/data-models';
 import type { Design } from '../../rules/schema/design';
 import type { EventStamp, LogEvent } from '../../rules/schema/events';
@@ -13,7 +14,10 @@ import { templatePath } from '../templates';
 import { GM_VIEW_ACTIONS } from './actions';
 import type { PlayerUser } from './models/show';
 import { setEdgePointHolder } from './actions/edge-points';
+import { type FeasibilityInputs, runInputs } from '../feasibility/model';
+import { mountFeasibilityPanel } from '../feasibility/panel';
 import { PART_PARTIALS } from './part-partials';
+import { gmViewSize, windowTitle } from './window-size';
 import { type Picker, isPicker } from './pickers';
 import type { GmViewInput } from './models/input';
 import { PART_CONTEXTS, isPart } from './parts';
@@ -29,11 +33,16 @@ const part = (name: keyof typeof PART_PARTIALS): HandlebarsTemplatePart => ({
     scrollable: [''],
 });
 
-/** The render context: what every part is drawn from, or why the run cannot be drawn, and the two tabs. */
+type TabId = 'run' | 'preparation' | 'estimate';
+
+/** The tab each part is drawn in, when it is not the run tab. */
+const TAB_OF_PART: Partial<Record<string, TabId>> = { preparation: 'preparation', estimate: 'estimate' };
+
+/** The render context: what every part is drawn from, or why the run cannot be drawn, and the tabs. */
 interface GmViewContext extends ApplicationRenderContext {
     input?: GmViewInput;
     problem?: string;
-    tabs?: Record<'run' | 'preparation', ApplicationTab>;
+    tabs?: Record<TabId, ApplicationTab>;
 }
 
 /**
@@ -49,12 +58,16 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         actions: GM_VIEW_ACTIONS,
     };
 
-    /** Two tabs: the run, and preparation. ApplicationV2 switches them (`client/applications/api/application.mjs`). */
+    /**
+     * Three tabs: the run, preparation, and the feasibility estimate. ApplicationV2 switches them
+     * (`client/applications/api/application.mjs`).
+     */
     static override TABS = {
         primary: {
             tabs: [
                 { id: 'run', icon: 'fa-solid fa-person-running', label: 'PF2EInfiltrator.GmView.Tab.run' },
                 { id: 'preparation', icon: 'fa-solid fa-list-check', label: 'PF2EInfiltrator.GmView.Tab.preparation' },
+                { id: 'estimate', icon: 'fa-solid fa-calculator', label: 'PF2EInfiltrator.GmView.Tab.estimate' },
             ],
             initial: 'run',
         },
@@ -67,6 +80,7 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         left: part('left'),
         right: part('right'),
         preparation: part('preparation'),
+        estimate: part('estimate'),
     };
 
     /** The run journal's id. Documents are looked up on every use, since a re-import replaces pages. */
@@ -97,7 +111,9 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
     readonly showTargets = new Map<string, string>();
 
     constructor(runId: string) {
-        super({ id: `${MODULE_ID}-gm-view-${runId}` });
+        // Sized to the browser window when it opens, so that a small screen is not cramped and a large one is used.
+        const size = gmViewSize({ width: window.innerWidth, height: window.innerHeight });
+        super({ id: `${MODULE_ID}-gm-view-${runId}`, position: size });
         this.runId = runId;
     }
 
@@ -110,8 +126,14 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
     }
 
     override get title(): string {
-        return format('GmView.Title', { run: this.runEntry?.name ?? '' });
+        return windowTitle(this.runEntry?.name ?? '', format('GmView.Title', { run: '' }));
     }
+
+    /**
+     * The run's state as the view last drew it: a dismissal or an Apply names what the GM saw, not what holds by the
+     * time the click lands.
+     */
+    seen?: RunState;
 
     /** The stored run, without replaying it. */
     get run(): Run | undefined {
@@ -156,7 +178,7 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
     /** Appends an event to the run's log. `alongside` changes other stored fields in the same update. */
     async append(build: (stamp: EventStamp) => LogEvent, alongside: Partial<Pick<Run, 'hasActed'>> = {}) {
         const runPage = this.runPage;
-        if (runPage) await appendEvent(runPage, build, alongside);
+        return runPage ? appendEvent(runPage, build, alongside) : undefined;
     }
 
     #inputOf(view: RunView): GmViewInput {
@@ -166,6 +188,7 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
             state: view.state,
             members: party.found ? party.party.members : [],
             partyFound: party.found,
+            ...(party.found && { partyLevel: party.party.level }),
             shown: this.runEntry ? shownCards(this.runEntry) : [],
             players: this.players,
             showTargets: this.showTargets,
@@ -185,6 +208,7 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         const runPage = this.runPage;
         const reading = runPage && currentState(runPage);
         if (!reading?.ok) return { ...context, problem: localize('GmView.WindowUnavailable') };
+        this.seen = reading.view.state;
         return { ...context, input: this.#inputOf(reading.view) };
     }
 
@@ -194,7 +218,7 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         options: ApplicationRenderOptions,
     ): Promise<ApplicationRenderContext> {
         const partContext = await super._preparePartContext(partId, context, options);
-        const tab = partId === 'preparation' ? context.tabs?.preparation : context.tabs?.run;
+        const tab = context.tabs?.[TAB_OF_PART[partId] ?? 'run'];
         // Without a run to draw, the strip shows why and the columns stay empty.
         if (!context.input || !isPart(partId)) return { ...partContext, tab, problem: context.problem };
         return { ...partContext, tab, ...(await PART_CONTEXTS[partId](context.input)) };
@@ -242,6 +266,44 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
             console.error(error);
             ui.notifications.error(localize('Errors.PickFailed'));
         });
+    }
+
+    /**
+     * The feasibility panel's choices: the run's party size and level, its start option and its unspent Edge Points
+     * until the GM changes them on the panel. They live as long as the window.
+     */
+    feasibilityInputs: FeasibilityInputs | undefined;
+
+    override async _onRender(context: ApplicationRenderContext, options: ApplicationRenderOptions): Promise<void> {
+        await super._onRender(context, options);
+        this.#keepBannersOpen();
+        const root = this.element.querySelector<HTMLElement>('.gm-estimate .pf2e-infiltrator-feasibility-mount');
+        const input = (context as GmViewContext).input;
+        // A part render that left the estimate alone keeps the panel it drew.
+        if (!root || root.childElementCount > 0 || !input) return;
+        this.feasibilityInputs ??= runInputs(
+            input.partyLevel === undefined ? undefined : { members: input.members, level: input.partyLevel },
+            input.state,
+        );
+        await mountFeasibilityPanel(
+            root,
+            { design: input.design, partyFound: input.partyFound },
+            this.feasibilityInputs,
+        );
+    }
+
+    /** The success and failure banners the GM opened, so a re-render (any change to the run) keeps them open. */
+    readonly openBanners = new Set<string>();
+
+    #keepBannersOpen(): void {
+        for (const banner of this.element.querySelectorAll<HTMLDetailsElement>('details[data-banner]')) {
+            const kind = banner.dataset.banner ?? '';
+            banner.open = this.openBanners.has(kind);
+            banner.addEventListener('toggle', () => {
+                if (banner.open) this.openBanners.add(kind);
+                else this.openBanners.delete(kind);
+            });
+        }
     }
 
     override _onClose(options: object): void {

@@ -125,9 +125,13 @@ function waysThrough(
         }));
 }
 
-/** Done for this viewer: every character they play is done. Absent for a viewer with no character here. */
+/**
+ * Done for this viewer: every character they play in the party is done. `done` lists the party's members only, so a
+ * viewer whose characters are not in the party is told nothing.
+ */
 function doneFor(viewer: Viewer, done: Record<string, boolean | undefined>): boolean | undefined {
-    return viewer.pcs.length === 0 ? undefined : viewer.pcs.every((pc) => done[pc] === true);
+    const members = viewer.pcs.filter((pc) => Object.hasOwn(done, pc));
+    return members.length === 0 ? undefined : members.every((pc) => done[pc] === true);
 }
 
 function route(state: RunState, obstacle: Obstacle, viewer: Viewer): PlayerRoute {
@@ -193,11 +197,12 @@ function opportunityCard(design: Design, state: RunState, id: string): PlayerOpp
 }
 
 function objectiveCard(design: Design, state: RunState, id: string, viewer: Viewer): PlayerObjectiveCard | undefined {
+    // Only an objective each PC completes on their own has a card (spec section 9).
     const objective = design.objectives.find((candidate) => candidate.id === id);
-    if (!objective) return undefined;
+    if (objective?.completion.kind !== 'eachPcAnyOne') return undefined;
     const own = state.objectives[id];
     const head = heading(state, objective);
-    const done = objective.completion.kind === 'eachPcAnyOne' ? doneFor(viewer, own.pcs) : undefined;
+    const done = doneFor(viewer, own.pcs);
     return {
         kind: 'objective',
         element: id,
@@ -235,6 +240,31 @@ export function playerCard(
             return { kind: 'preparation', activities: preparationCard(design, party) };
         case 'howItWorks':
             return { kind: 'howItWorks', text: design.howItWorks };
+    }
+}
+
+/**
+ * The name players read for a card, in the journal's page list: the element's name as the design gives it now, or
+ * undefined when the card has no name of its own they may see (a hidden objective, the two cards of the run), so that
+ * the Foundry layer names it by its kind. Undefined too when the design no longer has the element.
+ */
+export function cardTitle(design: Design, state: RunState, subject: CardSubject): string | undefined {
+    const named = (list: { id: string; name: string }[]) => list.find(({ id }) => id === subject.id)?.name;
+    switch (subject.kind) {
+        case 'obstacle':
+            return named(design.obstacles);
+        case 'complication':
+            return named(design.complications);
+        case 'opportunity':
+            return named(design.opportunities);
+        case 'objective': {
+            const objective = design.objectives.find(({ id }) => id === subject.id);
+            const hasCard = objective?.completion.kind === 'eachPcAnyOne';
+            return hasCard && !state.objectives[objective.id].hidden ? objective.name : undefined;
+        }
+        case 'preparation':
+        case 'howItWorks':
+            return undefined;
     }
 }
 

@@ -4,7 +4,7 @@ import { localize } from '../../foundry/i18n';
 import { degreeSchema } from '../../rules/schema/common';
 import { apPoolSchema } from '../../rules/schema/effects';
 import { warningMessage } from '../design-messages';
-import { rollLabel } from '../roll-labels';
+import { rollLabel, targetLabel } from '../roll-labels';
 import { activeTimers, attentionModel, triggerChoices } from './models/attention';
 import { designCheckModel } from './models/design-check';
 import type { GmViewInput } from './models/input';
@@ -13,8 +13,10 @@ import { flagsModel, objectivesModel } from './models/objectives';
 import { opportunitiesModel } from './models/opportunities';
 import type { OptionRow } from './models/options';
 import { edgePointsModel, libraryModel } from './models/edge-points';
+import { jumpBarModel } from './models/jump-bar';
 import { hasActedModel } from './models/party';
 import { preparationModel } from './models/preparation';
+import { shownCardsModel } from './models/show';
 import { stripModel } from './models/strip';
 import { logLine, word, wordAll } from './wording';
 
@@ -29,7 +31,8 @@ const DEGREE_ICONS = {
 const degrees = () =>
     degreeSchema.options.map((degree) => ({ degree, label: localize(`Degree.${degree}`), icon: DEGREE_ICONS[degree] }));
 
-const withRolled = (options: OptionRow[]) => options.map((option) => ({ ...option, rolled: rollLabel(option.roll) }));
+const withRolled = (options: OptionRow[]) =>
+    options.map((option) => ({ ...option, rolled: rollLabel(option.roll), dcLabel: targetLabel(option.roll) }));
 
 /** Rich text from the design, enriched as Foundry enriches journal text. The GM view is GM-only, so secrets show. */
 const enrich = (html: string): Promise<string> =>
@@ -42,7 +45,7 @@ async function stripContext(input: GmViewInput): Promise<ApplicationRenderContex
         label: localize(`GmView.Pool.${pool}`),
         value: strip.ap[pool],
     }));
-    return { strip, pools };
+    return { strip, pools, shownCards: shownCardsModel(input) };
 }
 
 async function leftContext(input: GmViewInput): Promise<ApplicationRenderContext> {
@@ -53,6 +56,10 @@ async function leftContext(input: GmViewInput): Promise<ApplicationRenderContext
                 objective.obstacles.map(async (obstacle) => ({
                     ...obstacle,
                     options: withRolled(obstacle.options),
+                    pending: obstacle.pending.map((owed) => ({
+                        ...owed,
+                        effectsText: wordAll('Effect', owed.effects),
+                    })),
                     twistsHtml: await enrich(obstacle.twists),
                 })),
             ),
@@ -73,17 +80,20 @@ async function rightContext(input: GmViewInput): Promise<ApplicationRenderContex
     });
     const { entries, opening } = logModel(input);
     const designCheck = designCheckModel(input);
+    const timers = activeTimers(input);
+    const edgePoints = edgePointsModel(input);
     return {
         attention,
         triggerChoices: triggerChoices(input),
-        activeTimers: activeTimers(input),
+        activeTimers: timers,
         hasActed: hasActedModel(input),
         reminders: remindersModel(input),
         designCheck: { noParty: designCheck.noParty, warnings: designCheck.warnings.map(warningMessage) },
         log: entries.map((entry) => ({ ...entry, ...logLine(entry.event, entry.changes) })),
         openingText: wordAll('Change', opening),
-        edgePoints: edgePointsModel(input),
+        edgePoints,
         library: libraryModel(input),
+        jumpBar: jumpBarModel({ attention: attention.length, timers: timers.length, edgePoints: edgePoints.length }),
         degrees: degrees(),
     };
 }
@@ -101,7 +111,7 @@ async function preparationContext(input: GmViewInput): Promise<ApplicationRender
             options: withRolled(activity.options),
         })),
     );
-    return { preparation: { ...preparation, activities }, degrees: degrees() };
+    return { preparation: { ...preparation, activities }, degrees: degrees(), shownCards: shownCardsModel(input) };
 }
 
 export const PART_CONTEXTS = {
@@ -109,6 +119,8 @@ export const PART_CONTEXTS = {
     left: leftContext,
     right: rightContext,
     preparation: preparationContext,
+    // The estimate tab holds only the feasibility panel, which the view mounts after rendering (`gm-view.ts`).
+    estimate: async () => ({}),
 } satisfies Record<string, (input: GmViewInput) => Promise<ApplicationRenderContext>>;
 
 export const isPart = (partId: string): partId is keyof typeof PART_CONTEXTS => partId in PART_CONTEXTS;

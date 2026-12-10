@@ -59,7 +59,9 @@ export type AttentionRow = ComplicationAttention | TimerAttention | OrphanAttent
 function complicationPcs(input: GmViewInput, complication: Complication): ComplicationAttention['pcs'] {
     const state = input.state.complications[complication.id];
     const kind = complication.rollers.kind;
-    if (isGroupScored(kind)) return [];
+    // Nobody rolls on a complication with no check, and one that blocks nobody has no one to mark either.
+    const nobodyToName = complication.options.length === 0 && complication.blocks === 'none';
+    if (isGroupScored(kind) || nobodyToName) return [];
     const picked = resultPc(kind, state, pickedMember(input.members, input.pickedPcs, complication.id));
     return input.members.map(({ id, name }) => {
         const faced = hasFaced(kind, state, id);

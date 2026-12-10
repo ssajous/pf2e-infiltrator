@@ -1,6 +1,6 @@
-import type { ShownCard } from '../../../foundry/cards';
-import type { CardSubject } from '../../../rules/schema/card';
+import { type CardSubject, sameSubject } from '../../../rules/schema/card';
 import type { GmViewInput } from './input';
+import { nameLookup } from './names';
 
 /** A player the GM can show a card to. */
 export interface PlayerUser {
@@ -26,11 +26,8 @@ export interface ShowControl {
     targets: { value: string; name: string; selected: boolean }[];
 }
 
-const sameCard = (card: ShownCard, subject: CardSubject) =>
-    card.subject.kind === subject.kind && card.subject.id === subject.id;
-
 export function showControl({ shown, players, showTargets }: GmViewInput, subject: CardSubject): ShowControl {
-    const to = shown.find((card) => sameCard(card, subject))?.to;
+    const to = shown.find((card) => sameSubject(card.subject, subject))?.to;
     const key = subjectKey(subject);
     const chosen = showTargets.get(key) ?? EVERYONE;
     const nameOf = (id: string) => players.find((player) => player.id === id)?.name ?? id;
@@ -47,4 +44,26 @@ export function showControl({ shown, players, showTargets }: GmViewInput, subjec
             selected: id === chosen,
         })),
     };
+}
+
+/** A card players can see now, for the list of what they are looking at, with its Hide control. */
+export interface ShownCardRow {
+    kind: CardSubject['kind'];
+    id?: string;
+    /** The element's name, for an element card. A card of the run is named by its kind. */
+    name?: string;
+    everyone: boolean;
+    names: string;
+}
+
+/** Every card players can see now, in the order they were shown, whatever its element is doing. */
+export function shownCardsModel(input: GmViewInput): ShownCardRow[] {
+    const name = nameLookup(input);
+    const playerName = (id: string) => input.players.find((player) => player.id === id)?.name ?? id;
+    return input.shown.map(({ subject, to }) => ({
+        kind: subject.kind,
+        ...(subject.id !== undefined && { id: subject.id, name: name(subject.id) }),
+        everyone: to === 'everyone',
+        names: Array.isArray(to) ? to.map(playerName).join(', ') : '',
+    }));
 }

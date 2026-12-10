@@ -1,4 +1,5 @@
 import { complicationIpNeeded } from '../obstacle-ip';
+import type { Degree } from '../schema/common';
 import type { Complication } from '../schema/complications';
 import type { EventOf } from '../schema/events';
 import { dcIncreaseInForce } from './awareness';
@@ -56,12 +57,15 @@ export function dismissComplication(
     replay.changes.push({ kind: 'complicationDismissed', complication: id });
 }
 
-/** Resolves a complication, waiting or not: the GM may resolve one that was never triggered. */
-export function resolveComplication(replay: Replay, id: string): void {
+/**
+ * Resolves a complication, waiting or not: the GM may resolve one that was never triggered. `degree` is the degree a
+ * group of rollers was judged to have, which the change records so the log can say it.
+ */
+export function resolveComplication(replay: Replay, id: string, degree?: Degree): void {
     const { ledger } = replay;
     standDown(replay, id);
     ledger.timesResolved.set(id, (ledger.timesResolved.get(id) ?? 0) + 1);
-    replay.changes.push({ kind: 'complicationResolved', complication: id });
+    replay.changes.push({ kind: 'complicationResolved', complication: id, ...(degree !== undefined && { degree }) });
 }
 
 export const isWaiting = ({ ledger }: Replay, id: string): boolean => ledger.waiting.has(id);

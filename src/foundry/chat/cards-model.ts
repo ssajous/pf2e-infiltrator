@@ -1,7 +1,7 @@
 // Which chat cards an event posts (spec section 11), worked out without Foundry so that it can be tested. Each kind of
 // card is one entry of `CARD_KINDS`; the Foundry layer only renders and creates the messages.
 import type { LogEntry, RunState } from '../../rules/reducer/state';
-import { shownPreparationResult } from '../../rules/player-view';
+import { playerEdgePoint, shownPreparationResult } from '../../rules/player-view';
 import { resultFor } from '../../rules/results';
 import type { Design } from '../../rules/schema/design';
 
@@ -19,6 +19,8 @@ export interface ChatCard {
     text: string;
     /** For a public card meant for chosen players only: their user ids. The GMs see it too. */
     whisper?: string[];
+    /** For a public card meant for the players of these PCs only (the Foundry layer finds the users). */
+    whisperPcs?: string[];
     /** The heading's key under the kind, when not the audience: a variant of the card's wording. */
     heading?: string;
 }
@@ -40,19 +42,31 @@ const card = (audience: Audience, kind: ChatCardKind, data: ChatCard['data'], te
     text,
 });
 
-/** Players see a band by its name and its player text: the band is what they are told (spec section 8). */
-function bandChanged({ design, before, after }: CardContext): ChatCard[] {
+const bandIndex = (design: Design, band: string | undefined): number =>
+    design.awareness.bands.findIndex(({ id }) => id === band);
+
+/**
+ * Players see a band by its name and its player text: the band is what they are told (spec section 8). A band the GM
+ * lowered by hand (a correction to the AP) is told to the GMs only. The GM card also carries the text of the band's
+ * threshold the run landed on, which gets no card of its own when it is the band's first.
+ */
+function bandChanged({ design, before, after, entry }: CardContext): ChatCard[] {
     const band = design.awareness.bands.find(({ id }) => id === after.awareness.band);
     if (!band || before.awareness.band === after.awareness.band) return [];
-    return [
-        card('public', 'bandChanged', { band: band.name }, band.playerText),
-        card(
-            'gm',
-            'bandChanged',
-            { band: band.name, total: after.ap.total, hidden: after.ap.hidden, dcIncrease: after.awareness.dcIncrease },
-            band.gmText,
-        ),
-    ];
+    const loweredByHand =
+        entry.event.kind === 'adjustAp' &&
+        bandIndex(design, after.awareness.band) < bandIndex(design, before.awareness.band);
+    const threshold = band.thresholds.find(({ id }) => id === after.awareness.threshold);
+    const gmText = [band.gmText, threshold?.id === band.thresholds[0]?.id ? threshold?.gmText : undefined]
+        .filter(Boolean)
+        .join(' ');
+    const gm = card(
+        'gm',
+        'bandChanged',
+        { band: band.name, total: after.ap.total, hidden: after.ap.hidden, dcIncrease: after.awareness.dcIncrease },
+        gmText,
+    );
+    return loweredByHand ? [gm] : [card('public', 'bandChanged', { band: band.name }, band.playerText), gm];
 }
 
 const trackIndex = ({ awareness }: RunState): number =>
@@ -60,16 +74,15 @@ const trackIndex = ({ awareness }: RunState): number =>
 
 /**
  * A threshold reached on the way up changes nothing players are told, so only the GM hears of it, with its DC
- * increase and its text. Falling back to a lower one is no news. When the band changes too, the band's card says what
- * its first threshold would, unless that threshold has text of its own.
+ * increase and its text. Falling back to a lower one is no news. A band's first threshold is told on the band's card.
  */
 function thresholdCrossed({ design, before, after }: CardContext): ChatCard[] {
     const { threshold, band, dcIncrease } = after.awareness;
     if (threshold === undefined || trackIndex(after) <= trackIndex(before)) return [];
     const designBand = design.awareness.bands.find(({ id }) => id === band);
     const reached = designBand?.thresholds.find(({ id }) => id === threshold);
-    const newBand = band !== before.awareness.band;
-    if (newBand && designBand?.thresholds[0]?.id === threshold && !reached?.gmText) return [];
+    // A band's first threshold is told with the band itself.
+    if (band !== before.awareness.band && designBand?.thresholds[0]?.id === threshold) return [];
     const step = after.awareness.track.find(({ id }) => id === threshold);
     const data = { band: designBand?.name ?? '', from: step?.from ?? 0, dcIncrease };
     return [card('gm', 'thresholdCrossed', data, reached?.gmText ?? '')];
@@ -125,6 +138,32 @@ function edgePointSpent({ after, entry }: CardContext): ChatCard[] {
 }
 
 /**
+ * An Edge Point revealed: what it really is, as the player projection gives it to the players it was revealed to. A
+ * reveal to everyone is public; a reveal to its holder is whispered to that PC's players (and the GMs, who see
+ * every whisper). The GMs need no card of their own.
+ */
+function edgePointRevealed({ after, entry }: CardContext): ChatCard[] {
+    return entry.changes.flatMap((change) => {
+        if (change.kind !== 'edgePointRevealed') return [];
+        const held = after.edgePoints.find(({ id }) => id === change.edgePoint);
+        const pcs = change.to === 'holder' ? [change.pc] : [];
+        const seen = held && playerEdgePoint(held, { pcs });
+        if (!seen?.truth) return [];
+        return [
+            {
+                ...card(
+                    'public',
+                    'edgePointRevealed',
+                    { edgePoint: seen.name, kind: seen.truth.kind },
+                    seen.truth.gmTruth,
+                ),
+                ...(change.to === 'holder' && { whisperPcs: pcs }),
+            },
+        ];
+    });
+}
+
+/**
  * A preparation result. Players are told the degree they are shown and its text (the rules' projection); the GM is
  * told the true degree and its text. A hidden activity has no public card.
  */
@@ -155,6 +194,7 @@ function preparationResult({ design, entry }: CardContext): ChatCard[] {
  */
 const CARD_KINDS = {
     edgePointSpent,
+    edgePointRevealed,
     preparationResult,
     bandChanged,
     thresholdCrossed,

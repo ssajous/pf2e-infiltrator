@@ -27,6 +27,29 @@ describe('word', () => {
             word('Event', { kind: 'complicationResolved', details: { complication: 'Porter', degree: 'failure' } }),
         ).toBe('Porter resolved (Failure)');
     });
+
+    it('leaves out a change the event line already says, such as a grant', () => {
+        const event = { kind: 'edgePointGrant', details: { edgePoint: 'Leaky Lantern', holder: 'Asha' } };
+        const change = { kind: 'edgePointGranted', details: { edgePoint: 'Leaky Lantern' } };
+        expect(logLine(event, [change])).toEqual({ text: 'Edge Point Leaky Lantern granted to Asha', changesText: '' });
+    });
+
+    it('says the degree a group-scored complication was judged to have', () => {
+        expect(
+            word('Change', { kind: 'complicationResolved', details: { complication: 'Roll Call', degree: 'failure' } }),
+        ).toBe('Roll Call resolved (Failure)');
+    });
+
+    it('words a reveal by whom it reached: everyone, or the PC who holds the Edge Point', () => {
+        const revealed = (to: string, extra: object = {}) =>
+            word('Change', { kind: 'edgePointRevealed', details: { edgePoint: 'A Key', to, ...extra } });
+        expect(revealed('everyone')).toBe('Edge Point A Key revealed to everyone');
+        expect(revealed('holder', { pc: 'Borin Dev' })).toBe('Edge Point A Key revealed to Borin Dev');
+        const reveal = { kind: 'edgePointReveal', details: { edgePoint: 'A Key', to: 'holder' } };
+        const reached = { kind: 'edgePointRevealed', details: { edgePoint: 'A Key', to: 'holder', pc: 'Borin Dev' } };
+        // One line: the change that names the PC stands in for the event's own.
+        expect(logLine(reveal, [reached])).toEqual({ text: 'Edge Point A Key revealed to Borin Dev', changesText: '' });
+    });
 });
 
 describe('logLine', () => {
