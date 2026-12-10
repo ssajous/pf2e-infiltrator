@@ -108,17 +108,23 @@ async function leftContext(input: GmViewInput): Promise<ApplicationRenderContext
     return { objectives, flags: flagsModel(input), opportunities, degrees: degrees() };
 }
 
-/** Each improvised check with what every degree does as its result button's tooltip. */
+/** What one degree of an improvised check does, signed ("+1 IP, +2 AP"), leaving out a zero part. IP counts only toward an objective. */
+function improvisedEffectText({ ip, ap }: { ip: number; ap: number }, countsIp: boolean): string {
+    const parts = [
+        countsIp && ip > 0 && format('GmView.Improvised.EffectIp', { amount: ip }),
+        ap > 0 && format('GmView.Improvised.EffectAp', { amount: ap }),
+    ].filter(Boolean);
+    return parts.length ? parts.join(', ') : localize('GmView.Improvised.NoEffect');
+}
+
+/** Each improvised check with what every degree does, to show on its result button. */
 const improvisedRows = (input: GmViewInput) =>
     improvisedModel(input).map((row) => ({
         ...row,
-        tips: Object.fromEntries(
+        details: Object.fromEntries(
             degreeSchema.options.map((degree) => [
                 degree,
-                format(
-                    row.objectiveName ? 'GmView.Improvised.Effect' : 'GmView.Improvised.EffectApOnly',
-                    row.effects[degree],
-                ),
+                improvisedEffectText(row.effects[degree], row.objectiveName !== undefined),
             ]),
         ),
     }));

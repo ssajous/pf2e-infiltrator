@@ -94,9 +94,33 @@ describe('the improvised section', () => {
         expect(html).toContain('1 success, 1 failure');
         expect(html).toContain('data-action="newImprovisedCheck"');
         expect(html).toContain('data-action="improvisedResult"');
-        expect(html).not.toMatch(/data-action="improvisedResult"[^>]*disabled/);
+        const buttons = html.match(/<button[^>]*data-action="improvisedResult"[^>]*>/g) ?? [];
+        expect(buttons).toHaveLength(4);
+        expect(buttons.filter((button) => /\sdisabled/.test(button))).toEqual([]);
         expect(html.indexOf('data-action="newEdgePoint" data-poisoned="true"')).toBeLessThan(
             html.indexOf('data-action="newImprovisedCheck"'),
         );
+    });
+
+    it('says on each result button what the degree does, with a sign and no zero part', async () => {
+        const effects = {
+            criticalSuccess: { ip: 2, ap: 0 },
+            success: { ip: 1, ap: 0 },
+            failure: { ip: 0, ap: 1 },
+            criticalFailure: { ip: 0, ap: 2 },
+        };
+        const state = run(start('quiet-night'), improvisedCheck({ check: 'abc', name: 'Bribe', objective, effects }));
+        const html = await renderPart('right', inputOf(state));
+        const button = (degree: string) =>
+            html.match(
+                new RegExp(
+                    `<button[^>]*data-degree="${degree}"[^>]*data-action="improvisedResult"[\\s\\S]*?</button>|<button[^>]*data-action="improvisedResult"[^>]*data-degree="${degree}"[\\s\\S]*?</button>`,
+                ),
+            )?.[0] ?? '';
+        expect(button('criticalSuccess')).toContain('+2 IP');
+        expect(button('success')).toContain('+1 IP');
+        expect(button('success')).not.toContain('AP');
+        expect(button('failure')).toContain('+1 AP');
+        expect(button('criticalFailure')).toContain('+2 AP');
     });
 });
