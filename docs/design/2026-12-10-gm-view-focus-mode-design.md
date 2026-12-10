@@ -6,7 +6,8 @@ first; this one only describes what changes.
 
 Mockup: the Claude Design canvas "Infiltrator GM view focus mode" (https://claude.ai/artifact/24gDFjwWERVVKY337J3FCR,
 private to the user). It is clickable and uses the invented example design in `examples/example-infiltration.json`.
-Where this document and the mockup disagree, this document wins.
+Where this document and the mockup disagree on what the view holds or does, this document wins. The mockup's look is
+binding as section 5.11 translates it.
 
 Rules sources (never restated from memory): the `pf2e-infiltration` skill reference `core-rules.md`, sections 1 and 4,
 which cite GM Core pg. 196 to 199 (Infiltration, https://2e.aonprd.com/Rules.aspx?ID=3059; Obstacles, ID=3062; Awareness
@@ -186,10 +187,11 @@ colour is never the only cue. A locked, closed or unavailable item's results loo
 
 ### 5.7 Full view
 
-Today's Run tab behind the Layout toggle in the title row. Focus is the default for a user who has not chosen. Full view
-changes only so that nothing new is focus-only: it gains an Improvised section in the right column (each check with its
-tally, PC chips, result buttons, edit and remove) and a New improvised check button beside New Good EP and New Poisoned
-EP. Marking a PC as having acted (5.9) applies in both layouts.
+Today's Run tab behind the Layout toggle in the title row. The toggle shows on the Run tab only, since the layout
+changes nothing on Preparation or Estimate. Focus is the default for a user who has not chosen. Full view changes only
+so that nothing new is focus-only: it gains an Improvised section in the right column (each check with its tally, PC
+chips, result buttons, edit and remove) and a New improvised check button beside New Good EP and New Poisoned EP.
+Marking a PC as having acted (5.9) applies in both layouts.
 
 ### 5.8 Improvised checks
 
@@ -235,6 +237,26 @@ chip. Preparation results do not mark anyone: preparation has no rounds.
   does not change on every arrow press). Groups collapse and expand from their heading.
 - Every control is a real `button`, `select` or `input` with a label; icon-only buttons have an `aria-label`.
 - No global key handlers. A Foundry keybinding for "next item that needs you" is left to the builder (section 8).
+
+### 5.11 Look
+
+The mockup's look, translated to Foundry's semantic theme variables (its own palette and font are not carried over).
+These apply in focus mode only; Full view keeps its dense look.
+
+- **Bars:** the command bar and the party bar sit on a faint panel tint with a rule under each. Each group in the
+  command bar is set off by a vertical rule, its label small and uppercase, its value large and bold. End round is the
+  one filled, accent-coloured button.
+- **Party chips:** the status reads at a glance without colour alone: To act has an accent outline, Acted is faded with
+  a check, Held has a dashed warning outline with a ban icon.
+- **List:** on its own faint panel tint. Group titles are small uppercase labels with the count at the right, and the
+  Needs you title is bold with a warning-coloured marker while it has entries (warning colour marks borders, icons and
+  markers, never text, since it is too light to read on the light theme). Rows are borderless, two lines each (the name,
+  then its state small and muted). The focused row has a raised background and an accent outline.
+- **Pane:** generous padding and space between blocks. A small uppercase line names the kind and where it sits (for an
+  obstacle, its objective). The item's name is a large heading on its own line, with its tags and controls below.
+- **Result buttons:** a row of four equal, tall buttons. The degree's icon and name are bold on the first line, with the
+  degree colour on the button's edge and icon, and the effect ("+1 IP") is a smaller, muted second line.
+- **Text:** the GM text reads at body size with comfortable line height and a readable measure.
 
 ## 6. Changes to the module design document
 

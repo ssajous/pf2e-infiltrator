@@ -2,7 +2,7 @@
     {{#unless problem}}
     {{#if nothingWaits}}<p class="gm-quiet">{{localize "PF2EInfiltrator.GmView.NothingWaits"}}</p>{{/if}}
     {{#each groups}}
-        <section class="gm-list-group {{ifThen heading.dimmed "is-hidden" ""}}">
+        <section class="gm-list-group {{ifThen heading.dimmed "is-hidden" ""}}" data-group="{{id}}">
             <h3 class="gm-list-heading">
                 <button type="button" class="gm-list-toggle" data-action="toggleGroup" data-group="{{id}}" aria-expanded="{{ifThen collapsed "false" "true"}}" aria-label="{{localize (ifThen collapsed "PF2EInfiltrator.GmView.Focus.Expand" "PF2EInfiltrator.GmView.Focus.Collapse") title=title}}"><i class="fa-solid {{ifThen collapsed "fa-caret-right" "fa-caret-down"}}"></i></button>
                 {{#with heading}}{{> "modules/pf2e-infiltrator/templates/gm-view/list-row.hbs"}}{{else}}<span class="gm-list-title">{{title}}</span>{{/with}}

@@ -150,6 +150,17 @@ describe('the focus part', () => {
         expect(buttons(html, 'markObstacleOvercome')).toHaveLength(1);
     });
 
+    it("names an obstacle's objective beside its kind", async () => {
+        const html = await focusOn({ kind: 'obstacle', id: 'wharf-door' });
+        const objective = example.objectives.find(({ obstacles }) => obstacles.includes('wharf-door'));
+        expect(html).toMatch(new RegExp(`gm-focus-kind">Obstacle, ${objective?.name}<`));
+    });
+
+    it('draws only the kind for an item that sits in no objective', async () => {
+        const html = await focusOn({ kind: 'log' });
+        expect(html).toMatch(/gm-focus-kind">[^,<]+</);
+    });
+
     it('draws a waiting complication with its attention controls', async () => {
         const html = await focusOn({ kind: 'complication', id: 'curious-porter' }, porterWaits());
         expect(html).toContain('data-action="dismissComplication" data-complication="curious-porter"');
@@ -264,5 +275,14 @@ describe('the layout part', () => {
             expect(pressed).toHaveLength(1);
             expect(pressed[0]).toContain(`data-layout="${layout}"`);
         }
+    });
+
+    // The layout changes only the Run tab, so the toggle belongs to that tab and Foundry hides it with the tab.
+    it('is part of the Run tab', async () => {
+        const html = await renderPart('layout', inputOf(quiet()));
+        const root = html.trim().split('>')[0];
+        expect(root).toMatch(/class="[^"]*\btab\b[^"]*\bactive\b/);
+        expect(root).toContain('data-group="primary"');
+        expect(root).toContain('data-tab="run"');
     });
 });

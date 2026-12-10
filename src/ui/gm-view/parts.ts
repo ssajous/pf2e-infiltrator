@@ -374,11 +374,11 @@ const needsPane =
  * 5.5). Undefined when the run has no such item.
  */
 const FOCUS_PANES: Record<FocusKind, FocusPane> = {
+    // An obstacle's pane also says which objective it belongs to, as the list's grouping does.
     obstacle: async (input, id) => {
-        const obstacle = objectivesModel(input)
-            .flatMap(({ obstacles }) => obstacles)
-            .find((row) => row.id === id);
-        return obstacle && { obstacle: await obstacleContext(obstacle) };
+        const objective = objectivesModel(input).find(({ obstacles }) => obstacles.some((row) => row.id === id));
+        const obstacle = objective?.obstacles.find((row) => row.id === id);
+        return obstacle && { obstacle: await obstacleContext(obstacle), where: objective?.name };
     },
     // Each of its obstacles is an item of its own in the list, so the pane draws the objective without them.
     objective: async (input, id) => {
@@ -430,7 +430,10 @@ async function focusContext(input: GmViewInput): Promise<ApplicationRenderContex
     const { key, lost } = resolveFocus(input, input.focused);
     const pane = lost ? undefined : await FOCUS_PANES[key.kind](input, key.id ?? '');
     if (!pane) return lostContext(input);
-    return { kind: key.kind, kindLabel: kindWord(key.kind), degrees: degrees(), ...pane };
+    const kind = kindWord(key.kind);
+    const kindLabel =
+        typeof pane.where === 'string' ? format('GmView.Focus.KindIn', { kind, where: pane.where }) : kind;
+    return { kind: key.kind, kindLabel, degrees: degrees(), ...pane };
 }
 
 /** The compendium entry of an activity, as a link Foundry draws (`@UUID`), or nothing when the design gives none. */
