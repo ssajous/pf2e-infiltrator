@@ -12,7 +12,6 @@ describe('opportunitiesModel', () => {
             availability: 'untilSuccess',
             available: true,
             timesUsed: 0,
-            succeeded: false,
             automatic: false,
         });
         expect(rowOf(run(start('quiet-night')), 'listen-at-the-stair')?.options.length).toBe(2);

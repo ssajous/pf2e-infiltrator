@@ -13,7 +13,6 @@ export interface OpportunityRow {
     unavailable?: OpportunityState['unavailable'];
     requirementText: string;
     timesUsed: number;
-    succeeded: boolean;
     options: OptionRow[];
     /** It has no check, so attempting it applies its automatic result. */
     automatic: boolean;
@@ -22,7 +21,7 @@ export interface OpportunityRow {
 /** Opportunities in the design's order, with whether each can be used now and why not. */
 export function opportunitiesModel({ design, state }: GmViewInput): OpportunityRow[] {
     return design.opportunities.map((opportunity) => {
-        const { available, unavailable, timesUsed, succeeded, options } = state.opportunities[opportunity.id];
+        const { available, unavailable, timesUsed, options } = state.opportunities[opportunity.id];
         return {
             id: opportunity.id,
             name: opportunity.name,
@@ -32,7 +31,6 @@ export function opportunitiesModel({ design, state }: GmViewInput): OpportunityR
             ...(unavailable && { unavailable }),
             requirementText: opportunity.requirements.text,
             timesUsed,
-            succeeded,
             options: optionRows(opportunity.options, options),
             automatic: opportunity.options.length === 0,
         };

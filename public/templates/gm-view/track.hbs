@@ -7,7 +7,7 @@
                     <li class="gm-track-step {{ifThen reached "is-reached" ""}} {{ifThen current "is-current" ""}}">
                         {{#if current}}<i class="fa-solid fa-location-dot" title="{{localize "PF2EInfiltrator.GmView.Here"}}"></i>{{else if reached}}<i class="fa-solid fa-check" title="{{localize "PF2EInfiltrator.GmView.Reached"}}"></i>{{/if}}
                         <span class="gm-track-from">{{from}}</span>
-                        {{#if dcIncrease}}<span class="gm-track-dc">DC +{{dcIncrease}}</span>{{/if}}
+                        {{#if dcIncrease}}<span class="gm-track-dc">{{localize "PF2EInfiltrator.Card.Dc"}} +{{dcIncrease}}</span>{{/if}}
                         {{#each firstTime}}<span class="gm-track-first" title="{{localize "PF2EInfiltrator.GmView.FirstTime"}}"><i class="fa-solid fa-bolt"></i> {{this}}</span>{{/each}}
                     </li>
                 {{/each}}

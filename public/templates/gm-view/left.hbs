@@ -1,4 +1,5 @@
 <section class="gm-column gm-left">
+    {{#unless problem}}
     {{#each objectives}}
         {{> "modules/pf2e-infiltrator/templates/gm-view/objective.hbs"}}
     {{/each}}
@@ -19,4 +20,5 @@
         {{/each}}
     </section>
     {{!-- Cards for complications, opportunities and objectives join the show-to-players controls in a later task. --}}
+    {{/unless}}
 </section>

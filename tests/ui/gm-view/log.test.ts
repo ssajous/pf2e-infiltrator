@@ -56,7 +56,6 @@ describe('remindersModel', () => {
         const state = run(start('quiet-night'), result('coal-chute', 'criticalFailure', { pc: 'pc1' }), endRound());
         expect(remindersModel(inputOf(state))).toEqual([
             {
-                kind: 'bonusNote',
                 text: "-1 circumstance penalty to this character's next check to overcome an obstacle.",
                 round: 1,
             },
