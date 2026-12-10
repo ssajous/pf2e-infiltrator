@@ -82,11 +82,7 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
     },
     async toggleHasActed(_event, target) {
         const runPage = this.runPage;
-        const run = this.run;
-        if (!runPage || !run) return;
-        const pc = dataOf(target, 'pc');
-        const hasActed = run.hasActed.includes(pc) ? run.hasActed.filter((id) => id !== pc) : [...run.hasActed, pc];
-        await setHasActed(runPage, hasActed);
+        if (runPage) await setHasActed(runPage, dataOf(target, 'pc'), !flagOf(target, 'acted'));
     },
     async setUndone(_event, target) {
         const runPage = this.runPage;

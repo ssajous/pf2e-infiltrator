@@ -26,7 +26,7 @@
     <section class="gm-panel gm-has-acted gm-row">
         <span class="gm-label">{{localize "PF2EInfiltrator.GmView.HasActed"}}</span>
         {{#each hasActed}}
-            <button type="button" class="gm-pc {{ifThen acted "is-done" ""}}" data-action="toggleHasActed" data-pc="{{id}}" aria-pressed="{{acted}}">
+            <button type="button" class="gm-pc {{ifThen acted "is-done" ""}}" data-action="toggleHasActed" data-pc="{{id}}" data-acted="{{acted}}" aria-pressed="{{acted}}">
                 {{#if acted}}<i class="fa-solid fa-check"></i> {{/if}}{{name}}
             </button>
         {{/each}}

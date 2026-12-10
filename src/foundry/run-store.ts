@@ -13,6 +13,7 @@ import { type DesignProblem, readDesign } from './design';
 import { PAGE_TYPES } from './page-types';
 import { type PartyReading, partyActorFor, readParty } from './party';
 import { mayWrite } from './permissions';
+import { withActed } from './has-acted';
 import { keyedQueue } from './write-queue';
 
 type JournalEntry = foundry.documents.JournalEntry;
@@ -101,10 +102,18 @@ function cardsAfter(before: RunReading, after: RunReading, eventId: string): Cha
     return chatCardsFor({ design: after.view.design, before: before.view.state, after: after.view.state, entry });
 }
 
-/** Who has acted this round. It is not a log event (ruling of Task 2): End round clears it. */
-export async function setHasActed(runPage: JournalEntryPage, hasActed: string[]): Promise<void> {
+/**
+ * Marks a PC as having acted this round, or not. It is not a log event (ruling of Task 2), and End round clears it.
+ * The new list is worked out from the stored run inside the write queue, so a toggle never writes back a list read
+ * before an earlier write (another toggle, or End round's clearing) arrived.
+ */
+export async function setHasActed(runPage: JournalEntryPage, pc: string, acted: boolean): Promise<void> {
     if (!mayWrite()) return;
-    await writes(runPage.uuid, () => runPage.update({ 'system.hasActed': hasActed }));
+    await writes(runPage.uuid, async () => {
+        const stored = storedRun(runPage);
+        if (!stored.ok) return;
+        await runPage.update({ 'system.hasActed': withActed(stored.run.hasActed, pc, acted) });
+    });
 }
 
 /** Undoes an event, or takes the undo back. The event stays in the log either way. */
