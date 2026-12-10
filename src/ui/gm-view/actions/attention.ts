@@ -62,6 +62,8 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
     async resolveGroup(_event, target) {
         const complication = dataOf(target, 'complication');
         const rollers = numberOf(target, 'rollers');
+        // With nobody to roll there is nothing to score; the rules refuse a group of none.
+        if (rollers < 1) return;
         const successes = Math.min(this.groupSuccesses.get(complication) ?? 0, rollers);
         this.groupSuccesses.delete(complication);
         await this.append((stamp) => complicationGroupResolvedEvent(stamp, { complication, successes, rollers }));

@@ -79,6 +79,16 @@ describe('edgePointsModel', () => {
         expect(dud.followUp).toBeUndefined();
     });
 
+    it('offers a follow-up only on obstacles the party can work on now', () => {
+        const state = run(start('quiet-night'), grant('dock-pass', 'pc1'), edgePointSpend('e2'));
+        const offered = edgePointsModel(inputOf(state))[0].followUp?.targets.map(({ id }) => id) ?? [];
+        const workable = example.obstacles
+            .filter(({ id }) => state.obstacles[id].status === 'open')
+            .map(({ id }) => id);
+        expect(offered).toEqual(workable);
+        expect(offered).not.toContain('counting-floor');
+    });
+
     it('picks a lone follow-up target by itself', () => {
         const manifest = edgePointGrant(
             {

@@ -29,7 +29,7 @@
                     {{#each group.counts}}<option value="{{this}}" {{#if (eq this ../group.selected)}}selected{{/if}}>{{this}}</option>{{/each}}
                 </select>
                 <span class="gm-label">{{localize "PF2EInfiltrator.GmView.OfRollers" rollers=group.rollers}}</span>
-                <button type="button" data-action="resolveGroup" data-complication="{{id}}" data-rollers="{{group.rollers}}">{{localize "PF2EInfiltrator.GmView.Resolve"}}</button>
+                <button type="button" data-action="resolveGroup" data-complication="{{id}}" data-rollers="{{group.rollers}}" {{#unless group.rollers}}disabled{{/unless}}>{{localize "PF2EInfiltrator.GmView.Resolve"}}</button>
             {{else if ip}}
                 {{> "modules/pf2e-infiltrator/templates/gm-view/degrees.hbs" action="complicationResult" idKey="complication" id=id pc=pc}}
             {{else}}

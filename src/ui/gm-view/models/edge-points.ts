@@ -1,4 +1,4 @@
-import type { ComplicationState, HeldEdgePoint } from '../../../rules/reducer/state';
+import type { ComplicationState, HeldEdgePoint, RunState } from '../../../rules/reducer/state';
 import type { Complication } from '../../../rules/schema/complications';
 import type { Obstacle } from '../../../rules/schema/obstacles';
 import { hasFaced, isGroupScored, resultNeedsPc, resultPc } from './complication-rollers';
@@ -67,6 +67,9 @@ export interface EdgePointRow {
     followUp?: { degree: Degree; targets: FollowUpTarget[]; selectedKey?: string };
 }
 
+/** An obstacle the party is working on: open, neither locked, closed nor overcome. */
+const isWorkable = (state: RunState, obstacle: string): boolean => state.obstacles[obstacle].status === 'open';
+
 /**
  * The obstacles and waiting complications a spent Edge Point's follow-up can land on, waiting complications first,
  * with the one the GM picked (or the only one) selected.
@@ -81,7 +84,7 @@ function followUpTargets(
         .filter(({ id }) => allowed(id) && state.complications[id].active)
         .flatMap((complication) => complicationTarget(complication, state.complications[complication.id], held.holder));
     const obstacles = design.obstacles
-        .filter(({ id }) => allowed(id) && state.obstacles[id].status !== 'overcome')
+        .filter(({ id }) => allowed(id) && isWorkable(state, id))
         .flatMap((obstacle) => obstacleTarget(obstacle, held.holder));
     const all = [...complications, ...obstacles].map((target) => ({
         ...target,
@@ -97,9 +100,7 @@ function followUpTargets(
 /** Names of the open obstacles and waiting complications whose `usableEdgePoints` list this Edge Point. */
 function usableOn({ design, state }: GmViewInput, id: string): string[] {
     const obstacles = design.obstacles.filter(
-        (obstacle) =>
-            state.obstacles[obstacle.id].status === 'open' &&
-            state.obstacles[obstacle.id].usableEdgePoints.includes(id),
+        (obstacle) => isWorkable(state, obstacle.id) && state.obstacles[obstacle.id].usableEdgePoints.includes(id),
     );
     const complications = design.complications.filter(
         (complication) =>
