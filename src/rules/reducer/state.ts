@@ -148,6 +148,11 @@ export interface TimerState {
     status: 'idle' | 'running' | 'fired';
     /** Present while the timer is running. */
     roundsLeft?: number;
+    /**
+     * While it is running or has fired: the event that started it, or null when it started as the run opened. An
+     * Apply or a dismissal is built from this entry, and acts only on this start.
+     */
+    startedBy?: string | null;
 }
 
 export interface ComplicationState {

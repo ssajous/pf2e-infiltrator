@@ -20,7 +20,7 @@ import {
     resultOnComplication,
 } from './side-events';
 import type { Change } from './state';
-import { clearTimer, dismissTimer, hasFired, startTimer, tickTimers } from './timers';
+import { clearTimer, dismissTimer, isAsSeen, startTimer, tickTimers } from './timers';
 
 function setPhase(replay: Replay, phase: Phase): void {
     if (replay.ledger.phase === phase) return;
@@ -118,12 +118,13 @@ function apReason({ reason: id }: EventOf<'apReason'>, replay: Replay): void {
     }
 }
 
-// Only a timer that has fired and still waits has effects to apply: a second click, or a click after the End round
-// that fired it was undone, must apply nothing. The timer is cleared before its effects apply, so that an effect can
-// start the same timer again.
-function timerEffectsApplied({ timer: id }: EventOf<'timerEffectsApplied'>, replay: Replay): typeof DECLINED | void {
+// Only the firing the GM saw has effects to apply: a second click, a click after the End round that fired it was
+// undone, or a click on a firing that a later start has since replaced, must apply nothing. The timer is cleared
+// before its effects apply, so that an effect can start the same timer again.
+function timerEffectsApplied(event: EventOf<'timerEffectsApplied'>, replay: Replay): typeof DECLINED | void {
+    const { timer: id, startedBy } = event;
     const timer = replay.timers.get(id);
-    if (!timer || !hasFired(replay, id)) return DECLINED;
+    if (!timer || !isAsSeen(replay, id, 'fired', startedBy)) return DECLINED;
     clearTimer(replay, id);
     applyEffects(replay, ownEffects(timer));
 }
@@ -175,5 +176,5 @@ export const applyEvent = byKind<LogEvent, [replay: Replay], typeof DECLINED | v
     extraDay,
     timerStart: ({ timer }, replay) => startTimer(replay, timer),
     timerEffectsApplied,
-    timerDismissed: ({ timer, was }, replay) => dismissTimer(replay, timer, was),
+    timerDismissed: ({ timer, was, startedBy }, replay) => dismissTimer(replay, timer, was, startedBy),
 });

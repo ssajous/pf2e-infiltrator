@@ -55,6 +55,8 @@ export interface Ledger {
     extraDaysTaken: Set<string>;
     /** Rounds left by timer. A timer that is not in the map is idle; one with no rounds left has fired. */
     roundsLeft: Map<string, number>;
+    /** What started each timer that is running or has fired: an event, or null for the opening of the run. */
+    startedBy: Map<string, string | null>;
     /** The complications that wait for the GM, and how often each has been triggered and resolved. */
     waiting: Map<string, Activation>;
     timesTriggered: Map<string, number>;
@@ -166,6 +168,7 @@ function openLedger(design: Design): Ledger {
         preparationResults: [],
         extraDaysTaken: new Set(),
         roundsLeft: new Map(),
+        startedBy: new Map(),
         waiting: new Map(),
         timesTriggered: new Map(),
         timesResolved: new Map(),

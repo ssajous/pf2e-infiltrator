@@ -5,6 +5,18 @@ import type { EventKind, EventOf, EventStamp, LogEvent, Phase } from './schema/e
 import type { Log } from './schema/run';
 
 /** The fields of an event that belong to its kind. */
+/**
+ * A timer and a complication as the state shows them (`RunState.timers[id]`, `RunState.complications[id]`). An event
+ * that acts on one is built from what the GM was looking at, and on replay acts only on that same start or trigger.
+ */
+export interface TimerSeen {
+    status: EventOf<'timerDismissed'>['was'];
+    startedBy?: string | null;
+}
+export interface ComplicationSeen {
+    triggeredBy?: string | null;
+}
+
 type Fields<Kind extends EventKind> = Omit<EventOf<Kind>, keyof EventStamp | 'undone' | 'granted' | 'kind'>;
 
 // A field left out and a field set to `undefined` would be stored differently, so only the first form is built.
@@ -90,9 +102,9 @@ export const complicationTriggeredEvent = (stamp: EventStamp, complication: stri
 export const complicationPcEvent = (stamp: EventStamp, complication: string, pc: string) =>
     event('complicationPc', stamp, { complication, pc });
 
-/** `triggeredBy` is `ComplicationState.triggeredBy` as the GM saw it, so that only that trigger is dismissed. */
-export const complicationDismissedEvent = (stamp: EventStamp, complication: string, triggeredBy: string | null) =>
-    event('complicationDismissed', stamp, { complication, triggeredBy });
+/** `seen` is the complication's entry in the state the GM was looking at, so that only that trigger is dismissed. */
+export const complicationDismissedEvent = (stamp: EventStamp, complication: string, seen: ComplicationSeen) =>
+    event('complicationDismissed', stamp, { complication, triggeredBy: seen.triggeredBy ?? null });
 
 /** Without a degree it applies the automatic result of a complication that has no check. */
 export const complicationResolvedEvent = (stamp: EventStamp, resolution: Fields<'complicationResolved'>) =>
@@ -107,12 +119,13 @@ export const opportunityResultEvent = (stamp: EventStamp, result: Fields<'opport
 
 export const timerStartEvent = (stamp: EventStamp, timer: string) => event('timerStart', stamp, { timer });
 
-export const timerEffectsAppliedEvent = (stamp: EventStamp, timer: string) =>
-    event('timerEffectsApplied', stamp, { timer });
+/** `seen` is the timer's entry in the state the GM was looking at, so that only that firing is applied. */
+export const timerEffectsAppliedEvent = (stamp: EventStamp, timer: string, seen: TimerSeen) =>
+    event('timerEffectsApplied', stamp, { timer, startedBy: seen.startedBy ?? null });
 
-/** `was` is the timer's status as the GM saw it: a dismissal of a `fired` timer, or the stopping of a `running` one. */
-export const timerDismissedEvent = (stamp: EventStamp, timer: string, was: EventOf<'timerDismissed'>['was']) =>
-    event('timerDismissed', stamp, { timer, was });
+/** `seen` is the timer's entry in the state the GM was looking at: fired and dismissed, or running and stopped. */
+export const timerDismissedEvent = (stamp: EventStamp, timer: string, seen: TimerSeen) =>
+    event('timerDismissed', stamp, { timer, was: seen.status, startedBy: seen.startedBy ?? null });
 
 const FIRST_SEQUENCE = 1;
 

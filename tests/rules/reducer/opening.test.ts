@@ -45,7 +45,7 @@ describe('what holds when a run opens', () => {
             { kind: 'timerStarted', timer: 'dawn' },
         ]);
         expect(state.obstacles.gate.status).toBe('overcome');
-        expect(state.timers.dawn).toEqual({ status: 'running', roundsLeft: 6 });
+        expect(state.timers.dawn).toMatchObject({ status: 'running', roundsLeft: 6 });
         expect(state.log).toEqual([]);
     });
 

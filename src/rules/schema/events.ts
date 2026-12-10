@@ -58,6 +58,9 @@ const sharedShape = {
     granted: z.array(grantedEdgePointSchema).optional(),
 };
 
+/** What a timer is doing: nothing, counting rounds, or waiting for the GM after its last round. */
+export const TIMER_STATUSES = ['idle', 'running', 'fired'] as const;
+
 const phaseSchema = z.enum(['preparation', 'infiltration', 'ended']);
 export type Phase = z.infer<typeof phaseSchema>;
 
@@ -136,14 +139,20 @@ const eventKinds = {
     extraDay: { extraDay: idSchema },
     /** The GM starts a timer by hand. */
     timerStart: { timer: idSchema },
-    /** The GM applies the effects of a timer that has fired, which also clears it. Any other timer is left alone. */
-    timerEffectsApplied: { timer: idSchema },
+    /**
+     * The GM applies the effects of a timer that has fired, which also clears it. `startedBy` is the event that
+     * started the timer as the GM saw it, or null for one that started as the run opened: the effects apply only to
+     * that firing, and not to a later one that an undo has put in its place.
+     */
+    timerEffectsApplied: { timer: idSchema, startedBy: eventIdSchema.nullable() },
     /**
      * Ends a timer as the GM saw it: one that had `fired` and waited, or one still `running` that the GM stops on
-     * purpose. It only does on replay what it did then, so an undo cannot turn a dismissal of a fired timer into the
-     * stopping of a running one.
+     * purpose. `startedBy` is the event that started it, or null for one that started as the run opened. It only does
+     * on replay what it did then, to the timer it did it to: an undo cannot turn a dismissal of a fired timer into the
+     * stopping of a running one, nor let it clear a later start of the same timer. A dismissal of an `idle` timer
+     * dismissed nothing, and never does anything.
      */
-    timerDismissed: { timer: idSchema, was: z.enum(['running', 'fired']) },
+    timerDismissed: { timer: idSchema, was: z.enum(TIMER_STATUSES), startedBy: eventIdSchema.nullable() },
 };
 
 // No more PCs can succeed than rolled. A field of one kind cannot be checked against another in the registry, so

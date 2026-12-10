@@ -444,23 +444,34 @@ describe('a record of grants and an event that no longer takes effect', () => {
         [event.id]: withGrantSnapshot(timed, party, log, event),
     });
     const heldIds = (log: Parameters<typeof reduce>[2]) => reduce(timed, party, log).edgePoints.map(({ id }) => id);
+    const bellFired = { status: 'fired' as const, startedBy: 'e1' };
 
     it('grants nothing for a timer applied after the End round that fired it was undone', () => {
         let log = append({}, events.timerStartEvent(stamp('e1', 1), 'bell'));
         log = append(log, events.endRoundEvent(stamp('e2', 2)));
-        log = append(log, events.timerEffectsAppliedEvent(stamp('e3', 3), 'bell'));
+        log = append(log, events.timerEffectsAppliedEvent(stamp('e3', 3), 'bell', bellFired));
         expect(log.e3.granted).toHaveLength(1);
         expect(heldIds(log)).toEqual(['e3-1']);
         const undone = undo(log, 'e2');
         expect(heldIds(undone)).toEqual([]);
-        expect(reduce(timed, party, undone).timers.bell).toEqual({ status: 'running', roundsLeft: 1 });
+        expect(reduce(timed, party, undone).timers.bell).toMatchObject({ status: 'running', roundsLeft: 1 });
     });
 
     it('grants once when two GMs apply the same fired timer, each without seeing the other', () => {
         let log = append({}, events.timerStartEvent(stamp('e1', 1), 'bell'));
         log = append(log, events.endRoundEvent(stamp('e2', 2)));
-        const first = withGrantSnapshot(timed, party, log, events.timerEffectsAppliedEvent(stamp('e3', 3), 'bell'));
-        const second = withGrantSnapshot(timed, party, log, events.timerEffectsAppliedEvent(stamp('e4', 3), 'bell'));
+        const first = withGrantSnapshot(
+            timed,
+            party,
+            log,
+            events.timerEffectsAppliedEvent(stamp('e3', 3), 'bell', bellFired),
+        );
+        const second = withGrantSnapshot(
+            timed,
+            party,
+            log,
+            events.timerEffectsAppliedEvent(stamp('e4', 3), 'bell', bellFired),
+        );
         expect(second.granted).toHaveLength(1);
         expect(heldIds({ ...log, e3: first, e4: second })).toEqual(['e3-1']);
     });
@@ -488,7 +499,7 @@ describe('a record of grants and an event that no longer takes effect', () => {
     it('still grants from the record when the design no longer gives the event any effect at all', () => {
         let log = append({}, events.timerStartEvent(stamp('e1', 1), 'bell'));
         log = append(log, events.endRoundEvent(stamp('e2', 2)));
-        log = append(log, events.timerEffectsAppliedEvent(stamp('e3', 3), 'bell'));
+        log = append(log, events.timerEffectsAppliedEvent(stamp('e3', 3), 'bell', bellFired));
         const bare = designOf({ timers: [{ id: 'bell', name: 'Bell', rounds: 1 }] });
         expect(reduce(bare, party, log).edgePoints.map(({ id, edgePoint }) => [id, edgePoint.name])).toEqual([
             ['e3-1', 'Pass'],
