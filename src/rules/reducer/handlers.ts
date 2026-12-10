@@ -16,7 +16,7 @@ import {
     resultOnComplication,
 } from './side-events';
 import type { Change } from './state';
-import { clearTimer, startTimer, tickTimers } from './timers';
+import { clearTimer, hasFired, startTimer, tickTimers } from './timers';
 
 function setPhase(replay: Replay, phase: Phase): void {
     if (replay.ledger.phase === phase) return;
@@ -112,10 +112,12 @@ function apReason({ reason: id }: EventOf<'apReason'>, replay: Replay): void {
     }
 }
 
-// The timer is cleared before its effects apply, so that an effect can start the same timer again.
+// Only a timer that has fired and still waits has effects to apply: a second click, or a click after the End round
+// that fired it was undone, must apply nothing. The timer is cleared before its effects apply, so that an effect can
+// start the same timer again.
 function timerEffectsApplied({ timer: id }: EventOf<'timerEffectsApplied'>, replay: Replay): void {
     const timer = replay.design.timers.find((candidate) => candidate.id === id);
-    if (!timer) return;
+    if (!timer || !hasFired(replay, id)) return;
     clearTimer(replay, id);
     applyEffects(replay, timer.effects);
 }

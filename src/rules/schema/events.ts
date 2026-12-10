@@ -110,7 +110,7 @@ const eventKinds = {
     extraDay: { extraDay: idSchema },
     /** The GM starts a timer by hand. */
     timerStart: { timer: idSchema },
-    /** The GM applies the effects of a timer that has fired, which also clears it. */
+    /** The GM applies the effects of a timer that has fired, which also clears it. Any other timer is left alone. */
     timerEffectsApplied: { timer: idSchema },
     /** The GM clears a timer without applying anything, whether it has fired or is still running. */
     timerDismissed: { timer: idSchema },

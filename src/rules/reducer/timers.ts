@@ -34,6 +34,9 @@ export function clearTimer(replay: Replay, timer: string): void {
     replay.changes.push({ kind: 'timerCleared', timer });
 }
 
+/** Whether a timer has fired and still waits for the GM. */
+export const hasFired = ({ ledger }: Replay, timer: string): boolean => ledger.timers.get(timer) === FIRED;
+
 export function timerState({ ledger }: Replay, { id }: Timer): TimerState {
     const roundsLeft = ledger.timers.get(id);
     if (roundsLeft === undefined) return { status: 'idle' };
