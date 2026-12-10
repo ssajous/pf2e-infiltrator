@@ -75,7 +75,8 @@ const isFrom = (origin: GrantOrigin, other: GrantOrigin): boolean =>
 
 /**
  * For every grant effect that fires once in a run, the record of it that counts when the design has dropped the
- * effect: the one of the last live event that recorded it.
+ * effect: the one of the last live event that recorded it, among the events given. `reduce` leaves out of them an
+ * event that replay declines, whose record could not be granted.
  *
  * Several events can only have recorded such an effect because the log changed between them: an earlier event was
  * undone and a later one completed the obstacle in its place, or two GMs completed it without seeing each other.
