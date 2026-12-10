@@ -41,9 +41,11 @@ export const successEffects = ({ id }: { id: string }, option: CheckOption): Eff
     effects: option.onSuccess,
 });
 
+const AUTO_COMPLETE = 'autoComplete';
+
 export const autoCompleteEffects = ({ id, autoComplete }: Obstacle): EffectList => ({
     element: id,
-    list: 'autoComplete',
+    list: AUTO_COMPLETE,
     effects: autoComplete?.effects ?? [],
 });
 
@@ -87,6 +89,9 @@ const isGrant = ({ kind }: Effect): boolean => kind === 'grantEdgePoint';
 export function grantSource({ element, list, effects }: EffectList, index: number): GrantSource {
     return { element, list, grant: effects.slice(0, index).filter(isGrant).length };
 }
+
+/** An obstacle completes by itself once and stays complete, so its effects fire once in a run whatever its log. */
+export const firesOncePerRun = ({ list }: GrantSource): boolean => list === AUTO_COMPLETE;
 
 /** Whether the design still has the grant effect a source names. */
 export function hasGrant(design: Design, { element, list, grant }: GrantSource): boolean {

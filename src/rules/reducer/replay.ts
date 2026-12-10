@@ -118,6 +118,8 @@ export interface Replay {
     grantsByEffect: number;
     /** What the current event recorded as granted and no grant effect has given yet in this replay. */
     unclaimed: RecordedGrant[];
+    /** See `lastRecordsOfOnce`. */
+    lastRecordsOfOnce: RecordedGrant[];
     /** The objectives whose completion is being worked out right now, to stop a condition from asking in circles. */
     beingCompleted: Set<string>;
 }
@@ -188,6 +190,7 @@ export function openReplay(design: Design, party: Party): Omit<Replay, 'facts'> 
         changes: [],
         grantsByEffect: 0,
         unclaimed: [],
+        lastRecordsOfOnce: [],
         beingCompleted: new Set(),
     };
 }

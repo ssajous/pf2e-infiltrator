@@ -2,7 +2,7 @@ import { inReplayOrder } from '../events';
 import type { Party } from '../party';
 import type { Design } from '../schema/design';
 import type { Log } from '../schema/run';
-import { grantWhatTheDesignLost } from './edge-points';
+import { grantWhatTheDesignLost, lastRecordsOfOnce } from './edge-points';
 import { withFacts } from './facts';
 import { applyEvent } from './handlers';
 import { appliesWithoutIt, missingReference } from './orphans';
@@ -21,7 +21,10 @@ export function reduce(design: Design, party: Party, log: Log): RunState {
     const opening = replay.changes;
     let standing = followThrough(replay, NOTHING_YET);
 
-    const entries = inReplayOrder(log).map((event): LogEntry => {
+    const events = inReplayOrder(log);
+    replay.lastRecordsOfOnce = lastRecordsOfOnce(events);
+
+    const entries = events.map((event): LogEntry => {
         const entry: LogEntry = { event, round: replay.ledger.round, changes: [] };
         if (event.undone) return entry;
         const missing = missingReference(replay, event);

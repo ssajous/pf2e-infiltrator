@@ -1,9 +1,9 @@
 import { isPoisoned, isUsableOn, spendSuggests } from '../edge-points';
-import { hasGrant } from '../effect-lists';
+import { firesOncePerRun, hasGrant } from '../effect-lists';
 import type { EdgePoint } from '../schema/edge-points';
-import type { EventOf, GrantSource } from '../schema/events';
+import type { EventOf, GrantSource, LogEvent } from '../schema/events';
 import { changeAp } from './awareness';
-import type { Held, Replay } from './replay';
+import type { Held, RecordedGrant, Replay } from './replay';
 import type { HeldEdgePoint } from './state';
 
 type Moment = Extract<EdgePoint, { kind: 'leaky' }>['hiddenAp']['when'];
@@ -73,6 +73,27 @@ function namedInDesign(
 const isFrom = (source: GrantSource, other: GrantSource): boolean =>
     source.element === other.element && source.list === other.list && source.grant === other.grant;
 
+/**
+ * For every grant effect that fires once in a run, the record of it that counts when the design has dropped the
+ * effect: the one of the last live event that recorded it.
+ *
+ * Several events can only have recorded such an effect because the log changed between them: an earlier event was
+ * undone and a later one completed the obstacle in its place, or two GMs completed it without seeing each other.
+ * While the design has the effect, replay picks the one event that fires it. Once the design has dropped it
+ * nothing fires, and every one of those records would be granted. The last one is the one that held before the
+ * design changed in the first case. In the second it is the same Edge Point under the id of the later event.
+ */
+export function lastRecordsOfOnce(events: LogEvent[]): RecordedGrant[] {
+    const records = events.filter(({ undone }) => !undone).flatMap(({ granted = [] }) => granted);
+    const once = records.filter(({ source }) => firesOncePerRun(source));
+    return once.filter(
+        (recorded, index) => !once.slice(index + 1).some(({ source }) => isFrom(source, recorded.source)),
+    );
+}
+
+const countsWhenLost = (replay: Replay, recorded: RecordedGrant): boolean =>
+    !firesOncePerRun(recorded.source) || replay.lastRecordsOfOnce.includes(recorded);
+
 function grantAsRecorded(replay: Replay, source: GrantSource, holder: string | undefined): void {
     const index = replay.unclaimed.findIndex((recorded) => isFrom(recorded.source, source));
     if (index < 0) return;
@@ -90,7 +111,9 @@ function grantAsRecorded(replay: Replay, source: GrantSource, holder: string | u
  * because nothing was recorded for it, so that one Edge Point follows the design until its event is appended anew.
  */
 export function grantWhatTheDesignLost(replay: Replay): boolean {
-    const lost = replay.unclaimed.filter(({ source }) => !hasGrant(replay.design, source));
+    const lost = replay.unclaimed.filter(
+        (recorded) => !hasGrant(replay.design, recorded.source) && countsWhenLost(replay, recorded),
+    );
     // The rest stays to be claimed: holding these can set off a grant effect the design still has.
     replay.unclaimed = replay.unclaimed.filter((recorded) => !lost.includes(recorded));
     for (const recorded of lost) hold(replay, { ...recorded, holder: holderByEvent(replay) });

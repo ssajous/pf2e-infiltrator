@@ -318,6 +318,32 @@ describe('a record of grants when an earlier event is undone', () => {
     });
 
     // For a log that did not change, importing the design again must not change what its events hold.
+    const noGate = keyed([]);
+    const noGrant = keyed([
+        { ...gate('gate', twoKeys, 'friend'), autoComplete: { when: twoKeys as never, effects: [] } },
+    ]);
+
+    it('holds one Edge Point for an obstacle that two events recorded, when the design loses the grant', () => {
+        const first = logOf(oneGate, set('e1', 1, 'a'), set('e2', 2, 'b'));
+        const again = set('e3', 3, 'a');
+        const undone = undo(first, 'e1');
+        const log: typeof undone = { ...undone, e3: withGrantSnapshot(oneGate, party, undone, again) };
+        expect([log.e2.granted, log.e3.granted].map((record) => record?.[0].id)).toEqual(['e2-1', 'e3-1']);
+        const held = { names: [['e3-1', 'Friend']], hiddenAp: 1 };
+        expect(heldIn(oneGate, log)).toMatchObject(held);
+        expect(heldIn(noGate, log)).toMatchObject(held);
+        expect(heldIn(noGrant, log)).toMatchObject(held);
+    });
+
+    it('holds one Edge Point for two GMs who completed the same obstacle, when the design loses the grant', () => {
+        const before = logOf(oneGate, set('e1', 1, 'a'));
+        const [first, second] = ['e2', 'e3'].map((id) => withGrantSnapshot(oneGate, party, before, set(id, 2, 'b')));
+        const log = { ...before, e2: first, e3: second };
+        expect(heldIn(oneGate, log)).toMatchObject({ names: [['e2-1', 'Friend']], hiddenAp: 1 });
+        // The later record stands in once the obstacle is gone, so the Edge Point is the same under another id.
+        expect(heldIn(noGate, log)).toMatchObject({ names: [['e3-1', 'Friend']], hiddenAp: 1 });
+    });
+
     it('keeps a grant that another grant of the same event set off, when the design loses the first one', () => {
         const door = gate('door', { kind: 'unspentEdgePoints', equals: 1 }, 'friend');
         const chained = keyed([gate('gate', flag('a'), 'pass'), door]);
