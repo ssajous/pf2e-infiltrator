@@ -1,6 +1,6 @@
 import type { Field, FieldDescription, FieldPath, OutlineNode } from '../../../rules/editing';
 import type { IdOwner } from '../../../rules/schema/field-meta';
-import { elementLabel } from './names';
+import { elementLabel } from '../../element-labels';
 import { type EditorWords, UI } from './words';
 
 /** The path the overview has: the design itself, whose fields that no other part shows it shows. */

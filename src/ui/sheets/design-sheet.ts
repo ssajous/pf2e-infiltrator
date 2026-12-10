@@ -7,7 +7,7 @@ import { schemaErrorMessage } from '../../foundry/schema-messages';
 import { openPreparation, opensInPreparation, startRun } from '../../foundry/start-run';
 import { checkDesign } from '../../rules/checker';
 import { outlineOf } from '../../rules/editing';
-import { warningMessage } from '../design-messages';
+import { namedWarningMessages } from '../design-messages';
 import { EDITOR_ACTIONS, keepPresses } from '../editor/actions';
 import { listenToRichText, markTyping, takeChange } from '../editor/changes';
 import { DesignEditor } from '../editor/design-editor';
@@ -133,7 +133,7 @@ export class DesignPageSheet extends JournalEntryPageHandlebarsSheet {
         if (!reading.ok) return { invalid: true, errors: (reading.errors ?? []).map(schemaErrorMessage) };
         return {
             summary: designSummary(outlineOf(reading.design), foundryWords),
-            warnings: checkDesign(reading.design).map(warningMessage),
+            warnings: namedWarningMessages(reading.design, checkDesign(reading.design)),
         };
     }
 

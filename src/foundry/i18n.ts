@@ -5,6 +5,10 @@ export const langKey = (key: string): string => `${LANGUAGE_ROOT}.${key}`;
 
 export const localize = (key: string): string => game.i18n.localize(langKey(key));
 
+/** The words for a key the language file may leave out, such as a field's hint, or undefined when it does. */
+export const localizeIfAny = (key: string): string | undefined =>
+    game.i18n.has(langKey(key)) ? localize(key) : undefined;
+
 export const format = (key: string, data: Record<string, string | number>): string =>
     game.i18n.format(langKey(key), data);
 

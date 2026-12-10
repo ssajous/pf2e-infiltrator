@@ -11,7 +11,7 @@ import type { Party } from '../../../rules/party';
 import { DEFINITIONS } from '../../../rules/schema/definitions';
 import type { Design } from '../../../rules/schema/design';
 import type { IdOwner } from '../../../rules/schema/field-meta';
-import { elementLabel } from './names';
+import { elementLabel } from '../../element-labels';
 import { type EditorWords, UI, systemListOf } from './words';
 
 /** One value a select offers. */

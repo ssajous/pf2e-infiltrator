@@ -19,7 +19,7 @@ import {
 import { NO_PARTY } from '../../rules/party';
 import type { Design } from '../../rules/schema/design';
 import type { IdOwner } from '../../rules/schema/field-meta';
-import { warningMessage } from '../design-messages';
+import { namedWarningMessages } from '../design-messages';
 import { runsOf } from '../refresh';
 import { type ControlEdit, shownValueOf } from './controls';
 import { foundryWords } from './foundry-words';
@@ -28,7 +28,6 @@ import { type FormContext, allViews } from './models/form';
 import { type ImpactModel, impactModel } from './models/impact';
 import { type MainModel, mainModel } from './models/main';
 import { errorMessage, errorsByField, withoutTyping } from './models/messages';
-import { elementLabels } from './models/names';
 import { type NavigationModel, OVERVIEW, namedOwners, navigationModel } from './models/navigation';
 import { OwnEdits, keepsPaths, seenToSend } from './models/own-edits';
 import { type ControlState, carriedData, carryOver, mayRetry } from './models/redraw';
@@ -168,17 +167,9 @@ export class DesignEditor {
         if (!reading.ok) return { state: 'invalid', errors: (reading.errors ?? []).map(schemaErrorMessage) };
         const { design } = reading;
         const outline = outlineOf(design);
-        const labels = elementLabels(outline, foundryWords);
-        const called = (value: unknown) => (typeof value === 'string' ? (labels.get(value) ?? value) : value);
-        // The design check names elements by id; here each is called as the navigation calls it.
-        const worded = checkDesign(design).map((warning) => ({
-            elementId: warning.elementId,
-            message: warningMessage({
-                ...warning,
-                elementId: String(called(warning.elementId)),
-                data: Object.fromEntries(Object.entries(warning.data).map(([key, value]) => [key, called(value)])),
-            } as typeof warning),
-        }));
+        const checked = checkDesign(design);
+        const messages = namedWarningMessages(design, checked);
+        const worded = checked.map(({ elementId }, index) => ({ elementId, message: messages[index] }));
         const warned = warnedIds(worded);
         const navigation = this.#navigation(outline, warned);
         const paths = this.selected === OVERVIEW ? navigation.overview : [this.selected];

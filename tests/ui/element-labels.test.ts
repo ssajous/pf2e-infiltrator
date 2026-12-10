@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { outlineOf } from '../../../src/rules/editing';
-import { elementLabel, elementLabels } from '../../../src/ui/editor/models/names';
-import { example, words } from './helpers';
+import { outlineOf } from '../../src/rules/editing';
+import { elementLabel, elementLabels } from '../../src/ui/element-labels';
+import { example, words } from './editor/helpers';
 
 describe('elementLabel', () => {
     it('calls an element with a name by its name', () => {

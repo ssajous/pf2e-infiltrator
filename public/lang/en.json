@@ -81,6 +81,11 @@
                 "grantAtOpening": "{at}: grants the Edge Point {edgePoint} as soon as the run opens. An Edge Point granted that early is not stored with the run, so it changes when the design is imported again."
             }
         },
+        "Unnamed": {
+            "threshold": "{within}, from {mark} AP",
+            "extraDay": "Extra day {id}",
+            "Within": "{within}: {id}"
+        },
         "GmView": {
             "Title": "Infiltration: {run}",
             "Open": "Open GM view",
@@ -1481,12 +1486,7 @@
                 "Accept": "OK",
                 "NotSaved": "The change could not be written to the design.",
                 "NotCreated": "The new design could not be made.",
-                "GmOnlyDesign": "Only a GM can read an infiltration design.",
-                "Unnamed": {
-                    "threshold": "{within}, from {mark} AP",
-                    "extraDay": "Extra day {id}",
-                    "Within": "{within}: {id}"
-                }
+                "GmOnlyDesign": "Only a GM can read an infiltration design."
             }
         },
         "Starter": {
