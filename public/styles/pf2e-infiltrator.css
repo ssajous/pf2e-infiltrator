@@ -3,28 +3,26 @@
 /* GM view: the tabs and the layout toggle, a bar across the top that never scrolls, and two areas below that scroll on
    their own. Full view: the strip, and two equal columns. Focus: the command bar, the list, and the focused item. Parts
    are placed by area, not by order, since a part new to the window is added after the others. Dense on purpose: the GM
-   glances at it mid-session. Colour is never the only cue: every state also has an icon or words. */
+   glances at it mid-session. Colour is never the only cue: every state also has an icon or words.
+   In every layout the tabs take the top row up to the layout toggle, which sits in a last column sized to it. Full
+   view's left column is half the width less half a gap, so its two columns stay equal across the toggle's column. */
 .pf2e-infiltrator.gm-view .window-content {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: calc(50% - 0.25rem) minmax(0, 1fr) auto;
     grid-template-rows: auto auto minmax(0, 1fr);
     grid-template-areas:
-        'tabs layout'
-        'bar bar'
-        'main side';
+        'tabs tabs layout'
+        'bar bar bar'
+        'main side side';
     gap: 0.5rem;
     padding: 0.5rem;
     overflow: hidden;
     font-size: var(--font-size-13);
 }
 
-/* The list is about 280px; the tabs are wider than that, so the toggle takes a column of its own on the top row. */
+/* The list is about 280px. */
 .pf2e-infiltrator.gm-view.is-focus-layout .window-content {
     grid-template-columns: 17.5rem minmax(0, 1fr) auto;
-    grid-template-areas:
-        'tabs tabs layout'
-        'bar bar bar'
-        'main side side';
 }
 
 .pf2e-infiltrator.gm-view .window-content > nav.tabs {
