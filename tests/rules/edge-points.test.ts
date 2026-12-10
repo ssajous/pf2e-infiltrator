@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkDesign } from '../../src/rules/checker';
-import { saveToLibrary } from '../../src/rules/edge-points';
+import { helpfulUnspent, saveToLibrary, unspent } from '../../src/rules/edge-points';
 import { parseDesign } from '../../src/rules/schema/design';
 import type { EdgePoint } from '../../src/rules/schema/edge-points';
 import { design, twoOptions } from './helpers';
@@ -57,5 +57,22 @@ describe('saveToLibrary', () => {
 
     it('falls back to a plain id for a name with no letters or digits', () => {
         expect(saveToLibrary(design(), { ...pass, name: '???' }).id).toBe('edge-point');
+    });
+});
+
+describe('unspent and helpful Edge Points', () => {
+    const held = (kind: EdgePoint['kind'], spent: boolean) => ({
+        id: `${kind}-${spent ? 'spent' : 'held'}`,
+        spent,
+        edgePoint: { kind },
+    });
+    const all = (['good', 'leaky', 'dud', 'cursed'] as const).flatMap((kind) => [held(kind, false), held(kind, true)]);
+
+    it('keeps the unspent ones, of every kind', () => {
+        expect(unspent(all).map(({ id }) => id)).toEqual(['good-held', 'leaky-held', 'dud-held', 'cursed-held']);
+    });
+
+    it('counts as helpful only an unspent good or leaky one, which turns a failure into a success', () => {
+        expect(helpfulUnspent(all).map(({ id }) => id)).toEqual(['good-held', 'leaky-held']);
     });
 });
