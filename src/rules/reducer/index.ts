@@ -1,4 +1,5 @@
 import { inReplayOrder } from '../events';
+import { hasGrant } from '../effect-lists';
 import type { Party } from '../party';
 import type { Design } from '../schema/design';
 import type { LogEvent } from '../schema/events';
@@ -50,17 +51,19 @@ function replayOnce(design: Design, party: Party, events: LogEvent[], standingFo
     return { state: runState(replay, opening, entries), declined };
 }
 
-const recordedAnyOf = (records: RecordedGrant[], { granted = [] }: LogEvent): boolean =>
-    granted.some((record) => records.includes(record));
+/** Whether an event holds one of the records that stand for a grant the design has lost. */
+const standsForALostGrant = (design: Design, standingFor: RecordedGrant[], { granted = [] }: LogEvent): boolean =>
+    granted.some((record) => standingFor.includes(record) && !hasGrant(design, record.origin));
 
 /**
  * The state of a run, replayed from its log against a design and a party. Nothing here is stored: undoing an event,
  * importing a changed design or changing the party gives a new state by replaying the same log.
  *
  * A record can only stand for a grant that fires once if replay applies the event that holds it, and which events
- * replay declines is only known by replaying. So when an event whose record was chosen turns out to be declined,
- * the choice is made again without that event and the log is replayed once more. That is rare: it takes two events
- * that recorded the same grant, the later of them declined, and a design that has since lost the grant.
+ * replay declines is only known by replaying. So when an event whose record stands for a grant the design has lost
+ * turns out to be declined, the choice is made again without that event and the log is replayed once more. That
+ * is rare: it takes two events that recorded the same grant, the later of them declined, and a design that has
+ * since lost the grant. While the design has the grant, the choice changes nothing and the log is replayed once.
  */
 export function reduce(design: Design, party: Party, log: Log): RunState {
     const events = inReplayOrder(log);
@@ -68,7 +71,7 @@ export function reduce(design: Design, party: Party, log: Log): RunState {
     for (;;) {
         const standingFor = lastRecordsOfOnce(events.filter((event) => !setAside.has(event)));
         const { state, declined } = replayOnce(design, party, events, standingFor);
-        const chosenInVain = declined.filter((event) => recordedAnyOf(standingFor, event));
+        const chosenInVain = declined.filter((event) => standsForALostGrant(design, standingFor, event));
         if (chosenInVain.length === 0) return state;
         for (const event of chosenInVain) setAside.add(event);
     }
