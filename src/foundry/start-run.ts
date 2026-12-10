@@ -5,22 +5,20 @@ import type { Run } from '../rules/schema/run';
 import { format, localize } from './i18n';
 import { PAGE_TYPES } from './page-types';
 import { mayWrite } from './permissions';
-import { designIdOfRun, runPageOf } from './run-store';
+import { freeName } from './run-names';
+import { runPageOf } from './run-store';
 import { setActiveRun } from './settings';
 
 type JournalEntry = foundry.documents.JournalEntry;
 
 const { NONE, OBSERVER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
 
-/**
- * The new run journal's name: the design's, and the run's number when the design already has runs, so that two runs
- * of one design read apart in the sidebar.
- */
+/** The new run journal's name: the design's, numbered when a journal already has that name. */
 function runJournalName(designEntry: JournalEntry): string {
-    const earlier = game.journal.filter((entry) => designIdOfRun(entry) === designEntry.id).length;
-    return earlier === 0
-        ? format('Run.JournalName', { design: designEntry.name })
-        : format('Run.JournalNameNumbered', { design: designEntry.name, number: earlier + 1 });
+    const design = designEntry.name;
+    const taken = new Set(game.journal.filter(() => true).map(({ name }) => name));
+    const numbered = (number: number) => format('Run.JournalNameNumbered', { design, number });
+    return freeName(format('Run.JournalName', { design }), numbered, taken);
 }
 
 /** A new run of the design, with an empty log. */
