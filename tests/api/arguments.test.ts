@@ -16,6 +16,7 @@ import {
     reasonProblem,
     OPTIONS,
     designArgumentSchema,
+    givenOptions,
     groupProblem,
     resultChoice,
     startOptionProblem,
@@ -248,5 +249,13 @@ describe('an undo already as asked', () => {
         const undone = reduce(example, partyOf(), undo(log, 'e2'));
         expect(isAlreadyAsAsked(undone, 'e2', true)).toBe(true);
         expect(isAlreadyAsAsked(undone, 'e2', false)).toBe(false);
+    });
+});
+
+describe('options merged over defaults', () => {
+    it('keep a default where the option was passed as undefined', () => {
+        const parsedOptions = parsed(OPTIONS.estimate, { partySize: undefined, level: 3 });
+        if (isProblem(parsedOptions) || !parsedOptions) expect.fail();
+        expect({ partySize: 4, level: 1, ...givenOptions(parsedOptions) }).toEqual({ partySize: 4, level: 3 });
     });
 });

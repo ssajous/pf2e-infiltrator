@@ -81,6 +81,13 @@ const runKey = { run: z.string().min(1).optional() };
  * The options each call takes, each one strict: anything but an object of these keys (a run id passed as a string,
  * a misspelt key) is refused, so a call never acts on the wrong run.
  */
+/**
+ * The options a call was given that hold a value. A key passed as undefined survives parsing, and spread over a
+ * default it would erase it (`{ partySize: undefined }` would estimate a party of none).
+ */
+export const givenOptions = <Options extends object>(options: Options): Partial<Options> =>
+    Object.fromEntries(Object.entries(options).filter(([, value]) => value !== undefined)) as Partial<Options>;
+
 export const OPTIONS = {
     run: z.strictObject(runKey).optional(),
     startRun: z.strictObject({ startOption: z.string().min(1).optional() }).optional(),

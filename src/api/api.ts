@@ -61,6 +61,7 @@ import {
     designSource,
     designArgumentSchema,
     eventProblem,
+    givenOptions,
     grantSchema,
     groupProblem,
     isAlreadyAsAsked,
@@ -451,7 +452,7 @@ const api: InfiltratorApi = {
         const { design: estimated, inputs } = feasibilitySourceOf(design);
         if (chosen.startOption !== undefined && chosen.startOption !== '')
             refuseIf(startOptionProblem(estimated, chosen.startOption));
-        return estimateFor(estimated, { ...inputs, ...chosen });
+        return estimateFor(estimated, { ...inputs, ...givenOptions(chosen) });
     },
 
     async designSchema() {
