@@ -469,6 +469,8 @@
             },
             "Focus": {
                 "ListLabel": "Everything in this run",
+                "Collapse": "Collapse {title}",
+                "Expand": "Expand {title}",
                 "Group": {
                     "needs": "Needs you",
                     "opportunities": "Opportunities",

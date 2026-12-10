@@ -122,6 +122,14 @@ describe('the list part', () => {
         expect(buttons(html, 'newImprovisedCheck')).toHaveLength(1);
     });
 
+    it('labels each collapse toggle by what it does to which group, not by the title alone', async () => {
+        const [first] = example.objectives;
+        const state = run(start('quiet-night'), markObjectiveComplete(first.id));
+        const html = await renderPart('list', inputOf(state));
+        expect(html).toMatch(new RegExp(`data-group="objective:${first.id}"[^>]*aria-label="Expand ${first.name}"`));
+        expect(html).toMatch(/data-group="opportunities"[^>]*aria-label="Collapse Opportunities"/);
+    });
+
     it('draws a collapsed group by its heading alone', async () => {
         const [first] = example.objectives;
         const state = run(start('quiet-night'), markObjectiveComplete(first.id));
