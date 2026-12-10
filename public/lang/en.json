@@ -387,11 +387,11 @@
                 "gm": "Round {round} begins (total {total} AP, {hidden} hidden)"
             },
             "timerStarted": {
-                "public": "{timer}",
+                "public": "Something is set in motion",
                 "gm": "Timer started: {timer} ({rounds} rounds)"
             },
             "timerFired": {
-                "public": "{timer}",
+                "public": "Time has run out",
                 "gm": "Timer fired: {timer}. Its effects wait in the GM view."
             },
             "failed": {

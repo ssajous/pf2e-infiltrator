@@ -46,6 +46,11 @@ function gmTexts(design: Design): string[] {
     return texts;
 }
 
+const library = (id: string) => {
+    const { id: libraryId, ...edgePoint } = example.edgeLibrary.find((entry) => entry.id === id)!;
+    return edgePoint;
+};
+
 describe('chatCardsFor', () => {
     it('announces a new band to everyone with its player text, and its details to the GM', () => {
         const cards = cardsOf([start('quiet-night'), adjustAp('hidden', 4)]);
@@ -77,16 +82,17 @@ describe('chatCardsFor', () => {
         ]);
     });
 
-    it('announces the round that begins, and a timer with player text starting', () => {
+    it('announces the round that begins, and a timer with player text starting by that text alone', () => {
         const roused = cardsOf([start('quiet-night'), adjustAp('visible', 10)]);
-        expect(publicCards(roused).map(({ kind, data }) => [kind, data])).toEqual([
-            ['bandChanged', { band: 'Roused' }],
-            ['timerStarted', { timer: 'The Watch Sergeant Arrives' }],
+        const sergeant = example.timers.find(({ name }) => name === 'The Watch Sergeant Arrives')!;
+        expect(publicCards(roused).map(({ kind, data, text }) => [kind, data, text])).toEqual([
+            ['bandChanged', { band: 'Roused' }, expect.any(String)],
+            ['timerStarted', {}, sergeant.playerText],
         ]);
         expect(
             roused.filter(({ kind }) => kind === 'timerStarted').map(({ audience, data }) => [audience, data.timer]),
         ).toEqual([
-            ['public', 'The Watch Sergeant Arrives'],
+            ['public', undefined],
             ['gm', 'The Watch Sergeant Arrives'],
             ['gm', 'The Ledger Is Moved'],
         ]);
@@ -136,8 +142,15 @@ describe('chatCardsFor', () => {
         expect(chatCardsFor({ design: example, before, after, entry: after.log.at(-1)! })).toEqual([]);
     });
 
-    it('never puts GM text, hidden or total AP, a DC or a threshold on a public card', () => {
+    it('never puts a timer name, GM text, hidden or total AP, a DC or a threshold on a public card', () => {
         const runs: Step[][] = [
+            [start('quiet-night'), adjustAp('visible', 10), endRound(), endRound(), endRound()],
+            [
+                start('quiet-night'),
+                edgePointGrant(library('false-floor-plan'), 'false-floor-plan'),
+                edgePointSpend('e2'),
+            ],
+            [preparationResult({ activity: 'bribe-contact', degree: 'failure', pc: 'pc1' })],
             [start('quiet-night'), adjustAp('hidden', 4)],
             [start('quiet-night'), adjustAp('visible', 4), adjustAp('visible', 3)],
             [start('quiet-night'), adjustAp('visible', 10)],
@@ -146,23 +159,33 @@ describe('chatCardsFor', () => {
             [start('quiet-night'), markObjectiveComplete('get-inside'), markObjectiveComplete('reach-the-ledger')],
         ];
         const secrets = gmTexts(example);
+        const timerNames = example.timers.map(({ name }) => name);
+        const publicFields = new Set(['band', 'round', 'edgePoint', 'activity', 'degree']);
+        const kinds = new Set<string>();
         for (const steps of runs) {
-            for (const { data, text } of publicCards(cardsOf(steps))) {
-                expect(Object.keys(data).every((key) => key === 'band' || key === 'round' || key === 'timer')).toBe(
-                    true,
-                );
+            for (const { kind, data, text } of publicCards(cardsOf(steps))) {
+                kinds.add(kind);
+                expect(Object.keys(data).filter((key) => !publicFields.has(key))).toEqual([]);
                 expect(secrets).not.toContain(text);
+                expect(timerNames.some((name) => JSON.stringify(data).includes(name))).toBe(false);
             }
         }
+        expect([...kinds].sort()).toEqual(
+            [
+                'bandChanged',
+                'edgePointSpent',
+                'failed',
+                'preparationResult',
+                'roundEnded',
+                'succeeded',
+                'timerFired',
+                'timerStarted',
+            ].sort(),
+        );
     });
 });
 
 describe('chat cards for Edge Points and preparation', () => {
-    const library = (id: string) => {
-        const { id: libraryId, ...edgePoint } = example.edgeLibrary.find((entry) => entry.id === id)!;
-        return edgePoint;
-    };
-
     it('announces a spent Edge Point by what players see, and tells the GM its kind and truth', () => {
         const cards = cardsOf([
             start('quiet-night'),

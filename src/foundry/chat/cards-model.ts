@@ -66,7 +66,10 @@ function roundEnded({ before, after }: CardContext): ChatCard[] {
     ];
 }
 
-/** A timer is announced to players only when the design gives it player text. */
+/**
+ * A timer is announced to players only when the design gives it player text, and only by that text under a fixed
+ * heading: its name is the GM's wording (spec section 9).
+ */
 function timerCards(change: 'timerStarted' | 'timerFired'): CardRule {
     return ({ design, entry }) =>
         entry.changes.flatMap((item) => {
@@ -74,7 +77,7 @@ function timerCards(change: 'timerStarted' | 'timerFired'): CardRule {
             const timer = design.timers.find(({ id }) => id === item.timer);
             if (!timer) return [];
             const gm = card('gm', change, { timer: timer.name, rounds: timer.rounds }, timer.gmText);
-            return timer.playerText ? [card('public', change, { timer: timer.name }, timer.playerText), gm] : [gm];
+            return timer.playerText ? [card('public', change, {}, timer.playerText), gm] : [gm];
         });
 }
 
