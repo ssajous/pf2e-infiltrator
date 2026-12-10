@@ -299,6 +299,11 @@ export interface LogEntry {
      * starts the run without its start option, and the Edge Points an event recorded as granted are still held.
      */
     missing?: ElementReference;
+    /**
+     * The run gave the live event nothing to do, so it changed nothing: a second press of a button that acts once, an
+     * event whose ground an undo took away, or a second event from one chat message.
+     */
+    declined?: true;
 }
 
 /** Everything about a run that is derived from its log. Never stored. */

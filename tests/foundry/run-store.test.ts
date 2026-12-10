@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { withActed } from '../../src/foundry/has-acted';
-import { endRoundEvent } from '../../src/rules/events';
+import { endRoundEvent, resultEvent, startEvent } from '../../src/rules/events';
+import { reduce } from '../../src/rules/reducer';
+import type { Log } from '../../src/rules/schema/run';
+import { example } from '../ui/gm-view/helpers';
+import { partyOf } from '../rules/reducer/helpers';
 
 describe('withActed', () => {
     it('adds a PC who acted at the end, and takes one back out', () => {
@@ -93,5 +97,29 @@ describe('the run store under quick clicks', () => {
             [1, 'id1'],
             [2, 'id2'],
         ]);
+    });
+
+    it('gives one result with effect for two quick Applies of one chat message', async () => {
+        const fake = slowRunPage(20);
+        const page = pageOf(fake);
+        const apply = () =>
+            store.appendEvent(page, (stamp) =>
+                resultEvent(stamp, {
+                    target: 'wharf-door',
+                    degree: 'success',
+                    pc: 'pc1',
+                    source: 'chat',
+                    message: 'm1',
+                }),
+            );
+        await store.appendEvent(page, (stamp) => startEvent(stamp, 'quiet-night'));
+        await Promise.all([apply(), apply()]);
+        const state = reduce(example, partyOf(4, 5), fake.source.log as Log);
+        expect(state.log.map(({ event, declined }) => [event.kind, declined ?? false])).toEqual([
+            ['start', false],
+            ['result', false],
+            ['result', true],
+        ]);
+        expect(state.obstacles['wharf-door'].pcs.pc1.ip).toBe(1);
     });
 });

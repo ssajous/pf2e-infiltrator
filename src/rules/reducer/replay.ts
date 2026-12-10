@@ -64,6 +64,8 @@ export interface Ledger {
     unnamedSuccess: Set<string>;
     /** Objectives the GM has hidden or shown, overriding the design's `hidden`. */
     hiddenObjectives: Map<string, boolean>;
+    /** The chat messages a live event has carried, each claimed by the first such event. */
+    claimedMessages: Set<string>;
 }
 
 /** An Edge Point the party holds, as the replay keeps it. */
@@ -155,6 +157,7 @@ function openLedger(design: Design): Ledger {
         attention: [],
         unnamedSuccess: new Set(),
         hiddenObjectives: new Map(),
+        claimedMessages: new Set(),
     };
 }
 
