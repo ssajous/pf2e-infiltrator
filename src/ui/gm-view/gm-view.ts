@@ -2,10 +2,9 @@ import { MODULE_ID } from '../../constants';
 import { shownCards } from '../../foundry/cards';
 import { readDesign } from '../../foundry/design';
 import { format, localize } from '../../foundry/i18n';
-import { partyActorFor, readParty } from '../../foundry/party';
-import { type RunView, appendEvent, currentState, runPageOf } from '../../foundry/run-store';
+import { foundParty, membersOfParty, partyActorFor, readParty } from '../../foundry/party';
+import { type RunView, appendEvent, currentState, membersOf, runPageOf } from '../../foundry/run-store';
 import type { PartyMember } from '../../rules/party';
-import type { RunState } from '../../rules/reducer/state';
 import { RunPageModel } from '../../foundry/data-models';
 import type { Design } from '../../rules/schema/design';
 import type { EventStamp, LogEvent } from '../../rules/schema/events';
@@ -14,7 +13,7 @@ import { templatePath } from '../templates';
 import { GM_VIEW_ACTIONS } from './actions';
 import type { PlayerUser } from './models/show';
 import { setEdgePointHolder } from './actions/edge-points';
-import { type FeasibilityInputs, runInputs } from '../feasibility/model';
+import { type FeasibilityInputs, runInputs } from '../../foundry/feasibility-inputs';
 import { mountFeasibilityPanel } from '../feasibility/panel';
 import { PART_PARTIALS } from './part-partials';
 import { gmViewSize, windowTitle } from './window-size';
@@ -43,6 +42,8 @@ interface GmViewContext extends ApplicationRenderContext {
     input?: GmViewInput;
     problem?: string;
     tabs?: Record<TabId, ApplicationTab>;
+    /** The feasibility panel's inputs as the run gives them, before the GM's own changes. */
+    estimateDefaults?: FeasibilityInputs;
 }
 
 /**
@@ -129,12 +130,6 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         return windowTitle(this.runEntry?.name ?? '', format('GmView.Title', { run: '' }));
     }
 
-    /**
-     * The run's state as the view last drew it: a dismissal or an Apply names what the GM saw, not what holds by the
-     * time the click lands.
-     */
-    seen?: RunState;
-
     /** The stored run, without replaying it. */
     get run(): Run | undefined {
         const system = this.runPage?.system;
@@ -171,8 +166,7 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
     /** The PCs, without replaying the run. */
     get members(): PartyMember[] {
         const run = this.run;
-        const party = run ? readParty(partyActorFor(run.partyId)) : undefined;
-        return party?.found ? party.party.members : [];
+        return run ? membersOfParty(readParty(partyActorFor(run.partyId))) : [];
     }
 
     /** Appends an event to the run's log. `alongside` changes other stored fields in the same update. */
@@ -186,9 +180,8 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         return {
             design: view.design,
             state: view.state,
-            members: party.found ? party.party.members : [],
+            members: membersOf(view),
             partyFound: party.found,
-            ...(party.found && { partyLevel: party.party.level }),
             shown: this.runEntry ? shownCards(this.runEntry) : [],
             players: this.players,
             showTargets: this.showTargets,
@@ -208,8 +201,12 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         const runPage = this.runPage;
         const reading = runPage && currentState(runPage);
         if (!reading?.ok) return { ...context, problem: localize('GmView.WindowUnavailable') };
-        this.seen = reading.view.state;
-        return { ...context, input: this.#inputOf(reading.view) };
+        const { view } = reading;
+        return {
+            ...context,
+            input: this.#inputOf(view),
+            estimateDefaults: runInputs(foundParty(view.party), view.state),
+        };
     }
 
     override async _preparePartContext(
@@ -269,36 +266,39 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
     }
 
     /**
-     * The feasibility panel's choices: the run's party size and level, its start option and its unspent Edge Points
-     * until the GM changes them on the panel. They live as long as the window.
+     * The feasibility panel's inputs the GM changed on it, which stay as long as the window. The others follow the run
+     * (`runInputs`): a start option chosen, an Edge Point granted or spent, a party that changed.
      */
-    feasibilityInputs: FeasibilityInputs | undefined;
+    readonly feasibilityTouched: Partial<FeasibilityInputs> = {};
 
     override async _onRender(context: ApplicationRenderContext, options: ApplicationRenderOptions): Promise<void> {
         await super._onRender(context, options);
         this.#keepBannersOpen();
         const root = this.element.querySelector<HTMLElement>('.gm-estimate .pf2e-infiltrator-feasibility-mount');
-        const input = (context as GmViewContext).input;
+        const { input, estimateDefaults } = context as GmViewContext;
         // A part render that left the estimate alone keeps the panel it drew.
-        if (!root || root.childElementCount > 0 || !input) return;
-        this.feasibilityInputs ??= runInputs(
-            input.partyLevel === undefined ? undefined : { members: input.members, level: input.partyLevel },
-            input.state,
-        );
+        if (!root || root.childElementCount > 0 || !input || !estimateDefaults) return;
+        const inputs = { ...estimateDefaults, ...this.feasibilityTouched };
         await mountFeasibilityPanel(
             root,
             { design: input.design, partyFound: input.partyFound },
-            this.feasibilityInputs,
+            inputs,
+            (key, value) => Object.assign(this.feasibilityTouched, { [key]: value }),
         );
     }
 
     /** The success and failure banners the GM opened, so a re-render (any change to the run) keeps them open. */
     readonly openBanners = new Set<string>();
 
+    /** Banners already listened to: a partial render leaves a banner in place, and it needs no second listener. */
+    readonly #bannersHeard = new WeakSet<HTMLDetailsElement>();
+
     #keepBannersOpen(): void {
         for (const banner of this.element.querySelectorAll<HTMLDetailsElement>('details[data-banner]')) {
             const kind = banner.dataset.banner ?? '';
             banner.open = this.openBanners.has(kind);
+            if (this.#bannersHeard.has(banner)) continue;
+            this.#bannersHeard.add(banner);
             banner.addEventListener('toggle', () => {
                 if (banner.open) this.openBanners.add(kind);
                 else this.openBanners.delete(kind);

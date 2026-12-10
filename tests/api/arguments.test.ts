@@ -9,6 +9,7 @@ import {
     designSource,
     eventProblem,
     grantSchema,
+    isAlreadyAsAsked,
     isProblem,
     memberProblem,
     parsed,
@@ -21,7 +22,8 @@ import {
     usersProblem,
 } from '../../src/api/arguments';
 import { design as designOf } from '../rules/helpers';
-import { adjustAp, complicationResolved, endRound, start } from '../rules/reducer/helpers';
+import { reduce } from '../../src/rules/reducer';
+import { adjustAp, complicationResolved, endRound, logOf, partyOf, start, undo } from '../rules/reducer/helpers';
 import { example, party, run } from '../ui/gm-view/helpers';
 
 const language = JSON.parse(readFileSync(new URL('../../public/lang/en.json', import.meta.url), 'utf8'));
@@ -232,5 +234,17 @@ describe('the options of the estimate and the import', () => {
         expect(isProblem(parsed(OPTIONS.estimate, { size: 4 }))).toBe(true);
         expect(parsed(OPTIONS.import, { infiltrations: ['a'] })).toEqual({ infiltrations: ['a'] });
         expect(isProblem(parsed(OPTIONS.import, { events: ['a'] }))).toBe(true);
+    });
+});
+
+describe('an undo already as asked', () => {
+    it('is told apart from one to write, so that a no-op is no failure', () => {
+        const log = logOf(start('quiet-night'), adjustAp('visible', 1));
+        const live = reduce(example, partyOf(), log);
+        expect(isAlreadyAsAsked(live, 'e2', false)).toBe(true);
+        expect(isAlreadyAsAsked(live, 'e2', true)).toBe(false);
+        const undone = reduce(example, partyOf(), undo(log, 'e2'));
+        expect(isAlreadyAsAsked(undone, 'e2', true)).toBe(true);
+        expect(isAlreadyAsAsked(undone, 'e2', false)).toBe(false);
     });
 });

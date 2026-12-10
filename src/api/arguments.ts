@@ -2,7 +2,7 @@
 // answers a problem (a code from the language file's `Api.Error` and its data) or nothing. The API never appends an
 // event that names something the design or the run lacks.
 import { z } from 'zod';
-import { INPUT_BOUNDS } from '../ui/feasibility/model';
+import { INPUT_BOUNDS } from '../foundry/feasibility-inputs';
 import type { DesignJournalExport } from '../foundry/journal-export';
 import type { Party, PartyMember } from '../rules/party';
 import { playerCard } from '../rules/player-cards';
@@ -157,6 +157,10 @@ export const bandProblem = (design: Design, band: string): ApiProblem | undefine
 /** A PC named by a call must be one of the party's members. */
 export const memberProblem = (members: PartyMember[], pc: string | undefined): ApiProblem | undefined =>
     pc === undefined || members.some(({ id }) => id === pc) ? undefined : problem('notInParty', { id: pc });
+
+/** Whether the event is already undone, or already not, as an undo call asks: then there is nothing to write. */
+export const isAlreadyAsAsked = (state: RunState, eventId: string, undone: boolean): boolean =>
+    (state.log.find(({ event }) => event.id === eventId)?.event.undone ?? false) === undone;
 
 export const eventProblem = (state: RunState, eventId: string): ApiProblem | undefined =>
     state.log.some(({ event }) => event.id === eventId) ? undefined : problem('unknownEvent', { id: eventId });

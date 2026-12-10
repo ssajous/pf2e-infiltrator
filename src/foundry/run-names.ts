@@ -1,15 +1,20 @@
+/** Stands in for the number while the numbered name's pattern is read from the language file. */
+const NUMBER_MARK = '\u0000';
+const FIRST_NUMBER = 2;
+
 /**
- * A run journal's name: the plain one while no journal has it and no numbered one exists, else one more than the
- * highest number taken, so a number is never given twice even after an earlier run is deleted. Numbering looks at every
- * journal's name, not only the runs of one design, so two designs of the same name never give two runs one name.
+ * A run journal's name: the plain one while neither it nor any numbered one is taken, else one past the highest number
+ * in use. Every journal's name counts, not only the runs of one design, so two designs of the same name never give
+ * two runs one name. A number is given again only once no journal has it or a higher one.
  */
-export function freeName(plain: string, numbered: (number: number) => string, taken: ReadonlySet<string>): string {
-    const FIRST_NUMBER = 2;
-    let highest = 0;
-    // No number can be higher than the count of names taken plus the first number, so the search ends there.
-    for (let number = FIRST_NUMBER; number <= taken.size + FIRST_NUMBER; number += 1) {
-        if (taken.has(numbered(number))) highest = number;
-    }
-    if (highest === 0) return taken.has(plain) ? numbered(FIRST_NUMBER) : plain;
-    return numbered(highest + 1);
+export function freeName(plain: string, numbered: (number: string) => string, taken: ReadonlySet<string>): string {
+    const [before, after = ''] = numbered(NUMBER_MARK).split(NUMBER_MARK);
+    const numbers = [...taken].flatMap((name) => {
+        if (!name.startsWith(before) || !name.endsWith(after)) return [];
+        const digits = name.slice(before.length, name.length - after.length);
+        return /^\d+$/.test(digits) ? [Number(digits)] : [];
+    });
+    const highest = Math.max(0, ...numbers);
+    if (highest === 0) return taken.has(plain) ? numbered(String(FIRST_NUMBER)) : plain;
+    return numbered(String(Math.max(highest + 1, FIRST_NUMBER)));
 }

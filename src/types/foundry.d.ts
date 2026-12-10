@@ -214,6 +214,8 @@ declare namespace foundry {
         }
         /** `common/utils/helpers.mjs`: a random 16-character alphanumeric id. */
         function randomID(length?: number): string;
+        /** `common/utils/helpers.mjs:1620`: `&`, `<`, `>`, `"` and `'` escaped for HTML text and quoted attributes. */
+        function escapeHTML(value: unknown): string;
     }
 
     namespace data.fields {

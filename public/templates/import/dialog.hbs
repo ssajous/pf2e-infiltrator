@@ -4,9 +4,9 @@
         <textarea name="export" rows="6" spellcheck="false">{{text}}</textarea>
     </label>
     <label class="import-file">{{localize "PF2EInfiltrator.Import.File"}}
-        <input type="file" name="file" accept=".json,application/json">
+        <input type="file" name="file" accept=".json,application/json" {{#if importing}}disabled{{/if}}>
     </label>
-    <button type="button" data-action="read"><i class="fa-solid fa-magnifying-glass"></i> {{localize "PF2EInfiltrator.Import.Read"}}</button>
+    <button type="button" data-action="read" {{#if importing}}disabled{{/if}}><i class="fa-solid fa-magnifying-glass"></i> {{localize "PF2EInfiltrator.Import.Read"}}</button>
 
     {{#if errors.length}}
         <ul class="import-errors" role="alert">
@@ -19,18 +19,22 @@
         {{#each events}}
             <section class="import-event">
                 <label class="import-event-name">
-                    <input type="checkbox" data-source-id="{{sourceId}}" {{checked chosen}}> <strong>{{name}}</strong>
+                    <input type="checkbox" data-source-id="{{sourceId}}" {{checked chosen}} {{#if importedAs}}disabled{{/if}}> <strong>{{name}}</strong>
+                    {{#if importedAs}}<span class="import-done">{{localize "PF2EInfiltrator.Import.AlreadyImported" journal=importedAs}}</span>{{/if}}
                 </label>
-                {{#each groups}}
-                    <div class="import-notes {{ifThen changesPlay "changes-play" ""}}">
-                        <h4>{{#if changesPlay}}<i class="fa-solid fa-triangle-exclamation"></i> {{/if}}{{title}}</h4>
-                        <ul>{{#each lines}}<li>{{this}}</li>{{/each}}</ul>
-                    </div>
+                {{#each sections}}
+                    <h4 class="import-section {{ifThen changesPlay "changes-play" ""}}">{{#if changesPlay}}<i class="fa-solid fa-triangle-exclamation"></i> {{/if}}{{heading}}</h4>
+                    {{#each groups}}
+                        <div class="import-notes">
+                            <h5>{{title}}</h5>
+                            <ul>{{#each lines}}<li>{{this}}</li>{{/each}}</ul>
+                        </div>
+                    {{/each}}
                 {{else}}
                     <p>{{localize "PF2EInfiltrator.Import.NoNotes"}}</p>
                 {{/each}}
             </section>
         {{/each}}
-        <button type="button" data-action="import"><i class="fa-solid fa-file-import"></i> {{localize "PF2EInfiltrator.Import.Import"}}</button>
+        <button type="button" data-action="import" {{#if importing}}disabled{{/if}}><i class="fa-solid fa-file-import"></i> {{localize "PF2EInfiltrator.Import.Import"}}</button>
     {{/if}}
 </div>

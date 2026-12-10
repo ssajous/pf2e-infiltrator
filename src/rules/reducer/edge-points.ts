@@ -1,4 +1,4 @@
-import { isPoisoned, isUsableOn, spendSuggests } from '../edge-points';
+import { isPoisoned, isUsableOn, spendSuggests, unspent } from '../edge-points';
 import { firesOncePerRun, hasGrant } from '../effect-lists';
 import type { EdgePoint } from '../schema/edge-points';
 import type { EventOf, GrantOrigin, LogEvent } from '../schema/events';
@@ -159,7 +159,7 @@ export function reveal(replay: Replay, id: string, to: EventOf<'edgePointReveal'
     }
 }
 
-export const unspentEdgePoints = ({ ledger }: Replay): Held[] => ledger.edgePoints.filter(({ spent }) => !spent);
+export const unspentEdgePoints = ({ ledger }: Replay): Held[] => unspent(ledger.edgePoints);
 
 /** The unspent Edge Points that are meant for a check on this obstacle or complication. */
 export function usableEdgePoints(replay: Replay, element: string): string[] {

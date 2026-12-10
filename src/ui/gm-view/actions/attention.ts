@@ -9,6 +9,7 @@ import {
 } from '../../../rules/events';
 import { degreeSchema } from '../../../rules/schema/common';
 import { chosenTrigger } from '../models/input';
+import { firedTimerSeen, liveTimerSeen, waitingComplicationSeen } from './seen';
 import { type GmViewAction, dataOf, flagOf, numberOf, optionalOf, toggleIn } from './data';
 
 const degreeOf = (target: HTMLElement) => {
@@ -21,6 +22,12 @@ const degreeOf = (target: HTMLElement) => {
  * or the one picked who is still in the party and has not faced it (every PC).
  */
 const complicationPc = (target: HTMLElement): string | undefined => optionalOf(target, 'pc');
+
+/** A control that cannot say what it was drawn with is out of date: the GM is told, and the view is drawn again. */
+function staleControl(view: { render(): unknown }): void {
+    ui.notifications.warn(localize('GmView.StaleControl'));
+    void view.render();
+}
 
 /** The right column's buttons: "Needs attention", the trigger button, has acted and the log. */
 export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
@@ -68,10 +75,10 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
     },
     async dismissComplication(_event, target) {
         const complication = dataOf(target, 'complication');
-        const seen = this.seen?.complications[complication];
+        const seen = waitingComplicationSeen(target.dataset);
         const runPage = this.runPage;
-        // Only a complication the GM saw waiting has a Dismiss control.
-        if (runPage && seen?.active) await dismissComplication(runPage, complication, seen);
+        if (!seen) return staleControl(this);
+        if (runPage) await dismissComplication(runPage, complication, seen);
     },
     async triggerComplication() {
         const complication = chosenTrigger(this.design?.complications ?? [], this.triggerChoice);
@@ -79,15 +86,17 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
     },
     async applyTimer(_event, target) {
         const timer = dataOf(target, 'timer');
-        const seen = this.seen?.timers[timer];
+        const seen = firedTimerSeen(target.dataset);
         const runPage = this.runPage;
-        if (runPage && seen?.status === 'fired') await applyTimer(runPage, timer, seen);
+        if (!seen) return staleControl(this);
+        if (runPage) await applyTimer(runPage, timer, seen);
     },
     async dismissTimer(_event, target) {
         const timer = dataOf(target, 'timer');
-        const seen = this.seen?.timers[timer];
+        const seen = liveTimerSeen(target.dataset);
         const runPage = this.runPage;
-        if (runPage && seen && seen.status !== 'idle') await dismissTimer(runPage, timer, seen);
+        if (!seen) return staleControl(this);
+        if (runPage) await dismissTimer(runPage, timer, seen);
     },
     async toggleHasActed(_event, target) {
         const runPage = this.runPage;

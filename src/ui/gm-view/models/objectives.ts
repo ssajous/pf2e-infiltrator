@@ -108,10 +108,10 @@ export function edgePointNames({ state }: GmViewInput, ids: readonly string[]): 
     return state.edgePoints.filter(({ id }) => ids.includes(id)).map(({ edgePoint }) => edgePoint.name);
 }
 
-/** The waiting complications that block each PC, by name: a PC blocked by none is not listed. */
 /** The waiting complications that block each PC, by name. */
 type Blocking = Map<string, string[]>;
 
+/** Which waiting complications block each PC: a PC blocked by none is not listed. */
 export function blockingComplications({ design, state }: GmViewInput): Blocking {
     const blocking = new Map<string, string[]>();
     for (const { id, name } of design.complications) {

@@ -71,11 +71,11 @@ function activityState(replay: Replay, activity: Activity): ActivityState {
     };
 }
 
-/** A PC has used up the attempts the limit for one PC gives over the days taken. */
 /** How many preparation results a PC has had. */
 const attemptsBy = ({ ledger }: Replay, pc: string): number =>
     ledger.preparationResults.filter((result) => result.pc === pc).length;
 
+/** A PC has used up the attempts the limit for one PC gives over the days taken. */
 export function pcIsOverLimit(replay: Replay, pc: string): boolean {
     return leftUnder(replay, replay.design.preparation.limits.perPc, attemptsBy(replay, pc)).attemptsLeft === 0;
 }

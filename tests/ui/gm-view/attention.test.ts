@@ -45,6 +45,8 @@ describe('attentionModel', () => {
         expect(timer).toEqual({
             kind: 'timer',
             id: 'watch-sergeant',
+            status: 'fired',
+            startedBy: 'e2',
             name: 'The Watch Sergeant Arrives',
             gmText: 'The house has sent a runner for the watch.',
             effects: [
@@ -155,8 +157,8 @@ describe('triggerChoices and activeTimers', () => {
 
     it('lists running timers with their rounds left', () => {
         expect(activeTimers(inputOf(run(start('quiet-night'), adjustAp('visible', 10), endRound())))).toEqual([
-            { id: 'watch-sergeant', name: 'The Watch Sergeant Arrives', roundsLeft: 2 },
-            { id: 'ledger-moved', name: 'The Ledger Is Moved', roundsLeft: 3 },
+            { id: 'watch-sergeant', name: 'The Watch Sergeant Arrives', roundsLeft: 2, startedBy: 'e2' },
+            { id: 'ledger-moved', name: 'The Ledger Is Moved', roundsLeft: 3, startedBy: 'e2' },
         ]);
     });
 });

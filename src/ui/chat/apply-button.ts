@@ -1,6 +1,6 @@
 import { MODULE_ID } from '../../constants';
 import { format, localize } from '../../foundry/i18n';
-import { type RunReading, appendEvent, currentState, runPageOf } from '../../foundry/run-store';
+import { type RunReading, appendEvent, currentState, membersOf, runPageOf } from '../../foundry/run-store';
 import { word } from '../gm-view/wording';
 import { type ApplyChoice, EVENT_FOR, applyChoice, checkOf } from './apply-model';
 
@@ -72,7 +72,7 @@ function decorate(message: ChatMessage, html: HTMLElement, { runPage, reading }:
     const choice = applyChoice({
         design: view.design,
         state: view.state,
-        members: view.party.found ? view.party.party.members : [],
+        members: membersOf(view),
         target: check.target,
         degree: check.degree,
         actor: message.speaker.actor ?? undefined,

@@ -396,7 +396,8 @@
                 "log": "Log"
             },
             "CancelTimer": "Cancel",
-            "CancelTimerHint": "Stop this timer before it fires"
+            "CancelTimerHint": "Stop this timer before it fires",
+            "StaleControl": "That control was out of date, so nothing was done. The view has been drawn again: try once more."
         },
         "Card": {
             "Roll": "Roll",
@@ -1538,7 +1539,7 @@
             "ComplicationsExpected": "Complications the estimate expects the run to reach:",
             "ComplicationLine": "{name}: checks {checks}, AP {ap}",
             "FinishWithout": "Without Edge Points: {ap} AP expected",
-            "FinishWith": "With {edgePoints} Edge Points: {ap} AP expected",
+            "FinishWith": "With Edge Points ({edgePoints}): {ap} AP expected",
             "FinishBand": "Expected to finish in {band}.",
             "FinishBelowTrack": "Expected to finish below the first threshold.",
             "ReachesFailAt": "The expected AP reaches the failure point.",
@@ -1596,7 +1597,7 @@
             "NoNotes": "Nothing to note.",
             "NotesPageName": "Import notes",
             "NotesIntro": "What the PF2e Subsystems import could not carry over, or carried over by an assumption.",
-            "Imported": "Imported {count} design journals.",
+            "Imported": "Imported: {names}.",
             "NothingChosen": "Pick at least one event to import.",
             "CreateFailed": "{name} could not be imported: {errors}",
             "None": "none",
@@ -1615,7 +1616,8 @@
                 "notJson": "This is not JSON. Paste the whole export file, or choose it.",
                 "noInfiltrations": "The export holds no infiltration event.",
                 "designInvalid": "Event {event} does not convert to a valid design: {errors}",
-                "fileUnreadable": "The file could not be read."
+                "fileUnreadable": "The file could not be read.",
+                "fileTooLarge": "The file is larger than {megabytes} MB, which no PF2e Subsystems export should be."
             },
             "NoteTitle": {
                 "edgePointGrantInferred": "Edge Points from preparation",
@@ -1671,7 +1673,13 @@
                 "textNotCarried": "{field}, which the design has no field for: {text}",
                 "liveProgressIgnored": "The export held a run in progress, which a design does not keep: {awarenessPoints} AP ({hiddenAwarenessPoints} hidden), {infiltrationPoints} IP, {outcomes} preparation outcomes and {edgePoints} Edge Points."
             },
-            "NotPermitted": "Only a GM can import designs."
+            "AlreadyImported": "Imported as {journal}",
+            "Failure": {
+                "notPermitted": "Only a GM can import designs.",
+                "notCreated": "Foundry did not create the journal.",
+                "pageMissing": "Foundry imported the journal but kept no design page.",
+                "thrown": "Foundry could not import it: {message}"
+            }
         }
     },
     "TYPES": {

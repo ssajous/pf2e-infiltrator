@@ -1,7 +1,16 @@
-import { type Party, partyOfCharacters } from '../rules/party';
+import { NO_PARTY, type Party, type PartyMember, partyOfCharacters } from '../rules/party';
 
 /** The PCs, or that there are none: no party actor, or one with no character among its members. */
 export type PartyReading = { found: true; party: Party } | { found: false };
+
+/** The party read, or undefined when there is none. */
+export const foundParty = (reading: PartyReading): Party | undefined => (reading.found ? reading.party : undefined);
+
+/** The party the rules replay with: the one read, or the empty party when there is none. */
+export const partyOrNone = (reading: PartyReading): Party => foundParty(reading) ?? NO_PARTY;
+
+/** The PCs read: the party's members, or none. */
+export const membersOfParty = (reading: PartyReading): PartyMember[] => foundParty(reading)?.members ?? [];
 
 /** The party a run plays with: the one it started with while it exists, else pf2e's active party. */
 export function partyActorFor(partyId: string | null): Pf2ePartyActor | null {

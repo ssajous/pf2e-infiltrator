@@ -24,7 +24,7 @@
         <section class="gm-panel gm-timers">
             <h3><i class="fa-solid fa-hourglass-half"></i> {{localize "PF2EInfiltrator.GmView.Timers"}}</h3>
             {{#each activeTimers}}
-                <div class="gm-row"><span class="gm-name">{{name}}</span> <span class="gm-count">{{localize "PF2EInfiltrator.GmView.RoundsLeft" rounds=roundsLeft}}</span> <button type="button" class="gm-inline" data-action="dismissTimer" data-timer="{{id}}" data-tooltip="{{localize "PF2EInfiltrator.GmView.CancelTimerHint"}}">{{localize "PF2EInfiltrator.GmView.CancelTimer"}}</button></div>
+                <div class="gm-row"><span class="gm-name">{{name}}</span> <span class="gm-count">{{localize "PF2EInfiltrator.GmView.RoundsLeft" rounds=roundsLeft}}</span> <button type="button" class="gm-inline" data-action="dismissTimer" data-timer="{{id}}" data-status="running" data-started-by="{{startedBy}}" data-tooltip="{{localize "PF2EInfiltrator.GmView.CancelTimerHint"}}">{{localize "PF2EInfiltrator.GmView.CancelTimer"}}</button></div>
             {{/each}}
         </section>
     {{/if}}

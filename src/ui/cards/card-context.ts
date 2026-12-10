@@ -1,8 +1,8 @@
 import { cardOf } from '../../foundry/cards';
 import { localize } from '../../foundry/i18n';
+import { partyOrNone } from '../../foundry/party';
 import { type RunView, currentState, membersOf, runPageOf } from '../../foundry/run-store';
 import { stripSettings } from '../../foundry/settings';
-import { NO_PARTY } from '../../rules/party';
 import { type PlayerCard, type WayThrough, cardDcs, playerCard, wayLink } from '../../rules/player-cards';
 import { statusStrip } from '../../rules/player-view';
 import type { RollLink } from '../../rules/roll-links';
@@ -126,7 +126,7 @@ export async function cardContext(page: JournalEntryPage): Promise<ApplicationRe
     if (!reading.ok) return { problem: localize('Card.Unavailable') };
     const { view } = reading;
     const drawing: Drawing = { page, view, runId: runEntry.id, viewer: viewer() };
-    const party = view.party.found ? view.party.party : NO_PARTY;
+    const party = partyOrNone(view.party);
     const card = playerCard(view.design, view.state, party, subject, { pcs: drawing.viewer.pcs });
     if (!card) return { problem: localize('Card.ElementMissing') };
     return {

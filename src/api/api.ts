@@ -35,7 +35,6 @@ import { showCardToPlayers } from '../foundry/show-card';
 import { openPreparation, opensInPreparation, startRun as startRunCommand } from '../foundry/start-run';
 import { checkDesign as checkRules } from '../rules/checker';
 import { migrateDesign } from '../rules/migrations';
-import { NO_PARTY } from '../rules/party';
 import type { RunState } from '../rules/reducer/state';
 import type { CardSubject } from '../rules/schema/card';
 import type { Degree } from '../rules/schema/common';
@@ -45,10 +44,9 @@ import type { EdgePoint } from '../rules/schema/edge-points';
 import type { ApPool } from '../rules/schema/effects';
 import { type SubsystemsConversion, convertSubsystemsExport } from '../rules/subsystems-import';
 import type { FeasibilityEstimate } from '../rules/feasibility';
-import { type ImportedEvent, conversionErrorMessages, importInfiltrations } from '../foundry/subsystems-import';
-import { readParty } from '../foundry/party';
-import { defaultInputs, estimateFor, runInputs } from '../ui/feasibility/model';
-import { parsedExport } from '../ui/subsystems-import/notes';
+import { type ImportedEvent, importInfiltrations, readExport } from '../foundry/subsystems-import';
+import { foundParty, partyOrNone, readParty } from '../foundry/party';
+import { defaultInputs, estimateFor, runInputs } from '../foundry/feasibility-inputs';
 import { EVENT_FOR } from '../ui/chat/apply-model';
 import { warningMessage } from '../ui/design-messages';
 import { openGmView as openGmViewWindow } from '../ui/gm-view/gm-view';
@@ -65,6 +63,7 @@ import {
     eventProblem,
     grantSchema,
     groupProblem,
+    isAlreadyAsAsked,
     isProblem,
     memberProblem,
     OPTIONS,
@@ -249,7 +248,7 @@ async function appended(write: Promise<string | undefined>): Promise<string> {
     return id ?? fail('notAppended');
 }
 
-const partyOf = ({ party }: RunView) => (party.found ? party.party : NO_PARTY);
+const partyOf = ({ party }: RunView) => partyOrNone(party);
 const playerIds = () => game.users.filter((user) => !user.isGM).map(({ id }) => id);
 
 /** The journal to import and the design in it, with the names Foundry needs when the source gives none. */
@@ -286,10 +285,10 @@ async function newDesignJournal(source: unknown, options: unknown) {
     const created = await createDesignJournal({ ...journal, name: name ?? journal.name }, folder).catch(
         (error: unknown) => fail('importFailed', { message: error instanceof Error ? error.message : String(error) }),
     );
-    if (!created) return fail('notAppended');
-    if (!created.ok && created.problem === 'invalid') return invalid(withMessages(created.errors));
-    if (!created.ok) return fail('designPageMissing');
-    return { journalId: created.entry.id };
+    if (created.ok) return { journalId: created.entry.id };
+    if (created.problem === 'invalid') return invalid(withMessages(created.errors));
+    if (created.problem === 'pageMissing') return fail('designPageMissing');
+    return created.problem === 'notPermitted' ? fail('gmOnly') : fail('notAppended');
 }
 
 /** The design's check, from the run's design journal: its warnings, or its schema errors when it breaks the schema. */
@@ -399,8 +398,7 @@ const api: InfiltratorApi = {
         const { page, view } = runAt(run);
         refuseIf(eventProblem(view.state, eventId));
         // Already as asked: nothing to write, and Foundry would answer an empty update with nothing.
-        const event = view.state.log.find((entry) => entry.event.id === eventId)?.event;
-        if ((event?.undone ?? false) === undone) return { changed: false };
+        if (isAlreadyAsAsked(view.state, eventId, undone)) return { changed: false };
         if (!(await setUndone(page, eventId, undone))) fail('notAppended');
         return { changed: true };
     },
@@ -434,16 +432,8 @@ const api: InfiltratorApi = {
     async importSubsystemsExport(raw, options) {
         asGm();
         const { infiltrations, folder } = optionsOf(OPTIONS.import, options);
-        const parsed = typeof raw === 'string' ? parsedExport(raw) : { ok: true as const, raw };
-        if (!parsed.ok) return { ok: false, errors: [{ code: 'notJson', message: localize('Import.Error.notJson') }] };
-        const conversion = convertSubsystemsExport(parsed.raw);
-        if (!conversion.ok) {
-            const messages = conversionErrorMessages(conversion.errors);
-            return {
-                ok: false,
-                errors: conversion.errors.map((error, index) => ({ ...error, message: messages[index] })),
-            };
-        }
+        const conversion = readExport(raw, localize('Api.Error.notJson'));
+        if (!conversion.ok) return conversion;
         const known = conversion.infiltrations.map(({ sourceId }) => sourceId);
         const unknown = infiltrations?.find((id) => !known.includes(id));
         if (unknown !== undefined) fail('unknownInfiltration', { id: unknown });
@@ -480,14 +470,16 @@ const api: InfiltratorApi = {
 function feasibilitySourceOf(design: unknown) {
     if (design === undefined) {
         const { view } = runAt(undefined);
-        const party = view.party.found ? view.party.party : undefined;
-        return { design: view.design, inputs: runInputs(party, view.state) };
+        return { design: view.design, inputs: runInputs(foundParty(view.party), view.state) };
     }
     const world = readParty(game.actors.party);
-    const inputs = defaultInputs(world.found ? world.party : undefined);
+    const inputs = defaultInputs(foundParty(world));
     if (typeof design === 'string') {
         const reading = readDesign(design);
-        return { design: reading.ok ? reading.design : fail('unknownDesign', { id: design }), inputs };
+        if (reading.ok) return { design: reading.design, inputs };
+        // A design journal whose design breaks the schema is refused with its errors, as checkDesign reports them.
+        if (reading.problem === 'invalid') return invalid(withMessages(reading.errors));
+        return fail('unknownDesign', { id: design });
     }
     const parsed = parseDesign(migrateDesign(designSourceOf(design).design));
     return { design: parsed.ok ? parsed.design : invalid(withMessages(parsed.errors)), inputs };

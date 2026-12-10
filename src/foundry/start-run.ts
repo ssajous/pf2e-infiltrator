@@ -13,11 +13,11 @@ type JournalEntry = foundry.documents.JournalEntry;
 
 const { NONE, OBSERVER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
 
-/** The new run journal's name: the design's, numbered when a journal already has that name. */
+/** The new run journal's name: the design's, numbered past any journal that has it (`freeName`). */
 function runJournalName(designEntry: JournalEntry): string {
     const design = designEntry.name;
     const taken = new Set(game.journal.map(({ name }) => name));
-    const numbered = (number: number) => format('Run.JournalNameNumbered', { design, number });
+    const numbered = (number: string) => format('Run.JournalNameNumbered', { design, number });
     return freeName(format('Run.JournalName', { design }), numbered, taken);
 }
 
