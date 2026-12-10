@@ -194,6 +194,10 @@ describe('the forms of a result the API applies', () => {
         expect(resultChoice(example, state, members, { target: 'night-clerks' })).toMatchObject({
             code: 'degreeNeeded',
         });
+        // A degree on an element with no check would skip its automatic result and still be recorded.
+        expect(resultChoice(example, lamps, members, { target: 'lamps-relit', degree: 'success' })).toMatchObject({
+            code: 'noCheck',
+        });
     });
 
     it('scores a group-scored complication by its successes, the rollers being the party unless given', () => {

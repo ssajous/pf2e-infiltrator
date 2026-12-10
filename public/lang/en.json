@@ -536,7 +536,7 @@
                 "unknownLibraryEntry": "The design's library has no entry {id}.",
                 "notInParty": "{id} is not a member of the party.",
                 "needsPc": "A result on {id} is one PC's: name a party member as pc.",
-                "groupScored": "{id} is scored for the whole party: resolve it from the GM view.",
+                "groupScored": "{id} is scored for the whole party: give successes (and rollers) instead of a degree.",
                 "faced": "That PC has already faced {id} this time.",
                 "unknownEvent": "The run's log has no event {id}.",
                 "noCard": "There is no {kind} card to show.",
@@ -552,7 +552,8 @@
                 "importFailed": "Foundry could not import the design: {message}",
                 "showFailed": "The card could not be shown: Foundry did not save the page or its ownership.",
                 "notJson": "The export is not JSON.",
-                "unknownInfiltration": "The export has no infiltration event {id}."
+                "unknownInfiltration": "The export has no infiltration event {id}.",
+                "noCheck": "{id} has no check: leave the degree out to apply its automatic result."
             },
             "DesignPageName": "Design"
         },

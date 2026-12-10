@@ -12,7 +12,7 @@ import { degreeSchema } from '../rules/schema/common';
 import type { Design } from '../rules/schema/design';
 import { edgePointSchema } from '../rules/schema/edge-points';
 import { apPoolSchema } from '../rules/schema/effects';
-import { type ApplyChoice, NEEDS_DEGREE, applyChoice } from '../ui/chat/apply-model';
+import { type ApplyChoice, NEEDS_DEGREE, applyChoice, findElement } from '../ui/chat/apply-model';
 
 export interface ApiProblem {
     code: ApiProblemCode;
@@ -38,6 +38,7 @@ export const API_PROBLEMS = [
     'unknownElement',
     'unknownOption',
     'degreeNeeded',
+    'noCheck',
     'notGroupScored',
     'tooManySuccesses',
     'noRollers',
@@ -197,12 +198,16 @@ export function resultChoice(
 ): ApplyChoice | ApiProblem {
     const notMember = memberProblem(members, result.pc);
     if (notMember) return notMember;
-    const options = checkOptionsOf(design, result.target);
-    if (options === undefined) return problem('unknownElement', { id: result.target });
+    const found = findElement({ design, state, target: { element: result.target } });
+    if (!found) return problem('unknownElement', { id: result.target });
+    const { options } = found;
     if (result.option !== undefined && !options.some(({ id }) => id === result.option))
         return problem('unknownOption', { id: result.target, option: result.option });
-    // Only an element with no check has an automatic result, applied with no degree.
+    // Only an element with no check has an automatic result, applied with no degree; a degree on one would use a
+    // result by degree it does not have, and so do nothing while the resolution is recorded.
     if (result.degree === undefined && options.length > 0) return problem('degreeNeeded', { id: result.target });
+    if (result.degree !== undefined && options.length === 0 && !NEEDS_DEGREE.has(found.kind))
+        return problem('noCheck', { id: result.target });
     const choice = applyChoice({
         design,
         state,
@@ -215,16 +220,6 @@ export function resultChoice(
     if (choice.degree === undefined && NEEDS_DEGREE.has(choice.kind))
         return problem('degreeNeeded', { id: result.target });
     return choice.useGmView ? problem(WHY_NOT[choice.useGmView], { id: result.target }) : choice;
-}
-
-/** The check options of the element a result names, or undefined when the design has no such element. */
-function checkOptionsOf(design: Design, id: string): { id: string }[] | undefined {
-    const lists = [design.obstacles, design.complications, design.opportunities, design.preparation.activities];
-    for (const list of lists) {
-        const element = list.find((candidate) => candidate.id === id);
-        if (element) return element.options;
-    }
-    return undefined;
 }
 
 /**

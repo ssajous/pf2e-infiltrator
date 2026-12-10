@@ -94,7 +94,7 @@ export interface ApplyChoice {
  */
 export type UseGmView = 'needsPc' | 'groupScored' | 'faced';
 
-interface Found {
+export interface Found {
     kind: ApplyKind;
     name: string;
     options: CheckOption[];
@@ -115,7 +115,12 @@ function complicationPcFor(complication: Complication, state: ComplicationState)
     };
 }
 
-function findElement({ design, state, target }: ApplyInput): Found | undefined {
+/** The element a result names, what kind of result it takes, and its check options. */
+export function findElement({
+    design,
+    state,
+    target,
+}: Pick<ApplyInput, 'design' | 'state' | 'target'>): Found | undefined {
     const obstacle = design.obstacles.find(({ id }) => id === target.element);
     if (obstacle) {
         const individual = obstacle.scope === 'individual';
