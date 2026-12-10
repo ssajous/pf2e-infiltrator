@@ -36,7 +36,8 @@ function element(tag: string, className: string, text: string): HTMLElement {
 function applyControl(choice: ApplyChoice, onApply: () => Promise<void>): HTMLElement {
     const label = labelOf(choice);
     if (choice.applied) return element('p', 'is-applied', format(`Chat.Apply.Applied.${choice.applied}`, { label }));
-    if (choice.needsPc) return element('p', 'needs-pc', format('Chat.Apply.NeedsPc', { label }));
+    if (choice.useGmView)
+        return element('p', 'use-gm-view', format(`Chat.Apply.UseGmView.${choice.useGmView}`, { label }));
     const button = element('button', '', format('Chat.Apply.Button', { label }));
     button.setAttribute('type', 'button');
     button.addEventListener('click', () => {

@@ -418,7 +418,7 @@
 }
 
 .pf2e-infiltrator-apply .is-applied,
-.pf2e-infiltrator-apply .needs-pc {
+.pf2e-infiltrator-apply .use-gm-view {
     margin: 0;
     color: var(--color-text-secondary);
 }

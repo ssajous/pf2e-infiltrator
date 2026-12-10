@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { reduce } from '../../../src/rules/reducer';
 import { complicationResolvedEvent, resultEvent } from '../../../src/rules/events';
 import { applyChoice, type ApplyInput, checkOf } from '../../../src/ui/chat/apply-model';
-import { type Step, endRound, logOf, start, undo } from '../../rules/reducer/helpers';
+import {
+    type Step,
+    adjustAp,
+    complicationPc,
+    complicationResolved,
+    endRound,
+    logOf,
+    start,
+    undo,
+} from '../../rules/reducer/helpers';
 import { example, party, run } from '../gm-view/helpers';
 
 const input = (extra: Partial<ApplyInput> = {}): ApplyInput => ({
@@ -38,7 +47,6 @@ describe('applyChoice', () => {
             degree: 'success',
             pc: 'pc1',
             core: { ip: 1, ap: 0 },
-            needsPc: false,
         });
         expect(applyChoice(input({ degree: 'criticalFailure' }))?.core).toEqual({ ip: 0, ap: 2 });
     });
@@ -72,9 +80,47 @@ describe('applyChoice', () => {
 
     it('needs a party member for an individual obstacle, and leaves the PC out for anyone else', () => {
         const wharf = { run: 'run1', element: 'wharf-door', option: 'talk-past' };
-        expect(applyChoice(input({ target: wharf, actor: 'stranger' }))).toMatchObject({ needsPc: true });
-        expect(applyChoice(input({ target: wharf, actor: 'pc2' }))).toMatchObject({ needsPc: false, pc: 'pc2' });
+        expect(applyChoice(input({ target: wharf, actor: 'stranger' }))).toMatchObject({ useGmView: 'needsPc' });
+        expect(applyChoice(input({ target: wharf, actor: 'pc2' }))).toMatchObject({ pc: 'pc2' });
+        expect(applyChoice(input({ target: wharf, actor: 'pc2' }))?.useGmView).toBeUndefined();
         expect(applyChoice(input({ actor: 'stranger' }))?.pc).toBeUndefined();
+    });
+
+    describe('on a complication, by who rolls on it', () => {
+        const optionOf = (id: string) =>
+            example.complications.find((complication) => complication.id === id)!.options[0].id;
+        const on = (element: string, extra: Partial<ApplyInput>) =>
+            applyChoice(input({ target: { run: 'run1', element, option: optionOf(element) }, ...extra }));
+        const triggered = (...steps: Step[]) => reduce(example, party, logOf(start('quiet-night'), ...steps));
+
+        it('one PC: the result is for the PC it falls on, else whoever rolled, else the GM view', () => {
+            const fallsOnPc3 = triggered(adjustAp('visible', 4), complicationPc('curious-porter', 'pc3'));
+            expect(on('curious-porter', { state: fallsOnPc3, actor: 'pc1' })).toMatchObject({ pc: 'pc3' });
+            const nobodyYet = triggered(adjustAp('visible', 4));
+            expect(on('curious-porter', { state: nobodyYet, actor: 'pc1' })).toMatchObject({ pc: 'pc1' });
+            expect(on('curious-porter', { state: nobodyYet, actor: 'stranger' })).toMatchObject({
+                useGmView: 'needsPc',
+            });
+        });
+
+        it('every PC: the result is for whoever rolled, who must be in the party and not have faced it yet', () => {
+            const patrol = triggered(endRound(), endRound(), endRound());
+            expect(on('watch-patrol', { state: patrol, actor: 'pc2' })).toMatchObject({ pc: 'pc2' });
+            expect(on('watch-patrol', { state: patrol, actor: 'pc2' })?.useGmView).toBeUndefined();
+            expect(on('watch-patrol', { state: patrol, actor: 'stranger' })).toMatchObject({ useGmView: 'needsPc' });
+            const faced = triggered(
+                endRound(),
+                endRound(),
+                endRound(),
+                complicationResolved({ complication: 'watch-patrol', degree: 'success', pc: 'pc2' }),
+            );
+            expect(on('watch-patrol', { state: faced, actor: 'pc2' })).toMatchObject({ pc: 'pc2', useGmView: 'faced' });
+        });
+
+        it('group scored: no single roll resolves it, so it is resolved from the GM view', () => {
+            expect(on('roll-call', { actor: 'pc1' })).toMatchObject({ useGmView: 'groupScored' });
+            expect(on('roll-call', { actor: 'pc1' })?.pc).toBeUndefined();
+        });
     });
 
     it('is applied while a live event came from the message, and appliable again once it is undone', () => {

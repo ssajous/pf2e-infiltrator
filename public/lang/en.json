@@ -410,11 +410,15 @@
                     "declined": "Applied, but the run gave it nothing to do: {label}",
                     "orphaned": "Applied, but it names something the design no longer has: {label}"
                 },
-                "NeedsPc": "{label}: whoever rolled is not in the party, so apply it from the GM view.",
                 "WithEffect": "{degree}: {effect}, {name} ({option})",
                 "Plain": "{degree}: {name} ({option})",
                 "Ip": "+{ip} IP",
-                "Ap": "+{ap} AP"
+                "Ap": "+{ap} AP",
+                "UseGmView": {
+                    "needsPc": "{label}: whoever rolled is not in the party, so apply it from the GM view.",
+                    "groupScored": "{label}: every PC rolls and the party is scored as one, so resolve it from the GM view.",
+                    "faced": "{label}: whoever rolled has already faced it this time."
+                }
             },
             "edgePointSpent": {
                 "public": "Edge Point spent: {edgePoint}",

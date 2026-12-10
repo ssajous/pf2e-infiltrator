@@ -3,6 +3,7 @@ import type { Effect } from '../../../rules/schema/effects';
 import { type Worded, worded } from './details';
 import { type GmViewInput, type PcChip, chosenTrigger, pickedMember } from './input';
 import { type NameOf, nameLookup } from './names';
+import { hasFaced, isGroupScored, resultNeedsPc, resultPc } from './complication-rollers';
 import { edgePointNames } from './objectives';
 import { type OptionRow, optionRows } from './options';
 
@@ -56,12 +57,11 @@ export type AttentionRow = ComplicationAttention | TimerAttention | OrphanAttent
 function complicationPcs(input: GmViewInput, complication: Complication): ComplicationAttention['pcs'] {
     const state = input.state.complications[complication.id];
     const kind = complication.rollers.kind;
-    if (kind === 'groupScored') return [];
-    const picked = kind === 'onePc' ? state.pc : pickedMember(input.members, input.pickedPcs, complication.id);
+    if (isGroupScored(kind)) return [];
+    const picked = resultPc(kind, state, pickedMember(input.members, input.pickedPcs, complication.id));
     return input.members.map(({ id, name }) => {
-        const resolved = state.resolvedPcs.includes(id);
-        const faced = kind === 'everyPc' && resolved;
-        return { id, name, picked: id === picked && !faced, resolved, disabled: faced };
+        const faced = hasFaced(kind, state, id);
+        return { id, name, picked: id === picked && !faced, resolved: state.resolvedPcs.includes(id), disabled: faced };
     });
 }
 
@@ -80,13 +80,13 @@ function complicationRow(input: GmViewInput, complication: Complication): Compli
         rollers,
         pcs,
         // A complication with no check needs nobody named to apply its result.
-        needsPc: rollers !== 'groupScored' && complication.options.length > 0 && !picked,
+        needsPc: resultNeedsPc(complication) && !picked,
         ...(picked && { pc: picked.id }),
         options: optionRows(complication.options, state.options),
         edgePoints: edgePointNames(input, state.usableEdgePoints),
         automatic: complication.options.length === 0,
         ...(state.ip !== undefined && state.need !== undefined && { ip: { earned: state.ip, need: state.need } }),
-        ...(rollers === 'groupScored' && {
+        ...(isGroupScored(rollers) && {
             group: {
                 rollers: input.members.length,
                 counts: counts(input.members.length),

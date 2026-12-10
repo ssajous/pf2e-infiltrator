@@ -2,11 +2,13 @@
 // tested. The Foundry layer reads the message and appends the event.
 import { CORE_RESULTS } from '../../rules/core-results';
 import type { PartyMember } from '../../rules/party';
-import type { RunState } from '../../rules/reducer/state';
+import type { ComplicationState, RunState } from '../../rules/reducer/state';
 import { type RollOptionTarget, findRollOption } from '../../rules/roll-links';
 import type { CheckOption } from '../../rules/schema/checks';
 import { type Degree, degreeSchema } from '../../rules/schema/common';
+import type { Complication } from '../../rules/schema/complications';
 import type { Design } from '../../rules/schema/design';
+import { hasFaced, isGroupScored, resultNeedsPc, resultPc } from '../gm-view/models/complication-rollers';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -65,34 +67,56 @@ export interface ApplyChoice {
      * nothing to do, or it names something the design no longer has. Undoing it makes the message appliable again.
      */
     applied?: AppliedOutcome;
-    /** An individual obstacle's result needs a PC, and the actor who rolled is not one of the party. */
-    needsPc: boolean;
+    /** Why this message cannot be applied from chat, so the GM applies it from the GM view instead. */
+    useGmView?: UseGmView;
 }
+
+/**
+ * The result needs a PC and whoever rolled is not one of the party; every PC rolls on the complication and the party
+ * is scored as one; or the PC who rolled has already faced the every-PC complication.
+ */
+export type UseGmView = 'needsPc' | 'groupScored' | 'faced';
 
 interface Found {
     kind: ApplyKind;
     name: string;
     options: CheckOption[];
-    individual: boolean;
+    /** The PC the result is for, given who rolled, and why it cannot be applied from chat. */
+    pcFor: (roller: string | undefined) => { pc?: string; useGmView?: UseGmView };
 }
 
-function findElement({ design, target }: ApplyInput): Found | undefined {
+const anyone = (roller: string | undefined) => (roller === undefined ? {} : { pc: roller });
+
+/** A complication's result follows who rolls on it, as in the GM view's attention list. */
+function complicationPcFor(complication: Complication, state: ComplicationState): Found['pcFor'] {
+    const rollers = complication.rollers.kind;
+    return (roller) => {
+        if (isGroupScored(rollers)) return { useGmView: 'groupScored' };
+        const pc = resultPc(rollers, state, roller);
+        if (pc === undefined) return resultNeedsPc(complication) ? { useGmView: 'needsPc' } : {};
+        return hasFaced(rollers, state, pc) ? { pc, useGmView: 'faced' } : { pc };
+    };
+}
+
+function findElement({ design, state, target }: ApplyInput): Found | undefined {
     const obstacle = design.obstacles.find(({ id }) => id === target.element);
-    if (obstacle)
-        return {
-            kind: 'result',
-            name: obstacle.name,
-            options: obstacle.options,
-            individual: obstacle.scope === 'individual',
-        };
+    if (obstacle) {
+        const individual = obstacle.scope === 'individual';
+        const pcFor = (roller: string | undefined) =>
+            roller === undefined && individual ? { useGmView: 'needsPc' as const } : anyone(roller);
+        return { kind: 'result', name: obstacle.name, options: obstacle.options, pcFor };
+    }
     const complication = design.complications.find(({ id }) => id === target.element);
     if (complication) {
-        const kind = complication.ip === undefined ? 'complication' : 'result';
-        return { kind, name: complication.name, options: complication.options, individual: false };
+        // With IP a complication is worked on like an obstacle, by anyone.
+        if (complication.ip !== undefined)
+            return { kind: 'result', name: complication.name, options: complication.options, pcFor: anyone };
+        const pcFor = complicationPcFor(complication, state.complications[complication.id]);
+        return { kind: 'complication', name: complication.name, options: complication.options, pcFor };
     }
     const opportunity = design.opportunities.find(({ id }) => id === target.element);
     if (opportunity)
-        return { kind: 'opportunity', name: opportunity.name, options: opportunity.options, individual: false };
+        return { kind: 'opportunity', name: opportunity.name, options: opportunity.options, pcFor: anyone };
     return undefined;
 }
 
@@ -114,7 +138,8 @@ export function applyChoice(input: ApplyInput): ApplyChoice | undefined {
     const found = findElement(input);
     const option = found?.options.find(({ id }) => id === input.target.option);
     if (!found || !option) return undefined;
-    const pc = input.members.some(({ id }) => id === input.actor) ? input.actor : undefined;
+    const roller = input.members.some(({ id }) => id === input.actor) ? input.actor : undefined;
+    const { pc, useGmView } = found.pcFor(roller);
     return {
         kind: found.kind,
         element: input.target.element,
@@ -125,6 +150,6 @@ export function applyChoice(input: ApplyInput): ApplyChoice | undefined {
         ...(pc !== undefined && { pc }),
         ...(found.kind === 'result' && { core: CORE_RESULTS[input.degree] }),
         ...(appliedOutcome(input) && { applied: appliedOutcome(input) }),
-        needsPc: found.individual && pc === undefined,
+        ...(useGmView && { useGmView }),
     };
 }
