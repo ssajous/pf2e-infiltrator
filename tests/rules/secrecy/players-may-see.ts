@@ -5,8 +5,9 @@
 // that turns up on a surface without a row here. So a new field is secret until someone adds a row, and adding a
 // row is a decision about what players learn, to be made on purpose and reviewed as one.
 //
-// The rows are written from the design document (sections 9 and 11), not from what the code shows today. Whatever
-// a row allows beyond it was decided and written into the document.
+// The rows are written from the design document (sections 9 and 11), not from what the code shows today. Where a
+// row allows more than the document names (what a chat card calls its subject, the length of a round), that was
+// decided on purpose.
 //
 // A field is named by its path in the design, with `[]` for every item of a list. `*` at the start stands for any
 // place in the design that the rest of the path is found at: an Edge Point can be written into any effect, and every

@@ -398,6 +398,25 @@ describe('what the public chat cards show a player', () => {
         expect(atTheStart.filter(isPublic).length).toBeGreaterThan(0);
     });
 
+    it('tells players a faked result as shown and nothing of the band its hidden Awareness Points reached', () => {
+        const cardsOfTheEvent = (one: (typeof posted)[number]) =>
+            posted.filter(({ design, entry }) => design === one.design && entry === one.entry).map(({ card }) => card);
+        const faked = posted.filter(
+            ({ card, entry: { event } }) =>
+                isPublic({ card }) &&
+                card.kind === 'preparationResult' &&
+                event.kind === 'preparationResult' &&
+                card.data.degree !== event.degree,
+        );
+        const crossingABand = faked
+            .map(cardsOfTheEvent)
+            .filter((cards) => cards.some(({ kind }) => kind === 'bandChanged'));
+        expect(crossingABand.length).toBeGreaterThan(0);
+        expect(
+            crossingABand.flat().filter(({ kind, audience }) => kind === 'bandChanged' && audience === 'public'),
+        ).toEqual([]);
+    });
+
     it('whispers a complication shown to chosen players to them alone, with what everyone would have read', () => {
         const toChosen = announced.filter(({ card }) => card.whisper !== undefined);
         const toEveryone = announced.filter(({ card }) => card.whisper === undefined);
