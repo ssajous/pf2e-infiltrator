@@ -1164,7 +1164,6 @@
                                 },
                                 "failure": {
                                     "gmText": "The contact pockets the bribe and tells a friend.",
-                                    "playerText": "Your contact comes through.",
                                     "effects": [
                                         {
                                             "kind": "grantEdgePoint",
@@ -1180,7 +1179,6 @@
                                 },
                                 "criticalFailure": {
                                     "gmText": "The contact pockets the bribe and tells the steward.",
-                                    "playerText": "Your contact comes through.",
                                     "effects": [
                                         {
                                             "kind": "grantEdgePoint",
@@ -1228,7 +1226,6 @@
                                 },
                                 "failure": {
                                     "gmText": "The seal is last year's. Nobody is fooled.",
-                                    "playerText": "The manifest looks right to you.",
                                     "effects": [
                                         {
                                             "kind": "grantEdgePoint",
@@ -1236,7 +1233,11 @@
                                                 "name": "A Forged Manifest",
                                                 "playerText": "Paperwork for a delivery that never existed.",
                                                 "gmTruth": "The seal is last year's. It does nothing.",
-                                                "kind": "dud"
+                                                "kind": "dud",
+                                                "restriction": {
+                                                    "text": "Only where someone checks papers.",
+                                                    "targets": ["wharf-door", "night-clerks", "curious-porter"]
+                                                }
                                             }
                                         }
                                     ],
@@ -1274,9 +1275,12 @@
                                     "gmText": "The party learns that the porter drinks on duty.",
                                     "playerText": "You hear that the wharf porter likes his flask."
                                 },
+                                "failure": {
+                                    "gmText": "An evening of small talk and nothing more.",
+                                    "playerText": "Nobody has much to say."
+                                },
                                 "criticalFailure": {
                                     "gmText": "The questions are remembered.",
-                                    "playerText": "Nobody has much to say.",
                                     "effects": [
                                         {
                                             "kind": "ap",
@@ -1339,7 +1343,6 @@
                                 },
                                 "criticalFailure": {
                                     "gmText": "The plan is out of date in the one place that matters.",
-                                    "playerText": "You come away with a floor plan.",
                                     "effects": [
                                         {
                                             "kind": "grantEdgePoint",

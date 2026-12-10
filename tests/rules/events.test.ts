@@ -71,6 +71,11 @@ describe('event constructors', () => {
             { kind: 'applyOptionEffect', target: 'gate', option: 'force' },
         ],
         [
+            'option effect for a PC',
+            events.applyOptionEffectEvent(stamp, 'gate', 'force', 'pc1'),
+            { kind: 'applyOptionEffect', target: 'gate', option: 'force', pc: 'pc1' },
+        ],
+        [
             'Edge Point grant',
             events.edgePointGrantEvent(stamp, { name: 'Pass', playerText: '', gmTruth: '', kind: 'good' }),
             { kind: 'edgePointGrant', edgePoint: { name: 'Pass', playerText: '', gmTruth: '', kind: 'good' } },
@@ -85,6 +90,42 @@ describe('event constructors', () => {
             },
         ],
         [
+            'Edge Point grant to a holder',
+            events.edgePointGrantEvent(
+                stamp,
+                { name: 'Pass', playerText: '', gmTruth: '', kind: 'good' },
+                undefined,
+                'pc1',
+            ),
+            {
+                kind: 'edgePointGrant',
+                edgePoint: { name: 'Pass', playerText: '', gmTruth: '', kind: 'good' },
+                holder: 'pc1',
+            },
+        ],
+        [
+            'Edge Point holder',
+            events.edgePointHolderEvent(stamp, 'e7', 'pc2'),
+            { kind: 'edgePointHolder', edgePoint: 'e7', holder: 'pc2' },
+        ],
+        [
+            'Edge Point with no holder',
+            events.edgePointHolderEvent(stamp, 'e7'),
+            { kind: 'edgePointHolder', edgePoint: 'e7' },
+        ],
+        ['Edge Point spend', events.edgePointSpendEvent(stamp, 'e7'), { kind: 'edgePointSpend', edgePoint: 'e7' }],
+        [
+            'Edge Point reveal',
+            events.edgePointRevealEvent(stamp, 'e7', 'holder'),
+            { kind: 'edgePointReveal', edgePoint: 'e7', to: 'holder' },
+        ],
+        [
+            'preparation result',
+            events.preparationResultEvent(stamp, { activity: 'scout', degree: 'success', pc: 'pc1' }),
+            { kind: 'preparationResult', activity: 'scout', degree: 'success', pc: 'pc1' },
+        ],
+        ['extra day', events.extraDayEvent(stamp, 'second-day'), { kind: 'extraDay', extraDay: 'second-day' }],
+        [
             'complication triggered',
             events.complicationTriggeredEvent(stamp, 'dog'),
             { kind: 'complicationTriggered', complication: 'dog' },
@@ -93,6 +134,11 @@ describe('event constructors', () => {
             'complication triggered for a PC',
             events.complicationTriggeredEvent(stamp, 'dog', 'pc1'),
             { kind: 'complicationTriggered', complication: 'dog', pc: 'pc1' },
+        ],
+        [
+            'complication PC',
+            events.complicationPcEvent(stamp, 'dog', 'pc2'),
+            { kind: 'complicationPc', complication: 'dog', pc: 'pc2' },
         ],
         [
             'complication dismissed',

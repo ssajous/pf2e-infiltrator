@@ -1,10 +1,9 @@
 import type { ConditionFacts } from '../conditions';
 import { bandStart, hasReached, totalAp } from './awareness';
+import { unspentEdgePoints } from './edge-points';
+import { hasSucceeded } from './preparation';
 import { isComplete, isOvercome } from './progress';
 import { type Replay, pairKey } from './replay';
-
-// Preparation results are in the log but not replayed, so no activity is known to have succeeded.
-const NO_ACTIVITY_HAS_SUCCEEDED = (): boolean => false;
 
 function factsOf(replay: Replay): ConditionFacts {
     const { ledger, track } = replay;
@@ -26,13 +25,12 @@ function factsOf(replay: Replay): ConditionFacts {
         },
         bandReached: (band) => reached(bandStart(replay, band)),
         thresholdReached: (threshold) => reached(track.find(({ id }) => id === threshold)?.from),
-        activitySucceeded: NO_ACTIVITY_HAS_SUCCEEDED,
+        activitySucceeded: (activity) => hasSucceeded(replay, activity),
         get round() {
             return ledger.round;
         },
-        // Spending is not replayed yet, so every Edge Point held counts as unspent.
         get unspentEdgePoints() {
-            return ledger.edgePoints.length;
+            return unspentEdgePoints(replay).length;
         },
     };
 }

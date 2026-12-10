@@ -57,7 +57,8 @@
                 "noCheckOrAutomaticResult": "{at}: has no check option and no automatic result, so nothing resolves it.",
                 "ipTargetUnreachable": "{at}: needs {target} IP, but its obstacles offer {available} for a party of {partySize}.",
                 "dependsOnNamedOption": "{at}: waits for a success on option {option} of {element}, which is known only when a result names the option.",
-                "requiredObstacleCanClose": "{at}: requires {obstacle}, which can close. Once it has, the objective can only be completed by hand."
+                "requiredObstacleCanClose": "{at}: requires {obstacle}, which can close. Once it has, the objective can only be completed by hand.",
+                "untilSuccessWithoutCheck": "{at}: repeats until it succeeds but has no check, so it can never succeed and never runs out."
             }
         },
         "GmView": {
@@ -128,8 +129,8 @@
                 "jump": "Band jump",
                 "flagChange": "{flag}: {value}",
                 "edgePointGrant": "Edge Point granted",
-                "edgePointSpend": "Edge Point spent",
-                "edgePointReveal": "Edge Point revealed",
+                "edgePointSpend": "Edge Point {edgePoint} spent",
+                "edgePointReveal": "Edge Point {edgePoint} revealed to {to}",
                 "complicationTriggered": "{complication} triggered",
                 "complicationDismissed": "{complication} dismissed",
                 "complicationResolved": "{complication} resolved",
@@ -140,7 +141,10 @@
                 "complicationGroupResolved": "{complication} resolved: {successes} of {rollers} succeeded",
                 "timerEffectsApplied": "{timer} effects applied",
                 "timerDismissed": "{timer} dismissed",
-                "objectiveHidden": "{objective} hidden from the cards: {hidden}"
+                "objectiveHidden": "{objective} hidden from the cards: {hidden}",
+                "edgePointHolder": "Edge Point {edgePoint} held by {holder}",
+                "extraDay": "Extra day of preparation: {extraDay}",
+                "complicationPc": "{complication} falls on {pc}"
             },
             "With": {
                 "startOption": "({startOption})",
@@ -173,7 +177,12 @@
                 "complicationTriggered": "{complication} triggered",
                 "complicationDismissed": "{complication} dismissed",
                 "complicationResolved": "{complication} resolved",
-                "complicationIp": "{amount} IP on {complication}"
+                "complicationIp": "{amount} IP on {complication}",
+                "edgePointHolder": "Edge Point {edgePoint} held by {holder}",
+                "edgePointSpent": "Edge Point {edgePoint} spent",
+                "edgePointRevealed": "Edge Point {edgePoint} revealed to {to}",
+                "extraDayTaken": "extra day taken: {extraDay}",
+                "complicationPc": "{complication} falls on {pc}"
             },
             "Effect": {
                 "ap": "{amount} {pool}",
@@ -260,6 +269,10 @@
             "PickPc": {
                 "onePc": "Pick the PC it falls on first.",
                 "everyPc": "Pick whose result this is first."
+            },
+            "Reveal": {
+                "everyone": "everyone",
+                "holder": "its holder"
             }
         },
         "Card": {

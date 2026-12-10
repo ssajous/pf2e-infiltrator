@@ -22,6 +22,7 @@ const CODES: Record<DesignWarning['code'], true> = {
     requiredObstacleCanClose: true,
     ipTargetUnreachable: true,
     dependsOnNamedOption: true,
+    untilSuccessWithoutCheck: true,
 };
 
 describe('design check messages', () => {

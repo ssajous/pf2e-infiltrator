@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { kindUnionWith } from '../kinds';
-import { countSchema, degreeSchema, foundryIdSchema, idSchema } from './common';
+import { countSchema, degreeSchema, foundryIdSchema, idSchema, positiveCountSchema } from './common';
 import { edgePointSchema } from './edge-points';
 import { apPoolSchema } from './effects';
 
@@ -23,11 +23,27 @@ const eventStampShape = {
 /** What the Foundry layer supplies when it appends an event. */
 export type EventStamp = z.infer<z.ZodObject<typeof eventStampShape>>;
 
+/** The id a run gives an Edge Point it holds. */
+const heldEdgePointSchema = z.string().min(1);
+
+/** An Edge Point as an event's effects granted it: the id it is held under, all of it, and where it was copied from. */
+const grantedEdgePointSchema = z.strictObject({
+    id: heldEdgePointSchema,
+    edgePoint: edgePointSchema,
+    libraryId: idSchema.optional(),
+});
+
 // The round an event happened in is not stored: the reducer derives it from the End round events before it.
 const sharedShape = {
     ...eventStampShape,
     /** An undone event stays in the log and has no effect. */
     undone: z.boolean().default(false),
+    /**
+     * The Edge Points the effects of this event granted, recorded when the event was built (`withGrantSnapshot`). A
+     * held Edge Point must never change or vanish when the design is imported again, so replay grants exactly these
+     * and not what the design's effects say now. Left out, the event grants what the design's effects say.
+     */
+    granted: z.array(grantedEdgePointSchema).optional(),
 };
 
 const phaseSchema = z.enum(['preparation', 'infiltration', 'ended']);
@@ -43,9 +59,6 @@ const rollShape = {
 
 const marked = z.boolean().default(true);
 
-/** The id a run gives an Edge Point it holds. */
-const heldEdgePointSchema = z.string().min(1);
-
 const eventKinds = {
     /** The infiltration begins, with the start option the GM chose if the design offers any. */
     start: { startOption: idSchema.optional() },
@@ -58,8 +71,8 @@ const eventKinds = {
         source: z.enum(['button', 'chat']).default('button'),
     },
     /**
-     * The GM's manual changes. The floor does not hold them back. Counts stop at 0, and IP also stops at what the
-     * obstacle needs.
+     * The GM's manual changes. The floor does not hold them back. Counts stop at 0, and IP also stops at what is
+     * needed. `adjustIp` names an obstacle, or a complication that has IP.
      */
     adjustIp: { obstacle: idSchema, amount: z.int(), pc: foundryIdSchema.optional() },
     adjustAp: { pool: apPoolSchema, amount: z.int() },
@@ -80,35 +93,59 @@ const eventKinds = {
     objectiveHidden: { objective: idSchema, hidden: z.boolean() },
     /**
      * Applies the `onSuccess` effects of one option of an obstacle on their own, for a success whose result did not
-     * name the option.
+     * name the option. `pc` is the PC whose success it was, who receives IP the effects give on an individual
+     * obstacle.
      */
-    applyOptionEffect: { target: idSchema, option: idSchema },
+    applyOptionEffect: { target: idSchema, option: idSchema, pc: foundryIdSchema.optional() },
     /**
      * The whole Edge Point is stored, so a held one never changes when the design is imported again. `libraryId` only
      * records where it came from.
      */
     edgePointGrant: { edgePoint: edgePointSchema, libraryId: idSchema.optional(), holder: foundryIdSchema.optional() },
+    /** Sets the PC who holds an Edge Point, or with no holder gives it back to the party as a whole. */
+    edgePointHolder: { edgePoint: heldEdgePointSchema, holder: foundryIdSchema.optional() },
+    /** Marks an Edge Point used. What the spend really does is the GM's next click, which the state suggests. */
     edgePointSpend: { edgePoint: heldEdgePointSchema },
     edgePointReveal: { edgePoint: heldEdgePointSchema, to: z.enum(['everyone', 'holder']) },
     /** The GM triggers a complication by hand. `pc` is the PC it falls on, when it falls on one. */
     complicationTriggered: { complication: idSchema, pc: foundryIdSchema.optional() },
+    /**
+     * The GM names the PC a waiting complication falls on. It is its own event, and does nothing to a complication
+     * that is not waiting, so that undoing what triggered the complication cannot turn the naming into a trigger.
+     */
+    complicationPc: { complication: idSchema, pc: foundryIdSchema },
     complicationDismissed: { complication: idSchema },
     /** Without a degree it applies the automatic result of a complication that has no check. */
     complicationResolved: { complication: idSchema, degree: degreeSchema.optional(), ...rollShape },
     /** Every PC rolled and the party is judged as one: `successes` of the `rollers` succeeded. */
-    complicationGroupResolved: { complication: idSchema, successes: countSchema, rollers: countSchema },
+    complicationGroupResolved: { complication: idSchema, successes: countSchema, rollers: positiveCountSchema },
     /** Without a degree it applies the automatic result of an opportunity that has no check. */
     opportunityResult: { opportunity: idSchema, degree: degreeSchema.optional(), ...rollShape },
     preparationResult: { activity: idSchema, degree: degreeSchema, ...rollShape },
+    /** The party takes one of the design's extra days of preparation, with what it costs. */
+    extraDay: { extraDay: idSchema },
     /** The GM starts a timer by hand. */
     timerStart: { timer: idSchema },
-    /** The GM applies the effects of a timer that has fired, which also clears it. */
+    /** The GM applies the effects of a timer that has fired, which also clears it. Any other timer is left alone. */
     timerEffectsApplied: { timer: idSchema },
     /** The GM clears a timer without applying anything, whether it has fired or is still running. */
     timerDismissed: { timer: idSchema },
 };
 
-export const eventSchema = kindUnionWith(sharedShape, eventKinds);
+// No more PCs can succeed than rolled. A field of one kind cannot be checked against another in the registry, so
+// this one check sits on the union.
+export const eventSchema = kindUnionWith(sharedShape, eventKinds).check((context) => {
+    const event = context.value;
+    if (event.kind !== 'complicationGroupResolved' || event.successes <= event.rollers) return;
+    context.issues.push({
+        code: 'too_big',
+        origin: 'number',
+        maximum: event.rollers,
+        inclusive: true,
+        input: event.successes,
+        path: ['successes'],
+    });
+});
 export type LogEvent = z.infer<typeof eventSchema>;
 export type EventKind = LogEvent['kind'];
 export type EventOf<Kind extends EventKind> = Extract<LogEvent, { kind: Kind }>;

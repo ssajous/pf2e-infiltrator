@@ -4,9 +4,11 @@ import { design as designOf, optionInput, twoOptions } from '../helpers';
 import {
     type Step,
     adjustAp,
+    adjustIp,
     apReason,
     complicationDismissed,
     complicationGroupResolved,
+    complicationPc,
     complicationResolved,
     complicationTriggered,
     endRound,
@@ -101,7 +103,7 @@ const design = {
     ],
 };
 const party = partyOf(4);
-const idle = { active: false, timesTriggered: 0, timesResolved: 0, blocked: [], resolvedPcs: [] };
+const idle = { active: false, timesTriggered: 0, timesResolved: 0, blocked: [], resolvedPcs: [], usableEdgePoints: [] };
 const to = (total: number) => adjustAp('visible', total);
 const attention = (steps: Step[], parts: Parameters<typeof play>[0] = design) =>
     play(parts, steps).attention.map((item) => item.kind === 'complication' && item.complication);
@@ -212,10 +214,32 @@ describe('triggers', () => {
         expect(state.log[0].changes).toEqual([{ kind: 'complicationTriggered', complication: 'porter', pc: 'pc3' }]);
     });
 
-    it('lets the GM name the PC of a complication that is already waiting', () => {
-        const state = play(design, [to(3), complicationTriggered('porter', 'pc1')]);
+    it('lets the GM name the PC a waiting complication falls on, and name another', () => {
+        const state = play(design, [to(3), complicationPc('porter', 'pc1')]);
         expect(state.complications.porter).toMatchObject({ timesTriggered: 1, pc: 'pc1', blocked: ['pc1'] });
-        expect(state.log[1].changes).toEqual([{ kind: 'complicationTriggered', complication: 'porter', pc: 'pc1' }]);
+        expect(state.log[1].changes).toEqual([{ kind: 'complicationPc', complication: 'porter', pc: 'pc1' }]);
+        const moved = play(design, [to(3), complicationPc('porter', 'pc1'), complicationPc('porter', 'pc4')]);
+        expect(moved.complications.porter).toMatchObject({ pc: 'pc4', blocked: ['pc4'] });
+    });
+
+    it('names no PC for a complication that is not waiting, and records nothing', () => {
+        const state = play(design, [complicationPc('porter', 'pc1')]);
+        expect(state.complications.porter).toMatchObject({ active: false, timesTriggered: 0 });
+        expect(state.attention).toEqual([]);
+        expect(state.log[0].changes).toEqual([]);
+    });
+
+    it('does not turn the naming of a PC into a trigger when the crossing that triggered it is undone', () => {
+        const log = logOf(to(3), complicationPc('porter', 'pc1'));
+        const undone = reduce(designOf(design), party, undo(log, 'e1'));
+        expect(undone.complications.porter).toMatchObject({ active: false, timesTriggered: 0, blocked: [] });
+        expect(undone.attention).toEqual([]);
+    });
+
+    it('leaves a waiting complication as it is when the GM triggers it again, even for another PC', () => {
+        const state = play(design, [complicationTriggered('porter', 'pc3'), complicationTriggered('porter', 'pc1')]);
+        expect(state.complications.porter).toMatchObject({ timesTriggered: 1, pc: 'pc3' });
+        expect(state.log[1].changes).toEqual([]);
     });
 
     it('leaves a waiting complication with the PC it fell on when another PC sets off its trigger', () => {
@@ -227,6 +251,24 @@ describe('triggers', () => {
 
     it('triggers by an effect', () => {
         expect(attention([apReason('spook')])).toEqual(['porter']);
+    });
+
+    it('falls on the PC of the result whose effect triggered it', () => {
+        const trips = {
+            criticalFailure: { effects: [{ kind: 'triggerComplication' as const, complication: 'porter' }] },
+        };
+        const trapped = {
+            ...design,
+            obstacles: [{ ...design.obstacles[0], results: trips }],
+            complications: [design.complications[0]],
+        };
+        const state = play(trapped, [result('door', 'criticalFailure', { pc: 'pc3' })]);
+        expect(state.complications.porter).toMatchObject({ active: true, pc: 'pc3', blocked: ['pc3'] });
+        expect(state.log[0].changes).toContainEqual({
+            kind: 'complicationTriggered',
+            complication: 'porter',
+            pc: 'pc3',
+        });
     });
 
     it('triggers at once what a run already meets when it opens, and notes it in the opening', () => {
@@ -364,6 +406,14 @@ describe('who rolls and who is blocked', () => {
         expect(all.log[4].changes[0]).toEqual({ kind: 'complicationResolved', complication: 'patrol' });
     });
 
+    it('applies nothing when a PC who has already faced it gets another result', () => {
+        const fail = complicationResolved({ complication: 'patrol', degree: 'failure', pc: 'pc1' });
+        const state = play(design, [complicationTriggered('patrol'), fail, fail], party);
+        expect(state.ap.total).toBe(1);
+        expect(state.log[2].changes).toEqual([]);
+        expect(state.complications.patrol).toMatchObject({ active: true, resolvedPcs: ['pc1'] });
+    });
+
     it('resolves an every-PC complication for everyone when the result names no PC', () => {
         const state = play(design, [
             complicationTriggered('patrol'),
@@ -447,6 +497,32 @@ describe('a complication with IP', () => {
         expect(state.complications.snapped).toMatchObject({ ip: 0, timesResolved: 0 });
         expect(state.log[0].changes).toEqual([]);
         expect(state.ap.total).toBe(2);
+    });
+
+    it('lets the GM change its IP by hand, between 0 and what it needs, and resolves it when the need is met', () => {
+        const up = play(quiet, [snap, adjustIp({ obstacle: 'snapped', amount: 1 })]);
+        expect(up.complications.snapped).toMatchObject({ active: true, ip: 1 });
+        expect(up.log[1].changes).toEqual([{ kind: 'complicationIp', complication: 'snapped', amount: 1 }]);
+
+        const down = play(quiet, [
+            snap,
+            adjustIp({ obstacle: 'snapped', amount: 1 }),
+            adjustIp({ obstacle: 'snapped', amount: -5 }),
+        ]);
+        expect(down.complications.snapped.ip).toBe(0);
+        expect(down.log[2].changes).toEqual([{ kind: 'complicationIp', complication: 'snapped', amount: -1 }]);
+
+        const met = play(quiet, [snap, adjustIp({ obstacle: 'snapped', amount: 9 })]);
+        expect(met.complications.snapped).toMatchObject({ active: false, timesResolved: 1 });
+        expect(met.log[1].changes).toEqual([
+            { kind: 'complicationIp', complication: 'snapped', amount: 2 },
+            { kind: 'complicationResolved', complication: 'snapped' },
+        ]);
+    });
+
+    it('has no IP to change by hand while it is not waiting, or when it has no IP at all', () => {
+        expect(play(quiet, [adjustIp({ obstacle: 'snapped', amount: 1 })]).log[0].changes).toEqual([]);
+        expect(play(design, [to(3), adjustIp({ obstacle: 'porter', amount: 1 })]).log[1].changes).toEqual([]);
     });
 
     it('ignores a result on a complication that has no IP, which is resolved, not worked on', () => {

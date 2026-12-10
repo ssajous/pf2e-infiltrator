@@ -12,9 +12,9 @@ const one = (kind: ElementKind, id: string | undefined): ElementReference[] =>
 const referencesOf = byKind<LogEvent, [], ElementReference[]>({
     start: ({ startOption }) => one('startOption', startOption),
     phaseChange: nothing,
-    // A result lands on an obstacle, or on a complication that has IP.
     result: ({ target }) => [{ expected: ['obstacle', 'complication'], id: target }],
-    adjustIp: ({ obstacle }) => one('obstacle', obstacle),
+    // Like a result, a manual IP change lands on an obstacle, or on a complication that has IP.
+    adjustIp: ({ obstacle }) => [{ expected: ['obstacle', 'complication'], id: obstacle }],
     adjustAp: nothing,
     adjustProgress: ({ objective }) => one('objective', objective),
     markPcDone: ({ objective }) => one('objective', objective),
@@ -29,14 +29,17 @@ const referencesOf = byKind<LogEvent, [], ElementReference[]>({
     applyOptionEffect: ({ target, option }) => [{ expected: ['obstacle'], id: target, option }],
     // A granted Edge Point is a copy, so it outlives the library entry it came from.
     edgePointGrant: nothing,
+    edgePointHolder: nothing,
     edgePointSpend: nothing,
     edgePointReveal: nothing,
     complicationTriggered: ({ complication }) => one('complication', complication),
+    complicationPc: ({ complication }) => one('complication', complication),
     complicationDismissed: ({ complication }) => one('complication', complication),
     complicationResolved: ({ complication }) => one('complication', complication),
     complicationGroupResolved: ({ complication }) => one('complication', complication),
     opportunityResult: ({ opportunity }) => one('opportunity', opportunity),
     preparationResult: ({ activity }) => one('activity', activity),
+    extraDay: ({ extraDay }) => one('extraDay', extraDay),
     timerStart: ({ timer }) => one('timer', timer),
     timerEffectsApplied: ({ timer }) => one('timer', timer),
     timerDismissed: ({ timer }) => one('timer', timer),

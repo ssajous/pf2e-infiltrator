@@ -3,21 +3,24 @@ import { byKind } from '../kinds';
 import type { EventOf, LogEvent, Phase } from '../schema/events';
 import { adjustApByHand, changeAp, jumpToBand } from './awareness';
 import { clockAmount } from './clock';
-import { dismissComplication, triggerByHand } from './complications';
+import { dismissComplication, nameComplicationPc, triggerComplication } from './complications';
 import { applyEffects } from './effects';
-import { grantByEvent } from './edge-points';
+import { grantByEvent, reveal, setHolder, spend } from './edge-points';
 import { setFlag } from './flags';
 import { setObjectiveHidden } from './objective-visibility';
 import { earnIp } from './progress';
-import { type Replay, pairKey } from './replay';
+import { DECLINED, type Replay, pairKey } from './replay';
 import {
+    adjustComplicationIp,
     complicationGroupResolved,
     complicationResolved,
+    extraDay,
     opportunityResult,
+    preparationResult,
     resultOnComplication,
 } from './side-events';
 import type { Change } from './state';
-import { clearTimer, startTimer, tickTimers } from './timers';
+import { clearTimer, hasFired, startTimer, tickTimers } from './timers';
 
 function setPhase(replay: Replay, phase: Phase): void {
     if (replay.ledger.phase === phase) return;
@@ -27,9 +30,9 @@ function setPhase(replay: Replay, phase: Phase): void {
 
 // Only the first start counts, so that a start option's Awareness Points are never added twice. To change the start
 // option, the GM undoes the start.
-function start({ startOption }: EventOf<'start'>, replay: Replay): void {
+function start({ startOption }: EventOf<'start'>, replay: Replay): typeof DECLINED | void {
     const { design, ledger } = replay;
-    if (ledger.started) return;
+    if (ledger.started) return DECLINED;
     ledger.started = true;
     setPhase(replay, 'infiltration');
     const option = design.startOptions.find(({ id }) => id === startOption);
@@ -65,16 +68,17 @@ function result(event: EventOf<'result'>, replay: Replay): void {
 }
 
 // The effects of one option on their own. It is no result: it earns nothing and records no success.
-function applyOptionEffect({ target, option: id }: EventOf<'applyOptionEffect'>, replay: Replay): void {
+function applyOptionEffect({ target, option: id, pc }: EventOf<'applyOptionEffect'>, replay: Replay): void {
     const option = replay.obstacles.get(target)?.options.find((candidate) => candidate.id === id);
     if (!option) return;
     replay.ledger.unnamedSuccess.delete(target);
-    applyEffects(replay, option.onSuccess);
+    applyEffects(replay, option.onSuccess, { pc });
 }
 
-function adjustIp({ obstacle: id, amount, pc }: EventOf<'adjustIp'>, replay: Replay): void {
-    const obstacle = replay.obstacles.get(id);
-    if (obstacle) earnIp(replay, obstacle, amount, pc);
+function adjustIp(event: EventOf<'adjustIp'>, replay: Replay): void {
+    const obstacle = replay.obstacles.get(event.obstacle);
+    if (!obstacle) return adjustComplicationIp(event, replay);
+    earnIp(replay, obstacle, event.amount, event.pc);
 }
 
 function adjustProgress({ objective, amount }: EventOf<'adjustProgress'>, replay: Replay): void {
@@ -113,10 +117,12 @@ function apReason({ reason: id }: EventOf<'apReason'>, replay: Replay): void {
     }
 }
 
-// The timer is cleared before its effects apply, so that an effect can start the same timer again.
-function timerEffectsApplied({ timer: id }: EventOf<'timerEffectsApplied'>, replay: Replay): void {
-    const timer = replay.design.timers.find((candidate) => candidate.id === id);
-    if (!timer) return;
+// Only a timer that has fired and still waits has effects to apply: a second click, or a click after the End round
+// that fired it was undone, must apply nothing. The timer is cleared before its effects apply, so that an effect can
+// start the same timer again.
+function timerEffectsApplied({ timer: id }: EventOf<'timerEffectsApplied'>, replay: Replay): typeof DECLINED | void {
+    const timer = replay.timers.get(id);
+    if (!timer || !hasFired(replay, id)) return DECLINED;
     clearTimer(replay, id);
     applyEffects(replay, timer.effects);
 }
@@ -129,10 +135,7 @@ function mark(replay: Replay, marks: Set<string>, key: string, marked: boolean, 
     replay.changes.push(change);
 }
 
-/** An event kind the replay does not act on yet. It stays in the log and changes nothing. */
-const notReplayedYet = (): void => {};
-
-export const applyEvent = byKind<LogEvent, [replay: Replay], void>({
+export const applyEvent = byKind<LogEvent, [replay: Replay], typeof DECLINED | void>({
     start,
     phaseChange: ({ phase }, replay) => setPhase(replay, phase),
     result,
@@ -158,14 +161,17 @@ export const applyEvent = byKind<LogEvent, [replay: Replay], void>({
     objectiveHidden: ({ objective, hidden }, replay) => setObjectiveHidden(replay, objective, hidden),
     applyOptionEffect,
     edgePointGrant: (event, replay) => grantByEvent(replay, event),
-    edgePointSpend: notReplayedYet,
-    edgePointReveal: notReplayedYet,
-    complicationTriggered: ({ complication, pc }, replay) => triggerByHand(replay, complication, pc),
+    edgePointHolder: ({ edgePoint, holder }, replay) => setHolder(replay, edgePoint, holder),
+    edgePointSpend: ({ edgePoint }, replay) => spend(replay, edgePoint),
+    edgePointReveal: ({ edgePoint, to }, replay) => reveal(replay, edgePoint, to),
+    complicationTriggered: ({ complication, pc }, replay) => triggerComplication(replay, complication, pc),
+    complicationPc: ({ complication, pc }, replay) => nameComplicationPc(replay, complication, pc),
     complicationDismissed: ({ complication }, replay) => dismissComplication(replay, complication),
     complicationResolved,
     complicationGroupResolved,
     opportunityResult,
-    preparationResult: notReplayedYet,
+    preparationResult,
+    extraDay,
     timerStart: ({ timer }, replay) => startTimer(replay, timer),
     timerEffectsApplied,
     timerDismissed: ({ timer }, replay) => clearTimer(replay, timer),

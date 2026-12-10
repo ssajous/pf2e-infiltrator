@@ -33,6 +33,11 @@ const CHANGE_KINDS: Record<Change['kind'], true> = {
     complicationDismissed: true,
     complicationResolved: true,
     complicationIp: true,
+    edgePointHolder: true,
+    edgePointSpent: true,
+    edgePointRevealed: true,
+    extraDayTaken: true,
+    complicationPc: true,
 };
 
 /** Every effect kind, typed the same way. */

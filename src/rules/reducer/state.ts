@@ -2,6 +2,7 @@ import type { TrackThreshold } from '../awareness';
 import type { ResolvedDc } from '../dc';
 import type { ElementReference } from '../elements';
 import type { DifficultyTag } from '../schema/checks';
+import type { Degree } from '../schema/common';
 import type { EdgePoint } from '../schema/edge-points';
 import type { ApPool, Effect } from '../schema/effects';
 import type { LogEvent, Phase } from '../schema/events';
@@ -102,6 +103,8 @@ export interface ObstacleState {
     /** For an individual obstacle, each party member's progress by PC id. Empty for a group obstacle. */
     pcs: Record<string, PcProgress>;
     options: Record<string, OptionState>;
+    /** The unspent Edge Points meant for a check here, by id. A hint: any Edge Point can be spent anywhere. */
+    usableEdgePoints: string[];
     /**
      * The open options whose `onSuccess` effects may be owed: the last result on the obstacle was a success that
      * named no option, so none of them was applied. Empty otherwise. An `applyOptionEffect` event applies one.
@@ -168,6 +171,8 @@ export interface ComplicationState {
     ip?: number;
     need?: number;
     options: Record<string, OptionState>;
+    /** The unspent Edge Points meant for a check here, by id. A hint: any Edge Point can be spent anywhere. */
+    usableEdgePoints: string[];
 }
 
 /**
@@ -176,6 +181,52 @@ export interface ComplicationState {
  */
 export type AttentionItem =
     { kind: 'complication'; complication: string } | { kind: 'timer'; timer: string; effects: Effect[] };
+
+/** One result on a preparation activity. */
+export interface ActivityResultState {
+    /** The id of the result's event. */
+    event: string;
+    pc?: string;
+    /** What was really rolled. */
+    degree: Degree;
+    /** What the players are shown: the design's `fakeAs` for that degree, or the degree itself. */
+    shown: Degree;
+    option?: string;
+}
+
+export interface ActivityState {
+    /** A hint for the GM, not a gate: a result on an activity applies whether or not it is available. */
+    available: boolean;
+    /**
+     * Why it is not available: its most `attempts` are used, the party has reached its limit (`partyLimit`), or its
+     * `requirements` do not hold. The limit for one PC is not here but in `PreparationState.pcs`.
+     */
+    unavailable?: 'attempts' | 'partyLimit' | 'requirements';
+    attempts: number;
+    /** Present when the activity has a most number of attempts, which is for the whole party. */
+    attemptsLeft?: number;
+    /** The PCs who have attempted it, each once, in the order they first did. */
+    attemptedBy: string[];
+    /** A result on it was a success by its true degree. */
+    succeeded: boolean;
+    results: ActivityResultState[];
+    options: Record<string, OptionState>;
+}
+
+export interface PreparationState {
+    /** Preparation is over: the run has left the preparation phase. */
+    locked: boolean;
+    /** The days of preparation so far: the first, and each extra day taken. Limits are for one day each. */
+    days: number;
+    /** Every preparation result so far, whoever rolled. */
+    attempts: number;
+    /** What is left of the party's limit over the days so far. Absent when the design sets no party limit. */
+    attemptsLeft?: number;
+    /** Each party member's attempts, and what is left of the limit for one PC when the design sets one. */
+    pcs: Record<string, { attempts: number; attemptsLeft?: number }>;
+    activities: Record<string, ActivityState>;
+    extraDays: Record<string, { taken: boolean }>;
+}
 
 /** An Edge Point the party holds. Its id is stable across replays of the same log. */
 export interface HeldEdgePoint {
@@ -186,6 +237,21 @@ export interface HeldEdgePoint {
     libraryId?: string;
     /** The event that granted it. Absent when it was granted before any event. */
     grantedBy?: string;
+    /** The PC who earned it. Edge Points are the party's; a holder is only whose it is in the fiction. */
+    holder?: string;
+    spent: boolean;
+    /**
+     * Whom its truth has been revealed to. Absent until the GM reveals it. One revealed to a holder it does not
+     * have is revealed to everyone.
+     */
+    revealedTo?: 'everyone' | 'holder';
+    /** It is not what it seems: any kind but a good one. Players cannot tell until it is revealed to them. */
+    poisoned: boolean;
+    /**
+     * The result to offer the GM once it is spent: a success for one that works, a critical failure for a cursed
+     * one. Absent for a dud, which does nothing. Spending applies no result by itself.
+     */
+    suggests?: Degree;
 }
 
 /** A reminder effect: shown to the GM where it came up, never applied. */
@@ -208,10 +274,15 @@ export type Change =
     | { kind: 'objectiveComplete'; objective: string }
     | { kind: 'thresholdReached'; threshold: string }
     | { kind: 'edgePointGranted'; edgePoint: string }
+    | { kind: 'edgePointHolder'; edgePoint: string; holder?: string }
+    | { kind: 'edgePointSpent'; edgePoint: string }
+    | { kind: 'edgePointRevealed'; edgePoint: string; to: 'everyone' | 'holder' }
+    | { kind: 'extraDayTaken'; extraDay: string }
     | { kind: 'timerStarted'; timer: string }
     | { kind: 'timerFired'; timer: string }
     | { kind: 'timerCleared'; timer: string }
     | { kind: 'complicationTriggered'; complication: string; pc?: string }
+    | { kind: 'complicationPc'; complication: string; pc: string }
     | { kind: 'complicationDismissed'; complication: string }
     | { kind: 'complicationResolved'; complication: string }
     | { kind: 'complicationIp'; complication: string; amount: number }
@@ -224,8 +295,8 @@ export interface LogEntry {
     /** Empty for an undone event, an orphaned one, and one that changed nothing. */
     changes: Change[];
     /**
-     * The event points at an id the design no longer has, so it had no effect. The one exception is a start, which
-     * still starts the run without its start option.
+     * The event points at an id the design no longer has, so it had no effect, with two exceptions: a start still
+     * starts the run without its start option, and the Edge Points an event recorded as granted are still held.
      */
     missing?: ElementReference;
 }
@@ -253,6 +324,7 @@ export interface RunState {
     complications: Record<string, ComplicationState>;
     opportunities: Record<string, OpportunityState>;
     timers: Record<string, TimerState>;
+    preparation: PreparationState;
     /** The Edge Points the party holds, in the order they were granted. */
     edgePoints: HeldEdgePoint[];
     /** What waits for the GM, oldest first. Orphaned events are in `orphans`. */

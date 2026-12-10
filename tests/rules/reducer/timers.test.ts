@@ -161,10 +161,29 @@ describe('dealing with a fired timer', () => {
         expect(state.attention).toEqual([]);
     });
 
-    it('lets the GM apply the effects early, which also stops the countdown', () => {
-        const state = play(quiet, [timerStart('tide'), timerEffectsApplied('tide')]);
-        expect(state.flags.flooded).toBe(true);
-        expect(state.timers.tide).toEqual({ status: 'idle' });
+    it('applies nothing for a timer that has not fired: one still running, or one never started', () => {
+        const running = play(quiet, [timerStart('tide'), timerEffectsApplied('tide')]);
+        expect(running.flags.flooded).toBe(false);
+        expect(running.timers.tide).toEqual({ status: 'running', roundsLeft: 1 });
+        expect(running.log[1].changes).toEqual([]);
+
+        const idle = play(quiet, [timerEffectsApplied('bell')]);
+        expect(idle.ap.total).toBe(0);
+        expect(idle.log[0].changes).toEqual([]);
+    });
+
+    it('applies the effects once when the GM clicks twice', () => {
+        const state = play(quiet, [...fired, timerEffectsApplied('bell'), timerEffectsApplied('bell')]);
+        expect(state.ap.total).toBe(3);
+        expect(state.log[4].changes).toEqual([]);
+    });
+
+    it('applies nothing once the End round that fired the timer is undone', () => {
+        const log = logOf(timerStart('tide'), endRound(), timerEffectsApplied('tide'));
+        expect(reduce(designOf(quiet), partyOf(), log).flags.flooded).toBe(true);
+        const undone = reduce(designOf(quiet), partyOf(), undo(log, 'e2'));
+        expect(undone.flags.flooded).toBe(false);
+        expect(undone.timers.tide).toEqual({ status: 'running', roundsLeft: 1 });
     });
 
     it('can start again once cleared, even by its own effects', () => {

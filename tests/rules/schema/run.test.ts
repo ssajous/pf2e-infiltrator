@@ -67,11 +67,15 @@ describe('parseRun', () => {
             { kind: 'edgePointGrant', edgePoint: { name: 'Pass' }, libraryId: 'pass', holder: 'pc1' },
             { edgePoint: { name: 'Pass', playerText: '', gmTruth: '', kind: 'good' } },
         ],
+        [{ kind: 'edgePointHolder', edgePoint: 'e7', holder: 'pc1' }],
+        [{ kind: 'edgePointHolder', edgePoint: 'e7-2' }],
         [{ kind: 'edgePointSpend', edgePoint: 'e7' }],
         [{ kind: 'edgePointReveal', edgePoint: 'e7', to: 'holder' }],
         [{ kind: 'applyOptionEffect', target: 'gate', option: 'force' }],
+        [{ kind: 'applyOptionEffect', target: 'gate', option: 'force', pc: 'pc1' }],
         [{ kind: 'complicationTriggered', complication: 'dog' }],
         [{ kind: 'complicationTriggered', complication: 'dog', pc: 'pc1' }],
+        [{ kind: 'complicationPc', complication: 'dog', pc: 'pc2' }],
         [{ kind: 'complicationDismissed', complication: 'dog' }],
         [{ kind: 'complicationResolved', complication: 'dog' }],
         [{ kind: 'complicationResolved', complication: 'dog', degree: 'failure', option: 'run', pc: 'pc1' }],
@@ -79,6 +83,28 @@ describe('parseRun', () => {
         [{ kind: 'opportunityResult', opportunity: 'keys', degree: 'success' }],
         [{ kind: 'opportunityResult', opportunity: 'keys' }],
         [{ kind: 'preparationResult', activity: 'scout', degree: 'criticalFailure', option: 'watch', pc: 'pc1' }],
+        [{ kind: 'extraDay', extraDay: 'second-day' }],
+        [
+            {
+                kind: 'preparationResult',
+                activity: 'scout',
+                degree: 'failure',
+                granted: [
+                    { id: 'e1-1', edgePoint: { name: 'Plan', kind: 'cursed' }, libraryId: 'plan' },
+                    { id: 'e1-2', edgePoint: { name: 'Tip' } },
+                ],
+            },
+            {
+                granted: [
+                    {
+                        id: 'e1-1',
+                        edgePoint: { name: 'Plan', playerText: '', gmTruth: '', kind: 'cursed' },
+                        libraryId: 'plan',
+                    },
+                    { id: 'e1-2', edgePoint: { name: 'Tip', playerText: '', gmTruth: '', kind: 'good' } },
+                ],
+            },
+        ],
         [{ kind: 'timerStart', timer: 'bell' }],
         [{ kind: 'timerEffectsApplied', timer: 'bell' }],
         [{ kind: 'timerDismissed', timer: 'bell' }],
@@ -118,9 +144,20 @@ describe('parseRun', () => {
         expect(errorsOf(runInput({ e1: { ...stamp, kind: 'jump' } }))[0].path).toEqual(['log', 'e1', 'band']);
     });
 
-    it('rejects a group resolution with a negative count', () => {
-        const event = { ...stamp, kind: 'complicationGroupResolved', complication: 'dog', successes: -1, rollers: 4 };
-        expect(errorsOf(runInput({ e1: event }))[0].path).toEqual(['log', 'e1', 'successes']);
+    it.each([
+        ['a negative count of successes', -1, 4, 'successes'],
+        ['nobody rolling', 0, 0, 'rollers'],
+        ['more successes than rollers', 5, 4, 'successes'],
+    ])('rejects a group resolution with %s', (_label, successes, rollers, field) => {
+        const event = { ...stamp, kind: 'complicationGroupResolved', complication: 'dog', successes, rollers };
+        const [error] = errorsOf(runInput({ e1: event }));
+        expect(error.path).toEqual(['log', 'e1', field]);
+        expect(JSON.stringify(error)).not.toMatch(/message|Invalid/);
+    });
+
+    it('accepts a group resolution where everyone succeeded', () => {
+        const event = { ...stamp, kind: 'complicationGroupResolved', complication: 'dog', successes: 4, rollers: 4 };
+        expect(parseRun(runInput({ e1: event })).ok).toBe(true);
     });
 
     it('rejects another schema version, a missing design and a value that is no run', () => {
@@ -159,14 +196,17 @@ describe('runJsonSchema', () => {
             'objectiveHidden',
             'applyOptionEffect',
             'edgePointGrant',
+            'edgePointHolder',
             'edgePointSpend',
             'edgePointReveal',
             'complicationTriggered',
+            'complicationPc',
             'complicationDismissed',
             'complicationResolved',
             'complicationGroupResolved',
             'opportunityResult',
             'preparationResult',
+            'extraDay',
             'timerStart',
             'timerEffectsApplied',
             'timerDismissed',

@@ -1,4 +1,5 @@
 import { nextSequence } from '../rules/events';
+import { withGrantSnapshot } from '../rules/grants';
 import { NO_PARTY } from '../rules/party';
 import { reduce } from '../rules/reducer';
 import type { RunState } from '../rules/reducer/state';
@@ -84,7 +85,7 @@ export async function appendEvent(
         const stored = storedRun(runPage);
         if (!stored.ok) return [];
         const before = currentState(runPage);
-        const event = build(stampFor(stored.run.log));
+        const event = snapshotGrants(before, stored.run.log, build(stampFor(stored.run.log)));
         const fields = Object.fromEntries(
             Object.entries(alongside).map(([field, value]) => [`system.${field}`, value]),
         );
@@ -92,6 +93,16 @@ export async function appendEvent(
         return cardsAfter(before, currentState(runPage), event.id);
     });
     await postChatCards(cards);
+}
+
+/**
+ * The event with the Edge Points its effects grant recorded in it, so that a held Edge Point never changes or vanishes
+ * when the design is imported again (`withGrantSnapshot`, rules). Every append goes through here.
+ */
+function snapshotGrants(reading: RunReading, log: Log, event: LogEvent): LogEvent {
+    if (!reading.ok) return event;
+    const { design, party } = reading.view;
+    return withGrantSnapshot(design, party.found ? party.party : NO_PARTY, log, event);
 }
 
 /** The chat cards an appended event posts: what changed between the run before it and after it. */

@@ -5,7 +5,7 @@ import type { EventKind, EventOf, EventStamp, LogEvent, Phase } from './schema/e
 import type { Log } from './schema/run';
 
 /** The fields of an event that belong to its kind. */
-type Fields<Kind extends EventKind> = Omit<EventOf<Kind>, keyof EventStamp | 'undone' | 'kind'>;
+type Fields<Kind extends EventKind> = Omit<EventOf<Kind>, keyof EventStamp | 'undone' | 'granted' | 'kind'>;
 
 // A field left out and a field set to `undefined` would be stored differently, so only the first form is built.
 function withoutUndefined<Value extends object>(value: Value): Value {
@@ -65,15 +65,34 @@ export const flagChangeEvent = (stamp: EventStamp, flag: string, value: boolean)
 export const objectiveHiddenEvent = (stamp: EventStamp, objective: string, hidden: boolean) =>
     event('objectiveHidden', stamp, { objective, hidden });
 
-export const applyOptionEffectEvent = (stamp: EventStamp, target: string, option: string) =>
-    event('applyOptionEffect', stamp, { target, option });
+export const applyOptionEffectEvent = (stamp: EventStamp, target: string, option: string, pc?: string) =>
+    event('applyOptionEffect', stamp, { target, option, pc });
 
 /** A grant stores the whole Edge Point. `libraryId` only notes which library entry it was copied from. */
-export const edgePointGrantEvent = (stamp: EventStamp, edgePoint: EdgePoint, libraryId?: string) =>
-    event('edgePointGrant', stamp, { edgePoint, libraryId });
+export const edgePointGrantEvent = (stamp: EventStamp, edgePoint: EdgePoint, libraryId?: string, holder?: string) =>
+    event('edgePointGrant', stamp, { edgePoint, libraryId, holder });
+
+/** Sets who holds a held Edge Point. With no holder it belongs to the party as a whole again. */
+export const edgePointHolderEvent = (stamp: EventStamp, edgePoint: string, holder?: string) =>
+    event('edgePointHolder', stamp, { edgePoint, holder });
+
+export const edgePointSpendEvent = (stamp: EventStamp, edgePoint: string) =>
+    event('edgePointSpend', stamp, { edgePoint });
+
+export const edgePointRevealEvent = (stamp: EventStamp, edgePoint: string, to: Fields<'edgePointReveal'>['to']) =>
+    event('edgePointReveal', stamp, { edgePoint, to });
+
+export const preparationResultEvent = (stamp: EventStamp, result: Fields<'preparationResult'>) =>
+    event('preparationResult', stamp, result);
+
+export const extraDayEvent = (stamp: EventStamp, extraDay: string) => event('extraDay', stamp, { extraDay });
 
 export const complicationTriggeredEvent = (stamp: EventStamp, complication: string, pc?: string) =>
     event('complicationTriggered', stamp, { complication, pc });
+
+/** Names the PC a waiting complication falls on. */
+export const complicationPcEvent = (stamp: EventStamp, complication: string, pc: string) =>
+    event('complicationPc', stamp, { complication, pc });
 
 export const complicationDismissedEvent = (stamp: EventStamp, complication: string) =>
     event('complicationDismissed', stamp, { complication });

@@ -6,6 +6,8 @@ import { applyOptionEffect, apReason, edgePointGrant, flagChange, logOf, partyOf
 const pass = { name: 'Pass', playerText: 'A stamped pass', gmTruth: 'Genuine', kind: 'good' as const };
 const reason = (id: string, effects: object[]) => ({ id, label: id, effects: effects as never });
 const grant = (edgePoint: string | object) => ({ kind: 'grantEdgePoint', edgePoint });
+/** A good Edge Point as it is first held. */
+const fresh = { spent: false, poisoned: false, suggests: 'success' };
 
 describe('Edge Points granted', () => {
     const library = {
@@ -29,7 +31,7 @@ describe('Edge Points granted', () => {
 
     it('holds an Edge Point granted by an event under the id of that event, with the whole Edge Point', () => {
         const state = play(library, [edgePointGrant(pass, 'pass')]);
-        expect(state.edgePoints).toEqual([{ id: 'e1', edgePoint: pass, libraryId: 'pass', grantedBy: 'e1' }]);
+        expect(state.edgePoints).toEqual([{ id: 'e1', edgePoint: pass, libraryId: 'pass', grantedBy: 'e1', ...fresh }]);
         expect(state.log[0].changes).toEqual([{ kind: 'edgePointGranted', edgePoint: 'e1' }]);
     });
 
@@ -41,7 +43,9 @@ describe('Edge Points granted', () => {
 
     it('copies a library Edge Point granted by an effect, and gives it the event id and its number', () => {
         const state = play(library, [apReason('favour')]);
-        expect(state.edgePoints).toEqual([{ id: 'e1-1', edgePoint: pass, libraryId: 'pass', grantedBy: 'e1' }]);
+        expect(state.edgePoints).toEqual([
+            { id: 'e1-1', edgePoint: pass, libraryId: 'pass', grantedBy: 'e1', ...fresh },
+        ]);
         expect(state.log[0].changes).toEqual([{ kind: 'edgePointGranted', edgePoint: 'e1-1' }]);
     });
 
@@ -167,6 +171,23 @@ describe('the effects of an option when the result did not name it', () => {
         const state = play(design, [applyOptionEffect('door', 'wedge')]);
         expect(state.flags.jammed).toBe(true);
         expect(state.obstacles.door.ip).toBe(0);
+    });
+
+    it('gives IP that an option effect grants on an individual obstacle to the PC the event names', () => {
+        const helps = { onSuccess: [{ kind: 'ip', obstacle: 'climb', amount: 1 }] };
+        const climb = { id: 'climb', name: 'Climb', scope: 'individual' as const, ip: 2, options: twoOptions() };
+        const rope = {
+            id: 'rope',
+            name: 'Rope',
+            scope: 'group' as const,
+            ip: 2,
+            options: [optionInput('throw', helps)],
+        };
+        const parts = { obstacles: [rope, climb] };
+        const named = play(parts, [applyOptionEffect('rope', 'throw', 'pc2')]);
+        expect(named.obstacles.climb.pcs.pc2).toEqual({ ip: 1, done: false });
+        expect(named.log[0].changes).toEqual([{ kind: 'ip', obstacle: 'climb', amount: 1, pc: 'pc2' }]);
+        expect(play(parts, [applyOptionEffect('rope', 'throw')]).log[0].changes).toEqual([]);
     });
 
     it('does not offer an option that is closed', () => {

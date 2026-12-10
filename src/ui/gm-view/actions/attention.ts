@@ -3,6 +3,7 @@ import { setHasActed, setUndone } from '../../../foundry/run-store';
 import {
     complicationDismissedEvent,
     complicationGroupResolvedEvent,
+    complicationPcEvent,
     complicationResolvedEvent,
     complicationTriggeredEvent,
     resultEvent,
@@ -27,14 +28,13 @@ const complicationPc = (target: HTMLElement): string | undefined => optionalOf(t
 /** The right column's buttons: "Needs attention", the trigger button, has acted and the log. */
 export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
     /**
-     * One PC: names who it falls on, which the rules record by triggering it again by hand. Every PC: picks whose
-     * result comes next.
+     * One PC: names who it falls on. Every PC: picks whose result comes next.
      */
     async setComplicationPc(_event, target) {
         const complication = dataOf(target, 'complication');
         const pc = dataOf(target, 'pc');
         if (dataOf(target, 'rollers') === 'onePc') {
-            await this.append((stamp) => complicationTriggeredEvent(stamp, complication, pc));
+            await this.append((stamp) => complicationPcEvent(stamp, complication, pc));
             return;
         }
         await toggleIn(this, this.pickedPcs, complication, pc, 'right');

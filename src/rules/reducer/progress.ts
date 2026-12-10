@@ -3,13 +3,11 @@ import { byKind } from '../kinds';
 import { resolveScaled } from '../scaled';
 import type { Completion, Objective } from '../schema/objectives';
 import type { Obstacle } from '../schema/obstacles';
-import { type Replay, pairKey } from './replay';
+import { type Replay, memberIds, pairKey } from './replay';
 import type { PcProgress } from './state';
 
 /** Who holds the IP of a group obstacle. No PC id is empty, so it cannot collide with one. */
 const PARTY_POOL = '';
-
-const memberIds = ({ party }: Replay): string[] => party.members.map(({ id }) => id);
 
 export const ipNeeded = (replay: Replay, obstacle: Obstacle): number =>
     resolveScaled(obstacle.ip, replay.party.members.length);

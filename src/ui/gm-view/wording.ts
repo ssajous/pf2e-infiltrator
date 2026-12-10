@@ -9,6 +9,7 @@ const WORDED_FIELDS: Record<string, string> = {
     degree: 'Degree',
     pool: 'GmView.Pool',
     phase: 'GmView.Phase',
+    to: 'GmView.Reveal',
 };
 
 /**

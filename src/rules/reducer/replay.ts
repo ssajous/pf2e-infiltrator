@@ -3,11 +3,15 @@ import type { ConditionFacts } from '../conditions';
 import { type ElementKind, elementIds } from '../elements';
 import type { Party } from '../party';
 import type { Design } from '../schema/design';
+import type { EdgePoint } from '../schema/edge-points';
 import type { ApPool } from '../schema/effects';
-import type { LogEvent, Phase } from '../schema/events';
+import type { EventOf, LogEvent, Phase } from '../schema/events';
+import type { Complication } from '../schema/complications';
 import type { Objective } from '../schema/objectives';
 import type { Obstacle } from '../schema/obstacles';
-import type { Change, HeldEdgePoint } from './state';
+import type { Opportunity } from '../schema/opportunities';
+import type { Timer } from '../schema/timers';
+import type { Change } from './state';
 
 /** The facts a replay accumulates. Everything else about a run is worked out from these and the design. */
 export interface Ledger {
@@ -40,19 +44,38 @@ export interface Ledger {
     /** How often each opportunity has been attempted, and the ones that have succeeded. */
     timesUsed: Map<string, number>;
     succeededOpportunities: Set<string>;
-    edgePoints: HeldEdgePoint[];
+    edgePoints: Held[];
+    /** The preparation results so far, in order, and the extra days the party took. */
+    preparationResults: EventOf<'preparationResult'>[];
+    extraDaysTaken: Set<string>;
     /** Rounds left by timer. A timer that is not in the map is idle; one with no rounds left has fired. */
-    timers: Map<string, number>;
+    roundsLeft: Map<string, number>;
     /** The complications that wait for the GM, and how often each has been triggered and resolved. */
-    complications: Map<string, Activation>;
+    waiting: Map<string, Activation>;
     timesTriggered: Map<string, number>;
     timesResolved: Map<string, number>;
     /** What waits for the GM, oldest first. */
     attention: { kind: 'timer' | 'complication'; id: string }[];
-    /** Obstacles whose last result was a success that named no option. */
+    /**
+     * Obstacles whose last result was a success that named no option. One flag for the obstacle, not one for each
+     * success: it is a hint that an option's effects may be owed, and the GM can apply an option's effects at any
+     * time, so nothing depends on it being exact.
+     */
     unnamedSuccess: Set<string>;
     /** Objectives the GM has hidden or shown, overriding the design's `hidden`. */
     hiddenObjectives: Map<string, boolean>;
+}
+
+/** An Edge Point the party holds, as the replay keeps it. */
+export interface Held {
+    id: string;
+    edgePoint: EdgePoint;
+    libraryId?: string;
+    grantedBy?: string;
+    holder?: string;
+    spent: boolean;
+    /** Whom the GM revealed its truth to, as the reveal said it. */
+    revealedTo?: 'everyone' | 'holder';
 }
 
 /** A complication that has been triggered and waits for the GM. */
@@ -71,15 +94,22 @@ export interface Replay {
     party: Party;
     ids: Record<ElementKind, string[]>;
     track: TrackThreshold[];
+    /** The design's elements by id, for the kinds a replay looks up. */
     obstacles: Map<string, Obstacle>;
     objectives: Map<string, Objective>;
+    complications: Map<string, Complication>;
+    opportunities: Map<string, Opportunity>;
+    timers: Map<string, Timer>;
     ledger: Ledger;
     /** What conditions can ask, answered from the replay as it stands when they ask. */
     facts: ConditionFacts;
     /** The event being replayed. None while the run is opened, before the first event. */
     event?: LogEvent;
     changes: Change[];
-    /** How many Edge Points the effects of the current event have granted. */
+    /**
+     * How many Edge Points the effects of the current event have granted. For an event that recorded its grants,
+     * how many grant effects have fired, which is how far into the record replay is.
+     */
     grantsByEffect: number;
     /** The objectives whose completion is being worked out right now, to stop a condition from asking in circles. */
     beingCompleted: Set<string>;
@@ -116,8 +146,10 @@ function openLedger(design: Design): Ledger {
         timesUsed: new Map(),
         succeededOpportunities: new Set(),
         edgePoints: [],
-        timers: new Map(),
-        complications: new Map(),
+        preparationResults: [],
+        extraDaysTaken: new Set(),
+        roundsLeft: new Map(),
+        waiting: new Map(),
         timesTriggered: new Map(),
         timesResolved: new Map(),
         attention: [],
@@ -137,12 +169,24 @@ export function openReplay(design: Design, party: Party): Omit<Replay, 'facts'> 
         track: thresholdTrack(design.awareness),
         obstacles: indexById(design.obstacles),
         objectives: indexById(design.objectives),
+        complications: indexById(design.complications),
+        opportunities: indexById(design.opportunities),
+        timers: indexById(design.timers),
         ledger: openLedger(design),
         changes: [],
         grantsByEffect: 0,
         beingCompleted: new Set(),
     };
 }
+
+/**
+ * What an event handler answers when the run as it stands gives the event nothing to do: a second click, or an event
+ * whose ground an undo took away. Such an event grants nothing it recorded either.
+ */
+export const DECLINED = 'declined';
+
+/** The ids of the party's current members. */
+export const memberIds = ({ party }: Pick<Replay, 'party'>): string[] => party.members.map(({ id }) => id);
 
 /** The key of something recorded about a pair of ids. The first is a design id, which holds no colon. */
 export const pairKey = (first: string, second: string): string => `${first}:${second}`;

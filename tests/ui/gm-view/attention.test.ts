@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { activeTimers, attentionModel, triggerChoices } from '../../../src/ui/gm-view/models/attention';
-import {
-    adjustAp,
-    complicationResolved,
-    complicationTriggered,
-    endRound,
-    result,
-    start,
-} from '../../rules/reducer/helpers';
+import { adjustAp, complicationPc, complicationResolved, endRound, result, start } from '../../rules/reducer/helpers';
 import { example, inputOf, run } from './helpers';
 import { reduce } from '../../../src/rules/reducer';
 import { logOf } from '../../rules/reducer/helpers';
@@ -29,7 +22,7 @@ describe('attentionModel', () => {
     });
 
     it('marks the PC a one-PC complication falls on', () => {
-        const state = run(start('quiet-night'), adjustAp('visible', 4), complicationTriggered('curious-porter', 'pc3'));
+        const state = run(start('quiet-night'), adjustAp('visible', 4), complicationPc('curious-porter', 'pc3'));
         const [porter] = attentionModel(inputOf(state));
         expect(porter.kind === 'complication' && porter.pcs.filter(({ picked }) => picked).map(({ id }) => id)).toEqual(
             ['pc3'],

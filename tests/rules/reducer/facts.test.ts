@@ -8,6 +8,7 @@ import {
     flagChange,
     markObjectiveComplete,
     play,
+    preparationResult,
     result,
 } from './helpers';
 
@@ -77,11 +78,15 @@ describe('the facts conditions ask of a replay', () => {
         expect(lockedUntil({ kind: 'thresholdReached', threshold: 'nowhere' }, [adjustAp('visible', 9)])).toBe(true);
     });
 
-    it('answers that no activity has succeeded, until preparation results are replayed', () => {
-        expect(lockedUntil({ kind: 'activitySucceeded', activity: 'scout' }, [])).toBe(true);
+    it('answers whether an activity has succeeded from its preparation results', () => {
+        const succeeded = { kind: 'activitySucceeded', activity: 'scout' };
+        const scouted = (degree: 'success' | 'failure') => preparationResult({ activity: 'scout', degree });
+        expect(lockedUntil(succeeded, [])).toBe(true);
+        expect(lockedUntil(succeeded, [scouted('failure')])).toBe(true);
+        expect(lockedUntil(succeeded, [scouted('failure'), scouted('success')])).toBe(false);
     });
 
-    it('answers the number of Edge Points held, every one of them unspent until spending is replayed', () => {
+    it('answers the number of Edge Points held and not spent', () => {
         const none = { kind: 'unspentEdgePoints', equals: 0 };
         const pass = { name: 'Pass', playerText: '', gmTruth: '', kind: 'good' as const };
         expect(lockedUntil(none, [])).toBe(false);
