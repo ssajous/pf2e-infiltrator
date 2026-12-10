@@ -106,3 +106,9 @@ describe('stripModel', () => {
         });
     });
 });
+
+describe('the round in the strip', () => {
+    it('says how long a round is in the fiction, as the design writes it', () => {
+        expect(strip(start('quiet-night')).roundLength).toBe('10 minutes');
+    });
+});

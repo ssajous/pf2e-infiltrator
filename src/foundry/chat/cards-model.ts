@@ -88,11 +88,17 @@ function thresholdCrossed({ design, before, after }: CardContext): ChatCard[] {
     return [card('gm', 'thresholdCrossed', data, reached?.gmText ?? '')];
 }
 
-function roundEnded({ before, after }: CardContext): ChatCard[] {
+/** A new round, with how long a round is in the fiction (the design's `round`) when the design says. */
+function roundEnded({ design, before, after }: CardContext): ChatCard[] {
     if (after.round <= before.round) return [];
+    const length = design.round;
+    const withLength = (shown: ChatCard): ChatCard =>
+        length ? { ...shown, data: { ...shown.data, length }, heading: `${shown.audience}WithLength` } : shown;
     return [
-        card('public', 'roundEnded', { round: after.round }, ''),
-        card('gm', 'roundEnded', { round: after.round, total: after.ap.total, hidden: after.ap.hidden }, ''),
+        withLength(card('public', 'roundEnded', { round: after.round }, '')),
+        withLength(
+            card('gm', 'roundEnded', { round: after.round, total: after.ap.total, hidden: after.ap.hidden }, ''),
+        ),
     ];
 }
 

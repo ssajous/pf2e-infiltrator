@@ -115,7 +115,14 @@ describe('chatCardsFor', () => {
             ['gm', 'The Ledger Is Moved'],
         ]);
         expect(publicCards(cardsOf([start('quiet-night'), endRound()]))).toEqual([
-            { audience: 'public', kind: 'roundEnded', data: { round: 2 }, text: '' },
+            // With the length of a round in the fiction, which the design gives players as well as the GM.
+            {
+                audience: 'public',
+                kind: 'roundEnded',
+                data: { round: 2, length: '10 minutes' },
+                text: '',
+                heading: 'publicWithLength',
+            },
         ]);
     });
 
@@ -178,7 +185,8 @@ describe('chatCardsFor', () => {
         ];
         const secrets = gmTexts(example);
         const timerNames = example.timers.map(({ name }) => name);
-        const publicFields = new Set(['band', 'round', 'edgePoint', 'activity', 'degree']);
+        // The length of a round in the fiction is no secret: the design writes it for the table.
+        const publicFields = new Set(['band', 'round', 'length', 'edgePoint', 'activity', 'degree']);
         const kinds = new Set<string>();
         for (const steps of runs) {
             for (const { kind, data, text } of publicCards(cardsOf(steps))) {

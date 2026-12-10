@@ -27,4 +27,9 @@ describe('heading variants', () => {
     it('words a faked preparation result for the GM', () => {
         expect(typeof chat.preparationResult.gmFaked).toBe('string');
     });
+
+    it('words a new round with the length of a round, for everyone and for the GM', () => {
+        expect(typeof chat.roundEnded.publicWithLength).toBe('string');
+        expect(typeof chat.roundEnded.gmWithLength).toBe('string');
+    });
 });

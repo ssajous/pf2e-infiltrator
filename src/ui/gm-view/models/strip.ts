@@ -37,6 +37,8 @@ export interface Outcome {
 
 interface StripModel {
     round: number;
+    /** What one round is in the fiction (the design's `round`), or '' when the design does not say. */
+    roundLength: string;
     paused: boolean;
     /** The AP the next End round adds. */
     nextClock: number;
@@ -100,6 +102,7 @@ export function stripModel(input: GmViewInput): StripModel {
     const jump = jumpOf(input);
     return {
         round: state.round,
+        roundLength: design.round,
         paused: state.clock.paused,
         nextClock: state.clock.nextAmount,
         ap: { visible: state.ap.visible, hidden: state.ap.hidden },
