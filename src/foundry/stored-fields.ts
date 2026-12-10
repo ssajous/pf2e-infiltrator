@@ -2,7 +2,7 @@
  * How the Foundry data model stores one top-level field of `system`. `object` fields take partial updates key by key,
  * which is what lets the run append one event to its log in one small update. Everything else is replaced whole.
  */
-type StoredFieldKind = 'object' | 'any';
+export type StoredFieldKind = 'object' | 'any';
 
 interface JsonSchemaObject {
     properties?: Record<string, { type?: unknown }>;

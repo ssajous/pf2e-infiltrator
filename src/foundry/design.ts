@@ -51,7 +51,7 @@ export async function saveEdgePointToLibrary(entry: JournalEntry, edgePoint: Edg
     const page = entry.pages.find(({ type }) => type === PAGE_TYPES.design);
     if (!page) return undefined;
     // Read and write inside the queue, so that two quick saves each add their entry to what the other left.
-    return libraryWrites(page.uuid, async () => {
+    return designWrites(page.uuid, async () => {
         const reading = readDesignOf(entry);
         if (!reading.ok) return undefined;
         const { design, id } = saveToLibrary(reading.design, edgePoint);
@@ -60,7 +60,11 @@ export async function saveEdgePointToLibrary(entry: JournalEntry, edgePoint: Edg
     });
 }
 
-const libraryWrites = keyedQueue();
+/**
+ * Every write that reads the design page and changes it, keyed by the page, so that each one starts from what the
+ * one before it left: the library saves of the GM view and the editor's edits.
+ */
+export const designWrites = keyedQueue();
 
 /** The design a run plays, read from the design journal by its id. */
 export function readDesign(designId: string): DesignReading {
