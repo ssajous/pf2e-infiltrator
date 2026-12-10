@@ -105,13 +105,13 @@
 }
 
 .pf2e-infiltrator .gm-tag.is-shown {
-    color: var(--color-text-accent);
+    color: var(--color-text-emphatic);
     border-color: var(--color-text-accent);
 }
 
 .pf2e-infiltrator .gm-notice {
     margin: 0;
-    color: var(--color-text-accent);
+    color: var(--color-text-emphatic);
 }
 
 .pf2e-infiltrator .gm-quiet {
@@ -217,7 +217,7 @@
 
 .pf2e-infiltrator .gm-track-step.is-current {
     font-weight: bold;
-    color: var(--color-text-accent);
+    color: var(--color-text-emphatic);
 }
 
 .pf2e-infiltrator .gm-track-first {
@@ -385,9 +385,15 @@
     color: var(--color-text-secondary);
 }
 
+/*
+ * Status lines read in both themes: the accent (#ee9b3a in both) is far too light on parchment, so it marks the line
+ * with a border and the text takes the theme's own emphatic colour.
+ */
 .pf2e-infiltrator-card .card-status {
     font-weight: bold;
-    color: var(--color-text-accent);
+    color: var(--color-text-emphatic);
+    padding-left: 0.4rem;
+    border-left: 3px solid var(--color-text-accent);
 }
 
 .pf2e-infiltrator-card .card-difficulty,
