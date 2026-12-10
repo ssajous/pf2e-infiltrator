@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { type ChatCard, chatCardsFor, complicationShownCard } from '../../../src/foundry/chat/cards-model';
+import {
+    CHAT_CARD_KINDS,
+    type ChatCard,
+    SHOWN_CARD_KINDS,
+    chatCardsFor,
+    complicationShownCard,
+} from '../../../src/foundry/chat/cards-model';
 import { reduce } from '../../../src/rules/reducer';
 import type { Design } from '../../../src/rules/schema/design';
 import {
@@ -17,6 +23,21 @@ import {
     start,
     undo,
 } from '../../rules/reducer/helpers';
+import { HOLDER, MARKED_RUNS, VIEWERS, VIEWER_NAMES, type ViewerName } from '../../rules/secrecy/marked-run';
+import { PLAYERS_MAY_SEE, SHOWN_BUT_NOT_DECIDED } from '../../rules/secrecy/players-may-see';
+import {
+    type Shown,
+    chatSurface,
+    hiddenApPrinted,
+    isChat,
+    leaks,
+    libraryIdsShown,
+    neverShown,
+    numbersShown,
+    rowsFor,
+    shownTo,
+    withheldShown,
+} from '../../rules/secrecy/checks';
 import { example } from '../../ui/gm-view/helpers';
 
 const party = partyOf(4, 5);
@@ -29,24 +50,6 @@ function cardsOf(steps: Step[], design: Design = example): ChatCard[] {
 }
 
 const publicCards = (cards: ChatCard[]) => cards.filter(({ audience }) => audience === 'public');
-
-/** Every GM-only text of the design, which no public card may carry. */
-function gmTexts(design: Design): string[] {
-    const texts: string[] = [];
-    const walk = (node: unknown): void => {
-        if (Array.isArray(node)) node.forEach(walk);
-        else if (node && typeof node === 'object') {
-            for (const [key, value] of Object.entries(node)) {
-                if ((key === 'gmText' || key === 'gmTruth' || key === 'payoff') && typeof value === 'string' && value) {
-                    texts.push(value);
-                }
-                walk(value);
-            }
-        }
-    };
-    walk(design);
-    return texts;
-}
 
 const library = (id: string) => {
     const { id: libraryId, ...edgePoint } = example.edgeLibrary.find((entry) => entry.id === id)!;
@@ -158,48 +161,6 @@ describe('chatCardsFor', () => {
         const before = reduce(example, party, logOf(start('quiet-night')));
         const after = reduce(example, party, undo(logOf(start('quiet-night'), adjustAp('visible', 4)), 'e2'));
         expect(chatCardsFor({ design: example, before, after, entry: after.log.at(-1)! })).toEqual([]);
-    });
-
-    it('never puts a timer name, GM text, hidden or total AP, a DC or a threshold on a public card', () => {
-        const runs: Step[][] = [
-            [start('quiet-night'), adjustAp('visible', 10), endRound(), endRound(), endRound()],
-            [
-                start('quiet-night'),
-                edgePointGrant(library('false-floor-plan'), 'false-floor-plan'),
-                edgePointSpend('e2'),
-            ],
-            [preparationResult({ activity: 'bribe-contact', degree: 'failure', pc: 'pc1' })],
-            [start('quiet-night'), adjustAp('hidden', 4)],
-            [start('quiet-night'), adjustAp('visible', 4), adjustAp('visible', 3)],
-            [start('quiet-night'), adjustAp('visible', 10)],
-            [start('quiet-night'), adjustAp('visible', 13), endRound(), endRound(), endRound()],
-            [start('quiet-night'), adjustAp('visible', 16)],
-            [start('quiet-night'), markObjectiveComplete('get-inside'), markObjectiveComplete('reach-the-ledger')],
-        ];
-        const secrets = gmTexts(example);
-        const timerNames = example.timers.map(({ name }) => name);
-        const publicFields = new Set(['band', 'round', 'edgePoint', 'activity', 'degree']);
-        const kinds = new Set<string>();
-        for (const steps of runs) {
-            for (const { kind, data, text } of publicCards(cardsOf(steps))) {
-                kinds.add(kind);
-                expect(Object.keys(data).filter((key) => !publicFields.has(key))).toEqual([]);
-                expect(secrets).not.toContain(text);
-                expect(timerNames.some((name) => JSON.stringify(data).includes(name))).toBe(false);
-            }
-        }
-        expect([...kinds].sort()).toEqual(
-            [
-                'bandChanged',
-                'edgePointSpent',
-                'failed',
-                'preparationResult',
-                'roundEnded',
-                'succeeded',
-                'timerFired',
-                'timerStarted',
-            ].sort(),
-        );
     });
 });
 
@@ -360,5 +321,95 @@ describe('the card that tells players what an Edge Point really is', () => {
             edgePointReveal('e2', 'holder'),
         ]);
         expect(noHolder[0]).not.toHaveProperty('whisperPcs');
+    });
+});
+
+// Secrecy on the public cards, held to the same table as the rules' own surfaces (`players-may-see.ts`): every
+// free-text field of the design is marked, and a public card may carry only the fields its row names.
+describe('what the public chat cards show a player', () => {
+    /** Every card the marked runs post, with the run as it stood once the event that posted it was applied. */
+    const posted = MARKED_RUNS.flatMap(({ design, moments }) =>
+        moments.flatMap(({ before, after, entry }) =>
+            entry ? chatCardsFor({ design, before, after, entry }).map((card) => ({ design, after, entry, card })) : [],
+        ),
+    );
+    /** The card of every complication, as it is posted when shown to everyone and when shown to chosen players. */
+    const announced = MARKED_RUNS.flatMap(({ design, moments }) =>
+        design.complications
+            .flatMap(({ id }) => [
+                ...complicationShownCard(design, id, 'everyone'),
+                ...complicationShownCard(design, id, ['a-player']),
+            ])
+            .map((card) => ({ design, after: moments[0].after, card })),
+    );
+    const isPublic = ({ card }: { card: ChatCard }): boolean => card.audience === 'public';
+    /** A card whispered to the players of some PCs is read by nobody else. */
+    const reads = (viewer: ViewerName, { whisperPcs }: ChatCard): boolean =>
+        whisperPcs === undefined || whisperPcs.some((pc) => VIEWERS[viewer].pcs.includes(pc));
+    const shown: Shown[] = [...posted, ...announced]
+        .filter(isPublic)
+        .flatMap(({ design, after, card }) =>
+            VIEWER_NAMES.filter((viewer) => reads(viewer, card)).map((viewer) =>
+                shownTo(design, after, viewer)(chatSurface(card.kind), card),
+            ),
+        );
+    const kindsOf = (cards: { card: ChatCard }[]): string[] => [...new Set(cards.map(({ card }) => card.kind))].sort();
+
+    it('is tested on every kind of card there is, and on a public card for every row of the table', () => {
+        expect(kindsOf(posted)).toEqual([...CHAT_CARD_KINDS].sort());
+        expect(kindsOf(announced)).toEqual([...SHOWN_CARD_KINDS].sort());
+        const rows = rowsFor(PLAYERS_MAY_SEE, isChat).map(({ on }) => on);
+        expect(kindsOf([...posted, ...announced].filter(isPublic)).map(chatSurface)).toEqual(rows.sort());
+    });
+
+    it('is only what the table lets that card show, for the holder, for another PC and for nobody', () => {
+        expect(leaks(shown)).toEqual([]);
+        expect(neverShown(shown, rowsFor(SHOWN_BUT_NOT_DECIDED, isChat))).toEqual([]);
+    });
+
+    it('is nothing of what is hidden, no text of a faked result, and no truth nobody revealed to that viewer', () => {
+        expect(withheldShown(shown)).toEqual([]);
+    });
+
+    it('whispers a truth revealed to a holder to that PC alone, and tells everyone one revealed to everyone', () => {
+        const reveals = posted.filter(({ card }) => card.kind === 'edgePointRevealed');
+        const revealedTo = (to: 'holder' | 'everyone') =>
+            reveals.filter(({ entry: { event } }) => event.kind === 'edgePointReveal' && event.to === to);
+        expect(revealedTo('holder').length).toBeGreaterThan(0);
+        expect(revealedTo('everyone').length).toBeGreaterThan(0);
+        expect(revealedTo('holder').length + revealedTo('everyone').length).toBe(reveals.length);
+        expect(revealedTo('holder').map(({ card }) => card.whisperPcs)).toEqual(
+            revealedTo('holder').map(() => [HOLDER]),
+        );
+        expect(revealedTo('everyone').every(({ card }) => card.whisperPcs === undefined)).toBe(true);
+    });
+
+    it('carries no DC, no hidden amount, no IP need, no hidden or total Awareness Points and no library id', () => {
+        expect(numbersShown(shown)).toEqual([]);
+        expect(hiddenApPrinted(shown)).toEqual([]);
+        expect(libraryIdsShown(shown)).toEqual([]);
+    });
+
+    it('says of the run only these things beside its text', () => {
+        const said: Record<string, string[]> = {};
+        for (const { card } of [...posted, ...announced].filter(isPublic)) {
+            said[card.kind] = [...new Set([...(said[card.kind] ?? []), ...Object.keys(card.data)])].sort();
+        }
+        expect(said).toEqual({
+            bandChanged: ['band'],
+            complicationShown: ['complication'],
+            edgePointRevealed: ['edgePoint', 'kind'],
+            edgePointSpent: ['edgePoint'],
+            failed: [],
+            preparationResult: ['activity', 'degree'],
+            roundEnded: ['round'],
+            succeeded: [],
+            timerFired: [],
+            timerStarted: [],
+        });
+    });
+
+    it('uses every field of its rows, so that the table allows nothing nobody has looked at', () => {
+        expect(neverShown(shown, rowsFor(PLAYERS_MAY_SEE, isChat))).toEqual([]);
     });
 });

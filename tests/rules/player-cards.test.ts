@@ -3,25 +3,12 @@ import { cardDcs, cardTitle, playerCard, wayLink } from '../../src/rules/player-
 import { objectiveHiddenEvent } from '../../src/rules/events';
 import { reduce } from '../../src/rules/reducer';
 import type { CardSubject } from '../../src/rules/schema/card';
-import type { Design } from '../../src/rules/schema/design';
 import { design as designOf, optionInput } from './helpers';
-import {
-    SECRET,
-    SECRET_DC,
-    SECRET_HIDDEN_AP,
-    everyone,
-    example,
-    journal,
-    nobody,
-    party,
-    play,
-    underway,
-} from './planted-secrets';
+import { everyone, example, journal, nobody, party, play } from './example-run';
 import {
     type Step,
     adjustAp,
     complicationResolved,
-    complicationTriggered,
     endRound,
     flagChange,
     logOf,
@@ -31,45 +18,7 @@ import {
     start,
 } from './reducer/helpers';
 
-const subjectsOf = (design: Design): CardSubject[] => [
-    ...design.obstacles.map(({ id }) => ({ kind: 'obstacle' as const, id })),
-    ...design.complications.map(({ id }) => ({ kind: 'complication' as const, id })),
-    ...design.opportunities.map(({ id }) => ({ kind: 'opportunity' as const, id })),
-    ...design.objectives
-        .filter(({ completion }) => completion.kind === 'eachPcAnyOne')
-        .map(({ id }) => ({ kind: 'objective' as const, id })),
-    { kind: 'preparation' },
-    { kind: 'howItWorks' },
-];
-
-const everyCard = (design: Design, steps: Step[], viewer = everyone) => {
-    const state = play(design, ...steps);
-    return subjectsOf(design).map((subject) => playerCard(design, state, party, subject, viewer));
-};
-
-describe('no secret passes through a card', () => {
-    const cards = everyCard(example, [...underway, adjustAp('visible', 4), complicationTriggered('watch-patrol')]);
-    const output = JSON.stringify(cards);
-
-    it('projects a card for every element of the design', () => {
-        expect(cards.every((card) => card !== undefined)).toBe(true);
-        expect(cards.map((card) => card?.kind)).toContain('preparation');
-    });
-
-    it('carries no GM text, no hidden activity and no library id', () => {
-        expect(output).not.toContain(SECRET);
-        expect(output.toLowerCase()).not.toContain('zzsecret');
-    });
-
-    it('carries no DC and no hidden Awareness Points', () => {
-        const state = play(example, ...underway);
-        expect(output).not.toContain(String(SECRET_DC));
-        expect(output).not.toMatch(/"dc"|beforeIncrease/);
-        expect(output).not.toContain(String(SECRET_HIDDEN_AP));
-        expect(output).not.toContain(String(state.ap.total));
-        expect(output).not.toMatch(/hidden|total|gmText|gmTruth|twists|payoff|results/i);
-    });
-});
+const TELLING_NAME = 'The Name That Gives It Away';
 
 describe('the shape of each card', () => {
     const state = play(example, start('quiet-night'), adjustAp('visible', 4));
@@ -293,13 +242,13 @@ describe('the name players read for a card', () => {
     it('never names a hidden objective, whatever its name holds', () => {
         const secretName = {
             ...example,
-            objectives: example.objectives.map((o) => ({ ...o, name: `${SECRET} name` })),
+            objectives: example.objectives.map((o) => ({ ...o, name: TELLING_NAME })),
         };
         const hidden = play(secretName, start('quiet-night'), (stamp) =>
             objectiveHiddenEvent(stamp, 'get-inside', true),
         );
         expect(cardTitle(secretName, hidden, { kind: 'objective', id: 'get-inside' })).toBeUndefined();
         const shown = play(secretName, start('quiet-night'));
-        expect(cardTitle(secretName, shown, { kind: 'objective', id: 'get-inside' })).toContain(SECRET);
+        expect(cardTitle(secretName, shown, { kind: 'objective', id: 'get-inside' })).toBe(TELLING_NAME);
     });
 });
