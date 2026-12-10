@@ -49,7 +49,8 @@ export const EDGE_POINT_ACTIONS: Record<string, GmViewAction> = {
     },
     async followUpEdgePoint(_event, target) {
         const edgePoint = dataOf(target, 'edgePoint');
-        const where = this.followUpTargets.get(edgePoint) ?? dataOf(target, 'target');
+        // What the model drew as picked: a pick that no longer fits (the holder changed, the target closed) is not it.
+        const where = dataOf(target, 'target');
         if (!where) return;
         this.followedUp.add(edgePoint);
         await followUp(this, where, dataOf(target, 'degree'));

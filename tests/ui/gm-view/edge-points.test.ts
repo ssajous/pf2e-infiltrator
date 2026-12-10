@@ -67,6 +67,12 @@ describe('edgePointsModel', () => {
             inputOf(state, { followUpTargets: new Map([['e2', 'obstacle:roof-skylight:pc2']]) }),
         )[0].followUp;
         expect(picked?.selectedKey).toBe('obstacle:roof-skylight:pc2');
+        // A pick made for the old holder no longer fits, so the first target is the one drawn and sent.
+        const stale = edgePointsModel(
+            inputOf(state, { followUpTargets: new Map([['e2', 'obstacle:roof-skylight:pc1']]) }),
+        )[0].followUp;
+        expect(stale?.selectedKey).toBe('obstacle:wharf-door:pc2');
+        expect(stale?.targets.filter(({ selected }) => selected).map(({ key }) => key)).toEqual([stale?.selectedKey]);
         expect(edgePointsModel(inputOf(state, { followedUp: new Set(['e2']) }))[0].followUp).toBeUndefined();
         expect(dud).toMatchObject({ kind: 'dud', spent: true });
         expect(dud.followUp).toBeUndefined();

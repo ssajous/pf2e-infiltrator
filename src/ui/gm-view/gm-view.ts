@@ -198,8 +198,14 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         if (choice === 'trigger') this.triggerChoice = select.value;
         else if (choice === 'successes') this.groupSuccesses.set(key, Number(select.value));
         else if (choice === 'libraryHolder') this.libraryHolders.set(key, select.value);
-        else if (choice === 'followUp') this.followUpTargets.set(key, select.value);
+        else if (choice === 'followUp') this.#pickFollowUp(key, select.value);
         else if (choice === 'holder') void setEdgePointHolder(this, key, select.value);
+    }
+
+    /** The Apply next to the picker sends what the model drew as picked, so the part is drawn again with the pick. */
+    #pickFollowUp(edgePoint: string, target: string): void {
+        this.followUpTargets.set(edgePoint, target);
+        void this.render({ parts: ['right'] });
     }
 
     override _onClose(options: object): void {
