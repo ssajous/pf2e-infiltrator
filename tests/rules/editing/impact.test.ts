@@ -19,10 +19,10 @@ const log = {
     e4: events.applyOptionEffectEvent(stamp('e4', 4), 'gate', 'second'),
 };
 const obstacle = { expected: ['obstacle', 'complication'], id: 'gate' };
+const quiet = { orphaned: [], forgottenOptions: [], orphanedIfRedone: [] };
 
 describe('what a running run would lose by an edit', () => {
     it('is nothing for an edit that takes away no id the log names', () => {
-        const quiet = { orphaned: [], forgottenOptions: [] };
         expect(impactOfEdit(design, { kind: 'set', path: 'obstacles.gate.name', value: 'Main Gate' }, log)).toEqual(
             quiet,
         );
@@ -47,7 +47,7 @@ describe('what a running run would lose by an edit', () => {
 
     it('tells an orphaned event from a result that only forgets which option it was on', () => {
         const impact = impactOfEdit(design, { kind: 'rename', path: 'obstacles.gate.options.first', id: 'front' }, log);
-        expect(impact).toEqual({ orphaned: [], forgottenOptions: [{ event: 'e1', element: 'gate', option: 'first' }] });
+        expect(impact).toEqual({ ...quiet, forgottenOptions: [{ event: 'e1', element: 'gate', option: 'first' }] });
         const removed = impactOfEdit(design, { kind: 'remove', path: 'obstacles.gate.options.second' }, log);
         expect(removed.orphaned.map(({ event }) => event)).toEqual(['e4']);
     });
@@ -55,6 +55,8 @@ describe('what a running run would lose by an edit', () => {
     it('leaves out events that are undone, and events that were orphans already', () => {
         const impact = impactOfEdit(design, { kind: 'remove', path: 'obstacles.gate' }, undo(log, 'e1'));
         expect(impact.orphaned.map(({ event }) => event)).toEqual(['e4']);
+        // An undone event costs nothing now, but a redo after the edit would bring it back as an orphan.
+        expect(impact.orphanedIfRedone).toEqual([{ event: 'e1', missing: obstacle }]);
         const stale = { ...log, e5: events.flagChangeEvent(stamp('e5', 5), 'gone', true) };
         expect(
             impactOfEdit(design, { kind: 'remove', path: 'flags.open' }, stale).orphaned.map(({ event }) => event),
@@ -65,6 +67,7 @@ describe('what a running run would lose by an edit', () => {
         expect(impactOfEdit(design, { kind: 'remove', path: 'nowhere' }, log)).toEqual({
             orphaned: [],
             forgottenOptions: [],
+            orphanedIfRedone: [],
         });
         expect(runImpact(design, designOf({}), log).orphaned).toHaveLength(4);
     });
