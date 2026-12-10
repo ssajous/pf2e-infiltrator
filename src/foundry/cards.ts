@@ -32,10 +32,13 @@ export interface ShownCard {
 
 type Ownership = Record<string, number>;
 
-/** The users other than `default` that observe a page. */
+/**
+ * The players that observe a page. GMs see every page, and Foundry makes the GM who creates a page its owner, so they
+ * are left out.
+ */
 const observers = (ownership: Ownership): string[] =>
     Object.entries(ownership)
-        .filter(([user, level]) => user !== 'default' && level >= OBSERVER)
+        .filter(([user, level]) => user !== 'default' && level >= OBSERVER && !game.users.get(user)?.isGM)
         .map(([user]) => user);
 
 /**
