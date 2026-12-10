@@ -7,6 +7,7 @@ import { type PlayerCard, type WayThrough, cardDcs, playerCard, wayLink } from '
 import { statusStrip } from '../../rules/player-view';
 import type { RollLink } from '../../rules/roll-links';
 import type { CardSubject } from '../../rules/schema/card';
+import type { Design } from '../../rules/schema/design';
 import { rollLabel } from '../roll-labels';
 import { CARD_KIND_TEMPLATES } from './card-kinds';
 import { type CardViewer, type WayRow, stripView, wayRows } from './card-model';
@@ -100,10 +101,20 @@ function drawnStrip({ view, viewer: who }: Drawing) {
     return stripView(strip, settings, (pc) => game.actors.get(pc)?.name);
 }
 
+/** The design's name for each element whose DCs a card lists, by id. */
+function nameLookup({ obstacles, complications, opportunities, preparation }: Design): (id: string) => string {
+    const elements = [...obstacles, ...complications, ...opportunities, ...preparation.activities];
+    const names = new Map(elements.map(({ id, name }) => [id, name]));
+    return (id) => names.get(id) ?? id;
+}
+
 /** Every DC of the card, for the GM's footer only. */
 function gmFooter({ view, viewer: who }: Drawing, subject: CardSubject) {
     if (!who.isGm) return undefined;
-    return cardDcs(view.design, view.state, subject).map(({ roll, approach, dc }) => ({
+    // Two routes or activities on one card can roll the same thing, so each line names its element.
+    const name = nameLookup(view.design);
+    return cardDcs(view.design, view.state, subject).map(({ element, roll, approach, dc }) => ({
+        element: name(element),
         rolled: rollLabel(roll),
         approach,
         dc,

@@ -9,7 +9,7 @@
     {{#each routes}}
         <section class="card-route">
             <h3 class="card-name">{{name}}</h3>
-            {{> "modules/pf2e-infiltrator/templates/cards/route.hbs"}}
+            {{> "modules/pf2e-infiltrator/templates/cards/route.hbs" throughAbove=../viewerDone}}
         </section>
     {{/each}}
     {{#unless complete}}<p class="card-closing">{{localize "PF2EInfiltrator.Card.OtherIdeas"}}</p>{{/unless}}
