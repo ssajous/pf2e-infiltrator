@@ -23,6 +23,8 @@ interface WarningData {
     automaticResultWithCheck: { options: number };
     /** A complication or opportunity has neither check options nor an automatic result, so nothing resolves it. */
     noCheckOrAutomaticResult: Record<string, never>;
+    /** The activity's result for `degree` is faked as `fakeAs`, a degree it has no result for. */
+    fakeAsWithoutResult: { degree: string; fakeAs: string };
     /** An opportunity repeats until it succeeds but has no check, so it can never succeed and never runs out. */
     untilSuccessWithoutCheck: Record<string, never>;
     /** An obstacle the objective requires can close. Once it has, the objective can only be completed by hand. */

@@ -698,6 +698,26 @@ describe('checkDesign on how complications and opportunities resolve', () => {
     });
 });
 
+describe('checkDesign on faked preparation results', () => {
+    const activity = (results: Record<string, unknown>) => ({
+        preparation: {
+            activities: [{ id: 'scout', name: 'Scout', options: [optionInput('watch')], results: results as never }],
+        },
+    });
+
+    it('warns about a result faked as a degree the activity has no result for', () => {
+        const parts = activity({ failure: { fakeAs: 'success' }, criticalFailure: { fakeAs: 'failure' } });
+        expect(warningsOf(parts)).toEqual([
+            { code: 'fakeAsWithoutResult', elementId: 'scout', data: { degree: 'failure', fakeAs: 'success' } },
+        ]);
+    });
+
+    it('accepts a result faked as a degree that has a result', () => {
+        const parts = activity({ success: { playerText: 'It works.' }, failure: { fakeAs: 'success' } });
+        expect(warningsOf(parts)).toEqual([]);
+    });
+});
+
 describe('checkDesign on opportunities that repeat until they succeed', () => {
     const untilSuccess = { id: 'keys', name: 'Keys', availability: 'untilSuccess' as const };
 
