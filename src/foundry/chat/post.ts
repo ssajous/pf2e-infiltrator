@@ -10,13 +10,20 @@ const gmIds = (): string[] => game.users.filter((user) => user.isGM).map(({ id }
 const words = (data: ChatCard['data']) =>
     Object.fromEntries(Object.entries(data).map(([key, value]) => [key, wordedValue(key, value) ?? value]));
 
+/** The players who own any of these PCs. */
+const playersOf = (pcs: string[]): string[] =>
+    game.users
+        .filter((user) => !user.isGM && pcs.some((pc) => game.actors.get(pc)?.testUserPermission(user, 'OWNER')))
+        .map(({ id }) => id);
+
 async function post(card: ChatCard): Promise<void> {
     const content = await foundry.applications.handlebars.renderTemplate(CARD_TEMPLATE, {
         audience: card.audience,
         title: format(`Chat.${card.kind}.${card.heading ?? card.audience}`, words(card.data)),
         text: card.text,
     });
-    const whisper = card.audience === 'gm' ? gmIds() : card.whisper && [...card.whisper, ...gmIds()];
+    const chosen = card.whisper ?? (card.whisperPcs && playersOf(card.whisperPcs));
+    const whisper = card.audience === 'gm' ? gmIds() : chosen && [...chosen, ...gmIds()];
     // `gm` keeps a whisper list it is given (`ChatMessage.applyMode`, `client/documents/chat-message.mjs:165`).
     await foundry.documents.ChatMessage.implementation.create(
         {

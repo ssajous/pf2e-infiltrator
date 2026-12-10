@@ -1,7 +1,7 @@
 // Which chat cards an event posts (spec section 11), worked out without Foundry so that it can be tested. Each kind of
 // card is one entry of `CARD_KINDS`; the Foundry layer only renders and creates the messages.
 import type { LogEntry, RunState } from '../../rules/reducer/state';
-import { shownPreparationResult } from '../../rules/player-view';
+import { playerEdgePoint, shownPreparationResult } from '../../rules/player-view';
 import type { Design } from '../../rules/schema/design';
 
 /** Public cards go to everyone; GM cards are whispered to the GMs. */
@@ -18,6 +18,8 @@ export interface ChatCard {
     text: string;
     /** For a public card meant for chosen players only: their user ids. The GMs see it too. */
     whisper?: string[];
+    /** For a public card meant for the players of these PCs only (the Foundry layer finds the users). */
+    whisperPcs?: string[];
     /** The heading's key under the kind, when not the audience: a variant of the card's wording. */
     heading?: string;
 }
@@ -135,6 +137,32 @@ function edgePointSpent({ after, entry }: CardContext): ChatCard[] {
 }
 
 /**
+ * An Edge Point revealed: what it really is, as the player projection gives it to the players it was revealed to. A
+ * reveal to everyone is public; a reveal to its holder is whispered to that PC's players (and the GMs, who see
+ * every whisper). The GMs need no card of their own.
+ */
+function edgePointRevealed({ after, entry }: CardContext): ChatCard[] {
+    return entry.changes.flatMap((change) => {
+        if (change.kind !== 'edgePointRevealed') return [];
+        const held = after.edgePoints.find(({ id }) => id === change.edgePoint);
+        const pcs = change.to === 'holder' ? [change.pc] : [];
+        const seen = held && playerEdgePoint(held, { pcs });
+        if (!seen?.truth) return [];
+        return [
+            {
+                ...card(
+                    'public',
+                    'edgePointRevealed',
+                    { edgePoint: seen.name, kind: seen.truth.kind },
+                    seen.truth.gmTruth,
+                ),
+                ...(change.to === 'holder' && { whisperPcs: pcs }),
+            },
+        ];
+    });
+}
+
+/**
  * A preparation result. Players are told the degree they are shown and its text (the rules' projection); the GM is
  * told the true degree and its text. A hidden activity has no public card.
  */
@@ -165,6 +193,7 @@ function preparationResult({ design, entry }: CardContext): ChatCard[] {
  */
 const CARD_KINDS = {
     edgePointSpent,
+    edgePointRevealed,
     preparationResult,
     bandChanged,
     thresholdCrossed,

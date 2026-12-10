@@ -6,6 +6,7 @@ import {
     type Step,
     adjustAp,
     edgePointGrant,
+    edgePointReveal,
     edgePointSpend,
     endRound,
     logOf,
@@ -311,5 +312,28 @@ describe('the card that announces a complication shown to players', () => {
         expect(JSON.stringify(complicationShownCard(example, 'curious-porter', 'everyone'))).not.toContain(
             porter.gmText,
         );
+    });
+});
+
+describe('the card that tells players what an Edge Point really is', () => {
+    it('goes to everyone, or only to the players of its holder, with what the projection gives them', () => {
+        const grant = edgePointGrant(library('false-floor-plan'), 'false-floor-plan', 'pc2');
+        const everyone = cardsOf([start('quiet-night'), grant, edgePointReveal('e2', 'everyone')]);
+        expect(everyone).toEqual([
+            {
+                audience: 'public',
+                kind: 'edgePointRevealed',
+                data: { edgePoint: 'A Floor Plan of the House', kind: 'cursed' },
+                text: 'The plan shows a door that was bricked up years ago.',
+            },
+        ]);
+        const holder = cardsOf([start('quiet-night'), grant, edgePointReveal('e2', 'holder')]);
+        expect(holder).toMatchObject([{ kind: 'edgePointRevealed', whisperPcs: ['pc2'] }]);
+        const noHolder = cardsOf([
+            start('quiet-night'),
+            edgePointGrant(library('false-floor-plan'), 'false-floor-plan'),
+            edgePointReveal('e2', 'holder'),
+        ]);
+        expect(noHolder[0]).not.toHaveProperty('whisperPcs');
     });
 });

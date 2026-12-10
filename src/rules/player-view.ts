@@ -61,7 +61,7 @@ function isRevealedTo({ revealedTo = [] }: HeldEdgePoint, viewer: Viewer): boole
     return revealedTo === 'everyone' || revealedTo.some((pc) => viewer.pcs.includes(pc));
 }
 
-function playerEdgePoint(held: HeldEdgePoint, viewer: Viewer): PlayerEdgePoint {
+export function playerEdgePoint(held: HeldEdgePoint, viewer: Viewer): PlayerEdgePoint {
     const { name, playerText, restriction, kind, gmTruth } = held.edgePoint;
     return {
         id: held.id,

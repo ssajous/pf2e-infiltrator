@@ -492,6 +492,9 @@
             },
             "complicationShown": {
                 "public": "Complication: {complication}"
+            },
+            "edgePointRevealed": {
+                "public": "Edge Point revealed: {edgePoint} is {kind}"
             }
         },
         "Starter": {

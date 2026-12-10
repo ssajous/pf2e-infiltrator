@@ -6,8 +6,9 @@ const language = JSON.parse(readFileSync(new URL('../../../public/lang/en.json',
 const chat = language.PF2EInfiltrator.Chat;
 
 describe('chat card words', () => {
-    it('has a GM heading for every kind of card', () => {
-        expect(CHAT_CARD_KINDS.filter((kind) => typeof chat[kind]?.gm !== 'string')).toEqual([]);
+    it('has a GM heading for every kind of card except a reveal, which goes to players (and GMs see every whisper)', () => {
+        const withGm = CHAT_CARD_KINDS.filter((kind) => typeof chat[kind]?.gm === 'string');
+        expect(withGm).toEqual(CHAT_CARD_KINDS.filter((kind) => kind !== 'edgePointRevealed'));
     });
 
     it('has a public heading for every kind of card except the threshold, which players never see', () => {
