@@ -103,6 +103,8 @@ interface HookEvents {
     createJournalEntryPage: (page: foundry.documents.JournalEntryPage) => void;
     deleteJournalEntryPage: (page: foundry.documents.JournalEntryPage) => void;
     updateActor: (actor: foundry.documents.Actor, changed: FoundryData) => void;
+    deleteActor: (actor: foundry.documents.Actor) => void;
+    deleteJournalEntry: (entry: foundry.documents.JournalEntry) => void;
     createSetting: (setting: foundry.documents.Setting) => void;
     updateSetting: (setting: foundry.documents.Setting) => void;
     /** `client/applications/api/application.mjs:760`, called once per class in the chain. */
@@ -265,6 +267,7 @@ declare namespace foundry {
                 readonly rendered: boolean;
                 get title(): string;
                 render(options?: ApplicationRenderOptions): Promise<this>;
+                close(): Promise<this>;
                 _prepareContext(options: ApplicationRenderOptions): Promise<ApplicationRenderContext>;
                 _onClose(options: object): void;
             }

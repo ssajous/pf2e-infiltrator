@@ -1,6 +1,7 @@
 import { isDesignJournal } from '../foundry/design';
 import { RunPageModel } from '../foundry/data-models';
 import { isRunJournal, runPageOf } from '../foundry/run-store';
+import { changesParty } from '../foundry/party-changes';
 import { openGmViews } from './gm-view/gm-view';
 
 type JournalEntry = foundry.documents.JournalEntry;
@@ -36,6 +37,18 @@ function journalChanged(entry: JournalEntry | null): void {
         .forEach(rerender);
 }
 
+/**
+ * A deleted run closes its GM view. A deleted design leaves its runs' GM views and cards showing that it is
+ * missing. The entry still holds its pages here, so what it was can be told.
+ */
+function journalDeleted(entry: JournalEntry): void {
+    if (isRunJournal(entry))
+        openGmViews()
+            .filter(({ runId }) => runId === entry.id)
+            .forEach((view) => void view.close());
+    else journalChanged(entry);
+}
+
 /** The party drives every run: its PCs, its size and its level. */
 function partyChanged(): void {
     game.journal.filter(isRunJournal).forEach((run) => rerender(run.sheet));
@@ -53,10 +66,15 @@ export function registerRefresh(): void {
     Hooks.on('updateJournalEntry', (entry, changed) => {
         if ('pages' in changed) journalChanged(entry);
     });
-    Hooks.on('updateActor', (actor) => {
+    Hooks.on('deleteJournalEntry', journalDeleted);
+    Hooks.on('updateActor', (actor, changed) => {
+        if (changesParty(actor.type, changed)) partyChanged();
+    });
+    Hooks.on('deleteActor', (actor) => {
         if (PARTY_ACTOR_TYPES.has(actor.type)) partyChanged();
     });
-    // pf2e keeps the active party in this world setting (`src/module/system/settings/index.ts` in pf2e 8.7.0).
+    // A run plays the active party when the party it started with is gone, so a change of active party matters to
+    // those runs. pf2e keeps it in this world setting (`src/module/system/settings/index.ts` in pf2e 8.7.0).
     const activePartyChanged = (setting: foundry.documents.Setting) => {
         if (setting.key === 'pf2e.activeParty') partyChanged();
     };
