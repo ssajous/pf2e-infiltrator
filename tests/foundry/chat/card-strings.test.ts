@@ -21,3 +21,9 @@ describe('words of the cards posted when a card is shown', () => {
         expect(SHOWN_CARD_KINDS.filter((kind) => typeof chat[kind]?.public !== 'string')).toEqual([]);
     });
 });
+
+describe('heading variants', () => {
+    it('words a faked preparation result for the GM', () => {
+        expect(typeof chat.preparationResult.gmFaked).toBe('string');
+    });
+});

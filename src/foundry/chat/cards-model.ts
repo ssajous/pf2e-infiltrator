@@ -18,6 +18,8 @@ export interface ChatCard {
     text: string;
     /** For a public card meant for chosen players only: their user ids. The GMs see it too. */
     whisper?: string[];
+    /** The heading's key under the kind, when not the audience: a variant of the card's wording. */
+    heading?: string;
 }
 
 /** What a card rule reads: the run before and after the event, the event's own entry, and the design. */
@@ -43,7 +45,12 @@ function bandChanged({ design, before, after }: CardContext): ChatCard[] {
     if (!band || before.awareness.band === after.awareness.band) return [];
     return [
         card('public', 'bandChanged', { band: band.name }, band.playerText),
-        card('gm', 'bandChanged', { band: band.name, total: after.ap.total, hidden: after.ap.hidden }, band.gmText),
+        card(
+            'gm',
+            'bandChanged',
+            { band: band.name, total: after.ap.total, hidden: after.ap.hidden, dcIncrease: after.awareness.dcIncrease },
+            band.gmText,
+        ),
     ];
 }
 
@@ -126,12 +133,17 @@ function preparationResult({ design, entry }: CardContext): ChatCard[] {
     const activity = design.preparation.activities.find(({ id }) => id === event.activity);
     if (!activity) return [];
     const shown = shownPreparationResult(design, { activity: event.activity, degree: event.degree });
-    const gm = card(
-        'gm',
-        'preparationResult',
-        { activity: activity.name, degree: event.degree, shown: shown?.degree ?? event.degree },
-        activity.results[event.degree]?.gmText ?? '',
-    );
+    const shownDegree = shown?.degree ?? event.degree;
+    const gm: ChatCard = {
+        ...card(
+            'gm',
+            'preparationResult',
+            { activity: activity.name, degree: event.degree, shown: shownDegree },
+            activity.results[event.degree]?.gmText ?? '',
+        ),
+        // The truth is worth a line of its own only when it differs from what the players were told.
+        ...(shownDegree !== event.degree && { heading: 'gmFaked' }),
+    };
     if (!shown) return [gm];
     return [card('public', 'preparationResult', { activity: shown.name, degree: shown.degree }, shown.playerText), gm];
 }
@@ -154,9 +166,13 @@ const CARD_KINDS = {
 
 export type ChatCardKind = keyof typeof CARD_KINDS;
 
-/** The cards one event posts, in the order of `CARD_KINDS`. An undone or orphaned event changed nothing and posts none. */
+/**
+ * The cards one event posts, in the order of `CARD_KINDS`. An undone, orphaned or declined event changed nothing and
+ * posts none.
+ */
 export function chatCardsFor(context: CardContext): ChatCard[] {
-    if (context.entry.event.undone || context.entry.missing) return [];
+    const { entry } = context;
+    if (entry.event.undone || entry.missing || entry.declined) return [];
     return Object.values(CARD_KINDS).flatMap((rule) => rule(context));
 }
 

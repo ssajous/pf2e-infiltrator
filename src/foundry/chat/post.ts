@@ -21,7 +21,7 @@ const words = (data: ChatCard['data']) =>
 async function post(card: ChatCard): Promise<void> {
     const content = await foundry.applications.handlebars.renderTemplate(CARD_TEMPLATE, {
         audience: card.audience,
-        title: format(`Chat.${card.kind}.${card.audience}`, words(card.data)),
+        title: format(`Chat.${card.kind}.${card.heading ?? card.audience}`, words(card.data)),
         text: card.text,
     });
     const whisper = card.audience === 'gm' ? gmIds() : card.whisper && [...card.whisper, ...gmIds()];

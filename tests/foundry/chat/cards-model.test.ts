@@ -64,7 +64,7 @@ describe('chatCardsFor', () => {
             {
                 audience: 'gm',
                 kind: 'bandChanged',
-                data: { band: 'Uneasy', total: 4, hidden: 4 },
+                data: { band: 'Uneasy', total: 4, hidden: 4, dcIncrease: 0 },
                 text: example.awareness.bands[1].gmText,
             },
         ]);
@@ -247,6 +247,29 @@ describe("the order of an event's cards", () => {
             edgePointSpend('e3'),
         ]);
         expect(publicCards(cards).map(({ kind }) => kind)).toEqual(['edgePointSpent', 'bandChanged']);
+    });
+});
+
+describe('cards worded for what really happened', () => {
+    it('gives a real preparation result the plain heading and a faked one the truth line', () => {
+        const real = cardsOf([preparationResult({ activity: 'gossip', degree: 'success', pc: 'pc1' })]);
+        expect(real.find(({ audience }) => audience === 'gm')?.heading).toBeUndefined();
+        const faked = cardsOf([preparationResult({ activity: 'bribe-contact', degree: 'failure', pc: 'pc1' })]);
+        expect(faked.find(({ audience }) => audience === 'gm')?.heading).toBe('gmFaked');
+    });
+
+    it('posts nothing for an event the run declined', () => {
+        const before = reduce(example, party, logOf(start('quiet-night')));
+        const after = reduce(example, party, logOf(start('quiet-night'), start('quiet-night')));
+        expect(after.log.at(-1)?.declined).toBe(true);
+        expect(chatCardsFor({ design: example, before, after, entry: after.log.at(-1)! })).toEqual([]);
+    });
+
+    it('tells the GM the DC increase in force when the band changes', () => {
+        const roused = cardsOf([start('quiet-night'), adjustAp('visible', 10)]);
+        expect(roused.find(({ kind, audience }) => kind === 'bandChanged' && audience === 'gm')?.data).toHaveProperty(
+            'dcIncrease',
+        );
     });
 });
 

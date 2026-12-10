@@ -409,7 +409,7 @@
             "Speaker": "Infiltration",
             "bandChanged": {
                 "public": "The mood shifts: {band}",
-                "gm": "Band: {band} (total {total} AP, {hidden} hidden)"
+                "gm": "Band: {band} (total {total} AP, {hidden} hidden, DC increase +{dcIncrease})"
             },
             "thresholdCrossed": {
                 "gm": "Threshold reached inside {band}: {from} AP, DC increase +{dcIncrease}"
@@ -453,11 +453,12 @@
             },
             "edgePointSpent": {
                 "public": "Edge Point spent: {edgePoint}",
-                "gm": "Edge Point spent: {edgePoint} (really {kind})"
+                "gm": "Edge Point spent: {edgePoint} ({kind})"
             },
             "preparationResult": {
                 "public": "{activity}: {degree}",
-                "gm": "{activity}: really {degree}, shown as {shown}"
+                "gm": "{activity}: {degree}",
+                "gmFaked": "{activity}: really {degree}, shown to players as {shown}"
             },
             "complicationShown": {
                 "public": "Complication: {complication}"
