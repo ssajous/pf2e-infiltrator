@@ -2,6 +2,7 @@ import { isDesignJournal } from '../foundry/design';
 import { RunPageModel } from '../foundry/data-models';
 import { isRunJournal, runPageOf } from '../foundry/run-store';
 import { changesParty } from '../foundry/party-changes';
+import { refreshChecksOf } from './chat/apply-button';
 import { openGmViews } from './gm-view/gm-view';
 
 type JournalEntry = foundry.documents.JournalEntry;
@@ -32,6 +33,9 @@ function journalChanged(entry: JournalEntry | null): void {
     const runs = isDesignJournal(entry) ? runsOf(entry) : [];
     runs.forEach((run) => rerender(run.sheet));
     const affected = new Set([entry.id, ...runs.map(({ id }) => id)]);
+    // A check message's Apply button reads the run's log and design, so it follows them too.
+    if (isRunJournal(entry)) refreshChecksOf(entry.id);
+    runs.forEach((run) => refreshChecksOf(run.id));
     openGmViews()
         .filter(({ runId }) => affected.has(runId))
         .forEach(rerender);

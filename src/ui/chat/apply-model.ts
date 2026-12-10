@@ -1,0 +1,117 @@
+// What the Apply button on a check message does (spec section 11), worked out without Foundry so that it can be
+// tested. The Foundry layer reads the message and appends the event.
+import { CORE_RESULTS } from '../../rules/core-results';
+import type { PartyMember } from '../../rules/party';
+import type { RunState } from '../../rules/reducer/state';
+import { type RollOptionTarget, findRollOption } from '../../rules/roll-links';
+import type { CheckOption } from '../../rules/schema/checks';
+import { type Degree, degreeSchema } from '../../rules/schema/common';
+import type { Design } from '../../rules/schema/design';
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** A check message that Apply can act on: what its module roll option names, and pf2e's recorded outcome. */
+export interface Check {
+    target: RollOptionTarget;
+    degree: Degree;
+}
+
+/**
+ * The module roll option and pf2e's recorded outcome of a check message, read from its flags under `pf2e.context`
+ * (`src/module/system/check/check.ts` in pf2e 8.7.0). Undefined for any other message, or a check with no outcome.
+ */
+export function checkOf(flags: Record<string, unknown>): Check | undefined {
+    const context = isRecord(flags.pf2e) ? flags.pf2e.context : undefined;
+    if (!isRecord(context) || !Array.isArray(context.options)) return undefined;
+    const target = findRollOption(context.options);
+    const degree = degreeSchema.safeParse(context.outcome);
+    return target && degree.success ? { target, degree: degree.data } : undefined;
+}
+
+export interface ApplyInput {
+    design: Design;
+    state: RunState;
+    members: PartyMember[];
+    /** What the message's module roll option names. */
+    target: RollOptionTarget;
+    /** pf2e's recorded outcome (`flags.pf2e.context.outcome`). */
+    degree: Degree;
+    /** The actor that rolled, from the message's speaker. */
+    actor?: string;
+    message: string;
+}
+
+/**
+ * Which event Apply appends: a result on an obstacle (or on a complication with IP, worked on like one), the
+ * resolution of a complication, or an opportunity's result.
+ */
+export type ApplyKind = 'result' | 'complication' | 'opportunity';
+
+export interface ApplyChoice {
+    kind: ApplyKind;
+    element: string;
+    name: string;
+    option: string;
+    /** The option's approach line, or its id when it has none. */
+    optionName: string;
+    degree: Degree;
+    /** The PC who rolled, when the actor is a party member. */
+    pc?: string;
+    /** What the core result adds, for a result: IP on a success, AP on a failure. */
+    core?: { ip: number; ap: number };
+    /** A live event already came from this message. Undoing that event makes the message appliable again. */
+    applied: boolean;
+    /** An individual obstacle's result needs a PC, and the actor who rolled is not one of the party. */
+    needsPc: boolean;
+}
+
+interface Found {
+    kind: ApplyKind;
+    name: string;
+    options: CheckOption[];
+    individual: boolean;
+}
+
+function findElement({ design, target }: ApplyInput): Found | undefined {
+    const obstacle = design.obstacles.find(({ id }) => id === target.element);
+    if (obstacle)
+        return {
+            kind: 'result',
+            name: obstacle.name,
+            options: obstacle.options,
+            individual: obstacle.scope === 'individual',
+        };
+    const complication = design.complications.find(({ id }) => id === target.element);
+    if (complication) {
+        const kind = complication.ip === undefined ? 'complication' : 'result';
+        return { kind, name: complication.name, options: complication.options, individual: false };
+    }
+    const opportunity = design.opportunities.find(({ id }) => id === target.element);
+    if (opportunity)
+        return { kind: 'opportunity', name: opportunity.name, options: opportunity.options, individual: false };
+    return undefined;
+}
+
+const fromMessage = ({ state, message }: ApplyInput): boolean =>
+    state.log.some(({ event }) => !event.undone && 'message' in event && event.message === message);
+
+/** What Apply would do, or undefined when the design has no such element or option: then the message shows nothing. */
+export function applyChoice(input: ApplyInput): ApplyChoice | undefined {
+    const found = findElement(input);
+    const option = found?.options.find(({ id }) => id === input.target.option);
+    if (!found || !option) return undefined;
+    const pc = input.members.some(({ id }) => id === input.actor) ? input.actor : undefined;
+    return {
+        kind: found.kind,
+        element: input.target.element,
+        name: found.name,
+        option: option.id,
+        optionName: option.approach || option.id,
+        degree: input.degree,
+        ...(pc !== undefined && { pc }),
+        ...(found.kind === 'result' && { core: CORE_RESULTS[input.degree] }),
+        applied: fromMessage(input),
+        needsPc: found.individual && pc === undefined,
+    };
+}
