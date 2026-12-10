@@ -85,6 +85,42 @@ describe('event constructors', () => {
             },
         ],
         [
+            'Edge Point grant to a holder',
+            events.edgePointGrantEvent(
+                stamp,
+                { name: 'Pass', playerText: '', gmTruth: '', kind: 'good' },
+                undefined,
+                'pc1',
+            ),
+            {
+                kind: 'edgePointGrant',
+                edgePoint: { name: 'Pass', playerText: '', gmTruth: '', kind: 'good' },
+                holder: 'pc1',
+            },
+        ],
+        [
+            'Edge Point holder',
+            events.edgePointHolderEvent(stamp, 'e7', 'pc2'),
+            { kind: 'edgePointHolder', edgePoint: 'e7', holder: 'pc2' },
+        ],
+        [
+            'Edge Point with no holder',
+            events.edgePointHolderEvent(stamp, 'e7'),
+            { kind: 'edgePointHolder', edgePoint: 'e7' },
+        ],
+        ['Edge Point spend', events.edgePointSpendEvent(stamp, 'e7'), { kind: 'edgePointSpend', edgePoint: 'e7' }],
+        [
+            'Edge Point reveal',
+            events.edgePointRevealEvent(stamp, 'e7', 'holder'),
+            { kind: 'edgePointReveal', edgePoint: 'e7', to: 'holder' },
+        ],
+        [
+            'preparation result',
+            events.preparationResultEvent(stamp, { activity: 'scout', degree: 'success', pc: 'pc1' }),
+            { kind: 'preparationResult', activity: 'scout', degree: 'success', pc: 'pc1' },
+        ],
+        ['extra day', events.extraDayEvent(stamp, 'second-day'), { kind: 'extraDay', extraDay: 'second-day' }],
+        [
             'complication triggered',
             events.complicationTriggeredEvent(stamp, 'dog'),
             { kind: 'complicationTriggered', complication: 'dog' },

@@ -28,6 +28,7 @@ const referencesOf = byKind<LogEvent, [], ElementReference[]>({
     applyOptionEffect: ({ target, option }) => [{ expected: ['obstacle'], id: target, option }],
     // A granted Edge Point is a copy, so it outlives the library entry it came from.
     edgePointGrant: nothing,
+    edgePointHolder: nothing,
     edgePointSpend: nothing,
     edgePointReveal: nothing,
     complicationTriggered: ({ complication }) => one('complication', complication),
@@ -36,6 +37,7 @@ const referencesOf = byKind<LogEvent, [], ElementReference[]>({
     complicationGroupResolved: ({ complication }) => one('complication', complication),
     opportunityResult: ({ opportunity }) => one('opportunity', opportunity),
     preparationResult: ({ activity }) => one('activity', activity),
+    extraDay: ({ extraDay }) => one('extraDay', extraDay),
     timerStart: ({ timer }) => one('timer', timer),
     timerEffectsApplied: ({ timer }) => one('timer', timer),
     timerDismissed: ({ timer }) => one('timer', timer),

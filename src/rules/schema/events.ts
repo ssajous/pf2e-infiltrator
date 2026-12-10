@@ -23,11 +23,21 @@ const eventStampShape = {
 /** What the Foundry layer supplies when it appends an event. */
 export type EventStamp = z.infer<z.ZodObject<typeof eventStampShape>>;
 
+/** An Edge Point as an event's effects granted it, with the library entry it was copied from. */
+const grantedEdgePointSchema = z.strictObject({ edgePoint: edgePointSchema, libraryId: idSchema.optional() });
+export type GrantedEdgePoint = z.infer<typeof grantedEdgePointSchema>;
+
 // The round an event happened in is not stored: the reducer derives it from the End round events before it.
 const sharedShape = {
     ...eventStampShape,
     /** An undone event stays in the log and has no effect. */
     undone: z.boolean().default(false),
+    /**
+     * The Edge Points the effects of this event granted, recorded when the event was built. A held Edge Point must
+     * never change or vanish when the design is imported again, so replay grants these and not what the design's
+     * effects say now. Left out, the event grants what the design's effects say.
+     */
+    granted: z.array(grantedEdgePointSchema).optional(),
 };
 
 const phaseSchema = z.enum(['preparation', 'infiltration', 'ended']);
@@ -81,6 +91,9 @@ const eventKinds = {
      * records where it came from.
      */
     edgePointGrant: { edgePoint: edgePointSchema, libraryId: idSchema.optional(), holder: foundryIdSchema.optional() },
+    /** Sets the PC who holds an Edge Point, or with no holder gives it back to the party as a whole. */
+    edgePointHolder: { edgePoint: heldEdgePointSchema, holder: foundryIdSchema.optional() },
+    /** Marks an Edge Point used. What the spend really does is the GM's next click, which the state suggests. */
     edgePointSpend: { edgePoint: heldEdgePointSchema },
     edgePointReveal: { edgePoint: heldEdgePointSchema, to: z.enum(['everyone', 'holder']) },
     /** The GM triggers a complication by hand. `pc` is the PC it falls on, when it falls on one. */
@@ -93,6 +106,8 @@ const eventKinds = {
     /** Without a degree it applies the automatic result of an opportunity that has no check. */
     opportunityResult: { opportunity: idSchema, degree: degreeSchema.optional(), ...rollShape },
     preparationResult: { activity: idSchema, degree: degreeSchema, ...rollShape },
+    /** The party takes one of the design's extra days of preparation, with what it costs. */
+    extraDay: { extraDay: idSchema },
     /** The GM starts a timer by hand. */
     timerStart: { timer: idSchema },
     /** The GM applies the effects of a timer that has fired, which also clears it. */
