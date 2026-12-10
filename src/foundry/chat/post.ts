@@ -7,12 +7,15 @@ const CARD_TEMPLATE = `modules/${MODULE_ID}/templates/chat/card.hbs`;
 /** The GMs, who receive the GM cards as a whisper. */
 const gmIds = (): string[] => game.users.filter((user) => user.isGM).map(({ id }) => id);
 
-/** Card data that holds a degree of success, worded from the language file. */
-const DEGREE_FIELDS = new Set(['degree', 'shown']);
+/** Card data whose values are words from a fixed list, by the part of the language file that words them. */
+const WORDED_FIELDS: Record<string, string> = { degree: 'Degree', shown: 'Degree', kind: 'GmView.EdgePoints.Kind' };
 
 const words = (data: ChatCard['data']) =>
     Object.fromEntries(
-        Object.entries(data).map(([key, value]) => [key, DEGREE_FIELDS.has(key) ? localize(`Degree.${value}`) : value]),
+        Object.entries(data).map(([key, value]) => [
+            key,
+            key in WORDED_FIELDS ? localize(`${WORDED_FIELDS[key]}.${value}`) : value,
+        ]),
     );
 
 async function post(card: ChatCard): Promise<void> {
