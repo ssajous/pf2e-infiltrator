@@ -18,7 +18,7 @@ describe('attentionModel', () => {
         });
         // The example raises complication DCs too: the level DC 20 plus the +1 in force.
         expect(porter.kind === 'complication' && porter.options.map(({ dc }) => dc)).toEqual([21, 21]);
-        expect(lamps).toMatchObject({ kind: 'complication', id: 'lamps-relit', automatic: true });
+        expect(lamps).toMatchObject({ kind: 'complication', id: 'lamps-relit', automatic: true, needsPc: false });
     });
 
     it('marks the PC a one-PC complication falls on', () => {

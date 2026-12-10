@@ -11,6 +11,7 @@ import type { GmViewInput } from './models/input';
 import { logModel, remindersModel } from './models/log';
 import { flagsModel, objectivesModel } from './models/objectives';
 import { opportunitiesModel } from './models/opportunities';
+import type { Worded } from './models/details';
 import type { OptionRow } from './models/options';
 import { hasActedModel } from './models/party';
 import { stripModel } from './models/strip';
@@ -63,6 +64,19 @@ async function leftContext(input: GmViewInput): Promise<ApplicationRenderContext
     return { objectives, flags: flagsModel(input), opportunities, degrees: degrees() };
 }
 
+/**
+ * An event and what it changed, as two strings. A change worded exactly as its event (a manual mark, a dismissal)
+ * says nothing new and is left out.
+ */
+function logLine(event: Worded, changes: Worded[]): { text: string; changesText: string } {
+    const text = word('Event', event);
+    const changesText = changes
+        .map((change) => word('Change', change))
+        .filter((line) => line !== text)
+        .join('; ');
+    return { text, changesText };
+}
+
 async function rightContext(input: GmViewInput): Promise<ApplicationRenderContext> {
     const attention = attentionModel(input).map((row) => {
         if (row.kind === 'complication') return { ...row, isComplication: true, options: withRolled(row.options) };
@@ -78,11 +92,7 @@ async function rightContext(input: GmViewInput): Promise<ApplicationRenderContex
         hasActed: hasActedModel(input),
         reminders: remindersModel(input),
         designCheck: { noParty: designCheck.noParty, warnings: designCheck.warnings.map(warningMessage) },
-        log: entries.map((entry) => ({
-            ...entry,
-            text: word('Event', entry.event),
-            changesText: wordAll('Change', entry.changes),
-        })),
+        log: entries.map((entry) => ({ ...entry, ...logLine(entry.event, entry.changes) })),
         openingText: wordAll('Change', opening),
         degrees: degrees(),
     };

@@ -15,7 +15,7 @@ export interface ComplicationAttention {
      * One PC: the chips name who it falls on. Every PC: pick a PC, then a result; `resolved` marks who has had theirs.
      */
     pcs: (PcChip & { resolved: boolean })[];
-    /** A result needs a PC: one PC still unnamed, or every PC with none picked. */
+    /** A result needs a PC: one PC still unnamed, or every PC with none picked. Never for one with no check. */
     needsPc: boolean;
     /** The PC the next result belongs to: the one it falls on, or the one picked. */
     pc?: string;
@@ -76,7 +76,8 @@ function complicationRow(input: GmViewInput, complication: Complication): Compli
         gmText: complication.gmText,
         rollers,
         pcs,
-        needsPc: rollers !== 'groupScored' && !picked,
+        // A complication with no check needs nobody named to apply its result.
+        needsPc: rollers !== 'groupScored' && complication.options.length > 0 && !picked,
         ...(picked && { pc: picked.id }),
         options: optionRows(complication.options, state.options),
         automatic: complication.options.length === 0,

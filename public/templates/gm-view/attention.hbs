@@ -15,7 +15,7 @@
                         {{#if resolved}}<i class="fa-solid fa-check"></i> {{/if}}{{name}}
                     </button>
                 {{/each}}
-                {{#if needsPc}}<span class="gm-label">{{localize "PF2EInfiltrator.GmView.PickPcFirst"}}</span>{{/if}}
+                {{#if needsPc}}<span class="gm-label">{{localize (concat "PF2EInfiltrator.GmView.PickPc." rollers)}}</span>{{/if}}
             </div>
         {{/if}}
         {{> "modules/pf2e-infiltrator/templates/gm-view/options.hbs"}}

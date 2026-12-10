@@ -140,6 +140,7 @@
             },
             "With": {
                 "startOption": "({startOption})",
+                "degree": "({degree})",
                 "band": "to {band}",
                 "option": "with option {option}",
                 "pc": "for {pc}"
@@ -227,7 +228,7 @@
                 "oncePerFight": "Once per fight"
             },
             "Available": "Available",
-            "TimesUsed": "used {count}",
+            "TimesUsed": "times used: {count}",
             "ApplyAutomatic": "Apply its result",
             "Attention": "Needs attention",
             "NothingWaits": "Nothing waits.",
@@ -235,7 +236,7 @@
             "Waiting": "waiting",
             "Trigger": "Trigger",
             "Timers": "Timers",
-            "RoundsLeft": "{rounds} rounds left",
+            "RoundsLeft": "rounds left: {rounds}",
             "HasActed": "Has acted",
             "Reminders": "Reminders",
             "Rollers": {
@@ -251,7 +252,11 @@
             "Apply": "Apply",
             "Missing": "{id} is not in the design",
             "WindowUnavailable": "This run cannot be shown: its run page or its design is missing or invalid.",
-            "NoActiveRun": "There is no active run. Start one from a design journal."
+            "NoActiveRun": "There is no active run. Start one from a design journal.",
+            "PickPc": {
+                "onePc": "Pick the PC it falls on first.",
+                "everyPc": "Pick whose result this is first."
+            }
         },
         "Card": {
             "Roll": "Roll",

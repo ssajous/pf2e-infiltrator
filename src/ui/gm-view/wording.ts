@@ -15,7 +15,7 @@ const WORDED_FIELDS: Record<string, string> = {
  * Fields a record may leave out. When the line for its kind has no place for one that is present, it is added after
  * the line, in this order, so that no line of the language file has a gap to fill.
  */
-const OPTIONAL_FIELDS = ['startOption', 'band', 'option', 'pc'];
+const OPTIONAL_FIELDS = ['startOption', 'degree', 'band', 'option', 'pc'];
 
 function wordedDetail(field: string, value: Detail): string | number {
     if (typeof value === 'boolean') return localize(value ? 'GmView.Log.On' : 'GmView.Log.Off');
