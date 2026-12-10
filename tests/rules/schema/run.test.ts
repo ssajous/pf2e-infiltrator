@@ -113,7 +113,7 @@ describe('parseRun', () => {
         ],
         [{ kind: 'timerStart', timer: 'bell' }],
         [{ kind: 'timerEffectsApplied', timer: 'bell' }],
-        [{ kind: 'timerDismissed', timer: 'bell' }],
+        [{ kind: 'timerDismissed', timer: 'bell', was: 'running' }],
     ])('accepts the event %j', (event, defaults = {}) => {
         const run = parsed(runInput({ e1: { ...stamp, ...event } }));
         expect(run.log.e1).toEqual({ ...stamp, undone: false, ...event, ...defaults });

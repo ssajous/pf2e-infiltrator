@@ -3,7 +3,7 @@ import type { Complication } from '../schema/complications';
 import { dcIncreaseInForce } from './awareness';
 import { usableEdgePoints } from './edge-points';
 import { optionStates } from './options';
-import { type Activation, type Replay, memberIds } from './replay';
+import { type Activation, DECLINED, type Replay, memberIds } from './replay';
 import type { ComplicationState } from './state';
 
 const ipNeeded = (replay: Replay, complication: Complication): number | undefined =>
@@ -17,7 +17,8 @@ export function triggerComplication(replay: Replay, id: string, pc?: string): vo
     const { ledger } = replay;
     if (!replay.complications.has(id) || ledger.waiting.has(id)) return;
     const whose = pc === undefined ? {} : { pc };
-    ledger.waiting.set(id, { ...whose, ip: 0, resolvedPcs: [] });
+    const by = replay.event?.id;
+    ledger.waiting.set(id, { ...whose, ...(by !== undefined && { by }), ip: 0, resolvedPcs: [] });
     ledger.attention.push({ kind: 'complication', id });
     ledger.timesTriggered.set(id, (ledger.timesTriggered.get(id) ?? 0) + 1);
     replay.changes.push({ kind: 'complicationTriggered', complication: id, ...whose });
@@ -36,8 +37,13 @@ function standDown({ ledger }: Replay, id: string): boolean {
     return ledger.waiting.delete(id);
 }
 
-/** Takes a waiting complication away without resolving it. */
-export function dismissComplication(replay: Replay, id: string): void {
+/**
+ * Takes a waiting complication away without resolving it. With `triggeredBy`, only when it waits because of that
+ * event: a complication that waits because of another is not the one the GM dismissed.
+ */
+export function dismissComplication(replay: Replay, id: string, triggeredBy?: string): typeof DECLINED | void {
+    const waiting = replay.ledger.waiting.get(id);
+    if (triggeredBy !== undefined && waiting?.by !== triggeredBy) return DECLINED;
     if (standDown(replay, id)) replay.changes.push({ kind: 'complicationDismissed', complication: id });
 }
 
@@ -103,6 +109,7 @@ export function complicationState(replay: Replay, complication: Complication): C
         active: waiting !== undefined,
         timesTriggered: ledger.timesTriggered.get(complication.id) ?? 0,
         timesResolved: ledger.timesResolved.get(complication.id) ?? 0,
+        ...(waiting?.by !== undefined && { triggeredBy: waiting.by }),
         ...(waiting?.pc !== undefined && { pc: waiting.pc }),
         blocked: waiting ? BLOCKED[complication.blocks](replay, complication, waiting) : [],
         resolvedPcs: waiting?.resolvedPcs ?? [],

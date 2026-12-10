@@ -119,7 +119,11 @@ const eventKinds = {
      * that is not waiting, so that undoing what triggered the complication cannot turn the naming into a trigger.
      */
     complicationPc: { complication: idSchema, pc: foundryIdSchema },
-    complicationDismissed: { complication: idSchema },
+    /**
+     * Takes a waiting complication away. `triggeredBy` is the event that triggered it as the GM saw it waiting. With
+     * it, the dismissal only clears that one, and not a trigger that an undo has put in its place.
+     */
+    complicationDismissed: { complication: idSchema, triggeredBy: eventIdSchema.optional() },
     /** Without a degree it applies the automatic result of a complication that has no check. */
     complicationResolved: { complication: idSchema, degree: degreeSchema.optional(), ...rollShape },
     /** Every PC rolled and the party is judged as one: `successes` of the `rollers` succeeded. */
@@ -134,7 +138,12 @@ const eventKinds = {
     /** The GM applies the effects of a timer that has fired, which also clears it. Any other timer is left alone. */
     timerEffectsApplied: { timer: idSchema },
     /** The GM clears a timer without applying anything, whether it has fired or is still running. */
-    timerDismissed: { timer: idSchema },
+    /**
+     * Ends a timer as the GM saw it: one that had `fired` and waited, or one still `running` that the GM stops on
+     * purpose. It only does on replay what it did then, so an undo cannot turn a dismissal of a fired timer into the
+     * stopping of a running one.
+     */
+    timerDismissed: { timer: idSchema, was: z.enum(['running', 'fired']) },
 };
 
 // No more PCs can succeed than rolled. A field of one kind cannot be checked against another in the registry, so

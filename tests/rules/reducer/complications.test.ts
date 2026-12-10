@@ -293,6 +293,38 @@ describe('dismissing and resolving', () => {
         expect(play(design, [complicationDismissed('porter')]).log[0].changes).toEqual([]);
     });
 
+    it('does nothing when the trigger it dismissed is undone, and never clears a trigger that comes after it', () => {
+        const log = logOf(
+            complicationTriggered('porter'),
+            complicationDismissed('porter'),
+            complicationTriggered('porter'),
+        );
+        const replayed = (of: typeof log) => reduce(designOf(design), partyOf(), of);
+        expect(replayed(log).complications.porter).toMatchObject({ active: true, timesTriggered: 2 });
+        const undone = replayed(undo(log, 'e1'));
+        expect(undone.log[1].changes).toEqual([]);
+        expect(undone.complications.porter).toMatchObject({ active: true, timesTriggered: 1 });
+    });
+
+    it('says which event triggered a waiting complication, and a dismissal that names it clears only that one', () => {
+        const waiting = play(design, [complicationTriggered('porter')]);
+        expect(waiting.complications.porter.triggeredBy).toBe('e1');
+        // The first trigger is dismissed by name. With it undone, the second trigger is another one, and stays.
+        const log = logOf(
+            complicationTriggered('porter'),
+            complicationTriggered('porter'),
+            complicationDismissed('porter', 'e1'),
+        );
+        const replayed = (of: typeof log) => reduce(designOf(design), partyOf(), of);
+        expect(replayed(log).complications.porter.active).toBe(false);
+        const undone = replayed(undo(log, 'e1'));
+        expect(undone.complications.porter).toMatchObject({ active: true, triggeredBy: 'e2' });
+        expect(undone.log[2].changes).toEqual([]);
+        // A dismissal that names no trigger clears whatever waits, as before.
+        const unnamed = { ...undo(log, 'e1'), e3: { ...log.e3, triggeredBy: undefined } };
+        expect(replayed(unnamed).complications.porter.active).toBe(false);
+    });
+
     it('resolves with a degree and applies the effects of that result in the same entry', () => {
         const state = play(design, [
             to(3),

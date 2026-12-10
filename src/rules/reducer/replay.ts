@@ -86,6 +86,8 @@ export interface Held {
 
 /** A complication that has been triggered and waits for the GM. */
 export interface Activation {
+    /** The event that triggered it. None for one that was triggered as the run opened. */
+    by?: string;
     /** The PC it falls on, when that is known. */
     pc?: string;
     /** IP earned on it since it was triggered, for a complication that has IP. */

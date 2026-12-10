@@ -71,7 +71,7 @@ describe('starting a timer', () => {
     it('does not start again when the total returns to the threshold', () => {
         const state = play(design, [
             adjustAp('visible', 5),
-            timerDismissed('bell'),
+            timerDismissed('bell', 'running'),
             adjustAp('visible', -5),
             adjustAp('visible', 5),
         ]);
@@ -148,7 +148,7 @@ describe('dealing with a fired timer', () => {
     });
 
     it('clears it without applying anything when the GM dismisses it', () => {
-        const state = play(quiet, [...fired, timerDismissed('bell')]);
+        const state = play(quiet, [...fired, timerDismissed('bell', 'fired')]);
         expect(state.ap.total).toBe(0);
         expect(state.timers.bell).toEqual({ status: 'idle' });
         expect(state.attention).toEqual([]);
@@ -156,7 +156,7 @@ describe('dealing with a fired timer', () => {
     });
 
     it('lets the GM stop a timer that is still running', () => {
-        const state = play(quiet, [timerStart('bell'), timerDismissed('bell'), endRound(), endRound()]);
+        const state = play(quiet, [timerStart('bell'), timerDismissed('bell', 'running'), endRound(), endRound()]);
         expect(state.timers.bell).toEqual({ status: 'idle' });
         expect(state.attention).toEqual([]);
     });
@@ -187,14 +187,48 @@ describe('dealing with a fired timer', () => {
     });
 
     it('can start again once cleared, even by its own effects', () => {
-        const again = play(quiet, [...fired, timerDismissed('bell'), timerStart('bell')]);
+        const again = play(quiet, [...fired, timerDismissed('bell', 'fired'), timerStart('bell')]);
         expect(again.timers.bell).toEqual({ status: 'running', roundsLeft: 2 });
         const looping = play(quiet, [timerStart('loop'), endRound(), timerEffectsApplied('loop')]);
         expect(looping.timers.loop).toEqual({ status: 'running', roundsLeft: 1 });
     });
 
     it('records nothing for a dismissal of a timer that is not running', () => {
-        expect(play(quiet, [timerDismissed('bell')]).log[0].changes).toEqual([]);
+        expect(play(quiet, [timerDismissed('bell', 'running')]).log[0].changes).toEqual([]);
+        expect(play(quiet, [timerDismissed('bell', 'fired')]).log[0].changes).toEqual([]);
+    });
+});
+
+describe('a dismissal and the timer as the GM saw it', () => {
+    // The GM dismisses what is on the screen: a timer that has fired, or one that is still running. A dismissal
+    // only does on replay what it did then, so that an undo before it cannot turn one into the other.
+    const twoBells = {
+        ...design,
+        clock: { enabled: false },
+        timers: [
+            { id: 'bell', name: 'Bell', rounds: 1, effects: alarm as never, startsWhen: { threshold: 'roused-1' } },
+            { id: 'gong', name: 'Gong', rounds: 1, startsWhen: { threshold: 'roused-1' } },
+        ],
+    };
+    const log = logOf(adjustAp('visible', 5), endRound(), timerEffectsApplied('bell'), timerDismissed('gong', 'fired'));
+    const state = (of: typeof log) => reduce(designOf(twoBells), partyOf(), of);
+
+    it('clears a fired timer, and leaves it running when the End round that fired it is undone', () => {
+        expect(state(log).timers).toMatchObject({ bell: { status: 'idle' }, gong: { status: 'idle' } });
+        const undone = state(undo(log, 'e2'));
+        expect(undone.timers).toEqual({
+            bell: { status: 'running', roundsLeft: 1 },
+            gong: { status: 'running', roundsLeft: 1 },
+        });
+        expect(undone.log.slice(2).map(({ changes }) => changes)).toEqual([[], []]);
+    });
+
+    it('still lets the GM stop a running timer on purpose, which does nothing to one that has since fired', () => {
+        const stopped = logOf(adjustAp('visible', 5), timerDismissed('gong', 'running'));
+        expect(state(stopped).timers.gong).toEqual({ status: 'idle' });
+        const late = logOf(adjustAp('visible', 5), endRound(), timerDismissed('gong', 'running'));
+        expect(state(late).timers.gong).toEqual({ status: 'fired' });
+        expect(state(late).log[2].changes).toEqual([]);
     });
 });
 
@@ -209,7 +243,11 @@ describe('timers under undo and a changed design', () => {
 
     it('lists the events of a timer the design no longer has as orphans', () => {
         const without = { ...design, timers: [design.timers[1]] };
-        const state = play(without, [timerStart('bell'), timerEffectsApplied('bell'), timerDismissed('bell')]);
+        const state = play(without, [
+            timerStart('bell'),
+            timerEffectsApplied('bell'),
+            timerDismissed('bell', 'running'),
+        ]);
         expect(state.orphans.map((entry) => entry.missing)).toEqual([
             { expected: ['timer'], id: 'bell' },
             { expected: ['timer'], id: 'bell' },

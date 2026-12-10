@@ -20,7 +20,7 @@ import {
     resultOnComplication,
 } from './side-events';
 import type { Change } from './state';
-import { clearTimer, hasFired, startTimer, tickTimers } from './timers';
+import { clearTimer, dismissTimer, hasFired, startTimer, tickTimers } from './timers';
 
 function setPhase(replay: Replay, phase: Phase): void {
     if (replay.ledger.phase === phase) return;
@@ -166,7 +166,8 @@ export const applyEvent = byKind<LogEvent, [replay: Replay], typeof DECLINED | v
     edgePointReveal: ({ edgePoint, to }, replay) => reveal(replay, edgePoint, to),
     complicationTriggered: ({ complication, pc }, replay) => triggerComplication(replay, complication, pc),
     complicationPc: ({ complication, pc }, replay) => nameComplicationPc(replay, complication, pc),
-    complicationDismissed: ({ complication }, replay) => dismissComplication(replay, complication),
+    complicationDismissed: ({ complication, triggeredBy }, replay) =>
+        dismissComplication(replay, complication, triggeredBy),
     complicationResolved,
     complicationGroupResolved,
     opportunityResult,
@@ -174,5 +175,5 @@ export const applyEvent = byKind<LogEvent, [replay: Replay], typeof DECLINED | v
     extraDay,
     timerStart: ({ timer }, replay) => startTimer(replay, timer),
     timerEffectsApplied,
-    timerDismissed: ({ timer }, replay) => clearTimer(replay, timer),
+    timerDismissed: ({ timer, was }, replay) => dismissTimer(replay, timer, was),
 });
