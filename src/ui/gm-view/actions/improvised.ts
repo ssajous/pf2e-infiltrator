@@ -4,6 +4,7 @@ import { degreeSchema } from '../../../rules/schema/common';
 import { askImprovisedCheck } from '../improvised-form';
 import { pickedMember } from '../models/input';
 import { type GmViewAction, dataOf } from './data';
+import { noteRemoved } from './focus';
 
 /** The right column's improvised checks: made, edited, rolled on and removed at the table. */
 export const IMPROVISED_ACTIONS: Record<string, GmViewAction> = {
@@ -38,6 +39,9 @@ export const IMPROVISED_ACTIONS: Record<string, GmViewAction> = {
             window: { title: localize('GmView.Improvised.RemoveTitle') },
             content: `<p>${localize('GmView.Improvised.RemoveConfirm')}</p>`,
         });
-        if (yes) await removeImprovisedCheck(runPage, dataOf(target, 'check'));
+        if (!yes) return;
+        const check = dataOf(target, 'check');
+        noteRemoved(this, { kind: 'improvised', id: check });
+        await removeImprovisedCheck(runPage, check);
     },
 };

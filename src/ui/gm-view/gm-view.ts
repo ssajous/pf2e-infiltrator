@@ -143,6 +143,9 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
     /** A Needs you item the GM resolved from its own pane: once it stops waiting, focus moves on (`noteResolved`). */
     resolvedFromFocus: FocusKey | undefined;
 
+    /** An item the GM removed from its own pane: once it is gone, focus goes back (`noteRemoved`). */
+    removedFromFocus: FocusKey | undefined;
+
     /** The last item focused that did not wait, where focus goes back once nothing waits. */
     #beforeNeeds: FocusKey | undefined;
 
@@ -229,12 +232,18 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
     }
 
     get #focusMemory(): FocusMemory {
-        return { focused: this.focused, resolvedFromFocus: this.resolvedFromFocus, beforeNeeds: this.#beforeNeeds };
+        return {
+            focused: this.focused,
+            resolvedFromFocus: this.resolvedFromFocus,
+            removedFromFocus: this.removedFromFocus,
+            beforeNeeds: this.#beforeNeeds,
+        };
     }
 
-    #remember({ focused, resolvedFromFocus, beforeNeeds }: FocusMemory): void {
+    #remember({ focused, resolvedFromFocus, removedFromFocus, beforeNeeds }: FocusMemory): void {
         this.focused = focused;
         this.resolvedFromFocus = resolvedFromFocus;
+        this.removedFromFocus = removedFromFocus;
         this.#beforeNeeds = beforeNeeds;
     }
 

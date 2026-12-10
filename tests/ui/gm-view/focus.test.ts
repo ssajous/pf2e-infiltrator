@@ -285,6 +285,22 @@ describe('settleFocus and moveFocus', () => {
         expect(settleFocus(met, memory)).toEqual({ focused: porter, beforeNeeds: door });
     });
 
+    it('after the GM removes the focused improvised check, goes back to the item before it once it is gone', () => {
+        const bribe: FocusKey = { kind: 'improvised', id: 'bribe' };
+        const define = improvisedCheck({ check: 'bribe', name: 'Bribe', effects: structuredClone(CORE_RESULTS) });
+        const memory = { focused: bribe, removedFromFocus: bribe, beforeNeeds: door };
+        // Until the removal lands (or when Foundry refused it), the check is still there, and so is the focus.
+        expect(settleFocus(inputOf(run(start('quiet-night'), define)), memory)).toEqual(memory);
+        // Gone: back to the item before it, even when something now waits; with none, the rules' pick.
+        const removed = inputOf(
+            run(start('quiet-night'), define, adjustAp('visible', 7), improvisedCheckRemoved('bribe')),
+        );
+        expect(settleFocus(removed, memory)).toEqual({ focused: door, beforeNeeds: door });
+        expect(settleFocus(removed, { focused: bribe, removedFromFocus: bribe })).toEqual({
+            focused: initialFocus(removed),
+        });
+    });
+
     it('goes back to the item before the Needs you items once nothing waits', () => {
         const memory = { focused: porter, resolvedFromFocus: porter, beforeNeeds: door };
         expect(settleFocus(inputOf(run(start('quiet-night'))), memory)).toEqual({ focused: door, beforeNeeds: door });

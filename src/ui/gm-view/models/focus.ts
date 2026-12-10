@@ -208,11 +208,13 @@ export function resolveFocus(input: GmViewInput, wanted: FocusKey | undefined): 
     return exists(input, wanted) ? { key: wanted, lost: false } : { key: initialFocus(input), lost: true };
 }
 
+/** The item focused before, while the run still has it, else the rules' pick. */
+const previousOrStart = (input: GmViewInput, previous: FocusKey | undefined): FocusKey =>
+    previous && exists(input, previous) ? previous : initialFocus(input);
+
 /** Where focus goes after a Needs you item is resolved from its own pane. */
 export function focusAfterResolve(input: GmViewInput, previous: FocusKey | undefined): FocusKey {
-    const next = firstNeed(input);
-    if (next) return next;
-    return previous && exists(input, previous) ? previous : initialFocus(input);
+    return firstNeed(input) ?? previousOrStart(input, previous);
 }
 
 /** What a window remembers of its focus between renders (spec 5.6). None of it is stored with the run. */
@@ -220,18 +222,27 @@ export interface FocusMemory {
     focused?: FocusKey;
     /** A Needs you item the GM resolved from its own pane: once it stops waiting, focus moves on. */
     resolvedFromFocus?: FocusKey;
+    /**
+     * An item the GM removed from its own pane (an improvised check, which never waits): once it is gone, focus goes
+     * back rather than saying the item was lost.
+     */
+    removedFromFocus?: FocusKey;
     /** The last item focused that was not a Needs you item, where focus goes back once nothing waits. */
     beforeNeeds?: FocusKey;
 }
 
 /**
  * The focus for this render: the rules' pick the first time, then whatever the GM chose, kept while the run changes
- * (a lost item stays, so its pane can say so). Once an item the GM resolved from its pane stops waiting, focus moves on.
+ * (a lost item stays, so its pane can say so). Once an item the GM resolved from its pane stops waiting, focus moves
+ * on; once one the GM removed from its pane is gone, focus goes back to the item before it.
  */
 export function settleFocus(input: GmViewInput, memory: FocusMemory): FocusMemory {
-    const { focused, resolvedFromFocus, beforeNeeds } = memory;
+    const { focused, resolvedFromFocus, removedFromFocus, beforeNeeds } = memory;
+    const kept = beforeNeeds && { beforeNeeds };
     if (resolvedFromFocus && !isWaiting(input, resolvedFromFocus))
-        return { focused: focusAfterResolve(input, beforeNeeds), ...(beforeNeeds && { beforeNeeds }) };
+        return { focused: focusAfterResolve(input, beforeNeeds), ...kept };
+    if (removedFromFocus && !exists(input, removedFromFocus))
+        return { focused: previousOrStart(input, beforeNeeds), ...kept };
     return { ...memory, focused: focused ?? initialFocus(input) };
 }
 
