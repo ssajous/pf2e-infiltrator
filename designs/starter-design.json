@@ -269,7 +269,8 @@
                                         },
                                         {
                                             "kind": "ap",
-                                            "amount": 1
+                                            "amount": 1,
+                                            "pool": "hidden"
                                         }
                                     ],
                                     "fakeAs": "success"
@@ -283,7 +284,8 @@
                                         },
                                         {
                                             "kind": "ap",
-                                            "amount": 2
+                                            "amount": 2,
+                                            "pool": "hidden"
                                         }
                                     ],
                                     "fakeAs": "success"
@@ -385,7 +387,8 @@
                                         },
                                         {
                                             "kind": "ap",
-                                            "amount": 1
+                                            "amount": 1,
+                                            "pool": "hidden"
                                         }
                                     ],
                                     "fakeAs": "failure"

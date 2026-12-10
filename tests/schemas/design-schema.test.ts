@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { checkDesign } from '../../src/rules/checker';
 import { migrateDesign } from '../../src/rules/migrations';
 import { designJsonSchema, parseDesign } from '../../src/rules/schema/design';
+import { reduce } from '../../src/rules/reducer';
+import { logOf, partyOf, preparationResult } from '../rules/reducer/helpers';
 
 const read = (path: string) => JSON.parse(readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8'));
 const committed = read('schemas/design.schema.json');
@@ -36,6 +38,21 @@ describe('the starter design', () => {
     it('parses, and the design checker finds nothing to warn about', () => {
         if (!parsed.ok) expect.fail(JSON.stringify(parsed.errors));
         expect(checkDesign(parsed.design)).toEqual([]);
+    });
+
+    it('says that its preparation results add hidden AP, as the rules apply them', () => {
+        if (!parsed.ok) expect.fail();
+        const apEffects = parsed.design.preparation.activities.flatMap(({ results }) =>
+            Object.values(results).flatMap((result) => (result?.effects ?? []).filter(({ kind }) => kind === 'ap')),
+        );
+        expect(apEffects.length).toBe(3);
+        expect(apEffects.every((effect) => effect.kind === 'ap' && effect.pool === 'hidden')).toBe(true);
+        const state = reduce(
+            parsed.design,
+            partyOf(4, 1),
+            logOf(preparationResult({ activity: 'bribe-contact', degree: 'failure', pc: 'pc1' })),
+        );
+        expect(state.ap).toMatchObject({ visible: 0, hidden: 1 });
     });
 
     it('holds the six GM Core preparation activities, linked to the compendium and not copied', () => {

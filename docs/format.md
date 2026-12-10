@@ -111,13 +111,19 @@ replace with your own.
 ## Re-importing during a run
 
 A run is a separate journal that names its design journal and keeps its own log. To change a design while a run is under
-way, import the changed file onto the same design journal. The run replays its log against the new design:
+way, import the changed file onto the same design journal. Foundry's import keeps the design journal's id, folder,
+ownership and place in the sidebar, and replaces everything else: every page, the journal's name and its flags. The run
+then replays its log against the new design:
 
 - Everything the GM did stays in the run's log.
 - An event that names an id the new design no longer has is kept but does nothing. The GM view lists it under "Needs
   attention" so the GM can undo it or put the id back.
-- An Edge Point the party holds stays exactly as it was granted, even when the new design changes or removes the library
-  entry or the effect it came from.
+- An Edge Point the party holds stays as it was granted when the new design changes or removes the library entry or the
+  effect it came from, because the event that granted it recorded it. Two exceptions: an Edge Point granted as soon as
+  the run opened was recorded by no event and follows the new design (the checker warns about it, `grantAtOpening`), and
+  one whose grant effect the new design keeps but no longer fires is no longer held.
+- Edge Points the GM saved to the library from the GM view during play live on the design page, so a re-import erases
+  them. Add them to the source file to keep them.
 - Card pages are renamed to the new names of what they show.
 
 So keep ids stable across versions of a design. Rename things by their `name`, never by their `id`.
@@ -161,8 +167,10 @@ nothing, a `cursed` one turns the check into a critical failure, and a `leaky` o
 them look alike to players until the GM reveals one.
 
 **Preparation.** Activities the party can attempt before the infiltration, each with check options and results. A result
-can carry `fakeAs`, the degree players are shown instead, so a secret activity can fail without anyone knowing. A design
-with activities opens its runs in the preparation phase.
+can carry `fakeAs`, the degree players are shown instead, so a secret activity can fail without anyone knowing.
+Awareness Points a preparation result adds always go to the hidden pool, whatever pool the effect names, so that players
+cannot read the cost of their preparation from a number; write `"pool": "hidden"` on those effects so the file says what
+happens. A design with activities opens its runs in the preparation phase.
 
 ## Patterns that need no extra fields
 
@@ -180,7 +188,8 @@ warnings, the GM view shows them for the run's design, and the macro API returns
 
 ```js
 const check = await game.modules.get('pf2e-infiltrator').api.checkDesign(designJournalId);
-check.warnings.forEach((warning) => console.log(warning.message));
+if (check.ok) check.warnings.forEach((warning) => console.log(warning.message));
+else check.errors.forEach((error) => console.log(error.message));
 ```
 
 `checkDesign` also takes a design object or a whole exported journal, before it is imported, and then reports schema
