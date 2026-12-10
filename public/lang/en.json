@@ -129,7 +129,14 @@
                 "Off": "off",
                 "Undone": "Undone",
                 "Opening": "Run opened",
-                "Declined": "Changed nothing"
+                "Declined": "Changed nothing",
+                "RecordedWhile": {
+                    "locked": "Recorded while locked",
+                    "closed": "Recorded while closed",
+                    "unavailable": "Recorded while unavailable",
+                    "requirementsUnmet": "Recorded with requirements unmet",
+                    "overLimit": "Recorded past the limit"
+                }
             },
             "Event": {
                 "start": "Infiltration started",

@@ -10,6 +10,7 @@ import { appliesWithoutIt, missingReference } from './orphans';
 import { DECLINED, type Replay, openReplay } from './replay';
 import { NOTHING_YET, followThrough } from './aftermath';
 import type { LogEntry, RunState } from './state';
+import { recordedWhile } from './recorded-while';
 import { runState } from './view';
 
 /**
@@ -48,6 +49,8 @@ export function reduce(design: Design, party: Party, log: Log): RunState {
         replay.changes = entry.changes;
         replay.grantsByEffect = 0;
         replay.unclaimed = [...(event.granted ?? [])];
+        const against = missing ? undefined : recordedWhile(replay, event);
+        if (against) entry.recordedWhile = against;
         const declined =
             claimsMessageAgain(event, replay) ||
             ((!missing || appliesWithoutIt(event)) && applyEvent(event, replay) === DECLINED);

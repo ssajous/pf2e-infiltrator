@@ -17,6 +17,8 @@ export interface OpportunityRow {
     options: OptionRow[];
     /** It has no check, so attempting it applies its automatic result. */
     automatic: boolean;
+    /** Not available now: its result buttons stay live but look subdued. */
+    subdued: boolean;
     show: ShowControl;
 }
 
@@ -31,6 +33,7 @@ export function opportunitiesModel(input: GmViewInput): OpportunityRow[] {
             gmText: opportunity.gmText,
             availability: opportunity.availability,
             available,
+            subdued: !available,
             ...(unavailable && { unavailable }),
             requirementText: opportunity.requirements.text,
             timesUsed,

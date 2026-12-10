@@ -26,6 +26,8 @@ export interface ObstacleRow {
     id: string;
     name: string;
     status: 'locked' | 'open' | 'overcome' | 'closed';
+    /** Locked or closed: its result buttons stay live but look subdued, so a misclick is visible (spec section 2). */
+    subdued: boolean;
     lock?: LockRow;
     /** The GM marked it overcome. Only a mark can be cleared; one overcome through play stays so. */
     marked: boolean;
@@ -132,6 +134,7 @@ function obstacleRow(input: GmViewInput, obstacle: Obstacle, name: NameOf): Obst
         id: obstacle.id,
         name: obstacle.name,
         status: state.status,
+        subdued: state.status === 'locked' || state.status === 'closed',
         ...(lock && { lock }),
         marked: state.marked,
         ...(state.ip !== undefined && { ip: state.ip }),

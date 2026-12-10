@@ -38,6 +38,11 @@ export interface ActivityRow {
      * section 8). Its buttons wait until a party member is picked.
      */
     needsPc: boolean;
+    /**
+     * Unavailable, or the picked PC has used up their attempts: the result buttons stay live but look subdued, so a
+     * misclick is visible. Manual control is never blocked (spec section 2).
+     */
+    subdued: boolean;
     results: ActivityResultRow[];
 }
 
@@ -75,6 +80,7 @@ function activityRow(input: GmViewInput, activity: Activity, name: NameOf): Acti
         options: optionRows(activity.options, state.options),
         pcs: input.members.map(({ id, name: pcName }) => ({ id, name: pcName, picked: id === picked })),
         needsPc: picked === undefined,
+        subdued: !state.available || (picked !== undefined && input.state.preparation.pcs[picked]?.attemptsLeft === 0),
         results: state.results.map(({ pc, degree, shown }) => ({
             ...(pc !== undefined && { pcName: name(pc) }),
             degree,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { reduce } from '../../../src/rules/reducer';
 import { logModel, remindersModel } from '../../../src/ui/gm-view/models/log';
+import { objectivesModel } from '../../../src/ui/gm-view/models/objectives';
 import { endRound, logOf, result, start, undo } from '../../rules/reducer/helpers';
 import { example, inputOf, party, run } from './helpers';
 
@@ -66,5 +67,17 @@ describe('remindersModel', () => {
             undo(logOf(start('quiet-night'), result('coal-chute', 'criticalFailure', { pc: 'pc1' })), 'e2'),
         );
         expect(remindersModel(inputOf(undone))).toEqual([]);
+    });
+});
+
+describe('a result recorded against a lock', () => {
+    it('is tagged in the log, and the obstacle it was recorded on has subdued result buttons', () => {
+        const state = run(start('quiet-night'), result('counting-floor', 'success'));
+        const [entry] = logModel(inputOf(state)).entries;
+        expect(entry.recordedWhile).toBe('locked');
+        const floor = objectivesModel(inputOf(state))
+            .flatMap(({ obstacles }) => obstacles)
+            .find(({ id }) => id === 'counting-floor');
+        expect(floor?.subdued).toBe(true);
     });
 });

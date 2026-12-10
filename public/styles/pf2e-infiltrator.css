@@ -509,3 +509,13 @@
     padding: 0 0.25rem;
     line-height: 1.2;
 }
+
+/* Result buttons for something locked, closed, unavailable or past a limit: still live, visibly subdued. */
+.pf2e-infiltrator .gm-degrees.is-subdued {
+    opacity: 0.55;
+    filter: grayscale(0.6);
+}
+
+.pf2e-infiltrator .gm-tag.is-warning {
+    border-color: var(--color-level-warning);
+}

@@ -34,7 +34,7 @@ function leftUnder(replay: Replay, limitPerDay: number | undefined, used: number
 }
 
 // An activity that has run out says so, whatever its requirements: meeting them would not bring it back.
-function whyUnavailable(replay: Replay, activity: Activity): Unavailable | undefined {
+export function whyActivityUnavailable(replay: Replay, activity: Activity): Unavailable | undefined {
     const { limits } = replay.design.preparation;
     const { maxAttempts, requirements } = activity;
     if (maxAttempts !== undefined && resultsOf(replay, activity.id).length >= maxAttempts) return 'attempts';
@@ -48,7 +48,7 @@ const NO_DC_INCREASE = 0;
 
 function activityState(replay: Replay, activity: Activity): ActivityState {
     const results = resultsOf(replay, activity.id);
-    const unavailable = whyUnavailable(replay, activity);
+    const unavailable = whyActivityUnavailable(replay, activity);
     const attemptsLeft =
         activity.maxAttempts === undefined ? {} : { attemptsLeft: Math.max(0, activity.maxAttempts - results.length) };
     return {
@@ -68,6 +68,12 @@ function activityState(replay: Replay, activity: Activity): ActivityState {
         })),
         options: optionStates(replay, activity.options, NO_DC_INCREASE),
     };
+}
+
+/** A PC has used up the attempts the limit for one PC gives over the days taken. */
+export function pcIsOverLimit(replay: Replay, pc: string): boolean {
+    const used = replay.ledger.preparationResults.filter((result) => result.pc === pc).length;
+    return leftUnder(replay, replay.design.preparation.limits.perPc, used).attemptsLeft === 0;
 }
 
 export function preparationState(replay: Replay): PreparationState {

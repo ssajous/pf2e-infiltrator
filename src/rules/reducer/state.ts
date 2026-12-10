@@ -312,7 +312,14 @@ export interface LogEntry {
      * event whose ground an undo took away, or a second event from one chat message.
      */
     declined?: true;
+    /**
+     * What stood against a result when it was recorded: the obstacle was locked or closed, the opportunity
+     * unavailable, the activity's requirements unmet, or a preparation limit used up. It applied all the same.
+     */
+    recordedWhile?: RecordedWhile;
 }
+
+export type RecordedWhile = 'locked' | 'closed' | 'unavailable' | 'requirementsUnmet' | 'overLimit';
 
 /** Everything about a run that is derived from its log. Never stored. */
 export interface RunState {
