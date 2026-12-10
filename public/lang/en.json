@@ -362,7 +362,8 @@
                     "attempts": "No attempts left",
                     "partyLimit": "The party has used its attempts",
                     "requirements": "Requirements not met"
-                }
+                },
+                "LockedNotice": "Preparation is over and the infiltration has begun. Results entered here, or applied from chat, still count."
             },
             "ShownToEveryone": "Shown to everyone",
             "ShownTo": "Shown to {players}",

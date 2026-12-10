@@ -6,6 +6,7 @@
             <span class="gm-label">{{localize "PF2EInfiltrator.Card.Kind.howItWorks"}}</span>
             {{> "modules/pf2e-infiltrator/templates/gm-view/show.hbs" show=preparation.cards.howItWorks}}
         </div>
+        {{#if preparation.locked}}<p class="gm-panel gm-locked-notice"><i class="fa-solid fa-lock"></i> {{localize "PF2EInfiltrator.GmView.Preparation.LockedNotice"}}</p>{{/if}}
         <div class="gm-panel gm-row">
             {{#if preparation.locked}}
                 <span class="gm-tag is-good"><i class="fa-solid fa-lock"></i> {{localize "PF2EInfiltrator.GmView.Preparation.Locked"}}</span>

@@ -459,3 +459,8 @@
     color: var(--color-text-secondary);
     font-size: var(--font-size-12);
 }
+
+.pf2e-infiltrator .gm-locked-notice {
+    margin: 0;
+    font-weight: bold;
+}
