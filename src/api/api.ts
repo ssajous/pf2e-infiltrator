@@ -1,7 +1,7 @@
 // The macro API on `game.modules.get('pf2e-infiltrator').api` (spec section 13). This file is the one place its calls,
 // their arguments and what they return are documented. Every call is for GMs only, acts on the active run unless it is
 // given a run journal's id, checks every id against the design and the run before it writes, and then calls the same
-// function the GM view's button calls. A call rejects with an `InfiltratorApiError` whose `code` says why. Every option
+// function the interface calls for it: the GM view's button, or for `applyResult` chat Apply's (`EVENT_FOR`). A call rejects with an `InfiltratorApiError` whose `code` says why. Every option
 // of every call is checked: a call given an unknown option, or a run id instead of `{ run }`, is refused rather than
 // acting on the active run.
 import type { z } from 'zod';

@@ -395,14 +395,15 @@ The rules here live in the reducer and are covered by tests; a few notes say how
   success. Spending is manual first: Spend marks it used and posts a chat note, and the GM presses the result it
   suggests: a success for a good or a leaky one, a critical failure for a cursed one, and nothing for a dud. The GM view
   offers that result as a follow-up with a choice of where it goes (waiting complications, then open obstacles), picked
-  by itself only when there is exactly one. A leaky Edge Point adds its hidden AP when gained or when spent, as
-  authored. Reveal shows the truth to everyone or to the holder. A reveal is settled when it is made: a reveal to the
-  holder goes to the PC who holds it then, and a later change of holder neither widens it nor moves it. A result that
-  grants nothing creates nothing, and undoing a grant removes the Edge Point. Edge Points are a party pool. Each may
-  have a holder, the PC who earned it: set automatically from a preparation result, optional everywhere else, and never
-  required by quick create. Without a holder, reveal is to everyone. The GM can set or change the holder at any time, in
-  one step, from the Edge Point's card in the GM view. A restriction that names obstacles or complications marks the
-  Edge Point as usable there in the GM view; it is a hint and never stops a spend.
+  by itself only when there is exactly one. Whether the follow-up was applied is kept by the GM view window, not the
+  run, so a reload or a second GM's window offers it again. A leaky Edge Point adds its hidden AP when gained or when
+  spent, as authored. Reveal shows the truth to everyone or to the holder. A reveal is settled when it is made: a reveal
+  to the holder goes to the PC who holds it then, and a later change of holder neither widens it nor moves it. A result
+  that grants nothing creates nothing, and undoing a grant removes the Edge Point. Edge Points are a party pool. Each
+  may have a holder, the PC who earned it: set automatically from a preparation result, optional everywhere else, and
+  never required by quick create. Without a holder, reveal is to everyone. The GM can set or change the holder at any
+  time, in one step, from the Edge Point's card in the GM view. A restriction that names obstacles or complications
+  marks the Edge Point as usable there in the GM view; it is a hint and never stops a spend.
 - **Preparation limits** count per day: each extra day the party takes allows as many attempts again. An activity's
   maximum attempts is for the whole party, whatever the days.
 - **Declined events:** an event the run gives nothing to do stays in the log, changes nothing, posts no chat card, and

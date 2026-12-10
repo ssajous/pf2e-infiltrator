@@ -106,7 +106,10 @@ const preparationResultSchema = z.strictObject({ ...resultShape, fakeAs: degreeS
 
 const resultsByDegree = <Result extends z.ZodType>(result: Result) => z.partialRecord(degreeSchema, result).default({});
 
-/** Results by degree of success. A degree left out has nothing beyond the core result. */
+/**
+ * Results by degree of success. A critical degree left out uses the plain degree's result (`resultFor`); a success or
+ * a failure left out has nothing beyond the core result.
+ */
 export const resultsSchema = resultsByDegree(resultSchema);
 export type Results = z.infer<typeof resultsSchema>;
 
