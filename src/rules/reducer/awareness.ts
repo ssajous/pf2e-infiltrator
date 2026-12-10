@@ -8,12 +8,16 @@ export const totalAp = ({ ap }: Ledger): number => ap.visible + ap.hidden;
  * Whether the run has reached a total: the total has been at or above it at some point, even if it has dropped
  * since. Bands, thresholds and failure are all reached in this one sense.
  */
-export const hasReached = ({ highestTotalAp }: Ledger, total: number): boolean => highestTotalAp >= total;
+export const hasReached = ({ highestTotalAp }: Pick<Ledger, 'highestTotalAp'>, total: number): boolean =>
+    highestTotalAp >= total;
 
 /** The threshold in force: the last one at or below the total. */
 export function currentStep({ track, ledger }: Replay): TrackThreshold | undefined {
     return track.filter((step) => step.from <= totalAp(ledger)).at(-1);
 }
+
+/** The DC increase in force: that of the threshold in force. The design says which checks it applies to. */
+export const dcIncreaseInForce = (replay: Replay): number => currentStep(replay)?.dcIncrease ?? 0;
 
 /** Where each band starts: its first threshold. */
 function bandStarts(track: TrackThreshold[]): TrackThreshold[] {

@@ -99,7 +99,7 @@ function openLedger(design: Design): Ledger {
     };
 }
 
-const byId = <Element extends { id: string }>(elements: Element[]) =>
+const indexById = <Element extends { id: string }>(elements: Element[]) =>
     new Map(elements.map((element) => [element.id, element]));
 
 export function openReplay(design: Design, party: Party): Omit<Replay, 'facts'> {
@@ -108,8 +108,8 @@ export function openReplay(design: Design, party: Party): Omit<Replay, 'facts'> 
         party,
         ids: elementIds(design),
         track: thresholdTrack(design.awareness),
-        obstacles: byId(design.obstacles),
-        objectives: byId(design.objectives),
+        obstacles: indexById(design.obstacles),
+        objectives: indexById(design.objectives),
         ledger: openLedger(design),
         changes: [],
         grantsByEffect: 0,

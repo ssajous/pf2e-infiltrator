@@ -3,7 +3,15 @@ import { resolveDc, resolveDifficulty } from '../dc';
 import type { Condition } from '../schema/conditions';
 import type { Objective } from '../schema/objectives';
 import type { Obstacle } from '../schema/obstacles';
-import { apFloor, currentStep, hasReached, highestBandStep, nextBandStep, totalAp } from './awareness';
+import {
+    apFloor,
+    currentStep,
+    dcIncreaseInForce,
+    hasReached,
+    highestBandStep,
+    nextBandStep,
+    totalAp,
+} from './awareness';
 import { clockAmount } from './clock';
 import {
     ipNeeded,
@@ -30,7 +38,8 @@ import type {
     RunState,
 } from './state';
 
-const byId = <Element extends { id: string }, State>(elements: Element[], state: (element: Element) => State) =>
+/** A record of what `state` gives for each element, keyed by the element's id. */
+const recordById = <Element extends { id: string }, State>(elements: Element[], state: (element: Element) => State) =>
     Object.fromEntries(elements.map((element) => [element.id, state(element)]));
 
 const holds = (replay: Replay, condition: Condition | undefined): boolean =>
@@ -54,7 +63,7 @@ function awarenessState(replay: Replay): AwarenessState {
         })),
         ...(current && { threshold: current.id, band: current.band }),
         ...(highest && { highestBand: highest.band }),
-        dcIncrease: current?.dcIncrease ?? 0,
+        dcIncrease: dcIncreaseInForce(replay),
         failAt: design.awareness.failAt,
         jump: {
             ...(next && { target: { band: next.band, ap: next.from - totalAp(ledger) } }),
@@ -65,8 +74,8 @@ function awarenessState(replay: Replay): AwarenessState {
 
 function optionStates(replay: Replay, obstacle: Obstacle): Record<string, OptionState> {
     const { facts } = replay;
-    const dcIncrease = currentStep(replay)?.dcIncrease ?? 0;
-    return byId(obstacle.options, (option) => ({
+    const dcIncrease = dcIncreaseInForce(replay);
+    return recordById(obstacle.options, (option) => ({
         dc: resolveDc(option, replay.party, { facts, dcIncrease }),
         difficulty: resolveDifficulty(option, replay.party, facts),
         closed: holds(replay, option.closedWhen),
@@ -110,7 +119,7 @@ function obstacleState(replay: Replay, obstacle: Obstacle): ObstacleState {
         scope: obstacle.scope,
         need: ipNeeded(replay, obstacle),
         ...(obstacle.scope === 'group' && { ip: pooledIp(replay, obstacle) }),
-        pcs: byId(tracked, ({ id }) => pcProgress(replay, obstacle, id)),
+        pcs: recordById(tracked, ({ id }) => pcProgress(replay, obstacle, id)),
         options: optionStates(replay, obstacle),
         pendingOptionEffects: pendingOptionEffects(replay, obstacle),
     };
@@ -126,7 +135,7 @@ function objectiveState(replay: Replay, objective: Objective): ObjectiveState {
         target,
         offCard: offCardProgress(replay, objective),
         missingRequired: missingRequired(replay, objective),
-        pcs: byId(tracked, ({ id }) => pcIsDone(replay, objective, id)),
+        pcs: recordById(tracked, ({ id }) => pcIsDone(replay, objective, id)),
     };
 }
 
@@ -150,12 +159,12 @@ export function runState(replay: Replay, opening: Change[], log: LogEntry[]): Ru
         ap: apState(replay),
         awareness: awarenessState(replay),
         flags: Object.fromEntries(ledger.flags),
-        objectives: byId(design.objectives, (objective) => objectiveState(replay, objective)),
-        obstacles: byId(design.obstacles, (obstacle) => obstacleState(replay, obstacle)),
-        opportunities: byId(design.opportunities, ({ id }) => ({
+        objectives: recordById(design.objectives, (objective) => objectiveState(replay, objective)),
+        obstacles: recordById(design.obstacles, (obstacle) => obstacleState(replay, obstacle)),
+        opportunities: recordById(design.opportunities, ({ id }) => ({
             fightSinceLastUse: ledger.fightSinceLastUse.get(id) ?? false,
         })),
-        timers: byId(design.timers, (timer) => timerState(replay, timer)),
+        timers: recordById(design.timers, (timer) => timerState(replay, timer)),
         edgePoints: ledger.edgePoints,
         attention: ledger.attention.map(({ id }) => ({
             kind: 'timer',

@@ -1,4 +1,4 @@
-import { totalAp } from './awareness';
+import { hasReached, totalAp } from './awareness';
 import { isComplete, isOvercome } from './progress';
 import type { Replay } from './replay';
 import { settle } from './settle';
@@ -46,7 +46,7 @@ export function followThrough(replay: Replay, before: Standing): Standing {
     settle(replay);
     const after = standingOf(replay);
     const reached = replay.track
-        .filter(({ from }) => from > before.highestTotalAp && from <= after.highestTotalAp)
+        .filter(({ from }) => hasReached(after, from) && !hasReached(before, from))
         .map(({ id }) => id);
     replay.changes.push(
         ...added(after.overcome, before.overcome).map((obstacle): Change => ({ kind: 'obstacleOvercome', obstacle })),
