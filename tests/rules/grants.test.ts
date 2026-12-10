@@ -7,8 +7,9 @@ import { parseRun } from '../../src/rules/schema/run';
 import { design as designOf, optionInput, twoOptions } from './helpers';
 import { partyOf, undo } from './reducer/helpers';
 
-// A held Edge Point never changes or disappears when the design is imported again (spec section 7). An event whose
-// effects grant Edge Points therefore records what it granted when it is built, and replay uses that record.
+// A held Edge Point does not change when the design is imported again, and stays held when its library entry or its
+// grant effect is edited or removed (spec section 7, which also says when a re-import still loses one). An event
+// whose effects grant Edge Points therefore records what it granted when it is built, and replay uses that record.
 const pass = { name: 'Pass', playerText: 'A stamped pass', gmTruth: 'Genuine', kind: 'good' as const };
 const watched = {
     name: 'Friend',

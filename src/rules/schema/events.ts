@@ -51,9 +51,10 @@ const sharedShape = {
     undone: z.boolean().default(false),
     /**
      * The Edge Points the effects of this event granted, recorded when the event was built (`withGrantSnapshot`). A
-     * held Edge Point must never change or vanish when the design is imported again, so replay grants these and not
-     * what the design's effects say now: each when the grant effect that gave it fires, or after the event when the
-     * design no longer has that grant effect. Left out, the event grants what the design's effects say.
+     * held Edge Point must not change when the design is imported again, nor go because its grant effect was edited
+     * or removed, so replay grants these and not what the design's effects say now: each when the grant effect that
+     * gave it fires, or after the event when the design no longer has that grant effect. Left out, the event grants
+     * what the design's effects say. Spec section 7 says when a re-import still loses one.
      */
     granted: z.array(grantedEdgePointSchema).optional(),
 };
