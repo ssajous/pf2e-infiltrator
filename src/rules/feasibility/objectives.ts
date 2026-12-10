@@ -1,7 +1,7 @@
 import { byKind } from '../kinds';
 import { resolveScaled } from '../scaled';
 import type { Completion, Objective } from '../schema/objectives';
-import { type ObstacleEstimate, ipOffered } from './obstacles';
+import { type ObstacleEstimate, ipInFull } from './obstacles';
 
 /** Checks the estimate counts on one obstacle for an objective, which an IP target may only partly need. */
 interface CountedChecks {
@@ -18,22 +18,29 @@ interface Tally {
 const inFull = (obstacles: ObstacleEstimate[]): CountedChecks[] =>
     obstacles.map((obstacle) => ({ obstacle, checks: obstacle.checks }));
 
-// The estimate's own rule (`cheapestObstaclesFirst`): where the completion lets the party choose, it takes the
-// obstacles that cost it fewest checks. The guide reads each obstacle at the option the players are likely to pick,
-// their strongest (dc-guide.md section 4); taking the cheapest obstacles is the same assumption one step up.
+// The estimate's own rule (`cheapestObstaclesFirst`): where the completion asks for some of the obstacles (`pickN`,
+// `eachPcAnyOne`), the party takes the ones that cost it fewest checks. The guide reads each obstacle at the option
+// the players are likely to pick, their strongest (dc-guide.md section 4); taking the cheapest obstacles is the same
+// assumption one step up.
 const fewestChecksFirst = (obstacles: ObstacleEstimate[]): ObstacleEstimate[] =>
     [...obstacles].sort((first, second) => first.checks - second.checks);
 
+// The estimate's own rule (`fastestIpTowardTarget`): toward an IP target the party works on the obstacles that earn
+// most IP a check, which is not always the ones that take fewest checks in all.
 const mostIpPerCheckFirst = (obstacles: ObstacleEstimate[]): ObstacleEstimate[] =>
     [...obstacles].sort((first, second) => second.rates.ip - first.rates.ip);
 
-/** Every required obstacle in full, then the IP still short of the target from the obstacles that earn it fastest. */
+/**
+ * Every required obstacle in full, then the IP still short of the target from the obstacles that earn it fastest.
+ * The estimate's own rule (`obstaclesCountedInPart`): the last obstacle counts only for the IP still needed, at its
+ * rate, although at the table the party would overcome it or leave it.
+ */
 function towardTarget(target: number, required: ObstacleEstimate[], others: ObstacleEstimate[]): Tally {
     const counted = inFull(required);
-    let short = target - required.reduce((sum, obstacle) => sum + ipOffered(obstacle), 0);
+    let short = target - required.reduce((sum, obstacle) => sum + ipInFull(obstacle), 0);
     for (const obstacle of mostIpPerCheckFirst(others)) {
         if (short <= 0) break;
-        const ip = Math.min(short, ipOffered(obstacle));
+        const ip = Math.min(short, ipInFull(obstacle));
         counted.push({ obstacle, checks: ip / obstacle.rates.ip });
         short -= ip;
     }

@@ -1,15 +1,10 @@
-import { type TrackThreshold, bandStart, thresholdAt } from '../awareness';
+import { type TrackThreshold, bandStart, hasReached, thresholdAt } from '../awareness';
+
+export { hasReached };
 import type { ApPool } from '../schema/effects';
 import type { Ledger, Replay } from './replay';
 
 export const totalAp = ({ ap }: Ledger): number => ap.visible + ap.hidden;
-
-/**
- * Whether the run has reached a total: the total has been at or above it at some point, even if it has dropped
- * since. Bands, thresholds and failure are all reached in this one sense.
- */
-export const hasReached = ({ highestTotalAp }: Pick<Ledger, 'highestTotalAp'>, total: number): boolean =>
-    highestTotalAp >= total;
 
 /** The threshold in force: the last one at or below the total. */
 export function currentStep({ track, ledger }: Replay): TrackThreshold | undefined {

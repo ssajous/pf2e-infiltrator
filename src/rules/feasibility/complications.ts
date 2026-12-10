@@ -1,6 +1,6 @@
-import type { TrackThreshold } from '../awareness';
+import { type TrackThreshold, hasReached, thresholdStart } from '../awareness';
 import { byKind } from '../kinds';
-import { resolveScaled } from '../scaled';
+import { complicationIpNeeded } from '../obstacle-ip';
 import type { Complication, Trigger } from '../schema/complications';
 import { type CheckCost, type EstimateContext, checkCost, withinNeed } from './cost';
 
@@ -12,8 +12,8 @@ export interface Reach {
 }
 
 const thresholdWithin = (threshold: string, { ap, track }: Reach): boolean => {
-    const from = track.find(({ id }) => id === threshold)?.from;
-    return from !== undefined && from <= ap;
+    const from = thresholdStart(track, threshold);
+    return from !== undefined && hasReached({ highestTotalAp: ap }, from);
 };
 
 // The estimate's own rule (`complicationsAtReachedTriggers`), not the guide's: a complication counts in full when the
@@ -45,7 +45,8 @@ export interface ComplicationEstimate extends CheckCost {
  */
 function checksIfItHappens(complication: Complication, ipPerCheck: number, partySize: number): number {
     if (complication.options.length === 0) return 0;
-    if (complication.ip !== undefined) return resolveScaled(complication.ip, partySize) / ipPerCheck;
+    const need = complicationIpNeeded(complication, partySize);
+    if (need !== undefined) return need / ipPerCheck;
     return complication.rollers.kind === 'onePc' ? 1 : partySize;
 }
 
@@ -58,7 +59,7 @@ export function complicationEstimate(
     context: EstimateContext,
     reach: Reach,
 ): ComplicationEstimate {
-    const need = complication.ip === undefined ? 0 : resolveScaled(complication.ip, context.party.members.length);
+    const need = complicationIpNeeded(complication, context.party.members.length) ?? 0;
     const cost = withinNeed(checkCost(complication.options, context), need);
     const checks = checksIfItHappens(complication, cost.rates.ip, context.party.members.length);
     return {

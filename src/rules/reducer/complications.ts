@@ -1,4 +1,4 @@
-import { resolveScaled } from '../scaled';
+import { complicationIpNeeded } from '../obstacle-ip';
 import type { Complication } from '../schema/complications';
 import { dcIncreaseInForce } from './awareness';
 import { usableEdgePoints } from './edge-points';
@@ -6,8 +6,8 @@ import { optionStates } from './options';
 import { type Activation, type Replay, memberIds } from './replay';
 import type { ComplicationState } from './state';
 
-const ipNeeded = (replay: Replay, { ip }: Complication): number | undefined =>
-    ip === undefined ? undefined : resolveScaled(ip, replay.party.members.length);
+const ipNeeded = (replay: Replay, complication: Complication): number | undefined =>
+    complicationIpNeeded(complication, replay.party.members.length);
 
 /**
  * Puts a complication the design has before the GM. One that is already waiting is left as it is: a trigger or an

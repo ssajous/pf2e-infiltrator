@@ -1,4 +1,5 @@
-import { type TrackThreshold, initialFlags, thresholdTrack } from '../awareness';
+import { type TrackThreshold, thresholdTrack } from '../awareness';
+import { initialFlags } from '../flags';
 import type { ConditionFacts } from '../conditions';
 import { type ElementKind, elementIds } from '../elements';
 import type { Party } from '../party';
