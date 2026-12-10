@@ -1,13 +1,14 @@
 import { localize } from '../../../foundry/i18n';
-import { adjustApEvent, apReasonEvent, clockPauseEvent, endRoundEvent, jumpEvent } from '../../../rules/events';
+import { addAp, addApForReason, endRound, jumpToBand } from '../../../foundry/commands';
+import { clockPauseEvent } from '../../../rules/events';
 import { apPoolSchema } from '../../../rules/schema/effects';
 import { type GmViewAction, dataOf, flagOf, numberOf } from './data';
 
 /** The top strip's buttons. */
 export const STRIP_ACTIONS: Record<string, GmViewAction> = {
-    /** End round also clears who has acted, in the same update. */
     async endRound() {
-        await this.append(endRoundEvent, { hasActed: [] });
+        const runPage = this.runPage;
+        if (runPage) await endRound(runPage);
     },
     async togglePause(_event, target) {
         const paused = !flagOf(target, 'paused');
@@ -15,13 +16,10 @@ export const STRIP_ACTIONS: Record<string, GmViewAction> = {
     },
     async adjustAp(_event, target) {
         const pool = apPoolSchema.parse(dataOf(target, 'pool'));
-        const amount = numberOf(target, 'amount');
-        await this.append((stamp) => adjustApEvent(stamp, pool, amount));
+        const runPage = this.runPage;
+        if (runPage) await addAp(runPage, pool, numberOf(target, 'amount'));
     },
-    /**
-     * The jump names the band its button showed, so it lands there whatever is undone before it. With one jump per
-     * encounter, a second jump asks first rather than being refused (spec section 8).
-     */
+    /** With one jump per encounter, a second jump asks first rather than being refused (spec section 8). */
     async jump(_event, target) {
         const band = dataOf(target, 'band');
         if (flagOf(target, 'confirm')) {
@@ -31,10 +29,11 @@ export const STRIP_ACTIONS: Record<string, GmViewAction> = {
             });
             if (!yes) return;
         }
-        await this.append((stamp) => jumpEvent(stamp, band));
+        const runPage = this.runPage;
+        if (runPage) await jumpToBand(runPage, band);
     },
     async apReason(_event, target) {
-        const reason = dataOf(target, 'reason');
-        await this.append((stamp) => apReasonEvent(stamp, reason));
+        const runPage = this.runPage;
+        if (runPage) await addApForReason(runPage, dataOf(target, 'reason'));
     },
 };

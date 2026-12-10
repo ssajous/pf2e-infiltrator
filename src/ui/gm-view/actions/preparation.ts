@@ -1,4 +1,5 @@
-import { extraDayEvent, preparationResultEvent, startEvent } from '../../../rules/events';
+import { beginInfiltration } from '../../../foundry/commands';
+import { extraDayEvent, preparationResultEvent } from '../../../rules/events';
 import { degreeSchema } from '../../../rules/schema/common';
 import { CANCELLED, chooseStartOption } from '../../start-option-dialog';
 import { pickedMember } from '../models/input';
@@ -28,7 +29,8 @@ export const PREPARATION_ACTIONS: Record<string, GmViewAction> = {
         if (!design) return;
         const startOption = await chooseStartOption(design);
         if (startOption === CANCELLED) return;
-        await this.append((stamp) => startEvent(stamp, startOption));
+        const runPage = this.runPage;
+        if (runPage) await beginInfiltration(runPage, startOption);
         this.changeTab('run', 'primary');
     },
 };

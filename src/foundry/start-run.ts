@@ -1,10 +1,11 @@
-import { startEvent } from '../rules/events';
+import { beginInfiltration } from './commands';
 import { RUN_SCHEMA_VERSION } from '../rules/migrations';
+import type { Design } from '../rules/schema/design';
 import type { Run } from '../rules/schema/run';
 import { format, localize } from './i18n';
 import { PAGE_TYPES } from './page-types';
 import { mayWrite } from './permissions';
-import { appendEvent, runPageOf } from './run-store';
+import { runPageOf } from './run-store';
 import { setActiveRun } from './settings';
 
 type JournalEntry = foundry.documents.JournalEntry;
@@ -22,6 +23,9 @@ function newRun(designEntry: JournalEntry): Run {
     };
 }
 
+/** A run of this design opens in the preparation phase: the design has preparation activities (spec section 7). */
+export const opensInPreparation = (design: Design): boolean => design.preparation.activities.length > 0;
+
 /**
  * A run whose infiltration begins at once, with the start option chosen if the design offers any. For a design
  * with no preparation activities. The start goes through the store like every other event, so it records what it
@@ -30,7 +34,7 @@ function newRun(designEntry: JournalEntry): Run {
 export async function startRun(designEntry: JournalEntry, startOption?: string): Promise<JournalEntry | undefined> {
     const entry = await createRun(designEntry);
     const runPage = entry && runPageOf(entry);
-    if (runPage) await appendEvent(runPage, (stamp) => startEvent(stamp, startOption));
+    if (runPage) await beginInfiltration(runPage, startOption);
     return entry;
 }
 
