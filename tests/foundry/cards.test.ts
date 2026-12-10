@@ -84,4 +84,31 @@ describe('showing a card twice at once', () => {
         expect(posted).toHaveBeenCalledTimes(1);
         expect(outcomes.map((outcome) => outcome.shown && outcome.reached)).toEqual(['everyone', undefined]);
     });
+
+    it('hides every page of a subject, and lists a subject once, even with pages from before the queue', async () => {
+        const entry = slowRunEntry();
+        const subject = { kind: 'obstacle' as const, id: 'wharf-door' };
+        const cards = await import('../../src/foundry/cards');
+        // Two pages of one subject, as an older version could leave them: one to everyone, one to a player.
+        await entry.createEmbeddedDocuments('JournalEntryPage', [
+            {
+                name: 'A',
+                type: 'pf2e-infiltrator.card',
+                ownership: { default: 2 },
+                system: { schemaVersion: 1, ...subject },
+            },
+            {
+                name: 'B',
+                type: 'pf2e-infiltrator.card',
+                ownership: { default: 0, u1: 2 },
+                system: { schemaVersion: 1, ...subject },
+            },
+        ]);
+        expect(cards.shownCards(entry as never)).toEqual([
+            { subject: expect.objectContaining(subject), to: 'everyone' },
+        ]);
+        await cards.hideCard(entry as never, subject);
+        expect([...entry.pages.values()].map(({ ownership }) => ownership)).toEqual([{ default: 0 }, { default: 0 }]);
+        expect(cards.shownCards(entry as never)).toEqual([]);
+    });
 });
