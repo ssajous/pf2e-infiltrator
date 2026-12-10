@@ -12,7 +12,7 @@ type FieldOf<Record> = Record extends unknown ? keyof Record : never;
 
 /**
  * Every field any event, change or effect can carry, and how the GM reads it: `name` holds the id of a design
- * element, a PC or a held Edge Point, shown by its name; `option` is shown by the option's approach line; `plain` is
+ * element, a PC, a held Edge Point or an improvised check, shown by its name; `option` is shown by the option's approach line; `plain` is
  * shown as it is (or worded from a fixed list); `skip` says nothing about what happened. Typed over every field, so
  * a field the rules add fails to compile here until it is given a role.
  */
@@ -60,7 +60,7 @@ const FIELD_ROLES: Record<FieldOf<LogEvent | Change | Effect>, FieldRole> = {
     triggeredBy: 'skip',
     startedBy: 'skip',
     was: 'plain',
-    check: 'skip',
+    check: 'name',
     name: 'plain',
     effects: 'skip',
 };

@@ -181,8 +181,8 @@
                 "extraDay": "Extra day of preparation taken",
                 "complicationPc": "{complication} falls on {pc}",
                 "improvisedCheck": "Improvised check {name} set",
-                "improvisedResult": "{degree} on an improvised check",
-                "improvisedCheckRemoved": "Improvised check removed"
+                "improvisedResult": "{degree} on {check}",
+                "improvisedCheckRemoved": "Improvised check {check} removed"
             },
             "With": {
                 "startOption": "({startOption})",

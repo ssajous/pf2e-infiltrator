@@ -124,3 +124,27 @@ describe('the improvised section', () => {
         expect(button('criticalFailure')).toContain('+2 AP');
     });
 });
+
+describe('the log lines of improvised checks', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('name the check in its definition, its results and its removal, so two checks are told apart', async () => {
+        const state = run(
+            start('quiet-night'),
+            check('abc', 'Bribe the lamplighter'),
+            check('def', 'Pick the lock'),
+            improvisedResult({ check: 'abc', degree: 'success' }),
+            improvisedResult({ check: 'def', degree: 'failure' }),
+            improvisedCheckRemoved('def'),
+        );
+        const html = await renderPart('focus', inputOf(state, { focused: { kind: 'log' } }));
+        for (const line of [
+            'Improvised check Bribe the lamplighter set',
+            'Improvised check Pick the lock set',
+            'Success on Bribe the lamplighter',
+            'Failure on Pick the lock',
+            'Improvised check Pick the lock removed',
+        ])
+            expect(html).toContain(line);
+    });
+});
