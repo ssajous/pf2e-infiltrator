@@ -7,7 +7,8 @@
             "SchemaError": "The value at {path} is not valid ({code})",
             "ChatCardFailed": "The change was made, but its chat card could not be posted. The browser console has the details.",
             "ApplyFailed": "The check could not be applied. The browser console has the details.",
-            "PickFailed": "The change could not be saved. The browser console has the details."
+            "PickFailed": "The change could not be saved. The browser console has the details.",
+            "RenameFailed": "A player card could not be renamed. The browser console has the details."
         },
         "Run": {
             "JournalName": "{design} (run)",
@@ -514,7 +515,8 @@
                 "unknownEvent": "The run's log has no event {id}.",
                 "noCard": "There is no {kind} card {id} to show.",
                 "unknownUser": "{id} is not a player of this world."
-            }
+            },
+            "DesignPageName": "Design"
         }
     },
     "TYPES": {

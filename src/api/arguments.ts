@@ -157,3 +157,54 @@ export function resultChoice(
     if (!choice) return problem('unknownElement', { id: result.target, option: result.option ?? '' });
     return choice.useGmView ? problem(WHY_NOT[choice.useGmView], { id: result.target }) : choice;
 }
+
+/** A design journal as Foundry exports one: a name and pages, one of them the design page (spec section 12). */
+export interface DesignJournalExport {
+    name: string;
+    pages: Record<string, unknown>[];
+}
+
+/** The names a design journal gets when its source gives none. Foundry refuses a blank page name. */
+export interface DefaultNames {
+    journal: string;
+    page: string;
+    designPageType: string;
+}
+
+/**
+ * A design object (a design page's `system`) or a whole exported journal, as the journal to import and the design in
+ * it. A journal or page with no name gets the default one.
+ */
+export function designSource(source: object, names: DefaultNames): { journal: DesignJournalExport; design: unknown } {
+    if ('pages' in source && Array.isArray(source.pages)) {
+        const pages = source.pages.map((page: Record<string, unknown>) =>
+            typeof page?.name === 'string' && page.name !== '' ? page : { ...page, name: names.page },
+        );
+        const design = pages.find((page: Record<string, unknown>) => page?.type === names.designPageType)?.system;
+        const name = 'name' in source && typeof source.name === 'string' && source.name ? source.name : names.journal;
+        return { journal: { name, pages }, design };
+    }
+    return {
+        journal: { name: names.journal, pages: [{ name: names.page, type: names.designPageType, system: source }] },
+        design: source,
+    };
+}
+
+/** `showCard`'s options: the run, and the players to show it to (all of them when none are listed). */
+export const showOptionsSchema = z
+    .strictObject({ run: z.string().min(1).optional(), users: z.array(z.string().min(1)).optional() })
+    .optional();
+
+/** `undo`'s options. */
+export const undoOptionsSchema = z
+    .strictObject({ run: z.string().min(1).optional(), undone: z.boolean().optional() })
+    .optional();
+
+/** A card subject as the API takes one: an element card names its element, a card of the run names none. */
+export const cardArgumentSchema = cardSubjectSchema.refine(
+    ({ kind, id }) => isElementKind(kind) === (id !== undefined),
+    {
+        message:
+            'an obstacle, complication, opportunity or objective card names its id; Preparation and How It Works name none',
+    },
+);

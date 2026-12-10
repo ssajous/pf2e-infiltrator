@@ -12,8 +12,8 @@ import {
     grantEdgePoint as grantCommand,
     jumpToBand,
 } from '../foundry/commands';
-import { type DesignJournalSource, createDesignJournal, readDesign } from '../foundry/design';
-import { format } from '../foundry/i18n';
+import { createDesignJournal, readDesign } from '../foundry/design';
+import { format, localize } from '../foundry/i18n';
 import { PAGE_TYPES } from '../foundry/page-types';
 import { type RunView, appendEvent, currentState, runEntryOf, runPageOf, setUndone } from '../foundry/run-store';
 import { schemaErrorMessage } from '../foundry/schema-messages';
@@ -39,8 +39,9 @@ import {
     type ApiProblemCode,
     addApSchema,
     bandProblem,
+    cardArgumentSchema,
     cardProblem,
-    cardSubjectSchema,
+    designSource,
     eventProblem,
     grantSchema,
     isProblem,
@@ -51,7 +52,9 @@ import {
     resultChoice,
     resultSchema,
     runOptionSchema,
+    showOptionsSchema,
     startOptionProblem,
+    undoOptionsSchema,
     usersProblem,
 } from './arguments';
 
@@ -202,25 +205,22 @@ const membersOf = ({ party }: RunView) => (party.found ? party.party.members : [
 const partyOf = ({ party }: RunView) => (party.found ? party.party : NO_PARTY);
 const playerIds = () => game.users.filter((user) => !user.isGM).map(({ id }) => id);
 
-/** A design object, or the design page's `system` of an exported journal, migrated and parsed. */
-function designSourceOf(source: object): { journal: DesignJournalSource; raw: unknown } {
-    if ('pages' in source && Array.isArray(source.pages)) {
-        const page = source.pages.find((candidate: { type?: string }) => candidate?.type === PAGE_TYPES.design);
-        const name = 'name' in source && typeof source.name === 'string' ? source.name : '';
-        return { journal: { name, pages: source.pages }, raw: page?.system };
-    }
-    return { journal: { name: '', pages: [{ name: '', type: PAGE_TYPES.design, system: source }] }, raw: source };
-}
+/** The journal to import and the design in it, with the names Foundry needs when the source gives none. */
+const designSourceOf = (source: object) =>
+    designSource(source, {
+        journal: localize('Api.NewDesignName'),
+        page: localize('Api.DesignPageName'),
+        designPageType: PAGE_TYPES.design,
+    });
 
 function designCheckOf(raw: unknown, smallestParty: number | undefined): DesignCheck {
     const design = parseDesign(migrateDesign(raw));
-    if (!design.ok)
-        return {
-            ok: false,
-            errors: design.errors.map((error) => ({ ...error, message: schemaErrorMessage(error) })),
-        };
+    if (!design.ok) return { ok: false, errors: withMessages(design.errors) };
     return { ok: true, warnings: warningsOf(design.design, smallestParty) };
 }
+
+const withMessages = (errors: SchemaError[] = []) =>
+    errors.map((error) => ({ ...error, message: schemaErrorMessage(error) }));
 
 const warningsOf = (design: Design, smallestParty: number | undefined) =>
     checkRules(design, smallestParty === undefined ? {} : { smallestParty }).map((warning) => ({
@@ -229,11 +229,10 @@ const warningsOf = (design: Design, smallestParty: number | undefined) =>
     }));
 
 async function newDesignJournal(source: object, { name, folder }: NewJournalOptions = {}) {
-    const { journal, raw } = designSourceOf(source);
-    const check = designCheckOf(raw, undefined);
+    const { journal, design } = designSourceOf(source);
+    const check = designCheckOf(design, undefined);
     if (!check.ok) fail('designInvalid', { errors: check.errors.map(({ message }) => message).join('; ') });
-    const named = { ...journal, name: name ?? (journal.name || format('Api.NewDesignName', {})) };
-    const entry = await createDesignJournal(named, folder);
+    const entry = await createDesignJournal({ ...journal, name: name ?? journal.name }, folder);
     return { journalId: entry?.id ?? fail('notAppended') };
 }
 
@@ -309,8 +308,8 @@ const api: InfiltratorApi = {
     async showCard(card, options = {}) {
         asGm();
         const { entry, view } = runAt(options);
-        const subject = checked(parsed(cardSubjectSchema, card)) as CardSubject;
-        const users = options.users ?? [];
+        const subject = checked(parsed(cardArgumentSchema, card)) as CardSubject;
+        const users = checked(parsed(showOptionsSchema, options))?.users ?? [];
         refuseIf(cardProblem(view.design, view.state, partyOf(view), subject), usersProblem(playerIds(), users));
         const name = cardPageName(view.design, view.state, subject) ?? fail('noCard', { kind: subject.kind });
         const reached = await showCardToPlayers(entry, view.design, subject, name, users.length ? users : 'everyone');
@@ -320,8 +319,9 @@ const api: InfiltratorApi = {
     async undo(eventId, options = {}) {
         asGm();
         const { page, view } = runAt(options);
+        const { undone = true } = checked(parsed(undoOptionsSchema, options)) ?? {};
         refuseIf(eventProblem(view.state, eventId));
-        await setUndone(page, eventId, options.undone ?? true);
+        await setUndone(page, eventId, undone);
     },
 
     async state(options) {
@@ -335,10 +335,13 @@ const api: InfiltratorApi = {
             return { ok: true, warnings: warningsOf(runAt(undefined).view.design, options.smallestParty) };
         if (typeof design === 'string') {
             const reading = readDesign(design);
+            // A design journal whose design breaks the schema still imported: its errors are what to read back.
+            if (!reading.ok && reading.problem === 'invalid')
+                return { ok: false, errors: withMessages(reading.errors) };
             if (!reading.ok) return fail('unknownDesign', { id: design });
             return { ok: true, warnings: warningsOf(reading.design, options.smallestParty) };
         }
-        return designCheckOf(designSourceOf(design).raw, options.smallestParty);
+        return designCheckOf(designSourceOf(design).design, options.smallestParty);
     },
 
     async convertSubsystemsExport(raw) {

@@ -4,7 +4,9 @@ import {
     API_PROBLEMS,
     addApSchema,
     bandProblem,
+    cardArgumentSchema,
     cardProblem,
+    designSource,
     eventProblem,
     grantSchema,
     isProblem,
@@ -13,7 +15,9 @@ import {
     parsed,
     reasonProblem,
     resultChoice,
+    showOptionsSchema,
     startOptionProblem,
+    undoOptionsSchema,
     usersProblem,
 } from '../../src/api/arguments';
 import { design as designOf } from '../rules/helpers';
@@ -121,5 +125,53 @@ describe('a result applied through the API', () => {
         ).toMatchObject({
             code: 'faced',
         });
+    });
+});
+
+describe('a design given to the API', () => {
+    const names = { journal: 'New design', page: 'Design', designPageType: 'pf2e-infiltrator.design' };
+
+    it('as a bare design becomes a journal with one named design page', () => {
+        const design = { schemaVersion: 1 };
+        expect(designSource(design, names)).toEqual({
+            journal: {
+                name: 'New design',
+                pages: [{ name: 'Design', type: 'pf2e-infiltrator.design', system: design }],
+            },
+            design,
+        });
+    });
+
+    it('as an exported journal keeps its names, and names what has none', () => {
+        const system = { schemaVersion: 1 };
+        const named = designSource(
+            { name: 'Mine', pages: [{ name: 'Plan', type: 'pf2e-infiltrator.design', system }] },
+            names,
+        );
+        expect(named).toEqual({
+            journal: { name: 'Mine', pages: [{ name: 'Plan', type: 'pf2e-infiltrator.design', system }] },
+            design: system,
+        });
+        const unnamed = designSource({ pages: [{ type: 'pf2e-infiltrator.design', system }] }, names);
+        expect(unnamed.journal).toEqual({
+            name: 'New design',
+            pages: [{ name: 'Design', type: 'pf2e-infiltrator.design', system }],
+        });
+    });
+});
+
+describe('the options of showCard and undo, and the card they name', () => {
+    it('take only what they document', () => {
+        expect(isProblem(parsed(showOptionsSchema, { users: 'u1' }))).toBe(true);
+        expect(parsed(showOptionsSchema, { users: ['u1'] })).toEqual({ users: ['u1'] });
+        expect(isProblem(parsed(undoOptionsSchema, { undone: 'yes' }))).toBe(true);
+        expect(parsed(undoOptionsSchema, undefined)).toBeUndefined();
+    });
+
+    it('name an element card by id, and a card of the run without one', () => {
+        expect(isProblem(parsed(cardArgumentSchema, { kind: 'obstacle', id: 'wharf-door' }))).toBe(false);
+        expect(isProblem(parsed(cardArgumentSchema, { kind: 'obstacle' }))).toBe(true);
+        expect(isProblem(parsed(cardArgumentSchema, { kind: 'preparation' }))).toBe(false);
+        expect(isProblem(parsed(cardArgumentSchema, { kind: 'preparation', id: 'x' }))).toBe(true);
     });
 });

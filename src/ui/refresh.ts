@@ -1,6 +1,6 @@
 import { isDesignJournal } from '../foundry/design';
 import { RunPageModel } from '../foundry/data-models';
-import { currentState, isRunJournal, runPageOf } from '../foundry/run-store';
+import { currentState, isRunJournal, reportRenameFailure, runPageOf } from '../foundry/run-store';
 import { syncCardNames } from '../foundry/card-names';
 import { changesParty } from '../foundry/party-changes';
 import { STRIP_SETTING_KEYS } from '../foundry/settings';
@@ -48,7 +48,7 @@ function journalChanged(entry: JournalEntry | null): void {
 async function renameCardsOf(runEntry: JournalEntry): Promise<void> {
     const runPage = runPageOf(runEntry);
     const reading = runPage && currentState(runPage);
-    if (reading?.ok) await syncCardNames(runEntry, reading.view.design, reading.view.state);
+    if (reading?.ok) await syncCardNames(runEntry, reading.view.design, reading.view.state).catch(reportRenameFailure);
 }
 
 /**
