@@ -6,27 +6,20 @@ import { remindersModel } from './log';
 import { objectivesModel } from './objectives';
 import { shownCardsModel } from './show';
 
-/** The things the focus pane can show: one list row each, and one kind per kind of pane. */
-export type FocusKind =
-    | 'complication'
-    | 'timer'
-    | 'orphan'
-    | 'objective'
-    | 'obstacle'
-    | 'opportunity'
-    | 'improvised'
-    | 'awareness'
-    | 'edgePoints'
-    | 'timers'
-    | 'flags'
-    | 'shown'
-    | 'designCheck'
-    | 'log';
-
+/** The kinds that are one item each of many, told apart by id. */
+const ID_KINDS = ['complication', 'timer', 'orphan', 'objective', 'obstacle', 'opportunity', 'improvised'] as const;
 /** The kinds that are one pane for the whole run, with no id. */
 const RUN_KINDS = ['awareness', 'edgePoints', 'timers', 'flags', 'shown', 'designCheck', 'log'] as const;
-const ID_KINDS = ['complication', 'timer', 'orphan', 'objective', 'obstacle', 'opportunity', 'improvised'] as const;
-const ALL_KINDS: readonly string[] = [...ID_KINDS, ...RUN_KINDS];
+
+/** The things the focus pane can show: one list row each, and one kind per kind of pane. */
+export type FocusKind = (typeof ID_KINDS)[number] | (typeof RUN_KINDS)[number];
+
+const isIn =
+    <Kind extends string>(kinds: readonly Kind[]) =>
+    (text: string): text is Kind =>
+        (kinds as readonly string[]).includes(text);
+const isIdKind = isIn(ID_KINDS);
+const isRunKind = isIn(RUN_KINDS);
 
 export interface FocusKey {
     kind: FocusKind;
@@ -61,12 +54,10 @@ export function focusKeyText({ kind, id }: FocusKey): string {
 /** Ids may hold a colon, so only the first one splits. */
 export function parseFocusKey(text: string): FocusKey | undefined {
     const split = text.indexOf(':');
-    const kind = split < 0 ? text : text.slice(0, split);
-    if (!ALL_KINDS.includes(kind)) return undefined;
-    if (split < 0)
-        return RUN_KINDS.includes(kind as (typeof RUN_KINDS)[number]) ? { kind: kind as FocusKind } : undefined;
+    if (split < 0) return isRunKind(text) ? { kind: text } : undefined;
+    const kind = text.slice(0, split);
     const id = text.slice(split + 1);
-    return ID_KINDS.includes(kind as (typeof ID_KINDS)[number]) && id ? { kind: kind as FocusKind, id } : undefined;
+    return isIdKind(kind) && id ? { kind, id } : undefined;
 }
 
 function row(
