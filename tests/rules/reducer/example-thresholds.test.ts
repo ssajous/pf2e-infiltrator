@@ -173,6 +173,7 @@ describe('the example design played through every threshold', () => {
 
     it('fails when the GM applies what the fired timer brings', () => {
         const fired = run(...late).timers['watch-sergeant'];
+        if (fired.status !== 'fired') expect.fail('the timer has not fired');
         const state = run(...late, timerEffectsApplied('watch-sergeant', fired.startedBy));
         expect(state).toMatchObject({ failed: true, succeeded: false, ap: { total: 16 } });
         expect(state.attention).toEqual([]);

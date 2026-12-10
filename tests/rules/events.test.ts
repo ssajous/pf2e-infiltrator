@@ -142,8 +142,8 @@ describe('event constructors', () => {
         ],
         [
             'complication dismissed',
-            events.complicationDismissedEvent(stamp, 'dog', { triggeredBy: 'e4' }),
-            { kind: 'complicationDismissed', complication: 'dog', triggeredBy: 'e4' },
+            events.complicationDismissedEvent(stamp, 'dog', { active: true, triggeredBy: 'e4' }),
+            { kind: 'complicationDismissed', complication: 'dog', was: 'waiting', triggeredBy: 'e4' },
         ],
         [
             'complication resolved without a check',
@@ -174,7 +174,7 @@ describe('event constructors', () => {
         [
             'timer effects applied',
             events.timerEffectsAppliedEvent(stamp, 'bell', { status: 'fired', startedBy: 'e2' }),
-            { kind: 'timerEffectsApplied', timer: 'bell', startedBy: 'e2' },
+            { kind: 'timerEffectsApplied', timer: 'bell', was: 'fired', startedBy: 'e2' },
         ],
         [
             'timer dismissed',

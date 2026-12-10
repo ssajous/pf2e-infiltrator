@@ -143,28 +143,35 @@ export interface OpportunityState {
     options: Record<string, OptionState>;
 }
 
-export interface TimerState {
-    /** `fired` waits for the GM to apply its effects or dismiss it. */
-    status: 'idle' | 'running' | 'fired';
-    /** Present while the timer is running. */
-    roundsLeft?: number;
-    /**
-     * While it is running or has fired: the event that started it, or null when it started as the run opened. An
-     * Apply or a dismissal is built from this entry, and acts only on this start.
-     */
-    startedBy?: string | null;
+/** A timer that counts no rounds: never started, or dealt with. */
+export interface IdleTimer {
+    status: 'idle';
 }
 
-export interface ComplicationState {
-    /** It has been triggered and waits for the GM to resolve or dismiss it. */
-    active: boolean;
+/** What a timer that is running or has fired says of its start: the event, or null for the opening of the run. */
+interface StartedTimer {
+    startedBy: string | null;
+}
+
+export interface RunningTimer extends StartedTimer {
+    status: 'running';
+    roundsLeft: number;
+}
+
+/** A timer whose last round is over. It waits for the GM to apply its effects or dismiss it. */
+export interface FiredTimer extends StartedTimer {
+    status: 'fired';
+}
+
+/**
+ * A timer as it stands. An Apply or a dismissal is built from the entry the GM acted on, and on replay acts only on
+ * a timer in that state and from that start.
+ */
+export type TimerState = IdleTimer | RunningTimer | FiredTimer;
+
+interface ComplicationCommon {
     timesTriggered: number;
     timesResolved: number;
-    /**
-     * While it waits: the event that triggered it, or null when it was triggered as the run opened. A dismissal is
-     * handed this, and clears only this trigger.
-     */
-    triggeredBy?: string | null;
     /** The PC it falls on, when that is known. */
     pc?: string;
     /** The PCs who cannot work on obstacles while it waits. */
@@ -178,6 +185,22 @@ export interface ComplicationState {
     /** The unspent Edge Points meant for a check here, by id. A hint: any Edge Point can be spent anywhere. */
     usableEdgePoints: string[];
 }
+
+/**
+ * A complication that has been triggered and waits for the GM to resolve or dismiss it. `triggeredBy` is the event
+ * that triggered it, or null when it was triggered as the run opened. A dismissal is built from this entry, and
+ * clears only this trigger.
+ */
+export interface WaitingComplication extends ComplicationCommon {
+    active: true;
+    triggeredBy: string | null;
+}
+
+export interface IdleComplication extends ComplicationCommon {
+    active: false;
+}
+
+export type ComplicationState = WaitingComplication | IdleComplication;
 
 /**
  * Something waiting for the GM, in the order it came up. A triggered complication is not shown to players until the

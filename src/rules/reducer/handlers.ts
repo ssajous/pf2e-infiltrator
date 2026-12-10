@@ -122,9 +122,10 @@ function apReason({ reason: id }: EventOf<'apReason'>, replay: Replay): void {
 // undone, or a click on a firing that a later start has since replaced, must apply nothing. The timer is cleared
 // before its effects apply, so that an effect can start the same timer again.
 function timerEffectsApplied(event: EventOf<'timerEffectsApplied'>, replay: Replay): typeof DECLINED | void {
-    const { timer: id, startedBy } = event;
+    const { timer: id, was, startedBy } = event;
     const timer = replay.timers.get(id);
-    if (!timer || !isAsSeen(replay, id, 'fired', startedBy)) return DECLINED;
+    // Only a fired timer has effects to apply, and only an Apply that was made on one applies them.
+    if (!timer || was !== 'fired' || !isAsSeen(replay, id, was, startedBy)) return DECLINED;
     clearTimer(replay, id);
     applyEffects(replay, ownEffects(timer));
 }
@@ -167,8 +168,7 @@ export const applyEvent = byKind<LogEvent, [replay: Replay], typeof DECLINED | v
     edgePointReveal: ({ edgePoint, to }, replay) => reveal(replay, edgePoint, to),
     complicationTriggered: ({ complication, pc }, replay) => triggerComplication(replay, complication, pc),
     complicationPc: ({ complication, pc }, replay) => nameComplicationPc(replay, complication, pc),
-    complicationDismissed: ({ complication, triggeredBy }, replay) =>
-        dismissComplication(replay, complication, triggeredBy),
+    complicationDismissed: (event, replay) => dismissComplication(replay, event),
     complicationResolved,
     complicationGroupResolved,
     opportunityResult,

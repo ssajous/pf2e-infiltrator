@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { complicationDismissedEvent } from '../../../src/rules/events';
 import { reduce } from '../../../src/rules/reducer';
 import { design as designOf, optionInput, twoOptions } from '../helpers';
 import {
@@ -308,7 +309,7 @@ describe('dismissing and resolving', () => {
 
     it('says which event triggered a waiting complication, and a dismissal that names it clears only that one', () => {
         const waiting = play(design, [complicationTriggered('porter')]);
-        expect(waiting.complications.porter.triggeredBy).toBe('e1');
+        expect(waiting.complications.porter).toMatchObject({ active: true, triggeredBy: 'e1' });
         // The first trigger is dismissed by name. With it undone, the second trigger is another one, and stays.
         const log = logOf(
             complicationTriggered('porter'),
@@ -336,6 +337,31 @@ describe('dismissing and resolving', () => {
         expect(play(opens, [complicationDismissed('early', 'e9')]).complications.early.active).toBe(true);
         const byHand = [complicationTriggered('late'), complicationDismissed('late', null)];
         expect(play(opens, byHand).complications.late.active).toBe(true);
+    });
+
+    it('tells a dismissal of a complication triggered at the opening from one of a complication not waiting', () => {
+        const atOnce = { kind: 'thresholdFirstReached' as const, threshold: 'calm-0' };
+        const opens = designOf({
+            awareness: { failAt: 9, bands: [{ id: 'calm', name: 'Calm', thresholds: [{ id: 'calm-0', from: 0 }] }] },
+            complications: [
+                { id: 'early', name: 'Early', automaticResult: {}, triggers: [atOnce] },
+                { id: 'late', name: 'Late', automaticResult: {} },
+            ],
+        });
+        const stamp = { id: 'e1', seq: 1, time: 1, user: 'gm' };
+        const { early, late } = reduce(opens, partyOf(), {}).complications;
+        expect(early).toMatchObject({ active: true, triggeredBy: null });
+        expect(late.active).toBe(false);
+        if (!early.active) expect.fail('the complication is not waiting');
+        const real = complicationDismissedEvent(stamp, 'early', early);
+        expect(real).toMatchObject({ was: 'waiting', triggeredBy: null });
+        expect(reduce(opens, partyOf(), { e1: real }).complications.early.active).toBe(false);
+        // Built from the entry of one that is not waiting, which the types refuse, it names no trigger either. It
+        // must not pass for a dismissal of the one that waits since the opening.
+        // @ts-expect-error a dismissal takes a complication that is waiting
+        const idle = complicationDismissedEvent(stamp, 'early', late);
+        expect(idle).toMatchObject({ was: 'idle', triggeredBy: null });
+        expect(reduce(opens, partyOf(), { e1: idle }).complications.early.active).toBe(true);
     });
 
     it('resolves with a degree and applies the effects of that result in the same entry', () => {

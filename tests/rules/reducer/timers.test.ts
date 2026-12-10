@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { endRoundEvent, timerDismissedEvent, timerEffectsAppliedEvent } from '../../../src/rules/events';
 import { reduce } from '../../../src/rules/reducer';
 import { design as designOf } from '../helpers';
 import {
@@ -256,7 +257,7 @@ describe('an Apply or a dismissal and the start of the timer it was made on', ()
             status: 'fired',
             startedBy: 'e1',
         });
-        expect(play(design, [adjustAp('visible', 5)]).timers.bell.startedBy).toBe('e1');
+        expect(play(design, [adjustAp('visible', 5)]).timers.bell).toMatchObject({ startedBy: 'e1' });
     });
 
     it('leaves the first firing waiting when its dismissal is undone, whatever was done to the second', () => {
@@ -274,6 +275,35 @@ describe('an Apply or a dismissal and the start of the timer it was made on', ()
         expect(undone.timers.bell).toEqual({ status: 'fired', startedBy: 'e1' });
         expect(undone.ap.total).toBe(0);
         expect(undone.attention).toEqual([{ kind: 'timer', timer: 'bell', effects: expect.any(Array) }]);
+    });
+});
+
+describe('an event built from an entry the GM could not have acted on', () => {
+    const quiet = { ...design, clock: { enabled: false } };
+    const stamp = { id: 'e3', seq: 3, time: 3, user: 'gm' };
+    const before = logOf(timerStart('bell'), endRound());
+
+    it('cannot be built by the types, and is declined on replay when it is built all the same', () => {
+        const running = play(quiet, [timerStart('bell'), endRound()]).timers.bell;
+        expect(running).toEqual({ status: 'running', roundsLeft: 1, startedBy: 'e1' });
+        // @ts-expect-error an Apply takes a timer that has fired
+        const tooEarly = timerEffectsAppliedEvent(stamp, 'bell', running);
+        expect(tooEarly).toMatchObject({ was: 'running', startedBy: 'e1' });
+        // The timer then fires from the same start. The Apply was made on a running timer, and applies nothing.
+        const firing = endRoundEvent({ id: 'e4', seq: 4, time: 4, user: 'gm' });
+        const state = reduce(designOf(quiet), partyOf(), { ...before, e3: tooEarly, e4: firing });
+        expect(state.timers.bell).toEqual({ status: 'fired', startedBy: 'e1' });
+        expect(state.ap.total).toBe(0);
+        expect(state.log[2].changes).toEqual([]);
+        // @ts-expect-error a dismissal takes a timer that is running or has fired
+        expect(timerDismissedEvent(stamp, 'bell', { status: 'idle' })).toMatchObject({ was: 'idle', startedBy: null });
+    });
+
+    it('builds from the entry of a fired timer and of a running one', () => {
+        const fired = play(quiet, [timerStart('bell'), endRound(), endRound()]).timers.bell;
+        if (fired.status !== 'fired') expect.fail('the timer has not fired');
+        expect(timerEffectsAppliedEvent(stamp, 'bell', fired)).toMatchObject({ was: 'fired', startedBy: 'e1' });
+        expect(timerDismissedEvent(stamp, 'bell', fired)).toMatchObject({ was: 'fired', startedBy: 'e1' });
     });
 });
 

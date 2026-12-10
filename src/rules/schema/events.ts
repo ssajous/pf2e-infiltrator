@@ -127,7 +127,12 @@ const eventKinds = {
      * null for one that was triggered as the run opened. The dismissal clears only that one, and not a trigger that
      * an undo has put in its place.
      */
-    complicationDismissed: { complication: idSchema, triggeredBy: eventIdSchema.nullable() },
+    complicationDismissed: {
+        complication: idSchema,
+        /** Whether it waited when the GM dismissed it. A dismissal of one that did not wait dismisses nothing. */
+        was: z.enum(['waiting', 'idle']),
+        triggeredBy: eventIdSchema.nullable(),
+    },
     /** Without a degree it applies the automatic result of a complication that has no check. */
     complicationResolved: { complication: idSchema, degree: degreeSchema.optional(), ...rollShape },
     /** Every PC rolled and the party is judged as one: `successes` of the `rollers` succeeded. */
@@ -144,7 +149,12 @@ const eventKinds = {
      * started the timer as the GM saw it, or null for one that started as the run opened: the effects apply only to
      * that firing, and not to a later one that an undo has put in its place.
      */
-    timerEffectsApplied: { timer: idSchema, startedBy: eventIdSchema.nullable() },
+    timerEffectsApplied: {
+        timer: idSchema,
+        /** What the timer was doing when the GM pressed Apply. Only an Apply on a `fired` timer applies anything. */
+        was: z.enum(TIMER_STATUSES),
+        startedBy: eventIdSchema.nullable(),
+    },
     /**
      * Ends a timer as the GM saw it: one that had `fired` and waited, or one still `running` that the GM stops on
      * purpose. `startedBy` is the event that started it, or null for one that started as the run opened. It only does

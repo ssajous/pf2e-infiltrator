@@ -6,16 +6,27 @@ import type { Log } from './schema/run';
 
 /** The fields of an event that belong to its kind. */
 /**
- * A timer and a complication as the state shows them (`RunState.timers[id]`, `RunState.complications[id]`). An event
- * that acts on one is built from what the GM was looking at, and on replay acts only on that same start or trigger.
+ * What an event that acts on a timer or a complication is built from: its entry in the state the GM was looking at
+ * (`RunState.timers[id]`, `RunState.complications[id]`), in the state in which the control for it is shown. The
+ * state's own types narrow to these (`status === 'fired'`, `active`), so an event cannot be built from an entry
+ * the GM could not have acted on. What was seen is stored, and on replay the event acts only on the same.
  */
-export interface TimerSeen {
-    status: EventOf<'timerDismissed'>['was'];
-    startedBy?: string | null;
+export interface FiredTimerSeen {
+    status: 'fired';
+    startedBy: string | null;
 }
-export interface ComplicationSeen {
-    triggeredBy?: string | null;
+export interface LiveTimerSeen {
+    status: 'running' | 'fired';
+    startedBy: string | null;
 }
+export interface WaitingComplicationSeen {
+    active: true;
+    triggeredBy: string | null;
+}
+
+// A caller in plain JavaScript can pass an entry the types refuse. What it shows is stored as it is, so that replay
+// declines the event instead of taking a missing start or trigger for the opening of the run.
+const startOf = (seen: { startedBy?: string | null }): string | null => seen.startedBy ?? null;
 
 type Fields<Kind extends EventKind> = Omit<EventOf<Kind>, keyof EventStamp | 'undone' | 'granted' | 'kind'>;
 
@@ -102,9 +113,13 @@ export const complicationTriggeredEvent = (stamp: EventStamp, complication: stri
 export const complicationPcEvent = (stamp: EventStamp, complication: string, pc: string) =>
     event('complicationPc', stamp, { complication, pc });
 
-/** `seen` is the complication's entry in the state the GM was looking at, so that only that trigger is dismissed. */
-export const complicationDismissedEvent = (stamp: EventStamp, complication: string, seen: ComplicationSeen) =>
-    event('complicationDismissed', stamp, { complication, triggeredBy: seen.triggeredBy ?? null });
+/** `seen` is the waiting complication's entry in the state the GM was looking at: only that trigger is dismissed. */
+export const complicationDismissedEvent = (stamp: EventStamp, complication: string, seen: WaitingComplicationSeen) =>
+    event('complicationDismissed', stamp, {
+        complication,
+        was: seen.active ? 'waiting' : 'idle',
+        triggeredBy: seen.triggeredBy ?? null,
+    });
 
 /** Without a degree it applies the automatic result of a complication that has no check. */
 export const complicationResolvedEvent = (stamp: EventStamp, resolution: Fields<'complicationResolved'>) =>
@@ -119,13 +134,13 @@ export const opportunityResultEvent = (stamp: EventStamp, result: Fields<'opport
 
 export const timerStartEvent = (stamp: EventStamp, timer: string) => event('timerStart', stamp, { timer });
 
-/** `seen` is the timer's entry in the state the GM was looking at, so that only that firing is applied. */
-export const timerEffectsAppliedEvent = (stamp: EventStamp, timer: string, seen: TimerSeen) =>
-    event('timerEffectsApplied', stamp, { timer, startedBy: seen.startedBy ?? null });
+/** `seen` is the fired timer's entry in the state the GM was looking at: only that firing is applied. */
+export const timerEffectsAppliedEvent = (stamp: EventStamp, timer: string, seen: FiredTimerSeen) =>
+    event('timerEffectsApplied', stamp, { timer, was: seen.status, startedBy: startOf(seen) });
 
 /** `seen` is the timer's entry in the state the GM was looking at: fired and dismissed, or running and stopped. */
-export const timerDismissedEvent = (stamp: EventStamp, timer: string, seen: TimerSeen) =>
-    event('timerDismissed', stamp, { timer, was: seen.status, startedBy: seen.startedBy ?? null });
+export const timerDismissedEvent = (stamp: EventStamp, timer: string, seen: LiveTimerSeen) =>
+    event('timerDismissed', stamp, { timer, was: seen.status, startedBy: startOf(seen) });
 
 const FIRST_SEQUENCE = 1;
 

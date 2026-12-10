@@ -73,7 +73,7 @@ export const complicationTriggered = step(events.complicationTriggeredEvent);
 export const complicationPc = step(events.complicationPcEvent);
 /** A dismissal of the complication as it waited because of `triggeredBy`, or of one triggered as the run opened. */
 export const complicationDismissed = (complication: string, triggeredBy: string | null): Step =>
-    step(events.complicationDismissedEvent)(complication, { triggeredBy });
+    step(events.complicationDismissedEvent)(complication, { active: true, triggeredBy });
 export const complicationResolved = step(events.complicationResolvedEvent);
 export const complicationGroupResolved = step(events.complicationGroupResolvedEvent);
 export const opportunityResult = step(events.opportunityResultEvent);
