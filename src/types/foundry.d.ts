@@ -321,8 +321,10 @@ declare namespace foundry {
         namespace collections {
             /** `client/documents/collections/journal.mjs`. */
             class Journal {
-                /** Shows the entry or page to the players who can observe it, and opens it on the caller's client. */
-                /** `users` empty shows it to every connected player who may observe it. */
+                /**
+                 * Shows the entry or page to the players who can observe it, and opens it on the caller's client.
+                 * `users` empty shows it to every connected player who may observe it.
+                 */
                 static show(
                     doc: JournalEntry | JournalEntryPage,
                     options?: { force?: boolean; users?: string[] },
