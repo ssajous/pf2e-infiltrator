@@ -26,5 +26,8 @@ const labelOf = byKind<Roll, [], string>({
     strike: () => localize('Roll.Strike'),
 });
 
+/** What the number a roll is made against is called: a Strike's is an Armor Class, every other roll's a DC. */
+export const targetLabel = (roll: Roll): string => localize(roll.kind === 'strike' ? 'Card.Ac' : 'Card.Dc');
+
 /** What a check option rolls, as the players read it. */
 export const rollLabel = (roll: Roll): string => labelOf(roll);

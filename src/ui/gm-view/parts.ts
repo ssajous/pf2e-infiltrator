@@ -4,7 +4,7 @@ import { localize } from '../../foundry/i18n';
 import { degreeSchema } from '../../rules/schema/common';
 import { apPoolSchema } from '../../rules/schema/effects';
 import { warningMessage } from '../design-messages';
-import { rollLabel } from '../roll-labels';
+import { rollLabel, targetLabel } from '../roll-labels';
 import { activeTimers, attentionModel, triggerChoices } from './models/attention';
 import { designCheckModel } from './models/design-check';
 import type { GmViewInput } from './models/input';
@@ -30,7 +30,8 @@ const DEGREE_ICONS = {
 const degrees = () =>
     degreeSchema.options.map((degree) => ({ degree, label: localize(`Degree.${degree}`), icon: DEGREE_ICONS[degree] }));
 
-const withRolled = (options: OptionRow[]) => options.map((option) => ({ ...option, rolled: rollLabel(option.roll) }));
+const withRolled = (options: OptionRow[]) =>
+    options.map((option) => ({ ...option, rolled: rollLabel(option.roll), dcLabel: targetLabel(option.roll) }));
 
 /** Rich text from the design, enriched as Foundry enriches journal text. The GM view is GM-only, so secrets show. */
 const enrich = (html: string): Promise<string> =>

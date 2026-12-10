@@ -8,7 +8,7 @@ import { statusStrip } from '../../rules/player-view';
 import type { RollLink } from '../../rules/roll-links';
 import type { CardSubject } from '../../rules/schema/card';
 import type { Design } from '../../rules/schema/design';
-import { rollLabel } from '../roll-labels';
+import { rollLabel, targetLabel } from '../roll-labels';
 import { CARD_KIND_TEMPLATES } from './card-kinds';
 import { type CardViewer, type WayRow, stripView, wayRows } from './card-model';
 
@@ -116,6 +116,7 @@ function gmFooter({ view, viewer: who }: Drawing, subject: CardSubject) {
     return cardDcs(view.design, view.state, subject).map(({ element, roll, approach, dc }) => ({
         element: name(element),
         rolled: rollLabel(roll),
+        dcLabel: targetLabel(roll),
         approach,
         dc,
     }));
