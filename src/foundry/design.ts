@@ -4,6 +4,7 @@ import type { EdgePoint } from '../rules/schema/edge-points';
 import type { SchemaError } from '../rules/schema/errors';
 import { DesignPageModel } from './data-models';
 import { PAGE_TYPES } from './page-types';
+import type { DesignJournalExport } from './journal-export';
 import { mayWrite } from './permissions';
 import { keyedQueue } from './write-queue';
 
@@ -62,20 +63,18 @@ export async function saveEdgePointToLibrary(entry: JournalEntry, edgePoint: Edg
 
 const libraryWrites = keyedQueue();
 
-/** A design journal as Foundry exports one: a name and pages, one of them the design page (spec section 12). */
-export interface DesignJournalSource {
-    name: string;
-    pages: FoundryData[];
-}
+/** A new design journal, or the schema errors of a design Foundry imported but this module cannot read. */
+export type CreatedDesign = { ok: true; entry: JournalEntry } | { ok: false; errors: SchemaError[] };
 
 /**
  * A new design journal made from an exported one with Foundry's own import, onto a stub entry, as a GM does it from
- * the sidebar. The stub is removed when the import fails. Undefined for a non-GM or a failed import.
+ * the sidebar. A stub whose design does not read after the import (Foundry dropped or kept a page this module cannot
+ * read) is removed, as is one whose import fails. Undefined for a non-GM.
  */
 export async function createDesignJournal(
-    source: DesignJournalSource,
+    source: DesignJournalExport,
     folder?: string,
-): Promise<JournalEntry | undefined> {
+): Promise<CreatedDesign | undefined> {
     if (!mayWrite()) return undefined;
     const stub = await foundry.documents.JournalEntry.implementation.create({
         name: source.name,
@@ -88,7 +87,11 @@ export async function createDesignJournal(
         await stub.delete();
         throw error;
     }
-    return game.journal.get(stub.id);
+    const entry = game.journal.get(stub.id) ?? stub;
+    const reading = readDesignOf(entry);
+    if (reading.ok) return { ok: true, entry };
+    await entry.delete();
+    return { ok: false, errors: reading.errors ?? [] };
 }
 
 /** The design a run plays, read from the design journal by its id. */

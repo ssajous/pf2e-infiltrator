@@ -166,7 +166,8 @@ export async function setHasActed(runPage: JournalEntryPage, pc: string, acted: 
 }
 
 /** Undoes an event, or takes the undo back. The event stays in the log either way. */
-export async function setUndone(runPage: JournalEntryPage, eventId: string, undone: boolean): Promise<void> {
-    if (!mayWrite()) return;
-    await writes(runPage.uuid, () => runPage.update({ [`system.log.${eventId}.undone`]: undone }));
+export async function setUndone(runPage: JournalEntryPage, eventId: string, undone: boolean): Promise<boolean> {
+    if (!mayWrite()) return false;
+    const updated = await writes(runPage.uuid, () => runPage.update({ [`system.log.${eventId}.undone`]: undone }));
+    return updated !== undefined;
 }

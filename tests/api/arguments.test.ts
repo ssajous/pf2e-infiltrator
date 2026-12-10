@@ -10,14 +10,14 @@ import {
     eventProblem,
     grantSchema,
     isProblem,
-    libraryProblem,
     memberProblem,
     parsed,
     reasonProblem,
+    OPTIONS,
+    designArgumentSchema,
+    groupProblem,
     resultChoice,
-    showOptionsSchema,
     startOptionProblem,
-    undoOptionsSchema,
     usersProblem,
 } from '../../src/api/arguments';
 import { design as designOf } from '../rules/helpers';
@@ -57,8 +57,6 @@ describe('the arguments of the macro API', () => {
         expect(reasonProblem(example, 'nap')).toMatchObject({ code: 'unknownReason', data: { id: 'nap' } });
         expect(bandProblem(example, 'roused')).toBeUndefined();
         expect(bandProblem(example, 'panic')).toMatchObject({ code: 'unknownBand' });
-        expect(libraryProblem(example, 'dock-pass')).toBeUndefined();
-        expect(libraryProblem(example, 'gone')).toMatchObject({ code: 'unknownLibraryEntry' });
         expect(eventProblem(state, 'e1')).toBeUndefined();
         expect(eventProblem(state, 'e99')).toMatchObject({ code: 'unknownEvent' });
         expect(memberProblem(members, 'pc1')).toBeUndefined();
@@ -72,9 +70,12 @@ describe('the arguments of the macro API', () => {
         expect(cardProblem(example, state, party, { kind: 'obstacle', id: 'wharf-door' })).toBeUndefined();
         expect(cardProblem(example, state, party, { kind: 'howItWorks' })).toBeUndefined();
         expect(cardProblem(example, state, party, { kind: 'objective', id: 'reach-the-ledger' })).toMatchObject({
-            code: 'noCard',
+            code: 'noCardFor',
+            data: { kind: 'objective', id: 'reach-the-ledger' },
         });
-        expect(cardProblem(example, state, party, { kind: 'obstacle', id: 'gone' })).toMatchObject({ code: 'noCard' });
+        expect(cardProblem(example, state, party, { kind: 'obstacle', id: 'gone' })).toMatchObject({
+            code: 'noCardFor',
+        });
     });
 });
 
@@ -97,7 +98,7 @@ describe('a result applied through the API', () => {
         });
         expect(
             resultChoice(example, state, members, { target: 'wharf-door', degree: 'success', option: 'gone' }),
-        ).toMatchObject({ code: 'unknownElement' });
+        ).toMatchObject({ code: 'unknownOption', data: { id: 'wharf-door', option: 'gone' } });
         expect(
             resultChoice(example, state, members, { target: 'wharf-door', degree: 'success', pc: 'stranger' }),
         ).toMatchObject({ code: 'notInParty' });
@@ -162,10 +163,17 @@ describe('a design given to the API', () => {
 
 describe('the options of showCard and undo, and the card they name', () => {
     it('take only what they document', () => {
-        expect(isProblem(parsed(showOptionsSchema, { users: 'u1' }))).toBe(true);
-        expect(parsed(showOptionsSchema, { users: ['u1'] })).toEqual({ users: ['u1'] });
-        expect(isProblem(parsed(undoOptionsSchema, { undone: 'yes' }))).toBe(true);
-        expect(parsed(undoOptionsSchema, undefined)).toBeUndefined();
+        expect(isProblem(parsed(OPTIONS.show, { users: 'u1' }))).toBe(true);
+        expect(parsed(OPTIONS.show, { users: ['u1'] })).toEqual({ users: ['u1'] });
+        expect(isProblem(parsed(OPTIONS.undo, { undone: 'yes' }))).toBe(true);
+        expect(parsed(OPTIONS.undo, undefined)).toBeUndefined();
+    });
+
+    it('refuse a run id passed instead of { run }, and keys a call does not take', () => {
+        expect(isProblem(parsed(OPTIONS.run, 'run-journal-id'))).toBe(true);
+        expect(isProblem(parsed(OPTIONS.run, { runId: 'x' }))).toBe(true);
+        expect(parsed(OPTIONS.run, { run: 'x' })).toEqual({ run: 'x' });
+        expect(isProblem(parsed(OPTIONS.begin, { startOption: 'quiet-night', run: 'x', extra: 1 }))).toBe(true);
     });
 
     it('name an element card by id, and a card of the run without one', () => {
@@ -173,5 +181,35 @@ describe('the options of showCard and undo, and the card they name', () => {
         expect(isProblem(parsed(cardArgumentSchema, { kind: 'obstacle' }))).toBe(true);
         expect(isProblem(parsed(cardArgumentSchema, { kind: 'preparation' }))).toBe(false);
         expect(isProblem(parsed(cardArgumentSchema, { kind: 'preparation', id: 'x' }))).toBe(true);
+    });
+});
+
+describe('the forms of a result the API applies', () => {
+    it('applies the automatic result of an element with no check, and asks for a degree from one with a check', () => {
+        const lamps = run(start('quiet-night'), adjustAp('visible', 7));
+        expect(resultChoice(example, lamps, members, { target: 'lamps-relit' })).toMatchObject({
+            kind: 'complication',
+        });
+        expect(resultChoice(example, lamps, members, { target: 'lamps-relit' })).not.toHaveProperty('degree');
+        expect(resultChoice(example, state, members, { target: 'night-clerks' })).toMatchObject({
+            code: 'degreeNeeded',
+        });
+    });
+
+    it('scores a group-scored complication by its successes, the rollers being the party unless given', () => {
+        expect(groupProblem(example, members, { target: 'roll-call', successes: 3 })).toEqual({ rollers: 4 });
+        expect(groupProblem(example, members, { target: 'roll-call', successes: 3, rollers: 2 })).toMatchObject({
+            code: 'tooManySuccesses',
+        });
+        expect(groupProblem(example, [], { target: 'roll-call', successes: 0 })).toMatchObject({ code: 'noRollers' });
+        expect(groupProblem(example, members, { target: 'curious-porter', successes: 1 })).toMatchObject({
+            code: 'notGroupScored',
+        });
+    });
+
+    it('takes a design only as an object, so a script mistake is told and not thrown', () => {
+        expect(isProblem(parsed(designArgumentSchema, null))).toBe(true);
+        expect(isProblem(parsed(designArgumentSchema, 'design'))).toBe(true);
+        expect(isProblem(parsed(designArgumentSchema, {}))).toBe(false);
     });
 });

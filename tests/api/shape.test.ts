@@ -25,9 +25,11 @@ describe('the macro API', () => {
         expectTypeOf<keyof InfiltratorApi>().toEqualTypeOf<Calls>();
     });
 
-    it('resolves the appended event id where a call writes one event', () => {
+    it('resolves the appended event id where a call writes one event, and whether a result took effect', () => {
         expectTypeOf<ReturnType<InfiltratorApi['endRound']>>().toEqualTypeOf<Promise<string>>();
-        expectTypeOf<ReturnType<InfiltratorApi['applyResult']>>().toEqualTypeOf<Promise<string>>();
+        expectTypeOf<ReturnType<InfiltratorApi['applyResult']>>().toEqualTypeOf<
+            Promise<{ eventId: string; tookEffect: boolean }>
+        >();
         expectTypeOf<ReturnType<InfiltratorApi['grantEdgePoint']>>().toEqualTypeOf<Promise<string>>();
     });
 });

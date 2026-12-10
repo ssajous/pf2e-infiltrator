@@ -2,6 +2,7 @@
 // their arguments and what they return are documented. Every call is for GMs only, acts on the active run unless it is
 // given a run journal's id, checks every id against the design and the run before it writes, and then calls the same
 // function the GM view's button calls. A call rejects with an `InfiltratorApiError` whose `code` says why.
+import type { z } from 'zod';
 import starterDesign from '../../designs/starter-design.json';
 import { cardPageName } from '../foundry/card-names';
 import {
@@ -11,11 +12,21 @@ import {
     endRound as endRoundCommand,
     grantEdgePoint as grantCommand,
     jumpToBand,
+    resolveGroup,
 } from '../foundry/commands';
 import { createDesignJournal, readDesign } from '../foundry/design';
 import { format, localize } from '../foundry/i18n';
 import { PAGE_TYPES } from '../foundry/page-types';
-import { type RunView, appendEvent, currentState, runEntryOf, runPageOf, setUndone } from '../foundry/run-store';
+import {
+    type RunReading,
+    type RunView,
+    appendEvent,
+    currentState,
+    designIdOfRun,
+    runEntryOf,
+    runPageOf,
+    setUndone,
+} from '../foundry/run-store';
 import { schemaErrorMessage } from '../foundry/schema-messages';
 import { showCardToPlayers } from '../foundry/show-card';
 import { openPreparation, opensInPreparation, startRun as startRunCommand } from '../foundry/start-run';
@@ -42,19 +53,18 @@ import {
     cardArgumentSchema,
     cardProblem,
     designSource,
+    designArgumentSchema,
     eventProblem,
     grantSchema,
+    groupProblem,
     isProblem,
-    libraryProblem,
     memberProblem,
+    OPTIONS,
     parsed,
     reasonProblem,
     resultChoice,
     resultSchema,
-    runOptionSchema,
-    showOptionsSchema,
     startOptionProblem,
-    undoOptionsSchema,
     usersProblem,
 } from './arguments';
 
@@ -98,13 +108,17 @@ export interface InfiltratorApi {
     jump(band: string, options?: RunOption): Promise<string>;
     /**
      * Applies a result on an obstacle, a complication, an opportunity or a preparation activity, as chat Apply does.
-     * `pc` is required where the result is one PC's (an individual obstacle, most complications, preparation). A
-     * group-scored complication is resolved from the GM view.
+     * `pc` is required where the result is one PC's (an individual obstacle, most complications, preparation). Leave
+     * `degree` out for an element with no check, which applies its automatic result. A group-scored complication takes
+     * `successes` instead, of `rollers` (the party's size when left out). Resolves to the event's id and whether it
+     * took effect: the run declines, for example, a second result of a PC who has faced a complication already.
      */
     applyResult(
-        result: { target: string; degree: Degree; option?: string; pc?: string },
+        result:
+            | { target: string; degree?: Degree; option?: string; pc?: string }
+            | { target: string; successes: number; rollers?: number },
         options?: RunOption,
-    ): Promise<string>;
+    ): Promise<{ eventId: string; tookEffect: boolean }>;
     /** Grants a library entry by id, or a new Edge Point written as in a design file, optionally to a PC. */
     grantEdgePoint(
         grant: { libraryId: string; holder?: string } | { edgePoint: EdgePoint; holder?: string },
@@ -112,19 +126,24 @@ export interface InfiltratorApi {
     ): Promise<string>;
     /**
      * Shows a card to every player, or to the listed users (player ids), and brings it to the front for them. Resolves
-     * to whom it newly reached, if anyone.
+     * to whom it newly reached (`null` when it reached nobody new); rejects when the show did not go through.
      */
     showCard(
         card: CardSubject,
         options?: RunOption & { users?: string[] },
     ): Promise<{ reached: 'everyone' | string[] | null }>;
-    /** Undoes an event by id, or takes the undo back with `{ undone: false }`. The event stays in the log. */
+    /**
+     * Undoes an event by id, or takes the undo back with `{ undone: false }`. The event stays in the log. Rejects when
+     * the update did not land.
+     */
     undo(eventId: string, options?: RunOption & { undone?: boolean }): Promise<void>;
     /** The run's current state, replayed from its log: plain data, GM eyes only. */
     state(options?: RunOption): Promise<RunState>;
     /**
      * Checks a design: a design journal's id, a design object (a design page's `system`) or a whole exported journal.
      * Left out, the active run's design. Resolves to the checker's warnings, or the schema errors when it does not parse.
+     * Every option of every call is checked: a call given an unknown option, or a run id instead of `{ run }`, is
+     * refused rather than acting on the active run.
      */
     checkDesign(design?: string | object, options?: { smallestParty?: number }): Promise<DesignCheck>;
     /** Converts a PF2e Subsystems export (its parsed JSON) into designs, one per infiltration it holds. */
@@ -180,20 +199,25 @@ interface RunAt {
     view: RunView;
 }
 
-/** The run a call acts on, read now. */
-function runAt(options: unknown): RunAt {
-    const { run } = checked(parsed(runOptionSchema, options === undefined ? undefined : pickRun(options))) ?? {};
+/** A call's options, checked against the keys it takes. */
+// Every key of every call's options is optional, so no options at all is the same as `{}`.
+const optionsOf = <Schema extends (typeof OPTIONS)[keyof typeof OPTIONS]>(schema: Schema, options: unknown) =>
+    (checked(parsed(schema, options)) ?? {}) as NonNullable<z.infer<Schema>>;
+
+/** The run journal a call acts on, readable or not: the one named, else the active run. */
+function runEntryAt(run: string | undefined): { entry: JournalEntry; page: JournalEntryPage; reading: RunReading } {
     const entry = runEntryOf(run);
     const page = entry && runPageOf(entry);
-    if (!entry || !page) return fail('noRun', { id: run ?? '' });
-    const reading = currentState(page);
+    if (!entry || !page) return run === undefined ? fail('noActiveRun') : fail('unknownRun', { id: run });
+    return { entry, page, reading: currentState(page) };
+}
+
+/** The run a call acts on, read now. */
+function runAt(run: string | undefined): RunAt {
+    const { entry, page, reading } = runEntryAt(run);
     if (!reading.ok) return fail('runUnreadable', { id: entry.id });
     return { entry, page, view: reading.view };
 }
-
-/** Only `run` of a call's options names the run; the call checks the rest itself. */
-const pickRun = (options: unknown) =>
-    typeof options === 'object' && options !== null && 'run' in options ? { run: options.run } : {};
 
 /** The appended event's id, or a rejection when nothing was appended. */
 async function appended(write: Promise<string | undefined>): Promise<string> {
@@ -206,8 +230,8 @@ const partyOf = ({ party }: RunView) => (party.found ? party.party : NO_PARTY);
 const playerIds = () => game.users.filter((user) => !user.isGM).map(({ id }) => id);
 
 /** The journal to import and the design in it, with the names Foundry needs when the source gives none. */
-const designSourceOf = (source: object) =>
-    designSource(source, {
+const designSourceOf = (source: unknown) =>
+    designSource(checked(parsed(designArgumentSchema, source)), {
         journal: localize('Api.NewDesignName'),
         page: localize('Api.DesignPageName'),
         designPageType: PAGE_TYPES.design,
@@ -228,49 +252,69 @@ const warningsOf = (design: Design, smallestParty: number | undefined) =>
         message: warningMessage(warning),
     }));
 
-async function newDesignJournal(source: object, { name, folder }: NewJournalOptions = {}) {
+const invalid = (errors: { message: string }[]) =>
+    fail('designInvalid', { errors: errors.map(({ message }) => message).join('; ') });
+
+async function newDesignJournal(source: unknown, options: unknown) {
+    const { name, folder } = optionsOf(OPTIONS.newJournal, options);
     const { journal, design } = designSourceOf(source);
     const check = designCheckOf(design, undefined);
-    if (!check.ok) fail('designInvalid', { errors: check.errors.map(({ message }) => message).join('; ') });
-    const entry = await createDesignJournal({ ...journal, name: name ?? journal.name }, folder);
-    return { journalId: entry?.id ?? fail('notAppended') };
+    if (!check.ok) invalid(check.errors);
+    const created = await createDesignJournal({ ...journal, name: name ?? journal.name }, folder).catch(
+        (error: unknown) => fail('importFailed', { message: error instanceof Error ? error.message : String(error) }),
+    );
+    if (!created) return fail('notAppended');
+    if (!created.ok) return invalid(withMessages(created.errors));
+    return { journalId: created.entry.id };
+}
+
+/** The design's check, from the run's design journal: its warnings, or its schema errors when it breaks the schema. */
+function checkOfJournal(designJournal: string, smallestParty: number | undefined): DesignCheck {
+    const reading = readDesign(designJournal);
+    // A design journal whose design breaks the schema still imported: its errors are what to read back.
+    if (!reading.ok && reading.problem === 'invalid') return { ok: false, errors: withMessages(reading.errors) };
+    if (!reading.ok) return fail('unknownDesign', { id: designJournal });
+    return { ok: true, warnings: warningsOf(reading.design, smallestParty) };
 }
 
 const api: InfiltratorApi = {
     async openGmView(options) {
         asGm();
-        openGmViewWindow(runAt(options).entry);
+        // An unreadable run still opens: its GM view says what is wrong with it.
+        openGmViewWindow(runEntryAt(optionsOf(OPTIONS.run, options).run).entry);
     },
 
-    async startRun(designJournal, options = {}) {
+    async startRun(designJournal, options) {
         asGm();
+        const { startOption } = optionsOf(OPTIONS.startRun, options);
         const reading = readDesign(designJournal);
         if (!reading.ok) return fail('unknownDesign', { id: designJournal });
         const preparing = opensInPreparation(reading.design);
-        if (preparing && options.startOption !== undefined) fail('startOptionAtPrepDone');
-        if (!preparing) refuseIf(startOptionProblem(reading.design, options.startOption));
+        if (preparing && startOption !== undefined) fail('startOptionAtPrepDone');
+        if (!preparing) refuseIf(startOptionProblem(reading.design, startOption));
         const run = preparing
             ? await openPreparation(reading.entry)
-            : await startRunCommand(reading.entry, options.startOption);
+            : await startRunCommand(reading.entry, startOption);
         return { runId: run?.id ?? fail('notAppended'), preparing };
     },
 
-    async beginInfiltration(options = {}) {
+    async beginInfiltration(options) {
         asGm();
-        const { page, view } = runAt(options);
+        const { run, startOption } = optionsOf(OPTIONS.begin, options);
+        const { page, view } = runAt(run);
         if (view.state.phase !== 'preparation') fail('notPreparing');
-        refuseIf(startOptionProblem(view.design, options.startOption));
-        return appended(beginCommand(page, options.startOption));
+        refuseIf(startOptionProblem(view.design, startOption));
+        return appended(beginCommand(page, startOption));
     },
 
     async endRound(options) {
         asGm();
-        return appended(endRoundCommand(runAt(options).page));
+        return appended(endRoundCommand(runAt(optionsOf(OPTIONS.run, options).run).page));
     },
 
     async addAp(change, options) {
         asGm();
-        const { page, view } = runAt(options);
+        const { page, view } = runAt(optionsOf(OPTIONS.run, options).run);
         const args = checked(parsed(addApSchema, change));
         if ('reason' in args) {
             refuseIf(reasonProblem(view.design, args.reason));
@@ -281,67 +325,74 @@ const api: InfiltratorApi = {
 
     async jump(band, options) {
         asGm();
-        const { page, view } = runAt(options);
+        const { page, view } = runAt(optionsOf(OPTIONS.run, options).run);
         refuseIf(bandProblem(view.design, band));
         return appended(jumpToBand(page, band));
     },
 
     async applyResult(result, options) {
         asGm();
-        const { page, view } = runAt(options);
+        const { page, view } = runAt(optionsOf(OPTIONS.run, options).run);
         const args = checked(parsed(resultSchema, result));
+        if ('successes' in args) {
+            const { rollers } = checked(groupProblem(view.design, membersOf(view), args));
+            return tookEffect(page, await appended(resolveGroup(page, args.target, args.successes, rollers)));
+        }
         const choice = checked(resultChoice(view.design, view.state, membersOf(view), args));
-        return appended(appendEvent(page, (stamp) => EVENT_FOR[choice.kind](stamp, choice, {})));
+        return tookEffect(
+            page,
+            await appended(appendEvent(page, (stamp) => EVENT_FOR[choice.kind](stamp, choice, {}))),
+        );
     },
 
     async grantEdgePoint(grant, options) {
         asGm();
-        const { page, view } = runAt(options);
+        const { page, view } = runAt(optionsOf(OPTIONS.run, options).run);
         const args = checked(parsed(grantSchema, grant));
         refuseIf(memberProblem(membersOf(view), args.holder));
         if ('edgePoint' in args) return appended(grantCommand(page, args.edgePoint, undefined, args.holder));
-        refuseIf(libraryProblem(view.design, args.libraryId));
-        const edgePoint = libraryEdgePoint({ design: view.design }, args.libraryId) ?? fail('unknownLibraryEntry');
+        const edgePoint =
+            libraryEdgePoint({ design: view.design }, args.libraryId) ??
+            fail('unknownLibraryEntry', { id: args.libraryId });
         return appended(grantCommand(page, edgePoint, args.libraryId, args.holder));
     },
 
-    async showCard(card, options = {}) {
+    async showCard(card, options) {
         asGm();
-        const { entry, view } = runAt(options);
+        const { run, users = [] } = optionsOf(OPTIONS.show, options);
+        const { entry, view } = runAt(run);
         const subject = checked(parsed(cardArgumentSchema, card)) as CardSubject;
-        const users = checked(parsed(showOptionsSchema, options))?.users ?? [];
         refuseIf(cardProblem(view.design, view.state, partyOf(view), subject), usersProblem(playerIds(), users));
         const name = cardPageName(view.design, view.state, subject) ?? fail('noCard', { kind: subject.kind });
-        const reached = await showCardToPlayers(entry, view.design, subject, name, users.length ? users : 'everyone');
-        return { reached: reached ?? null };
+        const outcome = await showCardToPlayers(entry, view.design, subject, name, users.length ? users : 'everyone');
+        if (!outcome.shown) fail('notAppended');
+        return { reached: (outcome.shown && outcome.reached) || null };
     },
 
-    async undo(eventId, options = {}) {
+    async undo(eventId, options) {
         asGm();
-        const { page, view } = runAt(options);
-        const { undone = true } = checked(parsed(undoOptionsSchema, options)) ?? {};
+        const { run, undone = true } = optionsOf(OPTIONS.undo, options);
+        const { page, view } = runAt(run);
         refuseIf(eventProblem(view.state, eventId));
-        await setUndone(page, eventId, undone);
+        if (!(await setUndone(page, eventId, undone))) fail('notAppended');
     },
 
     async state(options) {
         asGm();
-        return structuredClone(runAt(options).view.state);
+        return structuredClone(runAt(optionsOf(OPTIONS.run, options).run).view.state);
     },
 
-    async checkDesign(design, options = {}) {
+    async checkDesign(design, options) {
         asGm();
-        if (design === undefined)
-            return { ok: true, warnings: warningsOf(runAt(undefined).view.design, options.smallestParty) };
-        if (typeof design === 'string') {
-            const reading = readDesign(design);
-            // A design journal whose design breaks the schema still imported: its errors are what to read back.
-            if (!reading.ok && reading.problem === 'invalid')
-                return { ok: false, errors: withMessages(reading.errors) };
-            if (!reading.ok) return fail('unknownDesign', { id: design });
-            return { ok: true, warnings: warningsOf(reading.design, options.smallestParty) };
+        const { smallestParty } = optionsOf(OPTIONS.check, options);
+        if (design === undefined) {
+            const { reading } = runEntryAt(undefined);
+            if (reading.ok) return { ok: true, warnings: warningsOf(reading.view.design, smallestParty) };
+            const designId = activeRunDesignId();
+            return designId === undefined ? fail('runUnreadable', { id: '' }) : checkOfJournal(designId, smallestParty);
         }
-        return designCheckOf(designSourceOf(design).design, options.smallestParty);
+        if (typeof design === 'string') return checkOfJournal(design, smallestParty);
+        return designCheckOf(designSourceOf(design).design, smallestParty);
     },
 
     async convertSubsystemsExport(raw) {
@@ -363,6 +414,19 @@ const api: InfiltratorApi = {
         asGm();
         return newDesignJournal(starterDesign, options);
     },
+};
+
+/** The appended event's id, and whether it took effect: the run may decline it, which its log entry says. */
+function tookEffect(page: JournalEntryPage, eventId: string): { eventId: string; tookEffect: boolean } {
+    const reading = currentState(page);
+    const entry = reading.ok ? reading.view.state.log.find(({ event }) => event.id === eventId) : undefined;
+    return { eventId, tookEffect: entry !== undefined && !entry.declined && !entry.missing };
+}
+
+/** The design journal the active run plays, even when the run cannot be replayed. */
+const activeRunDesignId = (): string | undefined => {
+    const entry = runEntryOf();
+    return entry ? designIdOfRun(entry) : undefined;
 };
 
 /** The API object the module sets on itself during `init`. */

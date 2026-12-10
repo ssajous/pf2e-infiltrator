@@ -51,33 +51,37 @@ export function shownCards(runEntry: JournalEntry): ShownCard[] {
     });
 }
 
+/** What a show did: whether it went through, and whom it newly reached (nobody new when undefined). */
+export type ShowOutcome = { shown: false } | { shown: true; reached?: ShownTo };
+
 /**
  * Makes the card observable by every player, or by more chosen players, and brings it to the front for them with
  * Foundry's own show (`Journal.show`, `client/documents/collections/journal.mjs:69`, spec section 9). The page is
- * named as given. Resolves to whom it newly reached, or undefined when it reached nobody new or failed.
+ * named as given.
  */
 export async function showCard(
     runEntry: JournalEntry,
     subject: CardSubject,
     name: string,
     to: ShownTo,
-): Promise<ShownTo | undefined> {
-    if (!mayWrite()) return undefined;
+): Promise<ShowOutcome> {
+    if (!mayWrite()) return { shown: false };
     const context = ownershipContext();
     const existing = cardPageFor(runEntry, subject);
     const reached = newlyReached(existing && shownTo(existing), to);
     const ownership = ownershipShownTo(existing?.ownership, to, context);
     // An update with nothing to change resolves to nothing too, so only a needed update can fail.
     const needsUpdate = existing !== undefined && (existing.name !== name || reached !== undefined);
-    if (existing && needsUpdate && !(await existing.update({ name, ownership: _replace(ownership) }))) return undefined;
+    if (existing && needsUpdate && !(await existing.update({ name, ownership: _replace(ownership) })))
+        return { shown: false };
     const [page] = existing
         ? [existing]
         : await runEntry.createEmbeddedDocuments('JournalEntryPage', [
               { name, type: PAGE_TYPES.card, ownership, system: newCard(subject) },
           ]);
-    if (!page) return undefined;
+    if (!page) return { shown: false };
     await foundry.documents.collections.Journal.show(page, { users: to === 'everyone' ? [] : to });
-    return reached;
+    return { shown: true, ...(reached && { reached }) };
 }
 
 /** Back to no access for players, which removes it from their journal. */

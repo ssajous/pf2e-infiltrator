@@ -2,6 +2,7 @@
 // answers a problem (a code from the language file's `Api.Error` and its data) or nothing. The API never appends an
 // event that names something the design or the run lacks.
 import { z } from 'zod';
+import type { DesignJournalExport } from '../foundry/journal-export';
 import type { Party, PartyMember } from '../rules/party';
 import { playerCard } from '../rules/player-cards';
 import type { RunState } from '../rules/reducer/state';
@@ -10,7 +11,7 @@ import { degreeSchema } from '../rules/schema/common';
 import type { Design } from '../rules/schema/design';
 import { edgePointSchema } from '../rules/schema/edge-points';
 import { apPoolSchema } from '../rules/schema/effects';
-import { type ApplyChoice, applyChoice } from '../ui/chat/apply-model';
+import { type ApplyChoice, NEEDS_DEGREE, applyChoice } from '../ui/chat/apply-model';
 
 export interface ApiProblem {
     code: ApiProblemCode;
@@ -20,10 +21,11 @@ export interface ApiProblem {
 /** Every problem the API reports. Each has a line under `Api.Error` in the language file. */
 export const API_PROBLEMS = [
     'gmOnly',
-    'noRun',
     'runUnreadable',
     'notAppended',
     'badArguments',
+    'unknownRun',
+    'noActiveRun',
     'unknownDesign',
     'designInvalid',
     'startOptionNeeded',
@@ -33,13 +35,20 @@ export const API_PROBLEMS = [
     'unknownReason',
     'unknownBand',
     'unknownElement',
+    'unknownOption',
+    'degreeNeeded',
+    'notGroupScored',
+    'tooManySuccesses',
+    'noRollers',
     'unknownLibraryEntry',
+    'importFailed',
     'notInParty',
     'needsPc',
     'groupScored',
     'faced',
     'unknownEvent',
     'noCard',
+    'noCardFor',
     'unknownUser',
 ] as const;
 export type ApiProblemCode = (typeof API_PROBLEMS)[number];
@@ -61,20 +70,47 @@ export const isProblem = (value: unknown): value is ApiProblem =>
     typeof value === 'object' && value !== null && 'code' in value && API_PROBLEMS.includes((value as ApiProblem).code);
 
 /** The run to act on: a run journal's id, else the active run. */
-export const runOptionSchema = z.strictObject({ run: z.string().min(1).optional() }).optional();
+const runKey = { run: z.string().min(1).optional() };
+
+/**
+ * The options each call takes, each one strict: anything but an object of these keys (a run id passed as a string,
+ * a misspelt key) is refused, so a call never acts on the wrong run.
+ */
+export const OPTIONS = {
+    run: z.strictObject(runKey).optional(),
+    startRun: z.strictObject({ startOption: z.string().min(1).optional() }).optional(),
+    begin: z.strictObject({ ...runKey, startOption: z.string().min(1).optional() }).optional(),
+    show: z.strictObject({ ...runKey, users: z.array(z.string().min(1)).optional() }).optional(),
+    undo: z.strictObject({ ...runKey, undone: z.boolean().optional() }).optional(),
+    check: z.strictObject({ smallestParty: z.int().positive().optional() }).optional(),
+    newJournal: z.strictObject({ name: z.string().min(1).optional(), folder: z.string().min(1).optional() }).optional(),
+};
 
 /** `addAp`: a manual change to one pool, or one of the design's Awareness reasons. */
 export const addApSchema = z.union([
-    z.strictObject({ pool: apPoolSchema, amount: z.int() }),
+    z.strictObject({
+        pool: apPoolSchema,
+        amount: z.int().refine((amount) => amount !== 0, 'an amount of 0 adds nothing'),
+    }),
     z.strictObject({ reason: z.string().min(1) }),
 ]);
 
-export const resultSchema = z.strictObject({
-    target: z.string().min(1),
-    degree: degreeSchema,
-    option: z.string().min(1).optional(),
-    pc: z.string().min(1).optional(),
-});
+/**
+ * `applyResult`: a degree for whoever rolled (no degree for an element with no check, which applies its automatic
+ * result), or, for a group-scored complication, how many of the rollers succeeded.
+ */
+export const resultSchema = z.union([
+    z.strictObject({
+        target: z.string().min(1),
+        degree: degreeSchema.optional(),
+        option: z.string().min(1).optional(),
+        pc: z.string().min(1).optional(),
+    }),
+    z.strictObject({ target: z.string().min(1), successes: z.int().min(0), rollers: z.int().min(1).optional() }),
+]);
+export type ResultArgument = z.infer<typeof resultSchema>;
+export type GroupResult = Extract<ResultArgument, { successes: number }>;
+export type DegreeResult = Exclude<ResultArgument, GroupResult>;
 
 /** `grantEdgePoint`: a library entry by id, or a new Edge Point as an author writes one. */
 export const grantSchema = z.union([
@@ -98,9 +134,6 @@ export const reasonProblem = (design: Design, reason: string): ApiProblem | unde
 export const bandProblem = (design: Design, band: string): ApiProblem | undefined =>
     design.awareness.bands.some(({ id }) => id === band) ? undefined : problem('unknownBand', { id: band });
 
-export const libraryProblem = (design: Design, id: string): ApiProblem | undefined =>
-    design.edgeLibrary.some((entry) => entry.id === id) ? undefined : problem('unknownLibraryEntry', { id });
-
 /** A PC named by a call must be one of the party's members. */
 export const memberProblem = (members: PartyMember[], pc: string | undefined): ApiProblem | undefined =>
     pc === undefined || members.some(({ id }) => id === pc) ? undefined : problem('notInParty', { id: pc });
@@ -115,10 +148,10 @@ export function cardProblem(
     party: Party,
     subject: CardSubject,
 ): ApiProblem | undefined {
-    if (isElementKind(subject.kind) && subject.id === undefined) return problem('noCard', { kind: subject.kind });
-    return playerCard(design, state, party, subject, { pcs: [] }) === undefined
-        ? problem('noCard', { kind: subject.kind, id: subject.id ?? '' })
-        : undefined;
+    if (playerCard(design, state, party, subject, { pcs: [] }) !== undefined) return undefined;
+    return subject.id === undefined
+        ? problem('noCard', { kind: subject.kind })
+        : problem('noCardFor', { kind: subject.kind, id: subject.id });
 }
 
 /** Users named for showing a card must be players (not GMs) the world has. */
@@ -142,26 +175,57 @@ export function resultChoice(
     design: Design,
     state: RunState,
     members: PartyMember[],
-    result: z.infer<typeof resultSchema>,
+    result: DegreeResult,
 ): ApplyChoice | ApiProblem {
     const notMember = memberProblem(members, result.pc);
     if (notMember) return notMember;
+    const options = checkOptionsOf(design, result.target);
+    if (options === undefined) return problem('unknownElement', { id: result.target });
+    if (result.option !== undefined && !options.some(({ id }) => id === result.option))
+        return problem('unknownOption', { id: result.target, option: result.option });
+    // Only an element with no check has an automatic result, applied with no degree.
+    if (result.degree === undefined && options.length > 0) return problem('degreeNeeded', { id: result.target });
     const choice = applyChoice({
         design,
         state,
         members,
         target: { element: result.target, ...(result.option !== undefined && { option: result.option }) },
-        degree: result.degree,
+        ...(result.degree !== undefined && { degree: result.degree }),
         ...(result.pc !== undefined && { actor: result.pc }),
     });
-    if (!choice) return problem('unknownElement', { id: result.target, option: result.option ?? '' });
+    if (!choice) return problem('unknownElement', { id: result.target });
+    if (choice.degree === undefined && NEEDS_DEGREE.has(choice.kind))
+        return problem('degreeNeeded', { id: result.target });
     return choice.useGmView ? problem(WHY_NOT[choice.useGmView], { id: result.target }) : choice;
 }
 
-/** A design journal as Foundry exports one: a name and pages, one of them the design page (spec section 12). */
-export interface DesignJournalExport {
-    name: string;
-    pages: Record<string, unknown>[];
+/** The check options of the element a result names, or undefined when the design has no such element. */
+function checkOptionsOf(design: Design, id: string): { id: string }[] | undefined {
+    const lists = [design.obstacles, design.complications, design.opportunities, design.preparation.activities];
+    for (const list of lists) {
+        const element = list.find((candidate) => candidate.id === id);
+        if (element) return element.options;
+    }
+    return undefined;
+}
+
+/**
+ * A group-scored complication judged by its count of successes, as the GM view's Resolve does: the rollers default
+ * to the party, there must be some, and no more successes than rollers.
+ */
+export function groupProblem(
+    design: Design,
+    members: PartyMember[],
+    result: GroupResult,
+): { rollers: number } | ApiProblem {
+    const complication = design.complications.find(({ id }) => id === result.target);
+    if (!complication) return problem('unknownElement', { id: result.target });
+    if (complication.rollers.kind !== 'groupScored') return problem('notGroupScored', { id: result.target });
+    const rollers = result.rollers ?? members.length;
+    if (rollers < 1) return problem('noRollers', { id: result.target });
+    if (result.successes > rollers)
+        return problem('tooManySuccesses', { successes: String(result.successes), rollers: String(rollers) });
+    return { rollers };
 }
 
 /** The names a design journal gets when its source gives none. Foundry refuses a blank page name. */
@@ -173,7 +237,8 @@ export interface DefaultNames {
 
 /**
  * A design object (a design page's `system`) or a whole exported journal, as the journal to import and the design in
- * it. A journal or page with no name gets the default one.
+ * it. An exported journal is passed on as Foundry's own Import Data takes it (`_stats`, `flags`, `categories`
+ * included); a journal or page with no name gets the default one.
  */
 export function designSource(source: object, names: DefaultNames): { journal: DesignJournalExport; design: unknown } {
     if ('pages' in source && Array.isArray(source.pages)) {
@@ -182,7 +247,7 @@ export function designSource(source: object, names: DefaultNames): { journal: De
         );
         const design = pages.find((page: Record<string, unknown>) => page?.type === names.designPageType)?.system;
         const name = 'name' in source && typeof source.name === 'string' && source.name ? source.name : names.journal;
-        return { journal: { name, pages }, design };
+        return { journal: { ...source, name, pages }, design };
     }
     return {
         journal: { name: names.journal, pages: [{ name: names.page, type: names.designPageType, system: source }] },
@@ -190,15 +255,11 @@ export function designSource(source: object, names: DefaultNames): { journal: De
     };
 }
 
-/** `showCard`'s options: the run, and the players to show it to (all of them when none are listed). */
-export const showOptionsSchema = z
-    .strictObject({ run: z.string().min(1).optional(), users: z.array(z.string().min(1)).optional() })
-    .optional();
-
-/** `undo`'s options. */
-export const undoOptionsSchema = z
-    .strictObject({ run: z.string().min(1).optional(), undone: z.boolean().optional() })
-    .optional();
+/** A design or an exported journal: an object, and nothing else, so that a script's mistake is told and not thrown. */
+export const designArgumentSchema = z.custom<object>(
+    (value) => typeof value === 'object' && value !== null && !Array.isArray(value),
+    'a design object or an exported journal',
+);
 
 /** A card subject as the API takes one: an element card names its element, a card of the run names none. */
 export const cardArgumentSchema = cardSubjectSchema.refine(

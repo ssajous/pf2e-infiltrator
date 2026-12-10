@@ -133,9 +133,9 @@ interface HookEvents {
      * `renderHTML` calls it too (`src/module/chat-message/document.ts` in pf2e 8.7.0).
      */
     renderChatMessageHTML: (message: foundry.documents.ChatMessage, html: HTMLElement) => void;
-    /** `client/applications/api/application.mjs:760`, called once per class in the chain. */
     /** `client/applications/api/application.mjs`, the render hook of each class in the chain: the Journal sidebar. */
     renderJournalDirectory: (app: foundry.applications.api.ApplicationV2, element: HTMLElement) => void;
+    /** `client/applications/api/application.mjs:760`, called once per class in the chain. */
     getHeaderControlsJournalEntrySheet: (
         app: foundry.applications.sheets.journal.JournalEntrySheet,
         controls: ApplicationHeaderControl[],

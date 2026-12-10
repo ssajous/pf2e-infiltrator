@@ -515,7 +515,6 @@
             "NewDesignName": "New infiltration design",
             "Error": {
                 "gmOnly": "Only a GM can use the infiltration API.",
-                "noRun": "There is no run journal {id}. Pass a run journal's id, or set the active run.",
                 "runUnreadable": "The run {id} cannot be read. Open its GM view to see why.",
                 "notAppended": "Nothing was written. The browser console may have the details.",
                 "badArguments": "The arguments do not fit at {path}: {message}",
@@ -527,15 +526,24 @@
                 "notPreparing": "This run is not in its preparation phase.",
                 "unknownReason": "The design has no Awareness reason {id}.",
                 "unknownBand": "The design has no band {id}.",
-                "unknownElement": "The design has no obstacle, complication, opportunity or activity {id} with the option {option}.",
+                "unknownElement": "The design has no obstacle, complication, opportunity or activity {id}.",
                 "unknownLibraryEntry": "The design's library has no entry {id}.",
                 "notInParty": "{id} is not a member of the party.",
                 "needsPc": "A result on {id} is one PC's: name a party member as pc.",
                 "groupScored": "{id} is scored for the whole party: resolve it from the GM view.",
                 "faced": "That PC has already faced {id} this time.",
                 "unknownEvent": "The run's log has no event {id}.",
-                "noCard": "There is no {kind} card {id} to show.",
-                "unknownUser": "{id} is not a player of this world."
+                "noCard": "There is no {kind} card to show.",
+                "unknownUser": "{id} is not a player of this world.",
+                "unknownRun": "There is no run journal {id}.",
+                "noActiveRun": "There is no active run. Pass a run journal's id as { run }, or start a run.",
+                "unknownOption": "{id} has no option {option}.",
+                "degreeNeeded": "A result on {id} needs a degree: it has a check, or its result follows the core rule.",
+                "notGroupScored": "{id} is not scored for the whole party: give a degree instead of successes.",
+                "tooManySuccesses": "{successes} successes is more than the {rollers} rollers.",
+                "noRollers": "Nobody rolls on {id}: the party has no members. Pass rollers.",
+                "noCardFor": "There is no {kind} card for {id} to show.",
+                "importFailed": "Foundry could not import the design: {message}"
             },
             "DesignPageName": "Design"
         }

@@ -2,6 +2,7 @@
 // home. Each resolves to the appended event's id, or undefined when nothing was appended (`appendEvent`).
 import {
     adjustApEvent,
+    complicationGroupResolvedEvent,
     apReasonEvent,
     edgePointGrantEvent,
     endRoundEvent,
@@ -37,6 +38,15 @@ export const grantEdgePoint = (
     libraryId?: string,
     holder?: string,
 ): Appended => appendEvent(runPage, (stamp) => edgePointGrantEvent(stamp, edgePoint, libraryId, holder));
+
+/** Every PC rolled on a group-scored complication: `successes` of `rollers` succeeded. */
+export const resolveGroup = (
+    runPage: JournalEntryPage,
+    complication: string,
+    successes: number,
+    rollers: number,
+): Appended =>
+    appendEvent(runPage, (stamp) => complicationGroupResolvedEvent(stamp, { complication, successes, rollers }));
 
 /** The infiltration begins, which locks preparation (Prep done), with the start option chosen. */
 export const beginInfiltration = (runPage: JournalEntryPage, startOption?: string): Appended =>

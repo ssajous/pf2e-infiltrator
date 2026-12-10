@@ -46,8 +46,11 @@ export interface ApplyInput {
     members: PartyMember[];
     /** The element and the option rolled, as a check message's module roll option names them. */
     target: Pick<RollOptionTarget, 'element'> & { option?: string };
-    /** pf2e's recorded outcome (`flags.pf2e.context.outcome`). */
-    degree: Degree;
+    /**
+     * pf2e's recorded outcome (`flags.pf2e.context.outcome`). The macro API may leave it out for an element with no
+     * check, which then applies its automatic result.
+     */
+    degree?: Degree;
     /** The actor that rolled, from the message's speaker. */
     actor?: string;
     /** The chat message, when the result comes from one. */
@@ -68,7 +71,8 @@ export interface ApplyChoice {
     option?: string;
     /** The option's approach line, or its id when it has none. Empty when no option is known. */
     optionName: string;
-    degree: Degree;
+    /** Absent for the automatic result of an element with no check. */
+    degree?: Degree;
     /** The PC who rolled, when the actor is a party member. */
     pc?: string;
     /** What the core result adds, for a result: IP on a success, AP on a failure. */
@@ -145,22 +149,36 @@ export interface AppliedFrom {
     message?: string;
 }
 
+/** Kinds of result that always carry a degree: a result on an obstacle (by the core rule) and a preparation result. */
+export const NEEDS_DEGREE: ReadonlySet<ApplyKind> = new Set(['result', 'preparation']);
+
+function degreeOf({ degree, kind }: ApplyChoice): Degree {
+    if (degree === undefined) throw new Error(`a ${kind} result needs a degree`);
+    return degree;
+}
+
 /** The event each kind of result appends: the same as the GM view's buttons, with the option, the PC and the message. */
 export const EVENT_FOR: Record<ApplyKind, (stamp: EventStamp, choice: ApplyChoice, from: AppliedFrom) => LogEvent> = {
-    result: (stamp, { element, degree, option, pc }, { message }) =>
+    result: (stamp, choice, { message }) =>
         resultEvent(stamp, {
-            target: element,
-            degree,
-            option,
-            pc,
+            target: choice.element,
+            degree: degreeOf(choice),
+            option: choice.option,
+            pc: choice.pc,
             ...(message !== undefined && { source: 'chat' as const, message }),
         }),
     complication: (stamp, { element, degree, option, pc }, { message }) =>
         complicationResolvedEvent(stamp, { complication: element, degree, option, pc, message }),
     opportunity: (stamp, { element, degree, option, pc }, { message }) =>
         opportunityResultEvent(stamp, { opportunity: element, degree, option, pc, message }),
-    preparation: (stamp, { element, degree, option, pc }, { message }) =>
-        preparationResultEvent(stamp, { activity: element, degree, option, pc, message }),
+    preparation: (stamp, choice, { message }) =>
+        preparationResultEvent(stamp, {
+            activity: choice.element,
+            degree: degreeOf(choice),
+            option: choice.option,
+            pc: choice.pc,
+            message,
+        }),
 };
 
 /**
@@ -192,11 +210,11 @@ export function applyChoice(input: ApplyInput): ApplyChoice | undefined {
         name: found.name,
         ...(option && { option: option.id }),
         optionName: option ? option.approach || option.id : '',
-        degree: input.degree,
+        ...(input.degree !== undefined && { degree: input.degree }),
         ...(pc !== undefined && { pc }),
-        ...(found.kind === 'result' && { core: CORE_RESULTS[input.degree] }),
+        ...(found.kind === 'result' && input.degree !== undefined && { core: CORE_RESULTS[input.degree] }),
         optionEffects:
-            option && isSuccess(input.degree)
+            option && input.degree !== undefined && isSuccess(input.degree)
                 ? option.onSuccess.map((effect) => worded(effect, nameLookup(input)))
                 : [],
         ...(appliedOutcome(input) && { applied: appliedOutcome(input) }),

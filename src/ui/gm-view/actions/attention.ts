@@ -1,8 +1,8 @@
 import { localize } from '../../../foundry/i18n';
+import { resolveGroup } from '../../../foundry/commands';
 import { setHasActed, setUndone } from '../../../foundry/run-store';
 import {
     complicationDismissedEvent,
-    complicationGroupResolvedEvent,
     complicationPcEvent,
     complicationResolvedEvent,
     complicationTriggeredEvent,
@@ -66,7 +66,8 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
         if (rollers < 1) return;
         const successes = Math.min(this.groupSuccesses.get(complication) ?? 0, rollers);
         this.groupSuccesses.delete(complication);
-        await this.append((stamp) => complicationGroupResolvedEvent(stamp, { complication, successes, rollers }));
+        const runPage = this.runPage;
+        if (runPage) await resolveGroup(runPage, complication, successes, rollers);
     },
     async dismissComplication(_event, target) {
         const complication = dataOf(target, 'complication');
