@@ -16,9 +16,11 @@ import {
     reasonProblem,
     OPTIONS,
     designArgumentSchema,
+    givenOptions,
     groupProblem,
     resultChoice,
     startOptionProblem,
+    timerProblem,
     usersProblem,
 } from '../../src/api/arguments';
 import { design as designOf } from '../rules/helpers';
@@ -166,6 +168,8 @@ describe('a design given to the API', () => {
 describe('the options of showCard and undo, and the card they name', () => {
     it('take only what they document', () => {
         expect(isProblem(parsed(OPTIONS.show, { users: 'u1' }))).toBe(true);
+        // An empty list would show the card to everyone: it is refused, and leaving users out means everyone.
+        expect(isProblem(parsed(OPTIONS.show, { users: [] }))).toBe(true);
         expect(parsed(OPTIONS.show, { users: ['u1'] })).toEqual({ users: ['u1'] });
         expect(isProblem(parsed(OPTIONS.undo, { undone: 'yes' }))).toBe(true);
         expect(parsed(OPTIONS.undo, undefined)).toBeUndefined();
@@ -246,5 +250,22 @@ describe('an undo already as asked', () => {
         const undone = reduce(example, partyOf(), undo(log, 'e2'));
         expect(isAlreadyAsAsked(undone, 'e2', true)).toBe(true);
         expect(isAlreadyAsAsked(undone, 'e2', false)).toBe(false);
+    });
+});
+
+describe('options merged over defaults', () => {
+    it('keep a default where the option was passed as undefined', () => {
+        const parsedOptions = parsed(OPTIONS.estimate, { partySize: undefined, level: 3 });
+        if (isProblem(parsedOptions) || !parsedOptions) expect.fail();
+        expect({ partySize: 4, level: 1, ...givenOptions(parsedOptions) }).toEqual({ partySize: 4, level: 3 });
+    });
+});
+
+describe('a timer started by hand', () => {
+    it("must be one of the design's, and idle", () => {
+        expect(timerProblem(example, run(start('quiet-night')), 'watch-sergeant')).toBeUndefined();
+        expect(timerProblem(example, run(start('quiet-night')), 'nope')).toMatchObject({ code: 'unknownTimer' });
+        const roused = run(start('quiet-night'), adjustAp('visible', 10));
+        expect(timerProblem(example, roused, 'watch-sergeant')).toMatchObject({ code: 'timerNotIdle' });
     });
 });

@@ -106,3 +106,21 @@ describe('stripModel', () => {
         });
     });
 });
+
+describe('the round in the strip', () => {
+    it('says how long a round is in the fiction, as the design writes it', () => {
+        expect(strip(start('quiet-night')).roundLength).toBe('10 minutes');
+    });
+});
+
+describe('the band in the strip', () => {
+    it('carries what the band and the threshold in force mean for the GM', () => {
+        const band = strip(start('quiet-night'), adjustAp('visible', 7)).band;
+        const uneasy = example.awareness.bands.find(({ id }) => id === 'uneasy')!;
+        expect(band).toEqual({
+            name: uneasy.name,
+            gmText: uneasy.gmText,
+            thresholdGmText: uneasy.thresholds.find(({ from }) => from === 7)?.gmText ?? '',
+        });
+    });
+});

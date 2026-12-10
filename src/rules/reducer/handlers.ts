@@ -141,7 +141,6 @@ function mark(replay: Replay, marks: Set<string>, key: string, marked: boolean, 
 
 export const applyEvent = byKind<LogEvent, [replay: Replay], typeof DECLINED | void>({
     start,
-    phaseChange: ({ phase }, replay) => setPhase(replay, phase),
     result,
     adjustIp,
     adjustAp: ({ pool, amount }, replay) => adjustApByHand(replay, pool, amount),

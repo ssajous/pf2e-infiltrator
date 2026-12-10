@@ -17,7 +17,13 @@ import {
     preparationResultEvent,
     resultEvent,
 } from '../../rules/events';
-import { hasFaced, isGroupScored, resultNeedsPc, resultPc } from '../gm-view/models/complication-rollers';
+import {
+    hasFaced,
+    isGroupScored,
+    resultNeedsPc,
+    resultPc,
+    takesResultsLikeObstacle,
+} from '../../rules/complication-rollers';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -130,8 +136,8 @@ export function findElement({
     }
     const complication = design.complications.find(({ id }) => id === target.element);
     if (complication) {
-        // With IP a complication is worked on like an obstacle, by anyone.
-        if (complication.ip !== undefined)
+        // A complication worked on like an obstacle takes a result, by anyone.
+        if (takesResultsLikeObstacle(complication))
             return { kind: 'result', name: complication.name, options: complication.options, pcFor: anyone };
         const pcFor = complicationPcFor(complication, state.complications[complication.id]);
         return { kind: 'complication', name: complication.name, options: complication.options, pcFor };

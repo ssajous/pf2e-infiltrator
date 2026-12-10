@@ -46,7 +46,6 @@ const step =
         build(stamp, ...args);
 
 export const start = step(events.startEvent);
-export const phaseChange = step(events.phaseChangeEvent);
 export const result = step(
     (stamp, target: string, degree: events.ResultFields['degree'], extra: Partial<events.ResultFields> = {}) =>
         events.resultEvent(stamp, { target, degree, ...extra }),

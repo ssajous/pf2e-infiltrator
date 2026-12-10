@@ -16,8 +16,8 @@ describe('gmViewSize', () => {
 describe('windowTitle', () => {
     it('puts the prefix before a run name, but not before one that already starts with its word', () => {
         expect(windowTitle('The Brass Heron (run)', 'Infiltration: ')).toBe('Infiltration: The Brass Heron (run)');
-        expect(windowTitle('Infiltration: A Knife in the Dark (run)', 'Infiltration: ')).toBe(
-            'Infiltration: A Knife in the Dark (run)',
+        expect(windowTitle('Infiltration: The Copper Kettle Job (run)', 'Infiltration: ')).toBe(
+            'Infiltration: The Copper Kettle Job (run)',
         );
     });
 });

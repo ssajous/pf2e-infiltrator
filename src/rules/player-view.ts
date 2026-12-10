@@ -75,7 +75,9 @@ export function playerEdgePoint(held: HeldEdgePoint, viewer: Viewer): PlayerEdge
     };
 }
 
+/** The band in force, for players: none while the run prepares, since the infiltration has not begun. */
 function playerBand(design: Design, state: RunState): PlayerBand | undefined {
+    if (state.phase === 'preparation') return undefined;
     const band = design.awareness.bands.find(({ id }) => id === state.awareness.band);
     return band && { name: band.name, playerText: band.playerText };
 }

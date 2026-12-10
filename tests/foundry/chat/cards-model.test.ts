@@ -115,7 +115,14 @@ describe('chatCardsFor', () => {
             ['gm', 'The Ledger Is Moved'],
         ]);
         expect(publicCards(cardsOf([start('quiet-night'), endRound()]))).toEqual([
-            { audience: 'public', kind: 'roundEnded', data: { round: 2 }, text: '' },
+            // With the length of a round in the fiction, which the design gives players as well as the GM.
+            {
+                audience: 'public',
+                kind: 'roundEnded',
+                data: { round: 2, length: '10 minutes' },
+                text: '',
+                heading: 'publicWithLength',
+            },
         ]);
     });
 
@@ -178,7 +185,8 @@ describe('chatCardsFor', () => {
         ];
         const secrets = gmTexts(example);
         const timerNames = example.timers.map(({ name }) => name);
-        const publicFields = new Set(['band', 'round', 'edgePoint', 'activity', 'degree']);
+        // The length of a round in the fiction is no secret: the design writes it for the table.
+        const publicFields = new Set(['band', 'round', 'length', 'edgePoint', 'activity', 'degree']);
         const kinds = new Set<string>();
         for (const steps of runs) {
             for (const { kind, data, text } of publicCards(cardsOf(steps))) {
@@ -360,5 +368,18 @@ describe('the card that tells players what an Edge Point really is', () => {
             edgePointReveal('e2', 'holder'),
         ]);
         expect(noHolder[0]).not.toHaveProperty('whisperPcs');
+    });
+});
+
+describe('band cards while the run prepares', () => {
+    // A design with preparation opens in the preparation phase; the start of the infiltration ends it.
+    it('tells only the GMs of a band reached during preparation, and everyone of it when the infiltration begins', () => {
+        const during = cardsOf([adjustAp('hidden', 4)]);
+        expect(during.filter(({ kind }) => kind === 'bandChanged').map(({ audience }) => audience)).toEqual(['gm']);
+        const begins = cardsOf([adjustAp('hidden', 4), start('quiet-night')]);
+        expect(begins.filter(({ kind }) => kind === 'bandChanged').map(({ audience }) => audience)).toEqual(['public']);
+        // Beginning in the first band tells players nothing new.
+        const calm = cardsOf([start('quiet-night')]);
+        expect(calm.filter(({ kind }) => kind === 'bandChanged')).toEqual([]);
     });
 });

@@ -1,7 +1,7 @@
 import type { Degree } from './schema/common';
 import type { EdgePoint } from './schema/edge-points';
 import type { ApPool } from './schema/effects';
-import type { EventKind, EventOf, EventStamp, LogEvent, Phase } from './schema/events';
+import type { EventKind, EventOf, EventStamp, LogEvent } from './schema/events';
 import type { Log } from './schema/run';
 
 /**
@@ -41,8 +41,6 @@ function event<Kind extends EventKind>(kind: Kind, stamp: EventStamp, fields: Fi
 }
 
 export const startEvent = (stamp: EventStamp, startOption?: string) => event('start', stamp, { startOption });
-
-export const phaseChangeEvent = (stamp: EventStamp, phase: Phase) => event('phaseChange', stamp, { phase });
 
 export interface ResultFields {
     target: string;

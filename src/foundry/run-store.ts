@@ -8,7 +8,7 @@ import type { SchemaError } from '../rules/schema/errors';
 import type { EventStamp, LogEvent } from '../rules/schema/events';
 import type { Log, Run } from '../rules/schema/run';
 import { type ChatCard, chatCardsFor } from './chat/cards-model';
-import { postChatCards } from './chat/post';
+import { postReported } from './chat/post';
 import { RunPageModel } from './data-models';
 import { type DesignProblem, readDesign } from './design';
 import { PAGE_TYPES } from './page-types';
@@ -16,7 +16,6 @@ import { type PartyReading, membersOfParty, partyActorFor, partyOrNone, readPart
 import { mayWrite } from './permissions';
 import { withActed } from './has-acted';
 import { keyedQueue } from './write-queue';
-import { localize } from './i18n';
 import { activeRunId, chatCardsOn } from './settings';
 
 type JournalEntry = foundry.documents.JournalEntry;
@@ -93,11 +92,24 @@ function stampFor(log: Log): EventStamp {
 const writes = keyedQueue();
 
 /**
+ * A run page update that resolves to undefined instead of rejecting when Foundry did not make it (the server refused
+ * it, or the connection dropped): a write that did not happen, logged for the console, never an unhandled rejection.
+ */
+async function updated(runPage: JournalEntryPage, changes: Record<string, unknown>): Promise<unknown> {
+    try {
+        return await runPage.update(changes);
+    } catch (error) {
+        console.error(error);
+        return undefined;
+    }
+}
+
+/**
  * Appends one event to the run's log in one update, then posts the chat cards it calls for, unless the world turned
  * them off. Only this client, the one that appended it, posts them, and only once the update has landed. `alongside`
  * holds other stored fields of the run that change with it in the same update, such as End round clearing who has
  * acted. Resolves to the event's id, or undefined when nothing was appended (not a GM, an unreadable run, an update
- * that did not land).
+ * that Foundry did not make or refused). It never rejects for a refused update.
  */
 export async function appendEvent(
     runPage: JournalEntryPage,
@@ -114,26 +126,12 @@ export async function appendEvent(
         const fields = Object.fromEntries(
             Object.entries(alongside).map(([field, value]) => [`system.${field}`, value]),
         );
-        const updated = await runPage.update({ [`system.log.${event.id}`]: event, ...fields });
-        if (!updated) return undefined;
+        if (!(await updated(runPage, { [`system.log.${event.id}`]: event, ...fields }))) return undefined;
         return { id: event.id, cards: posting ? cardsAfter(before, currentState(runPage), event.id) : [] };
     });
     if (!appended) return undefined;
     await postReported(appended.cards);
     return appended.id;
-}
-
-/**
- * Posts the cards of an event that is already in the log. A card that fails to post is reported, and does not make
- * the append look as if it failed.
- */
-async function postReported(cards: ChatCard[]): Promise<void> {
-    try {
-        await postChatCards(cards);
-    } catch (error) {
-        console.error(error);
-        ui.notifications.error(localize('Errors.ChatCardFailed'));
-    }
 }
 
 /**
@@ -164,13 +162,16 @@ export async function setHasActed(runPage: JournalEntryPage, pc: string, acted: 
     await writes(runPage.uuid, async () => {
         const stored = storedRun(runPage);
         if (!stored.ok) return;
-        await runPage.update({ 'system.hasActed': withActed(stored.run.hasActed, pc, acted) });
+        await updated(runPage, { 'system.hasActed': withActed(stored.run.hasActed, pc, acted) });
     });
 }
 
-/** Undoes an event, or takes the undo back. The event stays in the log either way. */
+/**
+ * Undoes an event, or takes the undo back. The event stays in the log either way. Resolves to whether the update
+ * landed; never rejects for a refused one.
+ */
 export async function setUndone(runPage: JournalEntryPage, eventId: string, undone: boolean): Promise<boolean> {
     if (!mayWrite()) return false;
-    const updated = await writes(runPage.uuid, () => runPage.update({ [`system.log.${eventId}.undone`]: undone }));
-    return updated !== undefined;
+    const landed = await writes(runPage.uuid, () => updated(runPage, { [`system.log.${eventId}.undone`]: undone }));
+    return landed !== undefined;
 }

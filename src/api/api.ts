@@ -1,7 +1,7 @@
 // The macro API on `game.modules.get('pf2e-infiltrator').api` (spec section 13). This file is the one place its calls,
 // their arguments and what they return are documented. Every call is for GMs only, acts on the active run unless it is
 // given a run journal's id, checks every id against the design and the run before it writes, and then calls the same
-// function the GM view's button calls. A call rejects with an `InfiltratorApiError` whose `code` says why. Every option
+// function the interface calls for it: the GM view's button, or for `applyResult` chat Apply's (`EVENT_FOR`). A call rejects with an `InfiltratorApiError` whose `code` says why. Every option
 // of every call is checked: a call given an unknown option, or a run id instead of `{ run }`, is refused rather than
 // acting on the active run.
 import type { z } from 'zod';
@@ -14,6 +14,7 @@ import {
     endRound as endRoundCommand,
     grantEdgePoint as grantCommand,
     jumpToBand,
+    startTimer as startTimerCommand,
     resolveGroup,
 } from '../foundry/commands';
 import { createDesignJournal, readDesign } from '../foundry/design';
@@ -32,7 +33,8 @@ import {
 } from '../foundry/run-store';
 import { schemaErrorMessage } from '../foundry/schema-messages';
 import { showCardToPlayers } from '../foundry/show-card';
-import { openPreparation, opensInPreparation, startRun as startRunCommand } from '../foundry/start-run';
+import { openPreparation, startRun as startRunCommand } from '../foundry/start-run';
+import { opensInPreparation } from '../rules/phases';
 import { checkDesign as checkRules } from '../rules/checker';
 import { migrateDesign } from '../rules/migrations';
 import type { RunState } from '../rules/reducer/state';
@@ -42,13 +44,18 @@ import { type Design, designJsonSchema, parseDesign } from '../rules/schema/desi
 import type { SchemaError } from '../rules/schema/errors';
 import type { EdgePoint } from '../rules/schema/edge-points';
 import type { ApPool } from '../rules/schema/effects';
-import { type SubsystemsConversion, convertSubsystemsExport } from '../rules/subsystems-import';
+import { type ConversionError, type SubsystemsConversion, convertSubsystemsExport } from '../rules/subsystems-import';
 import type { FeasibilityEstimate } from '../rules/feasibility';
-import { type ImportedEvent, importInfiltrations, readExport } from '../foundry/subsystems-import';
+import {
+    type ImportedEvent,
+    importInfiltrations,
+    readExport,
+    wordedConversionErrors,
+} from '../foundry/subsystems-import';
 import { foundParty, partyOrNone, readParty } from '../foundry/party';
 import { defaultInputs, estimateFor, runInputs } from '../foundry/feasibility-inputs';
 import { EVENT_FOR } from '../ui/chat/apply-model';
-import { warningMessage } from '../ui/design-messages';
+import { namedWarningMessages } from '../ui/design-messages';
 import { openGmView as openGmViewWindow } from '../ui/gm-view/gm-view';
 import { libraryEdgePoint } from '../ui/gm-view/models/edge-points';
 import {
@@ -61,6 +68,7 @@ import {
     designSource,
     designArgumentSchema,
     eventProblem,
+    givenOptions,
     grantSchema,
     groupProblem,
     isAlreadyAsAsked,
@@ -72,6 +80,7 @@ import {
     resultChoice,
     resultSchema,
     startOptionProblem,
+    timerProblem,
     usersProblem,
 } from './arguments';
 
@@ -113,6 +122,8 @@ export interface InfiltratorApi {
     addAp(change: { pool: ApPool; amount: number } | { reason: string }, options?: RunOption): Promise<string>;
     /** Jumps to a band by its id, as the GM view's Jump does. It does not ask about one jump per encounter. */
     jump(band: string, options?: RunOption): Promise<string>;
+    /** Starts an idle timer by its id, as the GM view's Start does. Resolves to the event's id. */
+    startTimer(timer: string, options?: RunOption): Promise<string>;
     /**
      * Applies a result on an obstacle, a complication, an opportunity or a preparation activity, as chat Apply does.
      * `pc` is required where the result is one PC's (an individual obstacle, most complications, preparation). Leave
@@ -151,8 +162,15 @@ export interface InfiltratorApi {
      * Left out, the active run's design. Resolves to the checker's warnings, or the schema errors when it does not parse.
      */
     checkDesign(design?: string | object, options?: { smallestParty?: number }): Promise<DesignCheck>;
-    /** Converts a PF2e Subsystems export (its parsed JSON) into designs, one per infiltration it holds. */
-    convertSubsystemsExport(raw: unknown): Promise<SubsystemsConversion>;
+    /**
+     * Converts a PF2e Subsystems export (its parsed JSON) into designs, one per infiltration it holds, or says why it
+     * is not one, each error worded as `importSubsystemsExport` words it.
+     */
+    convertSubsystemsExport(
+        raw: unknown,
+    ): Promise<
+        Extract<SubsystemsConversion, { ok: true }> | { ok: false; errors: (ConversionError & { message: string })[] }
+    >;
     /**
      * Imports a PF2e Subsystems export (its parsed JSON, or its text) as the import dialog does: converts it, then
      * creates one design journal for each infiltration event (all of them, or those listed by source id), each with
@@ -244,7 +262,11 @@ function runAt(run: string | undefined): RunAt {
 
 /** The appended event's id, or a rejection when nothing was appended. */
 async function appended(write: Promise<string | undefined>): Promise<string> {
-    const id = await write;
+    // Any error on the way is a write that did not happen: the call still rejects with its own error, not Foundry's.
+    const id = await write.catch((error: unknown) => {
+        console.error(error);
+        return undefined;
+    });
     return id ?? fail('notAppended');
 }
 
@@ -268,11 +290,11 @@ function designCheckOf(raw: unknown, smallestParty: number | undefined): DesignC
 const withMessages = (errors: SchemaError[] = []) =>
     errors.map((error) => ({ ...error, message: schemaErrorMessage(error) }));
 
-const warningsOf = (design: Design, smallestParty: number | undefined) =>
-    checkRules(design, smallestParty === undefined ? {} : { smallestParty }).map((warning) => ({
-        ...warning,
-        message: warningMessage(warning),
-    }));
+function warningsOf(design: Design, smallestParty: number | undefined) {
+    const warnings = checkRules(design, smallestParty === undefined ? {} : { smallestParty });
+    const messages = namedWarningMessages(design, warnings);
+    return warnings.map((warning, index) => ({ ...warning, message: messages[index] }));
+}
 
 const invalid = (errors: { message: string }[]) =>
     fail('designInvalid', { errors: errors.map(({ message }) => message).join('; ') });
@@ -288,6 +310,7 @@ async function newDesignJournal(source: unknown, options: unknown) {
     if (created.ok) return { journalId: created.entry.id };
     if (created.problem === 'invalid') return invalid(withMessages(created.errors));
     if (created.problem === 'pageMissing') return fail('designPageMissing');
+    if (created.problem === 'pageRefused') return fail('designPageRefused');
     return created.problem === 'notPermitted' ? fail('gmOnly') : fail('notAppended');
 }
 
@@ -344,6 +367,13 @@ const api: InfiltratorApi = {
             return appended(addApForReason(page, args.reason));
         }
         return appended(addApCommand(page, args.pool, args.amount));
+    },
+
+    async startTimer(timer, options) {
+        asGm();
+        const { page, view } = runAt(optionsOf(OPTIONS.run, options).run);
+        refuseIf(timerProblem(view.design, view.state, timer));
+        return appended(startTimerCommand(page, timer));
     },
 
     async jump(band, options) {
@@ -426,7 +456,8 @@ const api: InfiltratorApi = {
 
     async convertSubsystemsExport(raw) {
         asGm();
-        return convertSubsystemsExport(raw);
+        const conversion = convertSubsystemsExport(raw);
+        return conversion.ok ? conversion : { ok: false, errors: wordedConversionErrors(conversion.errors) };
     },
 
     async importSubsystemsExport(raw, options) {
@@ -447,7 +478,7 @@ const api: InfiltratorApi = {
         const { design: estimated, inputs } = feasibilitySourceOf(design);
         if (chosen.startOption !== undefined && chosen.startOption !== '')
             refuseIf(startOptionProblem(estimated, chosen.startOption));
-        return estimateFor(estimated, { ...inputs, ...chosen });
+        return estimateFor(estimated, { ...inputs, ...givenOptions(chosen) });
     },
 
     async designSchema() {

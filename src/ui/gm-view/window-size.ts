@@ -23,7 +23,7 @@ export function gmViewSize(viewport: Size): Size {
 
 /**
  * The window's title: the run's name after the title's prefix ("Infiltration: "), or the name alone when it already
- * starts with the prefix's word, so that a run named "Infiltration: A Knife in the Dark" is not named twice.
+ * starts with the prefix's word, so that a run named "Infiltration: The Copper Kettle Job" is not named twice.
  */
 export function windowTitle(runName: string, prefix: string): string {
     const word = prefix.replace(/[\s:]+$/, '').toLowerCase();

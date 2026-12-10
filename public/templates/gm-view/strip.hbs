@@ -23,6 +23,7 @@
             <span class="gm-group">
                 <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Round"}}</span>
                 <span class="gm-count">{{strip.round}}</span>
+                {{#if strip.roundLength}}<span class="gm-label">({{localize "PF2EInfiltrator.GmView.RoundLength" length=strip.roundLength}})</span>{{/if}}
                 <button type="button" data-action="endRound">{{localize "PF2EInfiltrator.GmView.EndRound"}}</button>
                 <button type="button" data-action="togglePause" data-paused="{{strip.paused}}" aria-pressed="{{strip.paused}}">
                     {{#if strip.paused}}<i class="fa-solid fa-play"></i> {{localize "PF2EInfiltrator.GmView.Resume"}}{{else}}<i class="fa-solid fa-pause"></i> {{localize "PF2EInfiltrator.GmView.Pause"}}{{/if}}
@@ -48,6 +49,10 @@
                 </button>
             {{/if}}
         </div>
+        {{#if strip.band}}
+            {{#if strip.band.gmText}}<p class="gm-gm-text gm-band-text">{{strip.band.gmText}}</p>{{/if}}
+            {{#if strip.band.thresholdGmText}}<p class="gm-gm-text gm-band-text">{{strip.band.thresholdGmText}}</p>{{/if}}
+        {{/if}}
         {{> "modules/pf2e-infiltrator/templates/gm-view/shown-cards.hbs"}}
         {{#if strip.reasons.length}}
             <div class="gm-row gm-reasons">

@@ -5,7 +5,14 @@
             <span class="gm-name">{{name}}</span>
             <span class="gm-tag">{{localize (concat "PF2EInfiltrator.GmView.Rollers." rollers)}}</span>
             {{#if edgePoints.length}}<span class="gm-tag gm-usable" data-tooltip="{{localize "PF2EInfiltrator.GmView.EdgePoints.UsableHere"}}: {{#each edgePoints}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}"><i class="fa-solid fa-ticket"></i> {{#each edgePoints}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</span>{{/if}}
-            {{#if ip}}<span class="gm-count">{{localize "PF2EInfiltrator.GmView.Ip"}} {{ip.earned}} / {{ip.need}}</span>{{/if}}
+            {{#if ip}}
+                <span class="gm-group">
+                    <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Ip"}}</span>
+                    <button type="button" class="gm-step" data-action="adjustIp" data-obstacle="{{id}}" data-amount="-1" aria-label="-1">&minus;</button>
+                    <span class="gm-count">{{ip.earned}} / {{ip.need}}</span>
+                    <button type="button" class="gm-step" data-action="adjustIp" data-obstacle="{{id}}" data-amount="1" aria-label="+1">+</button>
+                </span>
+            {{/if}}
             {{> "modules/pf2e-infiltrator/templates/gm-view/show.hbs"}}
             <button type="button" data-action="dismissComplication" data-complication="{{id}}" data-triggered-by="{{triggeredBy}}">{{localize "PF2EInfiltrator.GmView.Dismiss"}}</button>
         </div>
@@ -26,14 +33,15 @@
                 <button type="button" data-action="resolveComplication" data-complication="{{id}}">{{localize "PF2EInfiltrator.GmView.ApplyAutomatic"}}</button>
             {{else if group}}
                 <select data-choice="successes" data-key="{{id}}" aria-label="{{localize "PF2EInfiltrator.GmView.Successes"}}">
-                    {{#each group.counts}}<option value="{{this}}" {{#if (eq this ../group.selected)}}selected{{/if}}>{{this}}</option>{{/each}}
+                    {{#each group.counts}}<option value="{{this}}" {{#if (eq this ../group.selected)}}selected{{/if}}
+            {{> "modules/pf2e-infiltrator/templates/gm-view/results.hbs"}}>{{this}}</option>{{/each}}
                 </select>
                 <span class="gm-label">{{localize "PF2EInfiltrator.GmView.OfRollers" rollers=group.rollers}}</span>
                 <button type="button" data-action="resolveGroup" data-complication="{{id}}" data-rollers="{{group.rollers}}" {{#unless group.rollers}}disabled{{/unless}}>{{localize "PF2EInfiltrator.GmView.Resolve"}}</button>
-            {{else if ip}}
-                {{> "modules/pf2e-infiltrator/templates/gm-view/degrees.hbs" action="complicationResult" idKey="complication" id=id pc=pc}}
+            {{else if takesResults}}
+                {{> "modules/pf2e-infiltrator/templates/gm-view/degrees.hbs" action="complicationResult" idKey="complication" id=id pc=pc tips=tips}}
             {{else}}
-                {{> "modules/pf2e-infiltrator/templates/gm-view/degrees.hbs" action="resolveComplication" idKey="complication" id=id pc=pc disabled=needsPc needsPc=needsPc rollers=rollers}}
+                {{> "modules/pf2e-infiltrator/templates/gm-view/degrees.hbs" action="resolveComplication" idKey="complication" id=id pc=pc disabled=needsPc needsPc=needsPc rollers=rollers tips=tips}}
             {{/if}}
         </div>
     </div>

@@ -296,8 +296,8 @@ One `design` page per design journal. Every element has a stable string `id` cho
 
 The `run` page holds: `schemaVersion`, the design journal id, the party actor id recorded at start, the "has acted" list
 for the current round, and the log. "Has acted" is a stored field, not a log event: the GM toggles it, End round clears
-it in the same update, and undo does not touch it. The phase (`preparation`, `infiltration`, `ended`), the start option
-and the clock's paused state come from log events, so they can be undone like anything else.
+it in the same update, and undo does not touch it. The phase (`preparation`, `infiltration`), the start option and the
+clock's paused state come from log events, so they can be undone like anything else.
 
 - A run starts in the preparation phase when the design has preparation activities, otherwise in the infiltration phase.
 - The start option is chosen when the infiltration phase begins, not when the run is created, because preparation can
@@ -353,7 +353,9 @@ The rules here live in the reducer and are covered by tests; a few notes say how
   conditions, and failure all read it, so a re-import with moved thresholds re-evaluates them from the same history.
 - **What players see of AP:** there is one band, driven by the total, and player surfaces show that band's name and
   fiction text. Hidden AP can therefore move the band players see, without showing why. The optional AP number shows the
-  visible pool only, so turning it on can let players infer hidden AP. It is off by default.
+  visible pool only, so turning it on can let players infer hidden AP. It is off by default. While the run prepares,
+  players see no band: the infiltration has not begun, and hidden AP from a secret result must not show how it went.
+  When the infiltration begins, their surfaces show the band in force.
 - **Floor:** when on, effect-driven reductions cannot take the total below the start of the highest band reached. A
   start option's minimum AP is a floor of the same kind. The GM's manual minus buttons are never blocked.
 - **Jump:** the jump button names the next band and adds enough visible AP to reach its start. The event names that
@@ -395,14 +397,15 @@ The rules here live in the reducer and are covered by tests; a few notes say how
   success. Spending is manual first: Spend marks it used and posts a chat note, and the GM presses the result it
   suggests: a success for a good or a leaky one, a critical failure for a cursed one, and nothing for a dud. The GM view
   offers that result as a follow-up with a choice of where it goes (waiting complications, then open obstacles), picked
-  by itself only when there is exactly one. A leaky Edge Point adds its hidden AP when gained or when spent, as
-  authored. Reveal shows the truth to everyone or to the holder. A reveal is settled when it is made: a reveal to the
-  holder goes to the PC who holds it then, and a later change of holder neither widens it nor moves it. A result that
-  grants nothing creates nothing, and undoing a grant removes the Edge Point. Edge Points are a party pool. Each may
-  have a holder, the PC who earned it: set automatically from a preparation result, optional everywhere else, and never
-  required by quick create. Without a holder, reveal is to everyone. The GM can set or change the holder at any time, in
-  one step, from the Edge Point's card in the GM view. A restriction that names obstacles or complications marks the
-  Edge Point as usable there in the GM view; it is a hint and never stops a spend.
+  by itself only when there is exactly one. Whether the follow-up was applied is kept by the GM view window, not the
+  run, so a reload or a second GM's window offers it again. A leaky Edge Point adds its hidden AP when gained or when
+  spent, as authored. Reveal shows the truth to everyone or to the holder. A reveal is settled when it is made: a reveal
+  to the holder goes to the PC who holds it then, and a later change of holder neither widens it nor moves it. A result
+  that grants nothing creates nothing, and undoing a grant removes the Edge Point. Edge Points are a party pool. Each
+  may have a holder, the PC who earned it: set automatically from a preparation result, optional everywhere else, and
+  never required by quick create. Without a holder, reveal is to everyone. The GM can set or change the holder at any
+  time, in one step, from the Edge Point's card in the GM view. A restriction that names obstacles or complications
+  marks the Edge Point as usable there in the GM view; it is a hint and never stops a spend.
 - **Preparation limits** count per day: each extra day the party takes allows as many attempts again. An activity's
   maximum attempts is for the whole party, whatever the days.
 - **Declined events:** an event the run gives nothing to do stays in the log, changes nothing, posts no chat card, and
@@ -521,8 +524,9 @@ Preparation while the run prepares and on Run otherwise. Nothing that changes a 
   - It works for obstacles, complications, opportunities and preparation activities. A secret check reaches only the GM,
     whose copy carries the roll option, so Apply works there too.
 - **Chat cards:** an event posts short cards, public ones to everyone and GM details whispered to the GMs:
-  - a band change: public with the band's `playerText`, except a band lowered by the GM's manual AP change, which goes
-    to the GMs only;
+  - a band change: public with the band's `playerText`, except a band lowered by the GM's manual AP change, and any band
+    change while the run prepares, which go to the GMs only; when the infiltration begins, one public card tells the
+    band in force unless it is the first;
   - a threshold reached inside a band: GM only, since what players are told has not changed (a band's first threshold is
     told with the band);
   - a round end;

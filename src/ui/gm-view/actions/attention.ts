@@ -1,5 +1,5 @@
 import { localize } from '../../../foundry/i18n';
-import { applyTimer, dismissComplication, dismissTimer, resolveGroup } from '../../../foundry/commands';
+import { applyTimer, dismissComplication, dismissTimer, resolveGroup, startTimer } from '../../../foundry/commands';
 import { setHasActed, setUndone } from '../../../foundry/run-store';
 import {
     complicationPcEvent,
@@ -9,6 +9,7 @@ import {
 } from '../../../rules/events';
 import { degreeSchema } from '../../../rules/schema/common';
 import { chosenTrigger } from '../models/input';
+import { clampedSuccesses } from './decisions';
 import { firedTimerSeen, liveTimerSeen, waitingComplicationSeen } from './seen';
 import { type GmViewAction, dataOf, flagOf, numberOf, optionalOf, toggleIn } from './data';
 
@@ -68,7 +69,7 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
         const rollers = numberOf(target, 'rollers');
         // With nobody to roll there is nothing to score; the rules refuse a group of none.
         if (rollers < 1) return;
-        const successes = Math.min(this.groupSuccesses.get(complication) ?? 0, rollers);
+        const successes = clampedSuccesses(this.groupSuccesses.get(complication), rollers);
         this.groupSuccesses.delete(complication);
         const runPage = this.runPage;
         if (runPage) await resolveGroup(runPage, complication, successes, rollers);
@@ -83,6 +84,14 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
     async triggerComplication() {
         const complication = chosenTrigger(this.design?.complications ?? [], this.triggerChoice);
         if (complication) await this.append((stamp) => complicationTriggeredEvent(stamp, complication));
+    },
+    async startTimer() {
+        const timers = (this.design?.timers ?? []).filter(
+            ({ id }) => this.reading?.state.timers[id]?.status === 'idle',
+        );
+        const timer = chosenTrigger(timers, this.timerChoice);
+        const runPage = this.runPage;
+        if (timer && runPage) await startTimer(runPage, timer);
     },
     async applyTimer(_event, target) {
         const timer = dataOf(target, 'timer');

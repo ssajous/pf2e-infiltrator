@@ -43,7 +43,7 @@ export async function renameCardsOf(runEntry: JournalEntry): Promise<void> {
 
 /**
  * Renames the run's card pages whose name no longer fits: an element renamed by a re-import, an objective whose
- * heading the GM hid or showed. GM only; the caller is the client that changed the run or the design.
+ * heading the GM hid or showed. GM only; the caller is `renameCardsOf`, on the active GM's client.
  */
 export async function syncCardNames(runEntry: JournalEntry, design: Design, state: RunState): Promise<void> {
     if (!game.user.isGM) return;

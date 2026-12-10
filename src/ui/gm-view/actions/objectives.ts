@@ -13,7 +13,8 @@ import {
 } from '../../../rules/events';
 import { degreeSchema } from '../../../rules/schema/common';
 import type { GmView } from '../gm-view';
-import { namedOptionOf, pickedMember } from '../models/input';
+import { namedOptionOf } from '../models/input';
+import { pcForObstacle } from './decisions';
 import { type GmViewAction, dataOf, flagOf, numberOf, optionalOf, toggleIn } from './data';
 
 /**
@@ -21,11 +22,9 @@ import { type GmViewAction, dataOf, flagOf, numberOf, optionalOf, toggleIn } fro
  * the same rule for a click that arrives anyway. The scope comes from the design, without replaying the run.
  */
 function pcFor(view: GmView, obstacle: string): { ok: boolean; pc?: string } {
-    const individual = view.design?.obstacles.find(({ id }) => id === obstacle)?.scope === 'individual';
-    if (!individual) return { ok: true };
-    const pc = pickedMember(view.members, view.pickedPcs, obstacle);
-    if (pc === undefined) ui.notifications.warn(localize('GmView.PickPcFirst'));
-    return { ok: pc !== undefined, pc };
+    const decided = pcForObstacle(view.design, view.members, view.pickedPcs, obstacle);
+    if (!decided.ok) ui.notifications.warn(localize('GmView.PickPcFirst'));
+    return decided;
 }
 
 /** The left column's buttons: objectives, obstacles, flags and opportunities. */
@@ -81,7 +80,10 @@ export const OBJECTIVE_ACTIONS: Record<string, GmViewAction> = {
     async applyOptionEffect(_event, target) {
         const obstacle = dataOf(target, 'obstacle');
         const option = dataOf(target, 'option');
-        await this.append((stamp) => applyOptionEffectEvent(stamp, obstacle, option));
+        // On an individual obstacle the effect belongs to the PC who succeeded, as a result does.
+        const { ok, pc } = pcFor(this, obstacle);
+        if (!ok) return;
+        await this.append((stamp) => applyOptionEffectEvent(stamp, obstacle, option, pc));
     },
     async markObstacleOvercome(_event, target) {
         const obstacle = dataOf(target, 'obstacle');

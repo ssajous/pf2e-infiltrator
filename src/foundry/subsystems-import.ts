@@ -82,9 +82,13 @@ export function readExport(input: unknown, notJson: string): ExportReading {
     const parsed = typeof input === 'string' ? parsedExport(input) : { ok: true as const, raw: input };
     if (!parsed.ok) return { ok: false, errors: [{ code: 'notJson', message: notJson }] };
     const conversion = convertSubsystemsExport(parsed.raw);
-    if (conversion.ok) return conversion;
-    const messages = conversionErrorMessages(conversion.errors);
-    return { ok: false, errors: conversion.errors.map((error, index) => ({ ...error, message: messages[index] })) };
+    return conversion.ok ? conversion : { ok: false, errors: wordedConversionErrors(conversion.errors) };
+}
+
+/** The converter's errors, each with its message: what the dialog shows and what the API returns. */
+export function wordedConversionErrors(errors: ConversionError[]): (ConversionError & { message: string })[] {
+    const messages = conversionErrorMessages(errors);
+    return errors.map((error, index) => ({ ...error, message: messages[index] }));
 }
 
 /** The journal Foundry imports for one event: its design page, and its notes beside it. Exported for its test. */

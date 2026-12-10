@@ -73,6 +73,16 @@ interface HandlebarsApplication extends foundry.applications.api.ApplicationV2 {
         context: ApplicationRenderContext,
         options: ApplicationRenderOptions,
     ): Promise<ApplicationRenderContext>;
+    /**
+     * `client/applications/api/handlebars-application.mjs:236`: reads a part's state (its focused control, by id or
+     * name) before the new part replaces it.
+     */
+    _preSyncPartState(
+        partId: string,
+        newElement: HTMLElement,
+        priorElement: HTMLElement,
+        state: Record<string, unknown>,
+    ): void;
 }
 
 interface HandlebarsApplicationClass {
@@ -186,7 +196,10 @@ declare const game: {
         set(namespace: string, key: string, value: unknown): Promise<unknown>;
     };
     journal: foundry.utils.Collection<foundry.documents.JournalEntry>;
-    /** `client/documents/collections/users.mjs`: `activeGM` is the active GM with the lowest id, or null. */
+    /**
+     * `client/documents/collections/users.mjs:70`: `activeGM` is the designated active GM, the one with the highest role
+     * (a full GM before an assistant), ties going to the lowest id (`getDesignatedUser`); null when no GM is active.
+     */
     users: foundry.utils.Collection<foundry.documents.User> & { readonly activeGM: foundry.documents.User | null };
     messages: foundry.utils.Collection<foundry.documents.ChatMessage>;
     /** `client/helpers/interaction/client-keybindings.mjs:155`. Register during `init` only. */

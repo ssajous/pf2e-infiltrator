@@ -16,6 +16,7 @@ import { setEdgePointHolder } from './actions/edge-points';
 import { type FeasibilityInputs, runInputs } from '../../foundry/feasibility-inputs';
 import { mountFeasibilityPanel } from '../feasibility/panel';
 import { PART_PARTIALS } from './part-partials';
+import { stampControlIds } from './control-ids';
 import { gmViewSize, windowTitle } from './window-size';
 import { type Picker, isPicker } from './pickers';
 import type { GmViewInput } from './models/input';
@@ -98,6 +99,9 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
 
     /** The complication picked to trigger by hand. */
     triggerChoice: string | undefined;
+
+    /** The idle timer picked to start by hand. */
+    timerChoice: string | undefined;
 
     /** The holder picked for the next grant from each library entry. */
     readonly libraryHolders = new Map<string, string>();
@@ -190,6 +194,7 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
             hasActed: view.run.hasActed,
             groupSuccesses: this.groupSuccesses,
             triggerChoice: this.triggerChoice,
+            timerChoice: this.timerChoice,
             libraryHolders: this.libraryHolders,
             followUpTargets: this.followUpTargets,
             followedUp: this.followedUp,
@@ -239,6 +244,9 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         trigger: (_key, value) => {
             this.triggerChoice = value;
         },
+        timer: (_key, value) => {
+            this.timerChoice = value;
+        },
         successes: (key, value) => {
             this.groupSuccesses.set(key, Number(value));
         },
@@ -274,6 +282,7 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
     override async _onRender(context: ApplicationRenderContext, options: ApplicationRenderOptions): Promise<void> {
         await super._onRender(context, options);
         this.#keepBannersOpen();
+        stampControlIds(this.id, this.element);
         const root = this.element.querySelector<HTMLElement>('.gm-estimate .pf2e-infiltrator-feasibility-mount');
         const { input, estimateDefaults } = context as GmViewContext;
         // A part render that left the estimate alone keeps the panel it drew.
@@ -285,6 +294,17 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
             inputs,
             (key, value) => Object.assign(this.feasibilityTouched, { [key]: value }),
         );
+    }
+
+    /** The new part's controls get their ids before Foundry looks for the focused one in it (`control-ids.ts`). */
+    override _preSyncPartState(
+        partId: string,
+        newElement: HTMLElement,
+        priorElement: HTMLElement,
+        state: Record<string, unknown>,
+    ): void {
+        stampControlIds(this.id, newElement);
+        super._preSyncPartState(partId, newElement, priorElement, state);
     }
 
     /** The success and failure banners the GM opened, so a re-render (any change to the run) keeps them open. */

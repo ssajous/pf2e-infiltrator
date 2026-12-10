@@ -1,6 +1,6 @@
 import { hideCard } from '../../../foundry/cards';
 import { showCardToPlayers } from '../../../foundry/show-card';
-import { type CardSubject, isElementKind } from '../../../rules/schema/card';
+import { type CardSubject, isElementKind, isRunKind } from '../../../rules/schema/card';
 import { cardPageName } from '../../../foundry/card-names';
 import { EVERYONE, subjectKey } from '../models/show';
 import { type GmViewAction, dataOf } from './data';
@@ -9,8 +9,7 @@ import { type GmViewAction, dataOf } from './data';
 function subjectOf(target: HTMLElement): CardSubject | undefined {
     const kind = dataOf(target, 'cardKind');
     if (isElementKind(kind)) return { kind, id: dataOf(target, 'cardId') };
-    if (kind === 'preparation' || kind === 'howItWorks') return { kind };
-    return undefined;
+    return isRunKind(kind) ? { kind } : undefined;
 }
 
 /** Show to players and Hide, for every kind of card (spec section 9). */

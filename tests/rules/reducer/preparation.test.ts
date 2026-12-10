@@ -3,18 +3,7 @@ import { preparationResultEvent } from '../../../src/rules/events';
 import { withGrantSnapshot } from '../../../src/rules/grants';
 import { reduce } from '../../../src/rules/reducer';
 import { design as designOf, optionInput } from '../helpers';
-import {
-    type Step,
-    extraDay,
-    jump,
-    logOf,
-    partyOf,
-    phaseChange,
-    play,
-    preparationResult,
-    start,
-    undo,
-} from './helpers';
+import { type Step, extraDay, jump, logOf, partyOf, play, preparationResult, start, undo } from './helpers';
 
 const ap = (amount: number, pool?: 'hidden') => ({ kind: 'ap' as const, amount, ...(pool && { pool }) });
 const grant = (edgePoint: string | object) => ({ kind: 'grantEdgePoint' as const, edgePoint: edgePoint as never });
@@ -171,7 +160,7 @@ describe('a preparation result', () => {
                 ],
             },
         };
-        const prepared = [by('scout', 'pc1', 'failure'), phaseChange('infiltration'), start()];
+        const prepared = [by('scout', 'pc1', 'failure'), start()];
         const begun = play(strict, prepared);
         expect(begun.ap.total).toBe(4);
         expect(begun.awareness.jump.needsConfirmation).toBe(false);
@@ -312,11 +301,9 @@ describe('an extra day', () => {
 });
 
 describe('the end of preparation', () => {
-    it('locks preparation when the infiltration starts, and when the GM changes the phase', () => {
+    it('locks preparation when the infiltration starts', () => {
         expect(prep([]).locked).toBe(false);
         expect(prep([start()]).locked).toBe(true);
-        expect(prep([phaseChange('infiltration')]).locked).toBe(true);
-        expect(prep([start(), phaseChange('preparation')]).locked).toBe(false);
     });
 
     it('is locked from the first for a design with nothing to prepare', () => {

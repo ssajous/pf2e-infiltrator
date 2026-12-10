@@ -69,12 +69,13 @@ export const designWrites = keyedQueue();
 
 /**
  * A new design journal, or why there is none: the user may not write (`notPermitted`), Foundry made no stub
- * (`notCreated`), or the import left a journal this module cannot read, for the schema errors of its design
- * (`invalid`) or for want of a design page (`pageMissing`).
+ * (`notCreated`), Foundry's own check refused the design page the source has (`pageRefused`, the console says why),
+ * or the import left a journal this module cannot read, for the schema errors of its design (`invalid`) or for want
+ * of a design page in the source (`pageMissing`).
  */
 export type CreatedDesign =
     | { ok: true; entry: JournalEntry }
-    | { ok: false; problem: 'notPermitted' | 'notCreated' }
+    | { ok: false; problem: 'notPermitted' | 'notCreated' | 'pageRefused' }
     | { ok: false; problem: Exclude<DesignProblem, 'journalMissing'>; errors: SchemaError[] };
 
 /**
@@ -99,9 +100,11 @@ export async function createDesignJournal(source: DesignJournalExport, folder?: 
     const reading = readDesignOf(entry);
     if (reading.ok) return { ok: true, entry };
     await entry.delete();
-    // The stub exists, so its journal cannot be missing: a design that does not read is invalid or has no page.
-    const problem = reading.problem === 'invalid' ? 'invalid' : 'pageMissing';
-    return { ok: false, problem, errors: reading.errors ?? [] };
+    // The stub exists, so its journal cannot be missing: a design that does not read is invalid or has no page. With
+    // no page although the source has one, Foundry's client-side check refused it while importing.
+    if (reading.problem === 'invalid') return { ok: false, problem: 'invalid', errors: reading.errors ?? [] };
+    if (source.pages.some(({ type }) => type === PAGE_TYPES.design)) return { ok: false, problem: 'pageRefused' };
+    return { ok: false, problem: 'pageMissing', errors: [] };
 }
 
 /** The design a run plays, read from the design journal by its id. */

@@ -44,7 +44,8 @@
         </div>
     {{/if}}
     <div class="gm-row">
-        {{> "modules/pf2e-infiltrator/templates/gm-view/degrees.hbs" action="result" idKey="obstacle" id=id disabled=needsPc subdued=subdued}}
+        {{> "modules/pf2e-infiltrator/templates/gm-view/degrees.hbs" action="result" idKey="obstacle" id=id disabled=needsPc subdued=subdued tips=tips}}
+        {{> "modules/pf2e-infiltrator/templates/gm-view/results.hbs"}}
     </div>
     {{#if gmText}}<p class="gm-gm-text">{{gmText}}</p>{{/if}}
     {{#if twistsHtml}}<div class="gm-twists">{{{twistsHtml}}}</div>{{/if}}

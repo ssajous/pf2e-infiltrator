@@ -20,6 +20,15 @@
         </select>
         <button type="button" data-action="triggerComplication">{{localize "PF2EInfiltrator.GmView.Trigger"}}</button>
     </section>
+    {{#if timerChoices.length}}
+        <section class="gm-panel gm-trigger gm-row">
+            <span class="gm-label">{{localize "PF2EInfiltrator.GmView.StartTimerByHand"}}</span>
+            <select data-choice="timer" aria-label="{{localize "PF2EInfiltrator.GmView.StartTimerByHand"}}">
+                {{#each timerChoices}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+            </select>
+            <button type="button" data-action="startTimer">{{localize "PF2EInfiltrator.GmView.StartTimer"}}</button>
+        </section>
+    {{/if}}
     {{#if activeTimers.length}}
         <section class="gm-panel gm-timers">
             <h3><i class="fa-solid fa-hourglass-half"></i> {{localize "PF2EInfiltrator.GmView.Timers"}}</h3>

@@ -22,6 +22,9 @@ It needs Foundry VTT 14 and the pf2e system 8.
    Preparation tab's cards. Players find the card in the run journal and roll from it; the GM applies their result from
    the chat message.
 
+Players need an assigned character (User Configuration): a card's "your character" lines and the whispers meant for a
+PC's players, such as an Edge Point revealed to its holder, go by it.
+
 Settings (Configure Settings, PF2e Infiltrator): chat cards, and what the status strip at the top of each player card
 shows: the band, the party's Edge Points, and the visible Awareness Points (off by default). Macros can drive a run
 through `game.modules.get('pf2e-infiltrator').api`, documented in [`src/api/api.ts`](src/api/api.ts).

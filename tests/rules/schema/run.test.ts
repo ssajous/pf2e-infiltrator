@@ -49,7 +49,6 @@ describe('parseRun', () => {
     it.each<[Record<string, unknown>, Record<string, unknown>?]>([
         [{ kind: 'start' }],
         [{ kind: 'start', startOption: 'quiet' }],
-        [{ kind: 'phaseChange', phase: 'ended' }],
         [{ kind: 'result', target: 'gate', degree: 'criticalFailure' }, { source: 'button' }],
         [{ kind: 'result', target: 'gate', degree: 'success', option: 'pick', pc: 'pc1', source: 'chat' }],
         [{ kind: 'adjustIp', obstacle: 'gate', amount: -1 }],
@@ -186,7 +185,6 @@ describe('runJsonSchema', () => {
     it('lists every event kind of spec section 7', () => {
         expect(schema.properties.log.additionalProperties.oneOf.map((event) => event.properties.kind.const)).toEqual([
             'start',
-            'phaseChange',
             'result',
             'adjustIp',
             'adjustAp',

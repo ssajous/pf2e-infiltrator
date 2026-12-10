@@ -3,6 +3,7 @@ import type { EventKind } from '../../../rules/schema/events';
 import { type Worded, worded } from './details';
 import type { GmViewInput } from './input';
 import { nameLookup } from './names';
+import { appliedResultTexts } from './results';
 
 interface LogRow {
     id: string;
@@ -18,6 +19,8 @@ interface LogRow {
     event: Worded;
     /** What the event really did, after caps and the floor. Empty for an undone or orphaned event. */
     changes: Worded[];
+    /** The texts of the result it applied, for the GM: what it means in the fiction. */
+    result?: { gmText: string; playerText: string };
 }
 
 interface LogModel {
@@ -26,6 +29,8 @@ interface LogModel {
     /** What already held when the run opened. No event caused it, so nothing undoes it. */
     opening: Worded[];
 }
+
+const withResult = (result: LogRow['result']) => (result ? { result } : {});
 
 export function logModel(input: GmViewInput): LogModel {
     const name = nameLookup(input);
@@ -40,6 +45,7 @@ export function logModel(input: GmViewInput): LogModel {
             ...(entry.recordedWhile && { recordedWhile: entry.recordedWhile }),
             event: worded(entry.event, name),
             changes: entry.changes.map((change: Change) => worded(change, name)),
+            ...withResult(appliedResultTexts(input.design, entry)),
         }))
         .reverse();
     return { entries, opening: input.state.opening.map((change) => worded(change, name)) };

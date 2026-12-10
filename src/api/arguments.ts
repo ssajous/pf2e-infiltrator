@@ -30,12 +30,15 @@ export const API_PROBLEMS = [
     'unknownDesign',
     'designInvalid',
     'designPageMissing',
+    'designPageRefused',
     'startOptionNeeded',
     'unknownStartOption',
     'startOptionAtPrepDone',
     'notPreparing',
     'unknownReason',
     'unknownBand',
+    'unknownTimer',
+    'timerNotIdle',
     'unknownElement',
     'unknownOption',
     'degreeNeeded',
@@ -81,11 +84,19 @@ const runKey = { run: z.string().min(1).optional() };
  * The options each call takes, each one strict: anything but an object of these keys (a run id passed as a string,
  * a misspelt key) is refused, so a call never acts on the wrong run.
  */
+/**
+ * The options a call was given that hold a value. A key passed as undefined survives parsing, and spread over a
+ * default it would erase it (`{ partySize: undefined }` would estimate a party of none).
+ */
+export const givenOptions = <Options extends object>(options: Options): Partial<Options> =>
+    Object.fromEntries(Object.entries(options).filter(([, value]) => value !== undefined)) as Partial<Options>;
+
 export const OPTIONS = {
     run: z.strictObject(runKey).optional(),
     startRun: z.strictObject({ startOption: z.string().min(1).optional() }).optional(),
     begin: z.strictObject({ ...runKey, startOption: z.string().min(1).optional() }).optional(),
-    show: z.strictObject({ ...runKey, users: z.array(z.string().min(1)).optional() }).optional(),
+    // Left out, every player; a list must name someone, since an empty one would also mean everyone.
+    show: z.strictObject({ ...runKey, users: z.array(z.string().min(1)).min(1).optional() }).optional(),
     undo: z.strictObject({ ...runKey, undone: z.boolean().optional() }).optional(),
     check: z.strictObject({ smallestParty: z.int().positive().optional() }).optional(),
     /** Left out, each comes from the party (or the active run): the panel's own defaults. */
@@ -153,6 +164,12 @@ export const reasonProblem = (design: Design, reason: string): ApiProblem | unde
 
 export const bandProblem = (design: Design, band: string): ApiProblem | undefined =>
     design.awareness.bands.some(({ id }) => id === band) ? undefined : problem('unknownBand', { id: band });
+
+/** A timer started by hand must be one of the design's, and idle: one running or fired has its start already. */
+export function timerProblem(design: Design, state: RunState, timer: string): ApiProblem | undefined {
+    if (!design.timers.some(({ id }) => id === timer)) return problem('unknownTimer', { id: timer });
+    return state.timers[timer]?.status === 'idle' ? undefined : problem('timerNotIdle', { id: timer });
+}
 
 /** A PC named by a call must be one of the party's members. */
 export const memberProblem = (members: PartyMember[], pc: string | undefined): ApiProblem | undefined =>

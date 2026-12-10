@@ -3,8 +3,16 @@ import type { Effect } from '../../../rules/schema/effects';
 import { type Worded, worded } from './details';
 import { type GmViewInput, type PcChip, chosenTrigger, pickedMember } from './input';
 import { type NameOf, nameLookup } from './names';
-import { hasFaced, isGroupScored, resultNeedsPc, resultPc } from './complication-rollers';
+import {
+    hasFaced,
+    isGroupScored,
+    resultNeedsPc,
+    resultPc,
+    takesResultsLikeObstacle,
+} from '../../../rules/complication-rollers';
 import { edgePointNames } from './objectives';
+import { type ResultLine, authoredResults, resultTips } from './results';
+import type { Degree } from '../../../rules/schema/common';
 import { type ShowControl, showControl } from './show';
 import { type OptionRow, optionRows } from './options';
 
@@ -31,6 +39,11 @@ interface ComplicationAttention {
     triggeredBy: string;
     /** For a complication with IP, worked on like an obstacle through results. */
     ip?: { earned: number; need: number };
+    /** It takes results like an obstacle (`takesResultsLikeObstacle`), rather than a resolution. */
+    takesResults: boolean;
+    /** Its authored results, for the GM to read before pressing one, and what each degree button applies. */
+    authored: ResultLine[];
+    tips: Partial<Record<Degree, string>>;
     /** The names of the unspent Edge Points meant for a check on it. */
     edgePoints: string[];
     /** For a group-scored complication: how many PCs roll, each count of successes, and the one picked. */
@@ -76,7 +89,7 @@ function complicationPcs(input: GmViewInput, complication: Complication): Compli
 
 const counts = (rollers: number): number[] => Array.from({ length: rollers + 1 }, (_, count) => count);
 
-function complicationRow(input: GmViewInput, complication: Complication): ComplicationAttention {
+function complicationRow(input: GmViewInput, complication: Complication, name: NameOf): ComplicationAttention {
     const state = input.state.complications[complication.id];
     const pcs = complicationPcs(input, complication);
     const picked = pcs.find((chip) => chip.picked);
@@ -97,6 +110,9 @@ function complicationRow(input: GmViewInput, complication: Complication): Compli
         automatic: complication.options.length === 0,
         triggeredBy: state.active ? (state.triggeredBy ?? '') : '',
         ...(state.ip !== undefined && state.need !== undefined && { ip: { earned: state.ip, need: state.need } }),
+        takesResults: takesResultsLikeObstacle(complication),
+        authored: authoredResults(complication, name),
+        tips: resultTips(complication),
         ...(isGroupScored(rollers) && {
             group: {
                 rollers: input.members.length,
@@ -134,7 +150,7 @@ export function attentionModel(input: GmViewInput): AttentionRow[] {
             return timer ? [timer] : [];
         }
         const complication = input.design.complications.find(({ id }) => id === item.complication);
-        return complication ? [complicationRow(input, complication)] : [];
+        return complication ? [complicationRow(input, complication, name)] : [];
     });
     const orphans = input.state.orphans.flatMap(({ event, round, missing }): OrphanAttention[] =>
         missing ? [{ kind: 'orphan', id: event.id, round, event: worded(event, name), missing: missing.id }] : [],
@@ -160,6 +176,21 @@ export function triggerChoices({ design, state, triggerChoice }: GmViewInput): T
         selected: id === chosen,
         active: state.complications[id].active,
     }));
+}
+
+/** A timer the GM can start by hand: one that is idle, neither running nor fired. */
+export interface TimerChoice {
+    id: string;
+    name: string;
+    /** The one the GM picked, or the first when none is. */
+    selected: boolean;
+}
+
+/** The idle timers, for the Start picker beside the trigger picker. */
+export function idleTimerChoices({ design, state, timerChoice }: GmViewInput): TimerChoice[] {
+    const idle = design.timers.filter(({ id }) => state.timers[id].status === 'idle');
+    const chosen = chosenTrigger(idle, timerChoice);
+    return idle.map(({ id, name }) => ({ id, name, selected: id === chosen }));
 }
 
 interface ActiveTimer {

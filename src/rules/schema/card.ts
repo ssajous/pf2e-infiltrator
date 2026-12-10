@@ -16,6 +16,8 @@ export type CardKind = (typeof CARD_KINDS)[number];
 export const isElementKind = (kind: string): kind is ElementCardKind =>
     (ELEMENT_CARD_KINDS as readonly string[]).includes(kind);
 
+export const isRunKind = (kind: string): kind is RunCardKind => (RUN_CARD_KINDS as readonly string[]).includes(kind);
+
 /**
  * A player card stores only what it shows. It draws itself from the design and the run's state. It is one flat object,
  * so that the Foundry data model can list its fields; whether `id` belongs depends on the kind.

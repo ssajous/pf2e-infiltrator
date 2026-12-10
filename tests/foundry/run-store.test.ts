@@ -75,6 +75,19 @@ describe('the run store under quick clicks', () => {
         return { uuid: 'JournalEntry.run1.JournalEntryPage.page1', system, update: fake.apply } as never;
     }
 
+    it('resolves, never rejects, when the server refuses an update, and the next write still runs', async () => {
+        const fake = slowRunPage(5);
+        const refused = Object.assign(pageOf(fake) as object, {
+            update: () => Promise.reject(new Error('refused')),
+        }) as never;
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        await expect(store.appendEvent(refused, endRoundEvent)).resolves.toBeUndefined();
+        await expect(store.setUndone(refused, 'e1', true)).resolves.toBe(false);
+        await expect(store.setHasActed(refused, 'pc1', true)).resolves.toBeUndefined();
+        await store.setHasActed(pageOf(fake), 'pc1', true);
+        expect(fake.source.hasActed).toEqual(['pc1']);
+    });
+
     it('keeps both of two quick has-acted toggles', async () => {
         const fake = slowRunPage(20);
         const page = pageOf(fake);
