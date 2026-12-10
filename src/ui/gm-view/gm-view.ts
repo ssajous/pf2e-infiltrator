@@ -42,6 +42,7 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         actions: GM_VIEW_ACTIONS,
     };
 
+    // The run tab. The Preparation tab arrives in a later task as parts of its own, switched by ApplicationV2's tabs.
     static override PARTS = {
         strip: part('strip', ['track']),
         left: part('left', ['objective', 'obstacle', 'options', 'degrees', 'opportunity']),
