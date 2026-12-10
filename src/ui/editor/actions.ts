@@ -4,6 +4,7 @@ import { drawnOf } from './changes';
 import { DesignEditor } from './design-editor';
 import { askText, confirmChange, newElementTitle } from './dialogs';
 import { EDITOR_PART_SELECTOR } from './parts';
+import { HeldPress } from './models/held-press';
 import { UI } from './models/words';
 
 /** A sheet that holds the editor. */
@@ -189,34 +190,25 @@ export const EDITOR_ACTIONS: Record<string, ApplicationClickAction<WithEditor>> 
  * is pressed, and acted on when the GM lets go over the button that replaced it, the one with the same id.
  */
 export function keepPresses(sheet: WithEditor): void {
-    let held: { button: HTMLElement; press: Press } | undefined;
-    sheet.element.addEventListener(
-        'pointerdown',
-        (event) => {
-            releasedPresses.delete(sheet);
-            const button = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-action]') : null;
-            const known = button?.dataset.action !== undefined && button.dataset.action in ACTIONS;
-            held =
-                button && known && event.button === 0 && button.closest(EDITOR_PART_SELECTOR)
-                    ? { button, press: pressOf(sheet.editor, button) }
-                    : undefined;
-        },
-        { capture: true },
-    );
-    sheet.element.addEventListener(
-        'pointerup',
-        (event) => {
-            const pressed = held;
-            held = undefined;
-            if (!pressed || pressed.button.isConnected || !pressed.press.id) return;
-            const over = event.target instanceof Element ? event.target.closest('[id]') : null;
-            const action = ACTIONS[pressed.press.data.action ?? ''];
-            if (over?.id !== pressed.press.id || !action) return;
-            releasedPresses.set(sheet, pressed.press.id);
-            // A click, if the browser sends one, comes at once; a later one is the GM's own (a key, say).
-            setTimeout(() => releasedPresses.delete(sheet), 0);
-            void action.run(sheet, pressed.press);
-        },
-        { capture: true },
-    );
+    const held = new HeldPress<Press>();
+    const listen = (type: string, handler: (event: PointerEvent) => void) =>
+        sheet.element.addEventListener(type, handler as EventListener, { capture: true });
+    listen('pointerdown', (event) => {
+        releasedPresses.delete(sheet);
+        const button = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-action]') : null;
+        const known = button?.dataset.action !== undefined && button.dataset.action in ACTIONS;
+        const pressed = button && known && event.button === 0 && button.closest(EDITOR_PART_SELECTOR);
+        held.hold(pressed ? pressOf(sheet.editor, button) : undefined, () => button?.isConnected ?? false);
+    });
+    listen('pointercancel', () => held.cancel());
+    listen('pointerup', (event) => {
+        const over = event.target instanceof Element ? event.target.closest('[id]')?.id : undefined;
+        const press = held.release(over);
+        const action = press && ACTIONS[press.data.action ?? ''];
+        if (!press || !action) return;
+        releasedPresses.set(sheet, press.id);
+        // A click, if the browser sends one, comes at once; a later one is the GM's own (a key, say).
+        setTimeout(() => releasedPresses.delete(sheet), 0);
+        void action.run(sheet, press);
+    });
 }
