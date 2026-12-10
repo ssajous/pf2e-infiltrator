@@ -71,7 +71,10 @@ function convertEvent(event: SourceEvent): EventConversion {
             ok: false,
             error: { path: ['infiltration', event.id], code: 'designInvalid', data: { errors: parsed.errors } },
         };
-    return { ok: true, infiltration: { sourceId: event.id, name: event.name, design: parsed.design, notes } };
+    return {
+        ok: true,
+        infiltration: { sourceId: event.id, name: event.name || event.id, design: parsed.design, notes },
+    };
 }
 
 /** Every infiltration event of a PF2e Subsystems export file, as designs. Input that is not one returns errors. */

@@ -356,6 +356,18 @@
                             "degreeOfSuccess": "success",
                             "description": "<p>The lock turns.</p>",
                             "inUse": true
+                        },
+                        "failure": {
+                            "degreeOfSuccess": "failure",
+                            "description": "<p>The pick breaks off deeper.</p>",
+                            "awarenessPoints": 1,
+                            "inUse": true
+                        },
+                        "criticalFailure": {
+                            "degreeOfSuccess": "criticalFailure",
+                            "description": "<p>The lock seizes with a bang.</p>",
+                            "awarenessPoints": 3,
+                            "inUse": true
                         }
                     },
                     "resultsOutcome": null
@@ -369,7 +381,19 @@
                     "trigger": "",
                     "skillChecks": {},
                     "description": "<p>The bell over the door rings.</p>",
-                    "results": {},
+                    "results": {
+                        "success": {
+                            "degreeOfSuccess": "success",
+                            "description": "<p>Unused.</p>",
+                            "inUse": false
+                        },
+                        "failure": {
+                            "degreeOfSuccess": "failure",
+                            "description": "<p>Every head turns.</p>",
+                            "awarenessPoints": 1,
+                            "inUse": true
+                        }
+                    },
                     "resultsOutcome": null
                 }
             },

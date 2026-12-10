@@ -33,6 +33,13 @@ interface NoteData {
     unknownStatistic: { check: string; skill: string; statistic: string };
     /** An action rolled with a named statistic. The design rolls the action without it. */
     actionStatisticDropped: { option: string; statistic: string };
+    /**
+     * A complication with IP earns the core result's AP by itself in the design, so of the AP the source gave this
+     * result only what is beyond `coreAp` is added.
+     */
+    apCountedByCoreResult: { degree: Degree; sourceAp: number; coreAp: number };
+    /** A complication without a check had several results in use. It resolves by the GM's word, with no effects. */
+    resultsWithoutCheck: { degrees: Degree[] };
     /** The source trigger is free text. It heads the GM text, and the complication waits for the GM's button. */
     triggerAsText: { text: string };
     /** A source opportunity has no check or results. It became one the GM resolves by hand, as often as needed. */

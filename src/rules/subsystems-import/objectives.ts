@@ -13,7 +13,7 @@ const SOURCE_DEFAULT_OBSTACLE_IP = 2;
 function obstacleOf(source: SourceObstacle, id: string, notes: Notes): ObstacleInput {
     return {
         id,
-        name: source.name,
+        name: source.name || id,
         scope: source.individual ? 'individual' : 'group',
         ip: Math.max(source.infiltrationPoints?.max ?? SOURCE_DEFAULT_OBSTACLE_IP, 0),
         art: source.img,
@@ -37,7 +37,7 @@ export function objectivesOf(event: SourceEvent, allocate: Allocate, notes: Note
         obstacles.push(...own);
         objectives.push({
             id,
-            name: source.name,
+            name: source.name || id,
             hidden: source.hidden,
             obstacles: own.map((obstacle) => obstacle.id),
         });

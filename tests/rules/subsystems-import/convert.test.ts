@@ -288,15 +288,56 @@ describe('convertSubsystemsExport of complications and opportunities', () => {
         });
     });
 
+    it('adds only the AP beyond the core result on a complication with IP, which earns the core AP by itself', () => {
+        const lock = byId(design.complications, 'Bq7xT3mHn6Rw9kLd');
+        expect(lock.results.failure?.effects).toEqual([]);
+        expect(lock.results.criticalFailure?.effects).toEqual([{ kind: 'ap', amount: 1, pool: 'visible' }]);
+        expect(notesOf(notes, 'apCountedByCoreResult')).toEqual([
+            {
+                code: 'apCountedByCoreResult',
+                elementId: 'Bq7xT3mHn6Rw9kLd',
+                data: { degree: 'failure', sourceAp: 1, coreAp: 1 },
+            },
+            {
+                code: 'apCountedByCoreResult',
+                elementId: 'Bq7xT3mHn6Rw9kLd',
+                data: { degree: 'criticalFailure', sourceAp: 3, coreAp: 2 },
+            },
+        ]);
+    });
+
     it('keeps the IP of a complication worked on like an obstacle', () => {
         expect(byId(design.complications, 'Bq7xT3mHn6Rw9kLd').ip).toBe(2);
         expect(byId(design.complications, 'Ks4pW9nBz7Lm2cXv').ip).toBeUndefined();
     });
 
-    it('resolves a complication without a check by the GM alone', () => {
+    it('makes the one result in use of a complication without a check its automatic result', () => {
         const bell = byId(design.complications, 'Vy1cN5sPq8Zf3tGm');
         expect(bell.options).toEqual([]);
+        expect(bell.results).toEqual({});
+        expect(bell.automaticResult).toEqual({
+            gmText: '<p>Every head turns.</p>',
+            playerText: '',
+            effects: [{ kind: 'ap', amount: 1, pool: 'visible' }],
+        });
+    });
+
+    it('resolves a complication without a check and with several results by the GM alone, and notes it', () => {
+        const { design: several, notes: severalNotes } = convertOne(
+            variant((event) => {
+                event.complications.Vy1cN5sPq8Zf3tGm.results.success.inUse = true;
+            }),
+        );
+        const bell = byId(several.complications, 'Vy1cN5sPq8Zf3tGm');
         expect(bell.automaticResult).toEqual({ gmText: '', playerText: '', effects: [] });
+        expect(Object.keys(bell.results)).toEqual(['success', 'failure']);
+        expect(notesOf(severalNotes, 'resultsWithoutCheck')).toEqual([
+            {
+                code: 'resultsWithoutCheck',
+                elementId: 'Vy1cN5sPq8Zf3tGm',
+                data: { degrees: ['success', 'failure'] },
+            },
+        ]);
     });
 
     it('makes an opportunity one the GM resolves by hand, as often as needed, and notes it', () => {
@@ -492,6 +533,37 @@ describe('convertSubsystemsExport of what the design has no home for', () => {
                 obstacle.infiltrationPointData = {};
             }
         expect(notesOf(convertOne(file).notes, 'liveProgressIgnored')).toEqual([]);
+    });
+});
+
+describe('convertSubsystemsExport of blank fields', () => {
+    it('reads a blank fake degree as no fake, as the module does', () => {
+        const { design: plain } = convertOne(
+            variant((event) => {
+                event.preparations.activities.bribeContact.results.failure.fakeDegreeOfSuccess = '';
+            }),
+        );
+        const { failure } = byId(plain.preparation.activities, 'bribeContact').results;
+        expect(failure?.fakeAs).toBeUndefined();
+        expect(failure?.playerText).toBe('<p>The porter takes the coin and tells the steward.</p>');
+        expect(failure?.effects).toEqual([{ kind: 'ap', amount: 1, pool: 'hidden' }]);
+    });
+
+    it('names an element with a blank name by its id', () => {
+        const { design: unnamed, name } = convertOne(
+            variant((event) => {
+                event.name = '';
+                event.objectives.R7kQ2mVn8xLp4sTa.name = '';
+                event.objectives.R7kQ2mVn8xLp4sTa.obstacles.Hn3vB8qLz2Wk5rTy.name = '';
+                event.complications.Ks4pW9nBz7Lm2cXv.name = '';
+                event.opportunities.Mn9rD4wXk2Hv7bQs.name = '';
+            }),
+        );
+        expect(name).toBe(EVENT);
+        expect(byId(unnamed.objectives, 'R7kQ2mVn8xLp4sTa').name).toBe('R7kQ2mVn8xLp4sTa');
+        expect(byId(unnamed.obstacles, 'Hn3vB8qLz2Wk5rTy').name).toBe('Hn3vB8qLz2Wk5rTy');
+        expect(byId(unnamed.complications, 'Ks4pW9nBz7Lm2cXv').name).toBe('Ks4pW9nBz7Lm2cXv');
+        expect(byId(unnamed.opportunities, 'Mn9rD4wXk2Hv7bQs').name).toBe('Mn9rD4wXk2Hv7bQs');
     });
 });
 

@@ -69,7 +69,7 @@ const resultsOf = <Result extends z.ZodType>(result: Result) =>
 
 const obstacleSchema = z.looseObject({
     ...positioned,
-    name: z.string().min(1),
+    name: text,
     img: text,
     individual: flag,
     infiltrationPoints: ipSchema,
@@ -81,7 +81,7 @@ export type SourceObstacle = z.output<typeof obstacleSchema>;
 
 const objectiveSchema = z.looseObject({
     ...positioned,
-    name: z.string().min(1),
+    name: text,
     hidden: flag,
     obstacles: recordOf(obstacleSchema),
 });
@@ -89,7 +89,7 @@ export type SourceObjective = z.output<typeof objectiveSchema>;
 
 const complicationSchema = z.looseObject({
     ...positioned,
-    name: z.string().min(1),
+    name: text,
     infiltrationPoints: ipSchema,
     /** Free text: the source has no trigger the module could act on. */
     trigger: text,
@@ -102,11 +102,17 @@ export type SourceComplication = z.output<typeof complicationSchema>;
 
 const opportunitySchema = z.looseObject({
     ...positioned,
-    name: z.string().min(1),
+    name: text,
     requirements: text,
     description: text,
 });
 export type SourceOpportunity = z.output<typeof opportunitySchema>;
+
+/** A plain string in the module: a degree, or blank when the result is not faked (its `Boolean(...)` test). */
+const fakeDegreeOfSuccess = z
+    .union([degreeSchema, z.literal('')])
+    .nullish()
+    .transform((value) => value || undefined);
 
 const activitySchema = z.looseObject({
     ...positioned,
@@ -120,9 +126,7 @@ const activitySchema = z.looseObject({
     requirements: text,
     description: text,
     skillChecks: recordOf(skillCheckSchema),
-    results: resultsOf(
-        z.looseObject({ ...resultShape, fakeDegreeOfSuccess: degreeSchema.nullish(), nrOutcomes: liveNumber }),
-    ),
+    results: resultsOf(z.looseObject({ ...resultShape, fakeDegreeOfSuccess, nrOutcomes: liveNumber })),
     /** What the module names each Edge Point it records for an outcome of the activity. */
     edgeLabel: text,
     maxAttempts: z.int().nullish(),
@@ -140,7 +144,7 @@ export type SourceBreakpoint = z.output<typeof breakpointSchema>;
 
 const eventSchema = z.looseObject({
     id: z.string().min(1),
-    name: z.string().min(1),
+    name: text,
     background: text,
     premise: text,
     gmNotes: text,
