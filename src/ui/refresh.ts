@@ -42,15 +42,16 @@ function journalChanged(entry: JournalEntry | null): void {
 }
 
 /**
- * A deleted run closes its GM view. A deleted design leaves its runs' GM views and cards showing that it is
+ * A deleted run closes its GM view and takes the Apply buttons off its messages. A deleted design leaves its runs' GM views and cards showing that it is
  * missing. The entry still holds its pages here, so what it was can be told.
  */
 function journalDeleted(entry: JournalEntry): void {
-    if (isRunJournal(entry))
-        openGmViews()
-            .filter(({ runId }) => runId === entry.id)
-            .forEach((view) => void view.close());
-    else journalChanged(entry);
+    if (!isRunJournal(entry)) return journalChanged(entry);
+    openGmViews()
+        .filter(({ runId }) => runId === entry.id)
+        .forEach((view) => void view.close());
+    // Its check messages lose their Apply buttons: there is no run left to apply to.
+    refreshChecksOf(entry.id);
 }
 
 /** The party drives every run: its PCs, its size and its level. */
