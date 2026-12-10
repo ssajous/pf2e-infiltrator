@@ -21,7 +21,7 @@ type JournalEntryPage = foundry.documents.JournalEntryPage;
  */
 const NO_PARTY: Party = { members: [], level: 1 };
 
-export type RunProblem = 'runInvalid' | DesignProblem;
+type RunProblem = 'runInvalid' | DesignProblem;
 
 /** A run as every client sees it: its stored data, what it plays against, and the state replayed from its log. */
 export interface RunView {

@@ -7,8 +7,6 @@ const SETTINGS = {
     activeRun: { scope: 'world', config: false, type: String, default: '' },
 } satisfies Record<string, Omit<SettingConfig, 'name' | 'hint'>>;
 
-type SettingKey = keyof typeof SETTINGS;
-
 export function registerSettings(): void {
     for (const [key, config] of Object.entries(SETTINGS)) {
         game.settings.register(MODULE_ID, key, {
@@ -19,14 +17,6 @@ export function registerSettings(): void {
     }
 }
 
-function stringSetting(key: SettingKey): string {
-    const value = game.settings.get(MODULE_ID, key);
-    return typeof value === 'string' ? value : '';
-}
-
-/** The id of the active run journal, or an empty string. */
-export const activeRunId = (): string => stringSetting('activeRun');
-
 export async function setActiveRun(runJournalId: string): Promise<void> {
-    await game.settings.set(MODULE_ID, 'activeRun', runJournalId);
+    await game.settings.set(MODULE_ID, 'activeRun' satisfies keyof typeof SETTINGS, runJournalId);
 }

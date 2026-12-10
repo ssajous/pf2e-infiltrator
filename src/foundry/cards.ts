@@ -16,7 +16,7 @@ export function cardOf(page: JournalEntryPage): Card | undefined {
 
 const sameCard = (first: Card, second: Card): boolean => first.kind === second.kind && first.id === second.id;
 
-export function cardPageFor(runEntry: JournalEntry, card: Card): JournalEntryPage | undefined {
+function cardPageFor(runEntry: JournalEntry, card: Card): JournalEntryPage | undefined {
     return runEntry.pages.find((page) => {
         const shown = cardOf(page);
         return page.type === PAGE_TYPES.card && shown !== undefined && sameCard(shown, card);

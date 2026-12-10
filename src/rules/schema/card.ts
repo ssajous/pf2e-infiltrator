@@ -9,7 +9,6 @@ const CARD_KINDS = ['obstacle'] as const;
 const cardSchema = z.strictObject({ kind: z.enum(CARD_KINDS), id: idSchema });
 
 export type Card = z.infer<typeof cardSchema>;
-export type CardKind = Card['kind'];
 
 export type ParsedCard = { ok: true; card: Card } | { ok: false; errors: SchemaError[] };
 

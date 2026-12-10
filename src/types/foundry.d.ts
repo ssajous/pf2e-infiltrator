@@ -145,7 +145,6 @@ declare const game: {
     };
     settings: {
         register(namespace: string, key: string, config: SettingConfig): void;
-        get(namespace: string, key: string): unknown;
         set(namespace: string, key: string, value: unknown): Promise<unknown>;
     };
     journal: foundry.utils.Collection<foundry.documents.JournalEntry>;
