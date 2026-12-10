@@ -1,6 +1,6 @@
 import { thresholdTrack } from '../awareness';
 import { FEWEST_OPTIONS } from '../checker/options';
-import { checkedElements, elementIds } from '../elements';
+import { elementIds, optionsIn } from '../elements';
 import type { Field, FieldDescription, FieldOf, Fields } from '../fields/description';
 import { freeId, idFromName } from '../ids';
 import { type Design, parseDesign } from '../schema/design';
@@ -26,6 +26,7 @@ export const REFUSAL_CODES = [
     'notAPosition',
     'stale',
     'unguarded',
+    'unknownEdit',
 ] as const;
 
 export type RefusalCode = (typeof REFUSAL_CODES)[number];
@@ -83,12 +84,16 @@ function firstOf(design: Design, kinds: readonly ElementKind[], wanted: (id: str
     return id;
 }
 
-const optionsOf = (design: Design, element: unknown) =>
-    checkedElements(design).find(({ id }) => id === element)?.options ?? [];
+const optionsOf = (design: Design, kinds: readonly ElementKind[], element: unknown) =>
+    typeof element === 'string' ? optionsIn(design)(kinds, element) : [];
+
+/** The kinds of element that a pointer field takes. None for a field that is no pointer. */
+export const kindsPointedAt = (field: Field | undefined): readonly ElementKind[] =>
+    field?.control === 'pointer' ? field.to : [];
 
 /** The first check option of an element, for a new pointer at one of its options to start at. */
-export function firstOption(design: Design, element: unknown): string {
-    const [first] = optionsOf(design, element);
+export function firstOption(design: Design, kinds: readonly ElementKind[], element: unknown): string {
+    const [first] = optionsOf(design, kinds, element);
     if (!first) throw new Refused('nothingToPointAt', { expected: ['option'] });
     return first.id;
 }
@@ -101,7 +106,7 @@ function blankFields(making: Making, fields: Fields): Plain {
         string,
         FieldOf<'optionPointer'>,
     ][];
-    const hasOptions = (id: string) => optionsOf(making.design, id).length > 0;
+
     const named = needed.some(([, field]) => isName(field));
     const blank: Plain = {};
     for (const [name, field] of needed) {
@@ -112,9 +117,12 @@ function blankFields(making: Making, fields: Fields): Plain {
         }
         // A pointer that an option is chosen under must start at an element that has options to choose.
         const narrowed = field.control === 'pointer' && options.some(([, option]) => option.element === name);
+        const hasOptions = (id: string) => narrowed && optionsOf(making.design, field.to, id).length > 0;
         blank[name] = narrowed ? firstOf(making.design, field.to, hasOptions) : blankFor(making, field);
     }
-    for (const [name, { element }] of options) blank[name] = firstOption(making.design, blank[element]);
+    for (const [name, { element }] of options) {
+        blank[name] = firstOption(making.design, kindsPointedAt(fields[element]), blank[element]);
+    }
     return blank;
 }
 

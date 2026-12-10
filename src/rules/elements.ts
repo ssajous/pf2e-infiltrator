@@ -44,18 +44,32 @@ export interface ElementReference {
     option?: string;
 }
 
-const optionsOf = (element: { id: string; options?: CheckOption[] }): CheckOption[] => element.options ?? [];
+type Checkable = { id: string; options?: CheckOption[] };
+
+/**
+ * For one design, as often as asked: the elements of some kinds that have an id, and the check options of those.
+ * Two elements of different kinds can have one id, so an option is always looked for on every element the id may
+ * mean, and on no element of a kind it cannot.
+ */
+function namedIn(design: Design): (expected: readonly ElementKind[], id: string) => Checkable[] {
+    const lists = elementLists(design);
+    return (expected, id) =>
+        expected.flatMap((kind): Checkable[] => lists[kind].filter((element) => element.id === id));
+}
+
+/** The check options that an id may mean, for a pointer that takes elements of the kinds given. */
+export function optionsIn(design: Design): (expected: readonly ElementKind[], id: string) => CheckOption[] {
+    const named = namedIn(design);
+    return (expected, id) => named(expected, id).flatMap(({ options = [] }) => options);
+}
 
 /** Answers, for one design and as often as asked, whether the design has what a reference names. */
 export function definedIn(design: Design): (reference: ElementReference) => boolean {
-    const lists = elementLists(design);
-    // Two elements of different kinds can have one id, so an option is looked for on each element the id may mean.
+    const named = namedIn(design);
+    const options = optionsIn(design);
     return ({ expected, id, option }) => {
-        const named = expected.flatMap((kind): { id: string; options?: CheckOption[] }[] =>
-            lists[kind].filter((element) => element.id === id),
-        );
-        if (option === undefined) return named.length > 0;
-        return named.some((element) => optionsOf(element).some((candidate) => candidate.id === option));
+        if (option === undefined) return named(expected, id).length > 0;
+        return options(expected, id).some((candidate) => candidate.id === option);
     };
 }
 

@@ -57,6 +57,28 @@ describe('pointerChoices', () => {
         ]);
     });
 
+    it('offers only the options of an element the pointer can mean, when two kinds share an id', () => {
+        const fumbled = { kind: 'criticalFailure' as const, obstacle: 'x', option: 'a' };
+        const shared = designOf({
+            obstacles: [{ ...obstacle('x'), options: [optionInput('a'), optionInput('b')] }],
+            complications: [{ id: 'x', name: 'X', options: [optionInput('c')], triggers: [fumbled] }],
+        });
+        expect(pointerChoices(shared, 'complications.x.triggers.0.option').map(({ id }) => id)).toEqual(['a', 'b']);
+        const trigger = formAt(shared, 'complications.x.triggers.0');
+        const option = trigger?.control === 'kindSwitch' ? trigger.fields.option : undefined;
+        expect(option && 'pointsAt' in option && option.pointsAt?.map(({ id }) => id)).toEqual(['a', 'b']);
+        // A new pointer at an option starts at an option of the obstacle, not of the complication of the same id.
+        const added = edited(
+            shared,
+            { kind: 'remove', path: 'complications.x.triggers.0.option' },
+            {
+                kind: 'add',
+                path: 'complications.x.triggers.0.option',
+            },
+        );
+        expect(added.complications[0].triggers[0]).toEqual(fumbled);
+    });
+
     it('offers the library for a grant, whichever way the Edge Point is written now', () => {
         expect(pointerChoices(design, 'timers.bell.effects.0.edgePoint')).toEqual([
             { id: 'pass', name: 'Pass', owner: 'edgePoint' },

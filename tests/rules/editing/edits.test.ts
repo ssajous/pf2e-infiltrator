@@ -273,6 +273,21 @@ describe('an edit made from a form that the design has moved on from', () => {
         expect(applyEdit(timed, { ...bare, whateverIsThere: true } as Edit).ok).toBe(true);
     });
 
+    it('is refused, and does not throw, when it is no edit at all', () => {
+        const odd = (edit: object) =>
+            applyEdit(timed, { whateverIsThere: true, path: 'timers.bell', ...edit } as unknown as Edit);
+        for (const kind of ['toString', 'constructor', 'nonsense', undefined, 7]) {
+            expect(odd({ kind })).toMatchObject({ ok: false, errors: [{ code: 'unknownEdit', field: 'timers.bell' }] });
+        }
+        for (const path of [undefined, null, 7, { length: 1 }]) {
+            expect(odd({ kind: 'remove', path })).toMatchObject({ ok: false, errors: [{ code: 'unknownPath' }] });
+        }
+        expect(applyEdit(timed, undefined as unknown as Edit)).toMatchObject({
+            ok: false,
+            errors: [{ code: 'unknownEdit' }],
+        });
+    });
+
     it('is made on whatever the path leads to when it says nothing of what it saw', () => {
         const moved = edited(timed, { kind: 'remove', path: 'timers.bell.effects.0' });
         expect(edited(moved, set('timers.bell.effects.1.amount', 20)).timers[0].effects).toMatchObject([

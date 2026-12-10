@@ -5,7 +5,7 @@ import type { Design } from '../schema/design';
 import type { IdOwner } from '../schema/field-meta';
 import { type Owned, owned } from '../fields/own-ids';
 import { type PointerChoice, choicesAmong } from './choices';
-import { type FieldPath, isPosition, joinPath, locate, seenAt, segmentsOf } from './paths';
+import { type FieldPath, type Place, isPosition, joinPath, locate, seenAt, segmentsOf } from './paths';
 
 type Plain = Record<string, unknown>;
 type Leaf = 'text' | 'number' | 'toggle' | 'choice' | 'constant' | 'id' | 'pointer' | 'optionPointer';
@@ -73,7 +73,7 @@ class Former {
         return this.everything;
     }
 
-    node(field: Field, value: unknown, at: At, beside?: Plain): FormNode {
+    node(field: Field, value: unknown, at: At, beside?: Place['beside']): FormNode {
         const { label, hint, optional } = field;
         const { path } = at;
         const seen = seenAt({ anchor: at.anchor, value });
@@ -106,9 +106,10 @@ class Former {
             case 'group':
             case 'kindSwitch': {
                 const holder = value as Plain;
-                const fields = Object.entries(fieldsOf(shape, holder)).map(([name, inner]) => [
+                const beside = { fields: fieldsOf(shape, holder), value: holder };
+                const fields = Object.entries(beside.fields).map(([name, inner]) => [
                     name,
-                    this.node(inner, holder[name], inside(name), holder),
+                    this.node(inner, holder[name], inside(name), beside),
                 ]);
                 if (shape.control === 'group') return { ...base, control: 'group', fields: Object.fromEntries(fields) };
                 const kind = kindOf(shape, holder) ?? '';
@@ -122,9 +123,8 @@ class Former {
             }
             default: {
                 const content = withoutBase(shape as LeafField);
-                const element = shape.control === 'optionPointer' ? beside?.[shape.element] : undefined;
                 const isPointer = shape.control === 'pointer' || shape.control === 'optionPointer';
-                const pointsAt = isPointer ? choicesAmong(this.owned, shape, element) : undefined;
+                const pointsAt = isPointer ? choicesAmong(this.owned, shape, beside) : undefined;
                 return { ...base, ...content, value, ...(pointsAt && { pointsAt }) };
             }
         }
@@ -158,5 +158,5 @@ export function formAt(design: Design, path: FieldPath = ''): FormNode | undefin
     const place = locate(description, design, path);
     if (!place) return undefined;
     const at = { path, ...(place.anchor !== undefined && { anchor: place.anchor }) };
-    return new Former(description, design).node(place.field, place.value, at, place.beside?.value);
+    return new Former(description, design).node(place.field, place.value, at, place.beside);
 }

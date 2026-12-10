@@ -8,7 +8,7 @@ import { freeId } from '../ids';
 import { byKind } from '../kinds';
 import { type Design, parseDesign } from '../schema/design';
 import type { SchemaError } from '../schema/errors';
-import { type Making, Refused, blankFor, firstOption } from './blank';
+import { type Making, Refused, blankFor, firstOption, kindsPointedAt } from './blank';
 import { type FieldPath, type Place, locate, parentPath, pathOf, seenAt } from './paths';
 
 type Plain = Record<string, unknown>;
@@ -199,7 +199,8 @@ function switched(draft: Draft, place: Place, to: string, text: string | undefin
 function newValueAt(draft: Draft, place: Place, make: Making, as: string | undefined): unknown {
     const { field, beside } = place;
     if (field.control !== 'optionPointer') return blankFor(make, field, as);
-    return firstOption(draft.design, beside?.value[field.element]);
+    const kinds = kindsPointedAt(beside?.fields[field.element]);
+    return firstOption(draft.design, kinds, beside?.value[field.element]);
 }
 
 const LEAVES: Field['control'][] = ['text', 'number', 'toggle', 'choice', 'id', 'pointer', 'optionPointer'];
@@ -218,11 +219,11 @@ function leafAt({ description }: Draft, place: Place): Field {
  * Keeps a pointer at an option true to the element it is an option of. When the pointer beside it moves to another
  * element, an option that may be left out is taken away, and one that must be there starts at that element's first.
  */
-function followWithOptions(draft: Draft, { name, beside }: Place, element: unknown): void {
+function followWithOptions(draft: Draft, { name, beside, shape }: Place, element: unknown): void {
     for (const [other, field] of Object.entries(beside?.fields ?? {})) {
         if (field.control !== 'optionPointer' || field.element !== name || beside?.value[other] === undefined) continue;
         if (field.optional) delete beside.value[other];
-        else beside.value[other] = firstOption(draft.design, element);
+        else beside.value[other] = firstOption(draft.design, kindsPointedAt(shape), element);
     }
 }
 
@@ -243,8 +244,10 @@ function mustBeAsSeen(draft: Draft, edit: Edit): void {
     if (seenAt(placeAt(draft, shown)) !== edit.seen) throw new Refused('stale', { path: edit.path });
 }
 
+type Handlers = Parameters<typeof byKind<Edit, [draft: Draft], PropertyKey[]>>[0];
+
 /** Each kind of edit changes the draft and says where its subject is afterwards, as keys and positions. */
-const carryOut = byKind<Edit, [draft: Draft], PropertyKey[]>({
+const EDITS: Handlers = {
     set: ({ path, value }, draft) => {
         const place = placeAt(draft, path);
         const leaf = leafAt(draft, place);
@@ -295,7 +298,21 @@ const carryOut = byKind<Edit, [draft: Draft], PropertyKey[]>({
         return [...item.steps.slice(0, -1), position];
     },
     rename: ({ path, id }, draft) => rename(draft, placeAt(draft, path), id),
-});
+};
+
+const carryOut = byKind<Edit, [draft: Draft], PropertyKey[]>(EDITS);
+
+/**
+ * Refuses what is no edit: an edit comes from a page or a macro, and may have a kind that is none of these, or
+ * that an object answers to all the same, or a path that is no text.
+ */
+function mustBeAnEdit(edit: Edit): void {
+    const given: { kind?: unknown; path?: unknown } = edit ?? {};
+    if (typeof given.kind !== 'string' || !Object.hasOwn(EDITS, given.kind)) {
+        throw new Refused('unknownEdit', { kind: String(given.kind) });
+    }
+    if (typeof given.path !== 'string') throw new Refused('unknownPath', { path: String(given.path) });
+}
 
 const changedFields = (before: Design, after: Design): string[] =>
     (Object.keys(after) as (keyof Design)[]).filter(
@@ -311,11 +328,13 @@ export function applyEdit(design: Design, edit: Edit): EditResult {
     const draft: Draft = { description, design: structuredClone(design) };
     let subject: PropertyKey[];
     try {
+        mustBeAnEdit(edit);
         mustBeAsSeen(draft, edit);
         subject = carryOut(edit, draft);
     } catch (error) {
         if (!(error instanceof Refused)) throw error;
-        return { ok: false, errors: [{ path: [], code: error.code, data: error.data, field: edit.path }] };
+        const field = typeof edit?.path === 'string' ? edit.path : '';
+        return { ok: false, errors: [{ path: [], code: error.code, data: error.data, field }] };
     }
     const parsed = parseDesign(draft.design);
     if (!parsed.ok) {
