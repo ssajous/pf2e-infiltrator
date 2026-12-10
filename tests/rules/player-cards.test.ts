@@ -35,7 +35,9 @@ const subjectsOf = (design: Design): CardSubject[] => [
     ...design.obstacles.map(({ id }) => ({ kind: 'obstacle' as const, id })),
     ...design.complications.map(({ id }) => ({ kind: 'complication' as const, id })),
     ...design.opportunities.map(({ id }) => ({ kind: 'opportunity' as const, id })),
-    ...design.objectives.map(({ id }) => ({ kind: 'objective' as const, id })),
+    ...design.objectives
+        .filter(({ completion }) => completion.kind === 'eachPcAnyOne')
+        .map(({ id }) => ({ kind: 'objective' as const, id })),
     { kind: 'preparation' },
     { kind: 'howItWorks' },
 ];
@@ -110,14 +112,17 @@ describe('the shape of each card', () => {
         expect(keys(card({ kind: 'howItWorks' }))).toEqual(['kind', 'text']);
     });
 
-    it('says nothing of done to a viewer with no character, and of a group obstacle to anyone', () => {
+    it('says nothing of done to a viewer with no character in the party, and of a group obstacle to anyone', () => {
         expect(card({ kind: 'obstacle', id: 'wharf-door' }, nobody)).not.toHaveProperty('viewerDone');
         expect(card({ kind: 'obstacle', id: 'night-clerks' }, { pcs: ['pc1'] })).not.toHaveProperty('viewerDone');
         expect(card({ kind: 'objective', id: 'get-inside' }, nobody)).not.toHaveProperty('viewerDone');
-        expect(card({ kind: 'objective', id: 'reach-the-ledger' }, { pcs: ['pc1'] })).not.toHaveProperty('viewerDone');
+        expect(card({ kind: 'obstacle', id: 'wharf-door' }, { pcs: ['outsider'] })).not.toHaveProperty('viewerDone');
+        expect(card({ kind: 'objective', id: 'get-inside' }, { pcs: ['outsider'] })).not.toHaveProperty('viewerDone');
     });
 
-    it('is undefined for an element the design does not have', () => {
+    it('is undefined for an element the design does not have, and for an objective that has no card', () => {
+        expect(card({ kind: 'objective', id: 'reach-the-ledger' })).toBeUndefined();
+        expect(cardTitle(example, state, { kind: 'objective', id: 'reach-the-ledger' })).toBeUndefined();
         expect(card({ kind: 'obstacle', id: 'gone' })).toBeUndefined();
         expect(card({ kind: 'objective', id: 'gone' })).toBeUndefined();
     });
