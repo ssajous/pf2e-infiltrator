@@ -119,7 +119,7 @@ export function opportunityResult(event: EventOf<'opportunityResult'>, replay: R
  * preparation cost them, and an Edge Point it grants is held by the PC who rolled.
  */
 export function preparationResult(event: EventOf<'preparationResult'>, replay: Replay): void {
-    const activity = replay.design.preparation.activities.find(({ id }) => id === event.activity);
+    const activity = replay.activities.get(event.activity);
     if (!activity) return;
     noteResult(replay, event);
     applyOutcome(replay, activity, event, { apPool: 'hidden', holder: event.pc });
@@ -127,7 +127,7 @@ export function preparationResult(event: EventOf<'preparationResult'>, replay: R
 
 /** The party takes an extra day of preparation, once, and pays what the design says it costs. */
 export function extraDay({ extraDay: id }: EventOf<'extraDay'>, replay: Replay): typeof DECLINED | void {
-    const day = replay.design.preparation.extraDays.find((candidate) => candidate.id === id);
+    const day = replay.extraDays.get(id);
     if (!day || replay.ledger.extraDaysTaken.has(id)) return DECLINED;
     replay.ledger.extraDaysTaken.add(id);
     replay.changes.push({ kind: 'extraDayTaken', extraDay: id });

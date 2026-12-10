@@ -10,8 +10,12 @@ import type { Complication } from '../schema/complications';
 import type { Objective } from '../schema/objectives';
 import type { Obstacle } from '../schema/obstacles';
 import type { Opportunity } from '../schema/opportunities';
+import type { Activity } from '../schema/preparation';
 import type { Timer } from '../schema/timers';
 import type { Change } from './state';
+
+type Reason = Design['awareness']['reasons'][number];
+type ExtraDay = Design['preparation']['extraDays'][number];
 
 /** The facts a replay accumulates. Everything else about a run is worked out from these and the design. */
 export interface Ledger {
@@ -101,6 +105,9 @@ export interface Replay {
     complications: Map<string, Complication>;
     opportunities: Map<string, Opportunity>;
     timers: Map<string, Timer>;
+    reasons: Map<string, Reason>;
+    activities: Map<string, Activity>;
+    extraDays: Map<string, ExtraDay>;
     ledger: Ledger;
     /** What conditions can ask, answered from the replay as it stands when they ask. */
     facts: ConditionFacts;
@@ -174,6 +181,9 @@ export function openReplay(design: Design, party: Party): Omit<Replay, 'facts'> 
         complications: indexById(design.complications),
         opportunities: indexById(design.opportunities),
         timers: indexById(design.timers),
+        reasons: indexById(design.awareness.reasons),
+        activities: indexById(design.preparation.activities),
+        extraDays: indexById(design.preparation.extraDays),
         ledger: openLedger(design),
         changes: [],
         grantsByEffect: 0,

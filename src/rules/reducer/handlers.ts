@@ -109,7 +109,7 @@ function clockPause({ paused }: EventOf<'clockPause'>, replay: Replay): void {
 }
 
 function apReason({ reason: id }: EventOf<'apReason'>, replay: Replay): void {
-    const reason = replay.design.awareness.reasons.find((candidate) => candidate.id === id);
+    const reason = replay.reasons.get(id);
     if (!reason) return;
     applyEffects(replay, ownEffects(reason));
     if (!reason.fight) return;
