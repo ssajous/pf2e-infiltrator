@@ -1,0 +1,513 @@
+{
+    "name": "New infiltration design",
+    "pages": [
+        {
+            "name": "Design",
+            "type": "pf2e-infiltrator.design",
+            "system": {
+                "schemaVersion": 1,
+                "round": "10 minutes",
+                "flags": [],
+                "awareness": {
+                    "bands": [
+                        {
+                            "id": "calm",
+                            "name": "Calm",
+                            "gmText": "Nobody suspects anything yet.",
+                            "playerText": "All is quiet.",
+                            "thresholds": [
+                                {
+                                    "id": "calm-0",
+                                    "from": 0
+                                }
+                            ]
+                        },
+                        {
+                            "id": "alert",
+                            "name": "Alert",
+                            "gmText": "Someone has noticed something. Guards look twice.",
+                            "playerText": "People are paying attention.",
+                            "thresholds": [
+                                {
+                                    "id": "alert-5",
+                                    "from": 5,
+                                    "dcIncrease": 1
+                                }
+                            ]
+                        }
+                    ],
+                    "failAt": 10,
+                    "failure": {
+                        "gmText": "The infiltration is discovered. Decide what happens next in the story.",
+                        "playerText": "You have been found out."
+                    }
+                },
+                "success": {
+                    "gmText": "The party reaches its goal.",
+                    "playerText": "You made it."
+                },
+                "objectives": [
+                    {
+                        "id": "reach-the-goal",
+                        "name": "Reach the goal",
+                        "gmText": "Replace this objective and its obstacle with your own.",
+                        "playerText": "Somewhere inside is what you came for.",
+                        "obstacles": ["the-way-in"]
+                    }
+                ],
+                "obstacles": [
+                    {
+                        "id": "the-way-in",
+                        "name": "The Way In",
+                        "scope": "group",
+                        "ip": 4,
+                        "gmText": "A placeholder obstacle. Give it your own options and DCs.",
+                        "playerText": "Something stands between you and your goal.",
+                        "options": [
+                            {
+                                "id": "slip-past",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "stealth"
+                                },
+                                "approach": "Slip past unseen."
+                            },
+                            {
+                                "id": "talk-through",
+                                "roll": {
+                                    "kind": "skill",
+                                    "skill": "deception"
+                                },
+                                "approach": "Talk your way through."
+                            }
+                        ]
+                    }
+                ],
+                "edgeLibrary": [
+                    {
+                        "id": "contact",
+                        "name": "A Contact",
+                        "playerText": "Someone on the inside who will help.",
+                        "gmTruth": "Genuine help."
+                    },
+                    {
+                        "id": "bribed-contact",
+                        "name": "A Paid Informant",
+                        "playerText": "Someone who took your money and will help.",
+                        "gmTruth": "Genuine help."
+                    },
+                    {
+                        "id": "false-informant",
+                        "name": "A Paid Informant",
+                        "playerText": "Someone who took your money and will help.",
+                        "gmTruth": "They took the money and will do nothing.",
+                        "kind": "dud"
+                    },
+                    {
+                        "id": "forged-papers",
+                        "name": "Forged Papers",
+                        "playerText": "Papers that say you belong here.",
+                        "gmTruth": "Good forgeries.",
+                        "restriction": {
+                            "text": "Only where papers are checked."
+                        }
+                    },
+                    {
+                        "id": "poor-forgery",
+                        "name": "Forged Papers",
+                        "playerText": "Papers that say you belong here.",
+                        "gmTruth": "The forgery is poor and does nothing.",
+                        "kind": "dud",
+                        "restriction": {
+                            "text": "Only where papers are checked."
+                        }
+                    },
+                    {
+                        "id": "betraying-forgery",
+                        "name": "Forged Papers",
+                        "playerText": "Papers that say you belong here.",
+                        "gmTruth": "The forgery gives you away: the check is a critical failure, even after a failed roll.",
+                        "kind": "cursed",
+                        "restriction": {
+                            "text": "Only where papers are checked."
+                        }
+                    },
+                    {
+                        "id": "scouted-route",
+                        "name": "A Scouted Route",
+                        "playerText": "You know the way through.",
+                        "gmTruth": "Accurate."
+                    },
+                    {
+                        "id": "misread-route",
+                        "name": "A Scouted Route",
+                        "playerText": "You know the way through.",
+                        "gmTruth": "The route is wrong: the check is a critical failure, even after a failed roll.",
+                        "kind": "cursed"
+                    },
+                    {
+                        "id": "disguises",
+                        "name": "Disguises",
+                        "playerText": "Clothes that let you pass as one of them.",
+                        "gmTruth": "They hold up.",
+                        "restriction": {
+                            "text": "Only to keep up a cover identity."
+                        }
+                    }
+                ],
+                "preparation": {
+                    "limits": {
+                        "perPc": 1
+                    },
+                    "activities": [
+                        {
+                            "id": "gain-contact",
+                            "name": "Gain Contact",
+                            "uuid": "Compendium.pf2e.actionspf2e.Item.MLchOIG6uLvzK3r0",
+                            "traits": ["downtime"],
+                            "options": [
+                                {
+                                    "id": "befriend",
+                                    "roll": {
+                                        "kind": "skill",
+                                        "skill": "diplomacy"
+                                    },
+                                    "approach": "Befriend someone who works there."
+                                },
+                                {
+                                    "id": "ask-around",
+                                    "roll": {
+                                        "kind": "skill",
+                                        "skill": "society"
+                                    },
+                                    "approach": "Find someone through the right circles."
+                                }
+                            ],
+                            "results": {
+                                "success": {
+                                    "gmText": "The PC gains a contact.",
+                                    "playerText": "You have a friend on the inside.",
+                                    "effects": [
+                                        {
+                                            "kind": "grantEdgePoint",
+                                            "edgePoint": "contact"
+                                        }
+                                    ]
+                                },
+                                "failure": {
+                                    "gmText": "No contact this time.",
+                                    "playerText": "Nobody wants to help."
+                                },
+                                "criticalFailure": {
+                                    "gmText": "The attempt sours the PC's name with the people they asked.",
+                                    "playerText": "Nobody wants to help, and they remember you.",
+                                    "effects": [
+                                        {
+                                            "kind": "bonusNote",
+                                            "text": "-2 circumstance penalty to this character's later Gain Contact checks."
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        {
+                            "id": "bribe-contact",
+                            "name": "Bribe Contact",
+                            "uuid": "Compendium.pf2e.actionspf2e.Item.IGPbMkKjnlFW1w1a",
+                            "traits": ["downtime", "secret"],
+                            "cost": "A bribe the GM sets from the party's treasure by level.",
+                            "requirements": {
+                                "text": "A contact gained with Gain Contact.",
+                                "condition": {
+                                    "kind": "activitySucceeded",
+                                    "activity": "gain-contact"
+                                }
+                            },
+                            "options": [
+                                {
+                                    "id": "pay-well",
+                                    "roll": {
+                                        "kind": "skill",
+                                        "skill": "diplomacy"
+                                    },
+                                    "approach": "Make it worth their while.",
+                                    "dc": {
+                                        "kind": "level",
+                                        "adjustment": "hard"
+                                    }
+                                },
+                                {
+                                    "id": "promise-more",
+                                    "roll": {
+                                        "kind": "skill",
+                                        "skill": "deception"
+                                    },
+                                    "approach": "Promise more than you mean to pay.",
+                                    "dc": {
+                                        "kind": "level",
+                                        "adjustment": "hard"
+                                    }
+                                }
+                            ],
+                            "results": {
+                                "success": {
+                                    "gmText": "The contact will really help.",
+                                    "playerText": "Your contact takes the money and agrees to help.",
+                                    "effects": [
+                                        {
+                                            "kind": "grantEdgePoint",
+                                            "edgePoint": "bribed-contact"
+                                        }
+                                    ]
+                                },
+                                "failure": {
+                                    "gmText": "The contact takes the money and does nothing, and talks about it.",
+                                    "effects": [
+                                        {
+                                            "kind": "grantEdgePoint",
+                                            "edgePoint": "false-informant"
+                                        },
+                                        {
+                                            "kind": "ap",
+                                            "amount": 1
+                                        }
+                                    ],
+                                    "fakeAs": "success"
+                                },
+                                "criticalFailure": {
+                                    "gmText": "The contact takes the money, does nothing, and talks to the wrong people.",
+                                    "effects": [
+                                        {
+                                            "kind": "grantEdgePoint",
+                                            "edgePoint": "false-informant"
+                                        },
+                                        {
+                                            "kind": "ap",
+                                            "amount": 2
+                                        }
+                                    ],
+                                    "fakeAs": "success"
+                                }
+                            }
+                        },
+                        {
+                            "id": "forge-documents",
+                            "name": "Forge Documents",
+                            "uuid": "Compendium.pf2e.actionspf2e.Item.7dq6bpYvLArJ5odx",
+                            "traits": ["downtime", "secret"],
+                            "options": [
+                                {
+                                    "id": "forge",
+                                    "roll": {
+                                        "kind": "skill",
+                                        "skill": "society"
+                                    },
+                                    "approach": "Draw up papers in the right hand.",
+                                    "dc": {
+                                        "kind": "level",
+                                        "adjustment": "hard"
+                                    }
+                                }
+                            ],
+                            "results": {
+                                "success": {
+                                    "gmText": "The papers will pass.",
+                                    "playerText": "The papers look right.",
+                                    "effects": [
+                                        {
+                                            "kind": "grantEdgePoint",
+                                            "edgePoint": "forged-papers"
+                                        }
+                                    ]
+                                },
+                                "failure": {
+                                    "gmText": "The papers will not fool anyone.",
+                                    "effects": [
+                                        {
+                                            "kind": "grantEdgePoint",
+                                            "edgePoint": "poor-forgery"
+                                        }
+                                    ],
+                                    "fakeAs": "success"
+                                },
+                                "criticalFailure": {
+                                    "gmText": "The papers will give the bearer away.",
+                                    "effects": [
+                                        {
+                                            "kind": "grantEdgePoint",
+                                            "edgePoint": "betraying-forgery"
+                                        }
+                                    ],
+                                    "fakeAs": "success"
+                                }
+                            }
+                        },
+                        {
+                            "id": "gossip",
+                            "name": "Gossip",
+                            "uuid": "Compendium.pf2e.actionspf2e.Item.BCp3tn2HATUOUEdQ",
+                            "traits": ["downtime", "secret"],
+                            "options": [
+                                {
+                                    "id": "buy-a-round",
+                                    "roll": {
+                                        "kind": "skill",
+                                        "skill": "diplomacy"
+                                    },
+                                    "approach": "Buy a round and listen."
+                                }
+                            ],
+                            "results": {
+                                "criticalSuccess": {
+                                    "gmText": "Share some inside information about the place.",
+                                    "playerText": "You hear something useful, and people trust you.",
+                                    "effects": [
+                                        {
+                                            "kind": "bonusNote",
+                                            "text": "+2 circumstance bonus to later preparation checks, for anyone this character shares the news with."
+                                        }
+                                    ]
+                                },
+                                "success": {
+                                    "gmText": "Share some inside information about the place.",
+                                    "playerText": "You hear something useful."
+                                },
+                                "failure": {
+                                    "gmText": "Nothing useful.",
+                                    "playerText": "Nobody has much to say."
+                                },
+                                "criticalFailure": {
+                                    "gmText": "The questions are noticed.",
+                                    "effects": [
+                                        {
+                                            "kind": "bonusNote",
+                                            "text": "-2 circumstance penalty to this character's next preparation check."
+                                        },
+                                        {
+                                            "kind": "ap",
+                                            "amount": 1
+                                        }
+                                    ],
+                                    "fakeAs": "failure"
+                                }
+                            }
+                        },
+                        {
+                            "id": "scout-location",
+                            "name": "Scout Location",
+                            "uuid": "Compendium.pf2e.actionspf2e.Item.EcDcowQ8vS6cEfXd",
+                            "traits": ["downtime", "secret"],
+                            "options": [
+                                {
+                                    "id": "watch",
+                                    "roll": {
+                                        "kind": "perception"
+                                    },
+                                    "approach": "Watch the place for a while."
+                                },
+                                {
+                                    "id": "plans",
+                                    "roll": {
+                                        "kind": "skill",
+                                        "skill": "society"
+                                    },
+                                    "approach": "Find plans or records of the place."
+                                },
+                                {
+                                    "id": "walk-around",
+                                    "roll": {
+                                        "kind": "skill",
+                                        "skill": "stealth"
+                                    },
+                                    "approach": "Walk the grounds unseen."
+                                }
+                            ],
+                            "results": {
+                                "success": {
+                                    "gmText": "The party knows a way through.",
+                                    "playerText": "You find a way through.",
+                                    "effects": [
+                                        {
+                                            "kind": "grantEdgePoint",
+                                            "edgePoint": "scouted-route"
+                                        }
+                                    ]
+                                },
+                                "failure": {
+                                    "gmText": "Nothing useful.",
+                                    "playerText": "You learn nothing new."
+                                },
+                                "criticalFailure": {
+                                    "gmText": "The route is wrong, though the PC is sure of it.",
+                                    "effects": [
+                                        {
+                                            "kind": "grantEdgePoint",
+                                            "edgePoint": "misread-route"
+                                        }
+                                    ],
+                                    "fakeAs": "success"
+                                }
+                            }
+                        },
+                        {
+                            "id": "secure-disguises",
+                            "name": "Secure Disguises",
+                            "uuid": "Compendium.pf2e.actionspf2e.Item.iEYZ5PAim5Cvbila",
+                            "traits": ["downtime"],
+                            "options": [
+                                {
+                                    "id": "sew",
+                                    "roll": {
+                                        "kind": "skill",
+                                        "skill": "crafting"
+                                    },
+                                    "approach": "Make the clothes."
+                                },
+                                {
+                                    "id": "borrow",
+                                    "roll": {
+                                        "kind": "skill",
+                                        "skill": "deception"
+                                    },
+                                    "approach": "Talk someone out of theirs."
+                                },
+                                {
+                                    "id": "act",
+                                    "roll": {
+                                        "kind": "skill",
+                                        "skill": "performance"
+                                    },
+                                    "approach": "Look the part."
+                                },
+                                {
+                                    "id": "know",
+                                    "roll": {
+                                        "kind": "skill",
+                                        "skill": "society"
+                                    },
+                                    "approach": "Know what they wear."
+                                }
+                            ],
+                            "results": {
+                                "success": {
+                                    "gmText": "The disguises will hold up.",
+                                    "playerText": "You look the part.",
+                                    "effects": [
+                                        {
+                                            "kind": "grantEdgePoint",
+                                            "edgePoint": "disguises"
+                                        }
+                                    ]
+                                },
+                                "failure": {
+                                    "gmText": "The disguises are no use.",
+                                    "playerText": "Nothing you find will pass."
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        }
+    ]
+}

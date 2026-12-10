@@ -1,0 +1,1089 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+        "schemaVersion": { "type": "number", "const": 1 },
+        "round": { "default": "", "type": "string" },
+        "clock": {
+            "default": {},
+            "type": "object",
+            "properties": {
+                "enabled": { "default": true, "type": "boolean" },
+                "amount": {
+                    "default": 1,
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                },
+                "changes": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "fromRound": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                            "amount": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
+                        },
+                        "required": ["fromRound", "amount"],
+                        "additionalProperties": false
+                    }
+                }
+            },
+            "additionalProperties": false
+        },
+        "startOptions": {
+            "default": [],
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+                    "label": { "type": "string", "minLength": 1 },
+                    "ap": { "default": 0, "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "minimumAp": { "default": 0, "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "setFlags": {
+                        "default": [],
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "flag": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+                                "value": { "default": true, "type": "boolean" }
+                            },
+                            "required": ["flag"],
+                            "additionalProperties": false
+                        }
+                    },
+                    "skipObjectives": {
+                        "default": [],
+                        "type": "array",
+                        "items": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" }
+                    }
+                },
+                "required": ["id", "label"],
+                "additionalProperties": false
+            }
+        },
+        "flags": {
+            "default": [],
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+                    "label": { "type": "string", "minLength": 1 },
+                    "initial": { "default": false, "type": "boolean" }
+                },
+                "required": ["id", "label"],
+                "additionalProperties": false
+            }
+        },
+        "awareness": {
+            "type": "object",
+            "properties": {
+                "bands": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+                            "name": { "type": "string", "minLength": 1 },
+                            "gmText": { "default": "", "type": "string" },
+                            "playerText": { "default": "", "type": "string" },
+                            "successText": { "default": "", "type": "string" },
+                            "thresholds": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+                                        "from": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                        "gmText": { "default": "", "type": "string" },
+                                        "dcIncrease": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                                    },
+                                    "required": ["id", "from"],
+                                    "additionalProperties": false
+                                }
+                            }
+                        },
+                        "required": ["id", "name", "thresholds"],
+                        "additionalProperties": false
+                    }
+                },
+                "failAt": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                "failure": {
+                    "default": {},
+                    "type": "object",
+                    "properties": {
+                        "gmText": { "default": "", "type": "string" },
+                        "playerText": { "default": "", "type": "string" }
+                    },
+                    "additionalProperties": false
+                },
+                "dcIncreaseAppliesTo": {
+                    "default": "obstacles",
+                    "type": "string",
+                    "enum": ["obstacles", "obstaclesAndComplications"]
+                },
+                "floor": { "default": "none", "type": "string", "enum": ["none", "highestBandReached"] },
+                "jump": {
+                    "default": {},
+                    "type": "object",
+                    "properties": {
+                        "offered": { "default": true, "type": "boolean" },
+                        "oncePerEncounter": { "default": false, "type": "boolean" }
+                    },
+                    "additionalProperties": false
+                },
+                "reasons": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+                            "label": { "type": "string", "minLength": 1 },
+                            "effects": { "default": [], "type": "array", "items": { "$ref": "#/$defs/Effect" } },
+                            "fight": { "default": false, "type": "boolean" }
+                        },
+                        "required": ["id", "label"],
+                        "additionalProperties": false
+                    }
+                }
+            },
+            "required": ["failAt"],
+            "additionalProperties": false
+        },
+        "success": {
+            "default": {},
+            "type": "object",
+            "properties": {
+                "gmText": { "default": "", "type": "string" },
+                "playerText": { "default": "", "type": "string" }
+            },
+            "additionalProperties": false
+        },
+        "objectives": {
+            "default": [],
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+                    "name": { "type": "string", "minLength": 1 },
+                    "gmText": { "default": "", "type": "string" },
+                    "playerText": { "default": "", "type": "string" },
+                    "hidden": { "default": false, "type": "boolean" },
+                    "order": { "default": "any", "type": "string", "enum": ["any", "strict"] },
+                    "obstacles": {
+                        "type": "array",
+                        "items": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" }
+                    },
+                    "completion": {
+                        "default": { "kind": "allObstacles" },
+                        "oneOf": [
+                            {
+                                "type": "object",
+                                "properties": { "kind": { "type": "string", "const": "allObstacles" } },
+                                "required": ["kind"],
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "kind": { "type": "string", "const": "ipTarget" },
+                                    "target": { "$ref": "#/$defs/ScaledNumber" },
+                                    "required": {
+                                        "default": [],
+                                        "type": "array",
+                                        "items": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" }
+                                    }
+                                },
+                                "required": ["kind", "target"],
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "kind": { "type": "string", "const": "pickN" },
+                                    "count": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+                                },
+                                "required": ["kind", "count"],
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": { "kind": { "type": "string", "const": "eachPcAnyOne" } },
+                                "required": ["kind"],
+                                "additionalProperties": false
+                            }
+                        ]
+                    },
+                    "autoComplete": { "$ref": "#/$defs/Condition" }
+                },
+                "required": ["id", "name", "obstacles"],
+                "additionalProperties": false
+            }
+        },
+        "obstacles": {
+            "default": [],
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+                    "name": { "type": "string", "minLength": 1 },
+                    "scope": { "type": "string", "enum": ["group", "individual"] },
+                    "ip": { "$ref": "#/$defs/ScaledNumber" },
+                    "gmText": { "default": "", "type": "string" },
+                    "playerText": { "default": "", "type": "string" },
+                    "art": { "default": "", "type": "string" },
+                    "sizeNote": { "default": "", "type": "string" },
+                    "twists": { "default": "", "type": "string" },
+                    "payoff": { "default": "", "type": "string" },
+                    "requirements": {
+                        "default": {},
+                        "type": "object",
+                        "properties": {
+                            "text": { "default": "", "type": "string" },
+                            "condition": { "$ref": "#/$defs/Condition" }
+                        },
+                        "additionalProperties": false
+                    },
+                    "closedWhen": { "$ref": "#/$defs/Condition" },
+                    "autoComplete": {
+                        "type": "object",
+                        "properties": {
+                            "when": { "$ref": "#/$defs/Condition" },
+                            "effects": { "default": [], "type": "array", "items": { "$ref": "#/$defs/Effect" } }
+                        },
+                        "required": ["when"],
+                        "additionalProperties": false
+                    },
+                    "options": { "type": "array", "items": { "$ref": "#/$defs/CheckOption" } },
+                    "results": {
+                        "default": {},
+                        "type": "object",
+                        "propertyNames": {
+                            "type": "string",
+                            "enum": ["criticalSuccess", "success", "failure", "criticalFailure"]
+                        },
+                        "additionalProperties": { "$ref": "#/$defs/Result" }
+                    }
+                },
+                "required": ["id", "name", "scope", "ip", "options"],
+                "additionalProperties": false
+            }
+        },
+        "complications": {
+            "default": [],
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+                    "name": { "type": "string", "minLength": 1 },
+                    "art": { "default": "", "type": "string" },
+                    "gmText": { "default": "", "type": "string" },
+                    "playerText": { "default": "", "type": "string" },
+                    "options": { "default": [], "type": "array", "items": { "$ref": "#/$defs/CheckOption" } },
+                    "results": {
+                        "default": {},
+                        "type": "object",
+                        "propertyNames": {
+                            "type": "string",
+                            "enum": ["criticalSuccess", "success", "failure", "criticalFailure"]
+                        },
+                        "additionalProperties": { "$ref": "#/$defs/Result" }
+                    },
+                    "automaticResult": { "$ref": "#/$defs/Result" },
+                    "ip": { "$ref": "#/$defs/ScaledNumber" },
+                    "triggers": {
+                        "default": [],
+                        "type": "array",
+                        "items": {
+                            "oneOf": [
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "kind": { "type": "string", "const": "thresholdFirstReached" },
+                                        "threshold": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" }
+                                    },
+                                    "required": ["kind", "threshold"],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "kind": { "type": "string", "const": "thresholdEveryTime" },
+                                        "threshold": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" }
+                                    },
+                                    "required": ["kind", "threshold"],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "kind": { "type": "string", "const": "criticalFailure" },
+                                        "obstacle": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+                                        "option": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" }
+                                    },
+                                    "required": ["kind", "obstacle"],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "kind": { "type": "string", "const": "round" },
+                                        "round": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+                                    },
+                                    "required": ["kind", "round"],
+                                    "additionalProperties": false
+                                }
+                            ]
+                        }
+                    },
+                    "onlyIf": { "$ref": "#/$defs/Condition" },
+                    "rollers": {
+                        "default": { "kind": "onePc" },
+                        "oneOf": [
+                            {
+                                "type": "object",
+                                "properties": { "kind": { "type": "string", "const": "onePc" } },
+                                "required": ["kind"],
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": { "kind": { "type": "string", "const": "everyPc" } },
+                                "required": ["kind"],
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "kind": { "type": "string", "const": "groupScored" },
+                                    "rules": {
+                                        "minItems": 1,
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "successes": {
+                                                    "type": "string",
+                                                    "enum": ["moreThanHalf", "exactlyHalf", "fewerThanHalf", "none"]
+                                                },
+                                                "degree": {
+                                                    "type": "string",
+                                                    "enum": ["criticalSuccess", "success", "failure", "criticalFailure"]
+                                                }
+                                            },
+                                            "required": ["successes", "degree"],
+                                            "additionalProperties": false
+                                        }
+                                    }
+                                },
+                                "required": ["kind", "rules"],
+                                "additionalProperties": false
+                            }
+                        ]
+                    },
+                    "blocks": { "default": "rollers", "type": "string", "enum": ["none", "rollers", "everyPc"] }
+                },
+                "required": ["id", "name"],
+                "additionalProperties": false
+            }
+        },
+        "opportunities": {
+            "default": [],
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+                    "name": { "type": "string", "minLength": 1 },
+                    "art": { "default": "", "type": "string" },
+                    "gmText": { "default": "", "type": "string" },
+                    "playerText": { "default": "", "type": "string" },
+                    "options": { "default": [], "type": "array", "items": { "$ref": "#/$defs/CheckOption" } },
+                    "results": {
+                        "default": {},
+                        "type": "object",
+                        "propertyNames": {
+                            "type": "string",
+                            "enum": ["criticalSuccess", "success", "failure", "criticalFailure"]
+                        },
+                        "additionalProperties": { "$ref": "#/$defs/Result" }
+                    },
+                    "automaticResult": { "$ref": "#/$defs/Result" },
+                    "availability": {
+                        "default": "once",
+                        "type": "string",
+                        "enum": ["once", "repeatable", "untilSuccess", "oncePerFight"]
+                    },
+                    "requirements": {
+                        "default": {},
+                        "type": "object",
+                        "properties": {
+                            "text": { "default": "", "type": "string" },
+                            "condition": { "$ref": "#/$defs/Condition" }
+                        },
+                        "additionalProperties": false
+                    }
+                },
+                "required": ["id", "name"],
+                "additionalProperties": false
+            }
+        },
+        "timers": {
+            "default": [],
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+                    "name": { "type": "string", "minLength": 1 },
+                    "rounds": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                    "gmText": { "default": "", "type": "string" },
+                    "playerText": { "default": "", "type": "string" },
+                    "effects": { "default": [], "type": "array", "items": { "$ref": "#/$defs/Effect" } },
+                    "startsWhen": {
+                        "type": "object",
+                        "properties": { "threshold": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" } },
+                        "required": ["threshold"],
+                        "additionalProperties": false
+                    }
+                },
+                "required": ["id", "name", "rounds"],
+                "additionalProperties": false
+            }
+        },
+        "edgeLibrary": {
+            "default": [],
+            "type": "array",
+            "items": {
+                "oneOf": [
+                    {
+                        "type": "object",
+                        "properties": {
+                            "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+                            "name": { "type": "string", "minLength": 1 },
+                            "playerText": { "default": "", "type": "string" },
+                            "gmTruth": { "default": "", "type": "string" },
+                            "restriction": {
+                                "type": "object",
+                                "properties": {
+                                    "text": { "type": "string", "minLength": 1 },
+                                    "targets": {
+                                        "default": [],
+                                        "type": "array",
+                                        "items": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" }
+                                    }
+                                },
+                                "required": ["text"],
+                                "additionalProperties": false
+                            },
+                            "kind": { "default": "good", "type": "string", "enum": ["good", "dud", "cursed"] }
+                        },
+                        "required": ["id", "name"],
+                        "additionalProperties": false
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+                            "name": { "type": "string", "minLength": 1 },
+                            "playerText": { "default": "", "type": "string" },
+                            "gmTruth": { "default": "", "type": "string" },
+                            "restriction": {
+                                "type": "object",
+                                "properties": {
+                                    "text": { "type": "string", "minLength": 1 },
+                                    "targets": {
+                                        "default": [],
+                                        "type": "array",
+                                        "items": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" }
+                                    }
+                                },
+                                "required": ["text"],
+                                "additionalProperties": false
+                            },
+                            "kind": { "type": "string", "const": "leaky" },
+                            "hiddenAp": {
+                                "type": "object",
+                                "properties": {
+                                    "amount": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                    },
+                                    "when": { "type": "string", "enum": ["gained", "spent"] }
+                                },
+                                "required": ["amount", "when"],
+                                "additionalProperties": false
+                            }
+                        },
+                        "required": ["id", "name", "kind", "hiddenAp"],
+                        "additionalProperties": false
+                    }
+                ]
+            }
+        },
+        "preparation": {
+            "default": {},
+            "type": "object",
+            "properties": {
+                "limits": {
+                    "default": {},
+                    "type": "object",
+                    "properties": {
+                        "perPc": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "perParty": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                    },
+                    "additionalProperties": false
+                },
+                "extraDays": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+                            "gmText": { "default": "", "type": "string" },
+                            "playerText": { "default": "", "type": "string" },
+                            "effects": { "default": [], "type": "array", "items": { "$ref": "#/$defs/Effect" } }
+                        },
+                        "required": ["id"],
+                        "additionalProperties": false
+                    }
+                },
+                "activities": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+                            "name": { "type": "string", "minLength": 1 },
+                            "uuid": { "type": "string", "minLength": 1 },
+                            "traits": { "default": [], "type": "array", "items": { "type": "string", "minLength": 1 } },
+                            "hidden": { "default": false, "type": "boolean" },
+                            "cost": { "default": "", "type": "string" },
+                            "requirements": {
+                                "default": {},
+                                "type": "object",
+                                "properties": {
+                                    "text": { "default": "", "type": "string" },
+                                    "condition": { "$ref": "#/$defs/Condition" }
+                                },
+                                "additionalProperties": false
+                            },
+                            "options": { "default": [], "type": "array", "items": { "$ref": "#/$defs/CheckOption" } },
+                            "maxAttempts": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                            "results": {
+                                "default": {},
+                                "type": "object",
+                                "propertyNames": {
+                                    "type": "string",
+                                    "enum": ["criticalSuccess", "success", "failure", "criticalFailure"]
+                                },
+                                "additionalProperties": {
+                                    "type": "object",
+                                    "properties": {
+                                        "gmText": { "default": "", "type": "string" },
+                                        "playerText": { "default": "", "type": "string" },
+                                        "effects": {
+                                            "default": [],
+                                            "type": "array",
+                                            "items": { "$ref": "#/$defs/Effect" }
+                                        },
+                                        "fakeAs": {
+                                            "type": "string",
+                                            "enum": ["criticalSuccess", "success", "failure", "criticalFailure"]
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                }
+                            }
+                        },
+                        "required": ["id", "name"],
+                        "additionalProperties": false
+                    }
+                }
+            },
+            "additionalProperties": false
+        },
+        "howItWorks": { "default": "", "type": "string" }
+    },
+    "required": ["schemaVersion", "awareness"],
+    "additionalProperties": false,
+    "$defs": {
+        "Effect": {
+            "oneOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "type": "string", "const": "ap" },
+                        "amount": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+                        "pool": { "default": "visible", "type": "string", "enum": ["visible", "hidden"] }
+                    },
+                    "required": ["kind", "amount"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": { "kind": { "type": "string", "const": "jumpToNextBand" } },
+                    "required": ["kind"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "type": "string", "const": "jumpToBand" },
+                        "band": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" }
+                    },
+                    "required": ["kind", "band"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "type": "string", "const": "ip" },
+                        "obstacle": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+                        "amount": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
+                    },
+                    "required": ["kind", "obstacle", "amount"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "type": "string", "const": "grantEdgePoint" },
+                        "edgePoint": {
+                            "anyOf": [
+                                { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+                                { "$ref": "#/$defs/EdgePoint" }
+                            ]
+                        }
+                    },
+                    "required": ["kind", "edgePoint"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "type": "string", "const": "startTimer" },
+                        "timer": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" }
+                    },
+                    "required": ["kind", "timer"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "type": "string", "const": "triggerComplication" },
+                        "complication": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" }
+                    },
+                    "required": ["kind", "complication"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "type": "string", "const": "setFlag" },
+                        "flag": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+                        "value": { "default": true, "type": "boolean" }
+                    },
+                    "required": ["kind", "flag"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "type": "string", "const": "bonusNote" },
+                        "text": { "type": "string", "minLength": 1 }
+                    },
+                    "required": ["kind", "text"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "type": "string", "const": "encounterNote" },
+                        "text": { "type": "string", "minLength": 1 }
+                    },
+                    "required": ["kind", "text"],
+                    "additionalProperties": false
+                }
+            ]
+        },
+        "EdgePoint": {
+            "oneOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "name": { "type": "string", "minLength": 1 },
+                        "playerText": { "default": "", "type": "string" },
+                        "gmTruth": { "default": "", "type": "string" },
+                        "restriction": {
+                            "type": "object",
+                            "properties": {
+                                "text": { "type": "string", "minLength": 1 },
+                                "targets": {
+                                    "default": [],
+                                    "type": "array",
+                                    "items": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" }
+                                }
+                            },
+                            "required": ["text"],
+                            "additionalProperties": false
+                        },
+                        "kind": { "default": "good", "type": "string", "enum": ["good", "dud", "cursed"] }
+                    },
+                    "required": ["name"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "name": { "type": "string", "minLength": 1 },
+                        "playerText": { "default": "", "type": "string" },
+                        "gmTruth": { "default": "", "type": "string" },
+                        "restriction": {
+                            "type": "object",
+                            "properties": {
+                                "text": { "type": "string", "minLength": 1 },
+                                "targets": {
+                                    "default": [],
+                                    "type": "array",
+                                    "items": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" }
+                                }
+                            },
+                            "required": ["text"],
+                            "additionalProperties": false
+                        },
+                        "kind": { "type": "string", "const": "leaky" },
+                        "hiddenAp": {
+                            "type": "object",
+                            "properties": {
+                                "amount": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                },
+                                "when": { "type": "string", "enum": ["gained", "spent"] }
+                            },
+                            "required": ["amount", "when"],
+                            "additionalProperties": false
+                        }
+                    },
+                    "required": ["name", "kind", "hiddenAp"],
+                    "additionalProperties": false
+                }
+            ]
+        },
+        "ScaledNumber": {
+            "anyOf": [
+                { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                {
+                    "type": "object",
+                    "properties": {
+                        "base": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "add": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+                        "beyond": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                    },
+                    "required": ["base", "add", "beyond"],
+                    "additionalProperties": false
+                }
+            ]
+        },
+        "Condition": {
+            "oneOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "type": "string", "const": "all" },
+                        "conditions": { "type": "array", "items": { "$ref": "#/$defs/Condition" } }
+                    },
+                    "required": ["kind", "conditions"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "type": "string", "const": "any" },
+                        "conditions": { "type": "array", "items": { "$ref": "#/$defs/Condition" } }
+                    },
+                    "required": ["kind", "conditions"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "type": "string", "const": "not" },
+                        "condition": { "$ref": "#/$defs/Condition" }
+                    },
+                    "required": ["kind", "condition"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "type": "string", "const": "flag" },
+                        "flag": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+                        "value": { "default": true, "type": "boolean" }
+                    },
+                    "required": ["kind", "flag"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "type": "string", "const": "obstacleOvercome" },
+                        "obstacle": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" }
+                    },
+                    "required": ["kind", "obstacle"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "type": "string", "const": "objectiveComplete" },
+                        "objective": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" }
+                    },
+                    "required": ["kind", "objective"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "type": "string", "const": "successOnObstacle" },
+                        "obstacle": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" }
+                    },
+                    "required": ["kind", "obstacle"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "type": "string", "const": "successOnOption" },
+                        "element": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+                        "option": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" }
+                    },
+                    "required": ["kind", "element", "option"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "type": "string", "const": "apAtLeast" },
+                        "ap": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                    },
+                    "required": ["kind", "ap"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "type": "string", "const": "apBelow" },
+                        "ap": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                    },
+                    "required": ["kind", "ap"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "type": "string", "const": "bandReached" },
+                        "band": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" }
+                    },
+                    "required": ["kind", "band"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "type": "string", "const": "thresholdReached" },
+                        "threshold": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" }
+                    },
+                    "required": ["kind", "threshold"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "type": "string", "const": "activitySucceeded" },
+                        "activity": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" }
+                    },
+                    "required": ["kind", "activity"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "type": "string", "const": "roundAtLeast" },
+                        "round": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                    },
+                    "required": ["kind", "round"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "type": "string", "const": "unspentEdgePoints" },
+                        "equals": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                    },
+                    "required": ["kind", "equals"],
+                    "additionalProperties": false
+                }
+            ]
+        },
+        "CheckOption": {
+            "type": "object",
+            "properties": {
+                "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+                "roll": {
+                    "oneOf": [
+                        {
+                            "type": "object",
+                            "properties": {
+                                "kind": { "type": "string", "const": "skill" },
+                                "skill": {
+                                    "type": "string",
+                                    "enum": [
+                                        "acrobatics",
+                                        "arcana",
+                                        "athletics",
+                                        "crafting",
+                                        "deception",
+                                        "diplomacy",
+                                        "intimidation",
+                                        "medicine",
+                                        "nature",
+                                        "occultism",
+                                        "performance",
+                                        "religion",
+                                        "society",
+                                        "stealth",
+                                        "survival",
+                                        "thievery"
+                                    ]
+                                }
+                            },
+                            "required": ["kind", "skill"],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": { "kind": { "type": "string", "const": "perception" } },
+                            "required": ["kind"],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "kind": { "type": "string", "const": "save" },
+                                "save": { "type": "string", "enum": ["fortitude", "reflex", "will"] }
+                            },
+                            "required": ["kind", "save"],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "kind": { "type": "string", "const": "lore" },
+                                "name": { "type": "string", "minLength": 1 }
+                            },
+                            "required": ["kind", "name"],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": { "kind": { "type": "string", "const": "flat" } },
+                            "required": ["kind"],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "kind": { "type": "string", "const": "action" },
+                                "action": { "type": "string", "minLength": 1 },
+                                "variant": { "type": "string", "minLength": 1 }
+                            },
+                            "required": ["kind", "action"],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": { "kind": { "type": "string", "const": "strike" } },
+                            "required": ["kind"],
+                            "additionalProperties": false
+                        }
+                    ]
+                },
+                "dc": { "default": { "kind": "level" }, "$ref": "#/$defs/Dc" },
+                "approach": { "default": "", "type": "string" },
+                "difficulty": { "default": "auto", "type": "string", "enum": ["easier", "harder", "none", "auto"] },
+                "secret": { "default": false, "type": "boolean" },
+                "onSuccess": { "default": [], "type": "array", "items": { "$ref": "#/$defs/Effect" } },
+                "dcOverrides": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": { "when": { "$ref": "#/$defs/Condition" }, "dc": { "$ref": "#/$defs/Dc" } },
+                        "required": ["when", "dc"],
+                        "additionalProperties": false
+                    }
+                },
+                "closedWhen": { "$ref": "#/$defs/Condition" }
+            },
+            "required": ["id", "roll"],
+            "additionalProperties": false
+        },
+        "Dc": {
+            "oneOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "type": "string", "const": "fixed" },
+                        "value": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
+                    },
+                    "required": ["kind", "value"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "type": "string", "const": "level" },
+                        "adjustment": {
+                            "default": "standard",
+                            "type": "string",
+                            "enum": [
+                                "incrediblyEasy",
+                                "veryEasy",
+                                "easy",
+                                "standard",
+                                "hard",
+                                "veryHard",
+                                "incrediblyHard"
+                            ]
+                        }
+                    },
+                    "required": ["kind"],
+                    "additionalProperties": false
+                }
+            ]
+        },
+        "Result": {
+            "type": "object",
+            "properties": {
+                "gmText": { "default": "", "type": "string" },
+                "playerText": { "default": "", "type": "string" },
+                "effects": { "default": [], "type": "array", "items": { "$ref": "#/$defs/Effect" } }
+            },
+            "additionalProperties": false
+        }
+    }
+}

@@ -12,11 +12,13 @@
         "lint": "eslint .",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
-        "test": "vitest run"
+        "test": "vitest run",
+        "schema": "node --experimental-strip-types build/write-schema.ts"
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",
         "@types/node": "^26.6.11",
+        "ajv": "^8.20.0",
         "eslint": "^10.16.0",
         "eslint-config-prettier": "^10.2.0",
         "prettier": "^3.10.2",
