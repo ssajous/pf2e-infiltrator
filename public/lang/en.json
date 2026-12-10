@@ -265,7 +265,6 @@
             "ClearOvercome": "Clear the mark",
             "MarkOvercome": "Mark overcome",
             "Done": "Done",
-            "Blocked": "Held up by a complication",
             "Pending": "Owed effects",
             "Availability": {
                 "once": "Once",
@@ -381,7 +380,8 @@
             "ShowTo": "Show to",
             "Everyone": "Everyone",
             "PlayersSee": "Players see:",
-            "NothingShown": "No cards shown"
+            "NothingShown": "No cards shown",
+            "BlockedBy": "Held up by {complications}"
         },
         "Card": {
             "Roll": "Roll",

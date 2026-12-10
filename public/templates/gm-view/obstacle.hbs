@@ -28,7 +28,7 @@
         <div class="gm-row gm-pcs">
             {{#each pcs}}
                 <button type="button" class="gm-pc {{ifThen picked "is-picked" ""}} {{ifThen done "is-done" ""}} {{ifThen blocked "is-blocked" ""}}" data-action="pickPc" data-element="{{../id}}" data-pc="{{id}}" aria-pressed="{{picked}}">
-                    {{#if done}}<i class="fa-solid fa-check" title="{{localize "PF2EInfiltrator.GmView.Done"}}"></i> {{/if}}{{#if blocked}}<i class="fa-solid fa-ban" title="{{localize "PF2EInfiltrator.GmView.Blocked"}}"></i> {{/if}}{{name}} {{ip}}/{{../need}}
+                    {{#if done}}<i class="fa-solid fa-check" title="{{localize "PF2EInfiltrator.GmView.Done"}}"></i> {{/if}}{{#if blocked}}<i class="fa-solid fa-ban" data-tooltip="{{localize "PF2EInfiltrator.GmView.BlockedBy" complications=blockedBy}}"></i> {{/if}}{{name}} {{ip}}/{{../need}}
                 </button>
             {{/each}}
             {{#if needsPc}}<span class="gm-label">{{localize "PF2EInfiltrator.GmView.PickPcFirst"}}</span>{{/if}}

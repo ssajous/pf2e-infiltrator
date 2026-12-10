@@ -27,8 +27,8 @@
     <section class="gm-panel gm-has-acted gm-row">
         <span class="gm-label">{{localize "PF2EInfiltrator.GmView.HasActed"}}</span>
         {{#each hasActed}}
-            <button type="button" class="gm-pc {{ifThen acted "is-done" ""}}" data-action="toggleHasActed" data-pc="{{id}}" data-acted="{{acted}}" aria-pressed="{{acted}}">
-                {{#if acted}}<i class="fa-solid fa-check"></i> {{/if}}{{name}}
+            <button type="button" class="gm-pc {{ifThen acted "is-done" ""}} {{ifThen blocked "is-blocked" ""}}" data-action="toggleHasActed" data-pc="{{id}}" data-acted="{{acted}}" aria-pressed="{{acted}}" {{#if blocked}}data-tooltip="{{localize "PF2EInfiltrator.GmView.BlockedBy" complications=blockedBy}}"{{/if}}>
+                {{#if acted}}<i class="fa-solid fa-check"></i> {{/if}}{{#if blocked}}<i class="fa-solid fa-ban"></i> {{/if}}{{name}}
             </button>
         {{/each}}
     </section>

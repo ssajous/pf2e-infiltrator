@@ -21,6 +21,8 @@ export interface ObstaclePcChip extends PcChip {
     done: boolean;
     /** A waiting complication keeps this PC from working on obstacles. */
     blocked: boolean;
+    /** The waiting complications that hold the PC up, by name. */
+    blockedBy?: string;
 }
 
 export interface ObstacleRow {
@@ -106,14 +108,27 @@ export function edgePointNames({ state }: GmViewInput, ids: readonly string[]): 
     return state.edgePoints.filter(({ id }) => ids.includes(id)).map(({ edgePoint }) => edgePoint.name);
 }
 
-function blockedPcs({ state }: GmViewInput): Set<string> {
-    return new Set(Object.values(state.complications).flatMap(({ active, blocked }) => (active ? blocked : [])));
+/** The waiting complications that block each PC, by name: a PC blocked by none is not listed. */
+export function blockingComplications({ design, state }: GmViewInput): Map<string, string[]> {
+    const blocking = new Map<string, string[]>();
+    for (const { id, name } of design.complications) {
+        const { active, blocked } = state.complications[id];
+        if (!active) continue;
+        for (const pc of blocked) blocking.set(pc, [...(blocking.get(pc) ?? []), name]);
+    }
+    return blocking;
+}
+
+/** A PC's blocked mark: whether a waiting complication holds them up, and which, for a tooltip. */
+export function blockedBy(blocking: Map<string, string[]>, pc: string): { blocked: boolean; blockedBy?: string } {
+    const names = blocking.get(pc);
+    return names ? { blocked: true, blockedBy: names.join(', ') } : { blocked: false };
 }
 
 function obstaclePcs(input: GmViewInput, obstacle: Obstacle): ObstaclePcChip[] {
     const state = input.state.obstacles[obstacle.id];
     if (state.scope !== 'individual') return [];
-    const blocked = blockedPcs(input);
+    const blocking = blockingComplications(input);
     const picked = pickedMember(input.members, input.pickedPcs, obstacle.id);
     return input.members.map(({ id, name }) => ({
         id,
@@ -121,7 +136,7 @@ function obstaclePcs(input: GmViewInput, obstacle: Obstacle): ObstaclePcChip[] {
         picked: id === picked,
         ip: state.pcs[id]?.ip ?? 0,
         done: state.pcs[id]?.done ?? false,
-        blocked: blocked.has(id),
+        ...blockedBy(blocking, id),
     }));
 }
 
