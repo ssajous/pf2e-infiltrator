@@ -276,6 +276,7 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
 
     override async _onRender(context: ApplicationRenderContext, options: ApplicationRenderOptions): Promise<void> {
         await super._onRender(context, options);
+        this.#keepBannersOpen();
         const root = this.element.querySelector<HTMLElement>('.gm-estimate .pf2e-infiltrator-feasibility-mount');
         const input = (context as GmViewContext).input;
         // A part render that left the estimate alone keeps the panel it drew.
@@ -289,6 +290,20 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
             { design: input.design, partyFound: input.partyFound },
             this.feasibilityInputs,
         );
+    }
+
+    /** The success and failure banners the GM opened, so a re-render (any change to the run) keeps them open. */
+    readonly openBanners = new Set<string>();
+
+    #keepBannersOpen(): void {
+        for (const banner of this.element.querySelectorAll<HTMLDetailsElement>('details[data-banner]')) {
+            const kind = banner.dataset.banner ?? '';
+            banner.open = this.openBanners.has(kind);
+            banner.addEventListener('toggle', () => {
+                if (banner.open) this.openBanners.add(kind);
+                else this.openBanners.delete(kind);
+            });
+        }
     }
 
     override _onClose(options: object): void {

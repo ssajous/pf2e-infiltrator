@@ -517,7 +517,8 @@
 }
 
 /* Result buttons for something locked, closed, unavailable or past a limit: still live, visibly subdued. */
-.pf2e-infiltrator .gm-degrees.is-subdued {
+.pf2e-infiltrator .gm-degrees.is-subdued,
+.pf2e-infiltrator button.is-subdued {
     opacity: 0.55;
     filter: grayscale(0.6);
 }
