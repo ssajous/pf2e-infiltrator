@@ -37,6 +37,8 @@ export const API_PROBLEMS = [
     'notPreparing',
     'unknownReason',
     'unknownBand',
+    'unknownTimer',
+    'timerNotIdle',
     'unknownElement',
     'unknownOption',
     'degreeNeeded',
@@ -162,6 +164,12 @@ export const reasonProblem = (design: Design, reason: string): ApiProblem | unde
 
 export const bandProblem = (design: Design, band: string): ApiProblem | undefined =>
     design.awareness.bands.some(({ id }) => id === band) ? undefined : problem('unknownBand', { id: band });
+
+/** A timer started by hand must be one of the design's, and idle: one running or fired has its start already. */
+export function timerProblem(design: Design, state: RunState, timer: string): ApiProblem | undefined {
+    if (!design.timers.some(({ id }) => id === timer)) return problem('unknownTimer', { id: timer });
+    return state.timers[timer]?.status === 'idle' ? undefined : problem('timerNotIdle', { id: timer });
+}
 
 /** A PC named by a call must be one of the party's members. */
 export const memberProblem = (members: PartyMember[], pc: string | undefined): ApiProblem | undefined =>

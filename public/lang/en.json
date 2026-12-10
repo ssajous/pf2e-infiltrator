@@ -396,7 +396,9 @@
             },
             "CancelTimer": "Cancel",
             "CancelTimerHint": "Stop this timer before it fires",
-            "StaleControl": "That control was out of date, so nothing was done. The view has been drawn again: try once more."
+            "StaleControl": "That control was out of date, so nothing was done. The view has been drawn again: try once more.",
+            "StartTimerByHand": "Start a timer",
+            "StartTimer": "Start"
         },
         "Card": {
             "Roll": "Roll",
@@ -1516,7 +1518,9 @@
                 "unknownInfiltration": "The export has no infiltration event {id}.",
                 "noCheck": "{id} has no check: leave the degree out to apply its automatic result.",
                 "designPageMissing": "Foundry imported the journal but kept no design page: the source has no page of the design type.",
-                "designPageRefused": "Foundry refused the design page while importing it: the browser console says why."
+                "designPageRefused": "Foundry refused the design page while importing it: the browser console says why.",
+                "unknownTimer": "The design has no timer {id}.",
+                "timerNotIdle": "Timer {id} is running or has fired already: only an idle timer can be started."
             },
             "DesignPageName": "Design"
         },

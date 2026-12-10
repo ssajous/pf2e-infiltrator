@@ -15,6 +15,7 @@ type Calls =
     | 'undo'
     | 'state'
     | 'checkDesign'
+    | 'startTimer'
     | 'convertSubsystemsExport'
     | 'importSubsystemsExport'
     | 'estimateFeasibility'

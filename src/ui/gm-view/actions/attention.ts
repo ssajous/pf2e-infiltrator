@@ -1,5 +1,5 @@
 import { localize } from '../../../foundry/i18n';
-import { applyTimer, dismissComplication, dismissTimer, resolveGroup } from '../../../foundry/commands';
+import { applyTimer, dismissComplication, dismissTimer, resolveGroup, startTimer } from '../../../foundry/commands';
 import { setHasActed, setUndone } from '../../../foundry/run-store';
 import {
     complicationPcEvent,
@@ -84,6 +84,14 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
     async triggerComplication() {
         const complication = chosenTrigger(this.design?.complications ?? [], this.triggerChoice);
         if (complication) await this.append((stamp) => complicationTriggeredEvent(stamp, complication));
+    },
+    async startTimer() {
+        const timers = (this.design?.timers ?? []).filter(
+            ({ id }) => this.reading?.state.timers[id]?.status === 'idle',
+        );
+        const timer = chosenTrigger(timers, this.timerChoice);
+        const runPage = this.runPage;
+        if (timer && runPage) await startTimer(runPage, timer);
     },
     async applyTimer(_event, target) {
         const timer = dataOf(target, 'timer');

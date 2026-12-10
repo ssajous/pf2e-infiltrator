@@ -11,6 +11,7 @@ import {
     startEvent,
     timerDismissedEvent,
     timerEffectsAppliedEvent,
+    timerStartEvent,
     type FiredTimerSeen,
     type LiveTimerSeen,
     type WaitingComplicationSeen,
@@ -41,6 +42,10 @@ export const jumpToBand = (runPage: JournalEntryPage, band: string): Appended =>
  * A dismissal or an Apply names the state the GM acted on (`seen`, from the state the GM view last drew), so that
  * replay applies it only to that state: undoing what came before it never makes it act on something else.
  */
+
+/** Starts an idle timer by hand. Replay declines it for a timer already running or fired. */
+export const startTimer = (runPage: JournalEntryPage, timer: string): Appended =>
+    appendEvent(runPage, (stamp) => timerStartEvent(stamp, timer));
 
 /** Applies a fired timer's effects: the firing seen, and no later one. */
 export const applyTimer = (runPage: JournalEntryPage, timer: string, seen: FiredTimerSeen): Appended =>

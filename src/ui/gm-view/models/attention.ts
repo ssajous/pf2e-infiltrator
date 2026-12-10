@@ -171,6 +171,21 @@ export function triggerChoices({ design, state, triggerChoice }: GmViewInput): T
     }));
 }
 
+/** A timer the GM can start by hand: one that is idle, neither running nor fired. */
+export interface TimerChoice {
+    id: string;
+    name: string;
+    /** The one the GM picked, or the first when none is. */
+    selected: boolean;
+}
+
+/** The idle timers, for the Start picker beside the trigger picker. */
+export function idleTimerChoices({ design, state, timerChoice }: GmViewInput): TimerChoice[] {
+    const idle = design.timers.filter(({ id }) => state.timers[id].status === 'idle');
+    const chosen = chosenTrigger(idle, timerChoice);
+    return idle.map(({ id, name }) => ({ id, name, selected: id === chosen }));
+}
+
 interface ActiveTimer {
     id: string;
     name: string;

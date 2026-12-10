@@ -14,6 +14,7 @@ import {
     endRound as endRoundCommand,
     grantEdgePoint as grantCommand,
     jumpToBand,
+    startTimer as startTimerCommand,
     resolveGroup,
 } from '../foundry/commands';
 import { createDesignJournal, readDesign } from '../foundry/design';
@@ -79,6 +80,7 @@ import {
     resultChoice,
     resultSchema,
     startOptionProblem,
+    timerProblem,
     usersProblem,
 } from './arguments';
 
@@ -120,6 +122,8 @@ export interface InfiltratorApi {
     addAp(change: { pool: ApPool; amount: number } | { reason: string }, options?: RunOption): Promise<string>;
     /** Jumps to a band by its id, as the GM view's Jump does. It does not ask about one jump per encounter. */
     jump(band: string, options?: RunOption): Promise<string>;
+    /** Starts an idle timer by its id, as the GM view's Start does. Resolves to the event's id. */
+    startTimer(timer: string, options?: RunOption): Promise<string>;
     /**
      * Applies a result on an obstacle, a complication, an opportunity or a preparation activity, as chat Apply does.
      * `pc` is required where the result is one PC's (an individual obstacle, most complications, preparation). Leave
@@ -363,6 +367,13 @@ const api: InfiltratorApi = {
             return appended(addApForReason(page, args.reason));
         }
         return appended(addApCommand(page, args.pool, args.amount));
+    },
+
+    async startTimer(timer, options) {
+        asGm();
+        const { page, view } = runAt(optionsOf(OPTIONS.run, options).run);
+        refuseIf(timerProblem(view.design, view.state, timer));
+        return appended(startTimerCommand(page, timer));
     },
 
     async jump(band, options) {

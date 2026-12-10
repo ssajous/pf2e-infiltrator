@@ -5,7 +5,7 @@ import { degreeSchema } from '../../rules/schema/common';
 import { apPoolSchema } from '../../rules/schema/effects';
 import { warningMessage } from '../design-messages';
 import { rollLabel, targetLabel } from '../roll-labels';
-import { activeTimers, attentionModel, triggerChoices } from './models/attention';
+import { activeTimers, attentionModel, idleTimerChoices, triggerChoices } from './models/attention';
 import { designCheckModel } from './models/design-check';
 import type { GmViewInput } from './models/input';
 import { logModel, remindersModel } from './models/log';
@@ -85,6 +85,7 @@ async function rightContext(input: GmViewInput): Promise<ApplicationRenderContex
     return {
         attention,
         triggerChoices: triggerChoices(input),
+        timerChoices: idleTimerChoices(input),
         activeTimers: timers,
         hasActed: hasActedModel(input),
         reminders: remindersModel(input),

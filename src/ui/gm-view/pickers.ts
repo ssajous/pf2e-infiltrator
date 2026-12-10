@@ -3,6 +3,7 @@
 // its handler cannot drift apart unnoticed.
 export const PICKERS = {
     trigger: { keyed: false },
+    timer: { keyed: false },
     successes: { keyed: true },
     libraryHolder: { keyed: true },
     showTo: { keyed: true },

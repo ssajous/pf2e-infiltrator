@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { activeTimers, attentionModel, triggerChoices } from '../../../src/ui/gm-view/models/attention';
+import {
+    activeTimers,
+    attentionModel,
+    idleTimerChoices,
+    triggerChoices,
+} from '../../../src/ui/gm-view/models/attention';
 import { adjustAp, complicationPc, complicationResolved, endRound, result, start } from '../../rules/reducer/helpers';
 import { example, inputOf, run } from './helpers';
 import { reduce } from '../../../src/rules/reducer';
@@ -168,5 +173,15 @@ describe('the PC picker of a complication', () => {
         const state = run(start('quiet-night'), adjustAp('visible', 7));
         const lamps = attentionModel(inputOf(state)).find((row) => row.id === 'lamps-relit');
         expect(lamps?.kind === 'complication' && lamps.pcs).toEqual([]);
+    });
+});
+
+describe('the timers the GM can start by hand', () => {
+    it('are the idle ones, the first picked unless the GM chose another', () => {
+        expect(idleTimerChoices(inputOf(run(start('quiet-night')))).map(({ id, selected }) => [id, selected])).toEqual([
+            ['watch-sergeant', true],
+            ['ledger-moved', false],
+        ]);
+        expect(idleTimerChoices(inputOf(run(start('quiet-night'), adjustAp('visible', 10))))).toEqual([]);
     });
 });

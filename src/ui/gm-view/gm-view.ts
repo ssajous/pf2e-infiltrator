@@ -100,6 +100,9 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
     /** The complication picked to trigger by hand. */
     triggerChoice: string | undefined;
 
+    /** The idle timer picked to start by hand. */
+    timerChoice: string | undefined;
+
     /** The holder picked for the next grant from each library entry. */
     readonly libraryHolders = new Map<string, string>();
 
@@ -191,6 +194,7 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
             hasActed: view.run.hasActed,
             groupSuccesses: this.groupSuccesses,
             triggerChoice: this.triggerChoice,
+            timerChoice: this.timerChoice,
             libraryHolders: this.libraryHolders,
             followUpTargets: this.followUpTargets,
             followedUp: this.followedUp,
@@ -239,6 +243,9 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
     readonly #pickers: Record<Picker, (key: string, value: string) => void | Promise<unknown>> = {
         trigger: (_key, value) => {
             this.triggerChoice = value;
+        },
+        timer: (_key, value) => {
+            this.timerChoice = value;
         },
         successes: (key, value) => {
             this.groupSuccesses.set(key, Number(value));

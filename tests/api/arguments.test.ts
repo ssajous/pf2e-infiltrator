@@ -20,6 +20,7 @@ import {
     groupProblem,
     resultChoice,
     startOptionProblem,
+    timerProblem,
     usersProblem,
 } from '../../src/api/arguments';
 import { design as designOf } from '../rules/helpers';
@@ -257,5 +258,14 @@ describe('options merged over defaults', () => {
         const parsedOptions = parsed(OPTIONS.estimate, { partySize: undefined, level: 3 });
         if (isProblem(parsedOptions) || !parsedOptions) expect.fail();
         expect({ partySize: 4, level: 1, ...givenOptions(parsedOptions) }).toEqual({ partySize: 4, level: 3 });
+    });
+});
+
+describe('a timer started by hand', () => {
+    it("must be one of the design's, and idle", () => {
+        expect(timerProblem(example, run(start('quiet-night')), 'watch-sergeant')).toBeUndefined();
+        expect(timerProblem(example, run(start('quiet-night')), 'nope')).toMatchObject({ code: 'unknownTimer' });
+        const roused = run(start('quiet-night'), adjustAp('visible', 10));
+        expect(timerProblem(example, roused, 'watch-sergeant')).toMatchObject({ code: 'timerNotIdle' });
     });
 });
