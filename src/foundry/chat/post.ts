@@ -1,5 +1,6 @@
 import { MODULE_ID } from '../../constants';
 import { format, localize, wordedValue } from '../i18n';
+import { playersOf } from '../players';
 import type { ChatCard } from './cards-model';
 
 const CARD_TEMPLATE = `modules/${MODULE_ID}/templates/chat/card.hbs`;
@@ -9,12 +10,6 @@ const gmIds = (): string[] => game.users.filter((user) => user.isGM).map(({ id }
 
 const words = (data: ChatCard['data']) =>
     Object.fromEntries(Object.entries(data).map(([key, value]) => [key, wordedValue(key, value) ?? value]));
-
-/** The players who own any of these PCs. */
-const playersOf = (pcs: string[]): string[] =>
-    game.users
-        .filter((user) => !user.isGM && pcs.some((pc) => game.actors.get(pc)?.testUserPermission(user, 'OWNER')))
-        .map(({ id }) => id);
 
 async function post(card: ChatCard): Promise<void> {
     const content = await foundry.applications.handlebars.renderTemplate(CARD_TEMPLATE, {

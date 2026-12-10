@@ -7,6 +7,7 @@ import { type PlayerCard, type WayThrough, cardDcs, playerCard, wayLink } from '
 import { statusStrip } from '../../rules/player-view';
 import type { RollLink } from '../../rules/roll-links';
 import type { CardSubject } from '../../rules/schema/card';
+import { pcsPlayedBy } from '../../foundry/players';
 import { nameLookup } from '../gm-view/models/names';
 import { rollLabel, targetLabel } from '../roll-labels';
 import { CARD_KIND_TEMPLATES } from './card-kinds';
@@ -18,7 +19,7 @@ function viewer(): CardViewer {
     const character = game.user.character;
     return {
         isGm: game.user.isGM,
-        pcs: character ? [character.id] : [],
+        pcs: pcsPlayedBy(game.user),
         hasStatistic: (statistic) => character?.skills?.[statistic] !== undefined,
     };
 }

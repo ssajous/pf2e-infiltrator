@@ -253,8 +253,6 @@ declare namespace foundry {
             ownership: Record<string, OwnershipLevel>;
             update(data: FoundryData): Promise<this | undefined>;
             delete(): Promise<this | undefined>;
-            /** `common/abstract/document.mjs`: whether a user has at least this ownership level. */
-            testUserPermission(user: User, permission: 'OBSERVER' | 'OWNER'): boolean;
             /** `client/documents/abstract/client-document.mjs:1117`: replaces this document with an exported one. */
             importFromJSON(json: string): Promise<this>;
         }
