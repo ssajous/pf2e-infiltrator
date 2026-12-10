@@ -77,6 +77,7 @@ describe('formAt', () => {
             label: 'Editor.Design.obstacles.name.Label',
             hint: 'Editor.Design.obstacles.name.Hint',
             optional: false,
+            seen: expect.any(String),
             control: 'text',
             form: 'line',
             required: true,

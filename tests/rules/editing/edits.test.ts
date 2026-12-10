@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkDesign } from '../../../src/rules/checker';
-import { blankDesign, formAt, pointerChoices } from '../../../src/rules/editing';
+import { blankDesign, describeDesignFields, elementPath, formAt, pointerChoices } from '../../../src/rules/editing';
 import { parseDesign } from '../../../src/rules/schema/design';
 import { design as designOf, twoOptions } from '../helpers';
 import { edit, edited, exampleDesign, refusal } from './helpers';
@@ -9,6 +9,16 @@ const blank = blankDesign();
 const example = exampleDesign();
 const add = (path: string, text?: string, as?: string) => ({ kind: 'add' as const, path, text, as });
 const set = (path: string, value: unknown) => ({ kind: 'set' as const, path, value });
+
+describe('the description every caller is handed', () => {
+    it('cannot be changed by any of them', () => {
+        const { root, definitions } = describeDesignFields();
+        expect(Object.isFrozen(root)).toBe(true);
+        expect(Object.isFrozen(definitions.Effect)).toBe(true);
+        expect(root.control === 'group' && Object.isFrozen(root.fields.obstacles)).toBe(true);
+        expect(() => Object.assign(root, { label: 'x' })).toThrow();
+    });
+});
 
 describe('blankDesign', () => {
     it('is the smallest design that parses, with every default filled in and nothing for the checker to say', () => {
@@ -66,7 +76,161 @@ describe.each(['constructor', 'toString', '__proto__', 'hasOwnProperty'])('a pat
     });
 });
 
+describe('a design in which two elements of a list have the same id', () => {
+    const gate = (name: string) => ({ id: 'gate', name, scope: 'group' as const, ip: 1, options: twoOptions() });
+    const twice = designOf({ obstacles: [gate('First'), gate('Second'), { ...gate('Third'), id: 'wall' }] });
+    const paths = (design: typeof twice) => {
+        const obstacles = formAt(design, 'obstacles');
+        return obstacles?.control === 'list' ? obstacles.items.map(({ path }) => path) : [];
+    };
+
+    it('names each of the two by its position, so that no two items have one path', () => {
+        expect(paths(twice)).toEqual(['obstacles.#0', 'obstacles.#1', 'obstacles.wall']);
+        expect(formAt(twice, 'obstacles.gate')).toBeUndefined();
+        expect(refusal(twice, set('obstacles.gate.name', 'x'))).toMatchObject([{ code: 'unknownPath' }]);
+        expect(elementPath(twice, 'wall')).toBe('obstacles.wall');
+    });
+
+    it('edits the one that the path names, and can be repaired by renaming it', () => {
+        expect(edited(twice, set('obstacles.#1.name', 'Changed')).obstacles.map(({ name }) => name)).toEqual([
+            'First',
+            'Changed',
+            'Third',
+        ]);
+        expect(edited(twice, { kind: 'remove', path: 'obstacles.#1' }).obstacles.map(({ name }) => name)).toEqual([
+            'First',
+            'Third',
+        ]);
+        const copied = edit(twice, { kind: 'duplicate', path: 'obstacles.#1' });
+        expect(copied.ok && copied.design.obstacles.map(({ id, name }) => [id, name])[2]).toEqual(['gate-2', 'Second']);
+        const repaired = edit(twice, { kind: 'rename', path: 'obstacles.#1', id: 'back-gate' });
+        expect(repaired).toMatchObject({ ok: true, path: 'obstacles.back-gate' });
+        expect(repaired.ok && paths(repaired.design)).toEqual([
+            'obstacles.gate',
+            'obstacles.back-gate',
+            'obstacles.wall',
+        ]);
+    });
+
+    it('takes a position for an item that could be named by its id too', () => {
+        expect(edited(twice, set('obstacles.#2.name', 'Wall')).obstacles[2].name).toBe('Wall');
+        expect(refusal(twice, set('obstacles.#3.name', 'x'))).toMatchObject([{ code: 'unknownPath' }]);
+    });
+});
+
+describe('an edit made from a form that the design has moved on from', () => {
+    const effects = [1, 2, 3].map((amount) => ({ kind: 'ap' as const, amount }));
+    const timed = designOf({ timers: [{ id: 'bell', name: 'Bell', rounds: 1, effects }] });
+    const seenAt = (design: typeof timed, path: string) => formAt(design, path)?.seen ?? '';
+
+    it('is refused as stale when another item now sits at the position its path counts to', () => {
+        const held = {
+            ...set('timers.bell.effects.1.amount', 20),
+            seen: seenAt(timed, 'timers.bell.effects.1.amount'),
+        };
+        const moved = edited(timed, { kind: 'remove', path: 'timers.bell.effects.0' });
+        expect(refusal(moved, held)).toEqual([
+            {
+                path: [],
+                code: 'stale',
+                data: { path: 'timers.bell.effects.1.amount' },
+                field: 'timers.bell.effects.1.amount',
+            },
+        ]);
+        expect(edited(timed, held).timers[0].effects).toMatchObject([{ amount: 1 }, { amount: 20 }, { amount: 3 }]);
+    });
+
+    it('is refused as stale by the item at the position, even when the value it sets reads the same there', () => {
+        const alike = [
+            { kind: 'ap' as const, amount: 1 },
+            { kind: 'ap' as const, amount: 2 },
+            { kind: 'ap' as const, amount: 2, pool: 'hidden' as const },
+        ];
+        const before = designOf({ timers: [{ id: 'bell', name: 'Bell', rounds: 1, effects: alike }] });
+        const held = {
+            ...set('timers.bell.effects.1.amount', 9),
+            seen: seenAt(before, 'timers.bell.effects.1.amount'),
+        };
+        const moved = edited(before, { kind: 'remove', path: 'timers.bell.effects.0' });
+        expect(refusal(moved, held)).toMatchObject([{ code: 'stale' }]);
+    });
+
+    it('is refused as stale when the value it sets has been changed meanwhile, and for every kind of edit', () => {
+        const seen = seenAt(timed, 'timers.bell');
+        const renamed = edited(timed, set('timers.bell.name', 'Gong'));
+        for (const change of [
+            { kind: 'remove' as const, path: 'timers.bell', seen },
+            { kind: 'duplicate' as const, path: 'timers.bell', seen },
+            { kind: 'move' as const, path: 'timers.bell', to: 0, seen },
+            { kind: 'rename' as const, path: 'timers.bell', id: 'gong', seen },
+        ]) {
+            expect(refusal(renamed, change)).toMatchObject([{ code: 'stale' }]);
+            expect(edit(timed, change).ok).toBe(true);
+        }
+        const name = { ...set('timers.bell.name', 'Chime'), seen: seenAt(timed, 'timers.bell.name') };
+        expect(refusal(renamed, name)).toMatchObject([{ code: 'stale' }]);
+    });
+
+    it('is made when what it was made from is still there, whatever else has changed', () => {
+        const held = { ...set('timers.bell.name', 'Chime'), seen: seenAt(timed, 'timers.bell.name') };
+        const elsewhere = edited(timed, add('flags', 'Flag'), set('timers.bell.rounds', 4));
+        expect(edited(elsewhere, held).timers[0]).toMatchObject({ name: 'Chime', rounds: 4 });
+    });
+
+    it('is made on whatever the path leads to when it says nothing of what it saw', () => {
+        const moved = edited(timed, { kind: 'remove', path: 'timers.bell.effects.0' });
+        expect(edited(moved, set('timers.bell.effects.1.amount', 20)).timers[0].effects).toMatchObject([
+            { amount: 2 },
+            { amount: 20 },
+        ]);
+    });
+});
+
 describe('set', () => {
+    it('sets a single value only: a whole element, list or group is refused', () => {
+        const whole = { ...example.obstacles[0], id: example.obstacles[1].id };
+        for (const [path, value] of [
+            ['obstacles.counting-floor', whole],
+            ['obstacles', [whole]],
+            ['clock', { enabled: false }],
+            ['obstacles.counting-floor.results', {}],
+            ['', example],
+        ] as const) {
+            expect(refusal(example, set(path, value))).toMatchObject([{ code: 'notASingleValue', field: path }]);
+        }
+    });
+
+    it.each([[5], [null], [undefined], [true], [{ id: 'x' }]])(
+        'leaves an id that is not text to the parser: %j',
+        (value) => {
+            const errors = refusal(example, set('obstacles.counting-floor.id', value));
+            const position = example.obstacles.findIndex(({ id }) => id === 'counting-floor');
+            expect(errors).toMatchObject([{ path: ['obstacles', position, 'id'], code: 'invalid_type' }]);
+        },
+    );
+
+    it('moves a pointer at an option along with the element it is an option of', () => {
+        const [first, second] = example.obstacles;
+        const waiting = edited(
+            example,
+            add(`obstacles.${first.id}.closedWhen`),
+            { kind: 'switch', path: `obstacles.${first.id}.closedWhen`, to: 'successOnOption' },
+            set(`obstacles.${first.id}.closedWhen.element`, second.id),
+        );
+        expect(waiting.obstacles[0].closedWhen).toEqual({
+            kind: 'successOnOption',
+            element: second.id,
+            option: second.options[0].id,
+        });
+        const dog = example.complications[0].id;
+        const triggered = edited(example, add(`complications.${dog}.triggers`, '', 'criticalFailure'));
+        const last = triggered.complications[0].triggers.length - 1;
+        const narrowed = edited(triggered, add(`complications.${dog}.triggers.${last}.option`));
+        expect(narrowed.complications[0].triggers[last]).toHaveProperty('option');
+        const moved = edited(narrowed, set(`complications.${dog}.triggers.${last}.obstacle`, second.id));
+        expect(moved.complications[0].triggers[last]).toEqual({ kind: 'criticalFailure', obstacle: second.id });
+    });
+
     it('sets a value, and addresses an item of a list with ids by its id', () => {
         const after = edited(example, set('obstacles.counting-floor.options.give-the-password.approach', 'Walk in'));
         const floor = after.obstacles.find(({ id }) => id === 'counting-floor');
@@ -295,6 +459,16 @@ describe('duplicate', () => {
         const twice = edited(example, { kind: 'duplicate', path: 'clock.changes.0' });
         expect(twice.clock.changes).toEqual([example.clock.changes[0], example.clock.changes[0]]);
         expect(refusal(example, { kind: 'duplicate', path: 'clock' })[0]).toMatchObject({ code: 'notAnItem' });
+    });
+});
+
+describe('a position that is no whole number', () => {
+    it.each([Number.NaN, 1.5, Number.POSITIVE_INFINITY])('is refused: %s', (position) => {
+        const first = example.obstacles[0].id;
+        expect(refusal(example, { kind: 'move', path: `obstacles.${first}`, to: position })).toMatchObject([
+            { code: 'notAPosition' },
+        ]);
+        expect(refusal(example, { ...add('flags', 'Flag'), at: position })).toMatchObject([{ code: 'notAPosition' }]);
     });
 });
 

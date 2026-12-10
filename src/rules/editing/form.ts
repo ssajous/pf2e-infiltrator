@@ -3,8 +3,9 @@ import type { Choice, Field, FieldDescription, FieldOf } from '../fields/descrip
 import { alternativeFor, fieldsOf, kindOf, shapeOf } from '../fields/walk';
 import type { Design } from '../schema/design';
 import type { IdOwner } from '../schema/field-meta';
-import { type PointerChoice, pointerChoices } from './choices';
-import { type FieldPath, joinPath, locate, pathOf } from './paths';
+import { type Owned, owned } from '../fields/own-ids';
+import { type PointerChoice, choicesAmong } from './choices';
+import { type FieldPath, isPosition, joinPath, locate, seenAt, segmentsOf } from './paths';
 
 type Plain = Record<string, unknown>;
 type Leaf = 'text' | 'number' | 'toggle' | 'choice' | 'constant' | 'id' | 'pointer' | 'optionPointer';
@@ -16,6 +17,8 @@ interface FormBase {
     label: string;
     hint: string;
     optional: boolean;
+    /** What the form saw here. An edit that hands it back as `seen` is refused when the design has moved on. */
+    seen: string;
     /** The shape described once that this value has: `Condition`, `Effect`, `Dc`, `ScaledNumber` and so on. */
     definition?: string;
     /** For a value with alternatives: the controls it can be, and the one it is now. `switch` changes it. */
@@ -50,30 +53,48 @@ const withoutBase = (leaf: LeafField) =>
 const kindChoices = ({ kinds }: FieldOf<'kindSwitch'>): Choice[] =>
     kinds.map(({ kind, label }) => ({ value: kind, label }));
 
+/** Where the form is in the design: the path so far, and the item it reached by position, if it reached one. */
+interface At {
+    path: FieldPath;
+    anchor?: unknown;
+}
+
 class Former {
+    private everything?: Owned[];
+
     constructor(
         private readonly description: FieldDescription,
         private readonly design: Design,
     ) {}
 
-    node(field: Field, value: unknown, path: FieldPath): FormNode {
+    /** Everything a pointer could point at, looked up once for the whole form. */
+    private get owned(): Owned[] {
+        this.everything ??= owned(this.design);
+        return this.everything;
+    }
+
+    node(field: Field, value: unknown, at: At, beside?: Plain): FormNode {
         const { label, hint, optional } = field;
-        const base: FormBase = { path, label, hint, optional, ...this.behind(field, value) };
+        const { path } = at;
+        const seen = seenAt({ anchor: at.anchor, value });
+        const base: FormBase = { path, label, hint, optional, seen, ...this.behind(field, value) };
         const shape = value === undefined ? undefined : shapeOf(this.description, field, value);
         if (!shape) return { ...base, control: 'absent' };
-        const inside = (name: string | number) => joinPath(path, name);
+        const inside = (name: string | number): At => ({ ...at, path: joinPath(path, name) });
         switch (shape.control) {
             case 'list': {
-                const item = this.itemKinds(shape.item);
-                const items = (value as unknown[]).map((entry, position) =>
-                    this.node(
-                        shape.item,
-                        entry,
-                        pathOf(this.description, this.design, [...this.stepsOf(path), position]),
-                    ),
-                );
+                const entries = value as unknown[];
+                const segments = segmentsOf(this.description, shape, entries);
+                const items = entries.map((entry, position) => {
+                    const anchored = at.anchor === undefined && isPosition(shape, segments[position]);
+                    return this.node(shape.item, entry, {
+                        ...inside(segments[position]),
+                        ...(anchored && { anchor: entry }),
+                    });
+                });
+                const kinds = this.itemKinds(shape.item);
                 const { min, keyed } = shape;
-                return { ...base, control: 'list', min, ...(keyed && { keyed }), items, ...(item && { kinds: item }) };
+                return { ...base, control: 'list', min, ...(keyed && { keyed }), items, ...(kinds && { kinds }) };
             }
             case 'byKey': {
                 const entries = shape.keys.map(({ value: key }) => [
@@ -84,12 +105,13 @@ class Former {
             }
             case 'group':
             case 'kindSwitch': {
-                const fields = Object.entries(fieldsOf(shape, value as Plain)).map(([name, inner]) => [
+                const holder = value as Plain;
+                const fields = Object.entries(fieldsOf(shape, holder)).map(([name, inner]) => [
                     name,
-                    this.node(inner, (value as Plain)[name], inside(name)),
+                    this.node(inner, holder[name], inside(name), holder),
                 ]);
                 if (shape.control === 'group') return { ...base, control: 'group', fields: Object.fromEntries(fields) };
-                const kind = kindOf(shape, value as Plain) ?? '';
+                const kind = kindOf(shape, holder) ?? '';
                 return {
                     ...base,
                     control: 'kindSwitch',
@@ -100,19 +122,12 @@ class Former {
             }
             default: {
                 const content = withoutBase(shape as LeafField);
+                const element = shape.control === 'optionPointer' ? beside?.[shape.element] : undefined;
                 const isPointer = shape.control === 'pointer' || shape.control === 'optionPointer';
-                return {
-                    ...base,
-                    ...content,
-                    value,
-                    ...(isPointer && { pointsAt: pointerChoices(this.design, path) }),
-                };
+                const pointsAt = isPointer ? choicesAmong(this.owned, shape, element) : undefined;
+                return { ...base, ...content, value, ...(pointsAt && { pointsAt }) };
             }
         }
-    }
-
-    private stepsOf(path: FieldPath): PropertyKey[] {
-        return locate(this.description, this.design, path)?.steps ?? [];
     }
 
     /** What a declared field leads through to reach the value: a named definition, and alternatives. */
@@ -136,10 +151,12 @@ class Former {
 
 /**
  * The form for the value at a path, with everything in it. None when the design has no such place. With no path it
- * is the form of the whole design.
+ * is the form of the whole design. Its cost grows with what it shows, so ask for the part or the element on screen.
  */
 export function formAt(design: Design, path: FieldPath = ''): FormNode | undefined {
     const description = describeDesignFields();
     const place = locate(description, design, path);
-    return place && new Former(description, design).node(place.field, place.value, path);
+    if (!place) return undefined;
+    const at = { path, ...(place.anchor !== undefined && { anchor: place.anchor }) };
+    return new Former(description, design).node(place.field, place.value, at, place.beside?.value);
 }

@@ -91,7 +91,7 @@ class Builder {
             case 'absent':
                 return;
             default:
-                this.apply({ kind: 'set', path, value: want });
+                this.apply({ kind: 'set', path, value: want, seen: node.seen });
         }
     }
 
