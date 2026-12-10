@@ -19,7 +19,16 @@ import {
 } from './progress';
 import type { Replay } from './replay';
 import { timerState } from './timers';
-import type { ApState, AwarenessState, LogEntry, ObjectiveState, ObstacleState, OptionState, RunState } from './state';
+import type {
+    ApState,
+    AwarenessState,
+    Change,
+    LogEntry,
+    ObjectiveState,
+    ObstacleState,
+    OptionState,
+    RunState,
+} from './state';
 
 const byId = <Element extends { id: string }, State>(elements: Element[], state: (element: Element) => State) =>
     Object.fromEntries(elements.map((element) => [element.id, state(element)]));
@@ -128,7 +137,7 @@ function hasSucceeded(replay: Replay): boolean {
     return counted.length > 0 && counted.every((objective) => isComplete(replay, objective));
 }
 
-export function runState(replay: Replay, log: LogEntry[]): RunState {
+export function runState(replay: Replay, opening: Change[], log: LogEntry[]): RunState {
     const { design, ledger } = replay;
     return {
         phase: ledger.phase,
@@ -153,6 +162,7 @@ export function runState(replay: Replay, log: LogEntry[]): RunState {
             timer: id,
             effects: design.timers.find((timer) => timer.id === id)?.effects ?? [],
         })),
+        opening,
         log,
         orphans: log.filter(({ missing }) => missing !== undefined),
     };

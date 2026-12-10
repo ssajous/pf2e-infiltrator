@@ -16,7 +16,8 @@ import { runState } from './view';
  */
 export function reduce(design: Design, party: Party, log: Log): RunState {
     const replay = withFacts(openReplay(design, party));
-    // What already holds when the run opens follows through too. It belongs to no event, so it is noted nowhere.
+    // What already holds when the run opens follows through too. It belongs to no event, so the state notes it.
+    const opening = replay.changes;
     let standing = followThrough(replay, NOTHING_YET);
 
     const entries = inReplayOrder(log).map((event): LogEntry => {
@@ -34,5 +35,5 @@ export function reduce(design: Design, party: Party, log: Log): RunState {
         return entry;
     });
 
-    return runState(replay, entries);
+    return runState(replay, opening, entries);
 }

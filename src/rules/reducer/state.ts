@@ -199,6 +199,11 @@ export interface RunState {
     edgePoints: HeldEdgePoint[];
     /** What waits for the GM, oldest first. Orphaned events are in `orphans`. */
     attention: AttentionItem[];
+    /**
+     * What already held when the run opened, before any event: conditions that completed something at once, the
+     * first threshold reached, timers and complications it set off. No log entry can note these.
+     */
+    opening: Change[];
     /** Every event in replay order, undone ones included. */
     log: LogEntry[];
     /** The entries of `log` whose event is live and orphaned. */
