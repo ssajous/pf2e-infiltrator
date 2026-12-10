@@ -1,5 +1,6 @@
 import type { Field, FieldDescription, FieldOf, Fields } from '../fields/description';
 import { type Shape, fieldsOf, ownIdOf, shapeOf } from '../fields/walk';
+import type { ElementKind } from '../schema/field-meta';
 
 type Plain = Record<string, unknown>;
 type Holder = Record<PropertyKey, unknown>;
@@ -32,8 +33,9 @@ export interface Place {
     /** For a field of a group or of a kind: its name, the fields beside it and the object that holds them. */
     name?: string;
     beside?: { fields: Fields; value: Plain };
-    /** The id of the element the place is in, when it is in one. */
+    /** The id and the kind of the element the place is in, when it is in one. */
     element?: string;
+    elementKind?: ElementKind;
     /**
      * The outermost item on the way here that the path names by its position. A position names whatever is there
      * now, so an edit can ask whether that is still what the form showed (`seenAt`).
@@ -84,7 +86,7 @@ function into(description: FieldDescription, from: Place, segment: string): Plac
         shape: holder[key] === undefined ? undefined : shapeOf(description, field, holder[key]),
         steps: [...from.steps, key],
         holder,
-        ...(from.element !== undefined && { element: from.element }),
+        ...(from.element !== undefined && { element: from.element, elementKind: from.elementKind }),
         ...(from.anchor !== undefined && { anchor: from.anchor }),
         ...more,
     });
@@ -102,11 +104,11 @@ function into(description: FieldDescription, from: Place, segment: string): Plac
     // A path is text from outside. Only a field's own name is one: `constructor` is in every object.
     if (!Object.hasOwn(fields, segment)) return undefined;
     const own = ownIdOf(fields, value as Plain);
-    const element = own && own.owner !== 'option' ? own.id : from.element;
+    const inside = own && own.owner !== 'option' ? { element: own.id, elementKind: own.owner } : undefined;
     return enter(fields[segment], segment, {
         name: segment,
         beside: { fields, value: value as Plain },
-        ...(element !== undefined && { element }),
+        ...inside,
     });
 }
 

@@ -8,10 +8,22 @@ import { freeId } from '../ids';
 import { byKind } from '../kinds';
 import { type Design, parseDesign } from '../schema/design';
 import type { SchemaError } from '../schema/errors';
-import { type Making, Refused, blankFor, firstOption } from './blank';
+import { type Making, Refused, blankFor, firstOption, kindsPointedAt } from './blank';
 import { type FieldPath, type Place, locate, parentPath, pathOf, seenAt } from './paths';
 
 type Plain = Record<string, unknown>;
+
+/**
+ * What an edit says of the form it was made from. It has to say one or the other, so that an interface cannot
+ * leave the guard out by forgetting it.
+ *
+ * - `seen` is what the form showed (`FormNode.seen`): of the node at the path, and for a `move` of the list the
+ *   item is in, since where the item lands depends on the whole list. The edit is refused as `stale` when the
+ *   design no longer has that there: another GM changed it, or an item moved under a path that counts positions.
+ * - `whateverIsThere` is for a caller that looked at no form, a script or a test. The edit is made on whatever
+ *   the path leads to now.
+ */
+export type EditGuard = { seen: string } | { whateverIsThere: true };
 
 /**
  * One change to a design. Every path is a `FieldPath`.
@@ -29,18 +41,6 @@ type Plain = Record<string, unknown>;
  * - `move` puts the item at the path at position `to` of its list.
  * - `rename` gives the element or check option at the path a new id, and updates every pointer at it.
  */
-/**
- * What an edit says of the form it was made from. It has to say one or the other, so that an interface cannot
- * leave the guard out by forgetting it.
- *
- * - `seen` is what the form showed (`FormNode.seen`): of the node at the path, and for a `move` of the list the
- *   item is in, since where the item lands depends on the whole list. The edit is refused as `stale` when the
- *   design no longer has that there: another GM changed it, or an item moved under a path that counts positions.
- * - `whateverIsThere` is for a caller that looked at no form, a script or a test. The edit is made on whatever
- *   the path leads to now.
- */
-export type EditGuard = { seen: string } | { whateverIsThere: true };
-
 export type Edit = { path: FieldPath } & EditGuard &
     (
         | { kind: 'set'; value: unknown }
@@ -105,9 +105,9 @@ const making = ({ description, design }: Draft, place: Place, text = ''): Making
 });
 
 /** The field an id is the id of: the place itself when it is an item, or the item that holds an id field. */
-function idOf(place: Place): { holder: Plain; name: string; field: FieldOf<'id'>; element?: string } {
+function idOf(place: Place): { holder: Plain; name: string; field: FieldOf<'id'> } {
     if (place.shape?.control === 'id' && place.beside && place.name !== undefined) {
-        return { holder: place.beside.value, name: place.name, field: place.shape, element: place.element };
+        return { holder: place.beside.value, name: place.name, field: place.shape };
     }
     const shape = place.shape;
     const fields =
@@ -115,30 +115,34 @@ function idOf(place: Place): { holder: Plain; name: string; field: FieldOf<'id'>
     const found = Object.entries(fields).find(([, field]) => field.control === 'id');
     if (!found) throw new Refused('nothingToRename', {});
     const [name, field] = found as [string, FieldOf<'id'>];
-    // An option is named together with the element it belongs to, which is the one its place is in.
-    return { holder: place.value as Plain, name, field, element: place.element };
+    return { holder: place.value as Plain, name, field };
 }
 
+/**
+ * Gives an element or a check option another id, and takes along the pointers that can only mean it. A pointer that
+ * may mean something else which still has the old id stays with that id: which of the two it meant cannot be told,
+ * and the id still names something. That is another element of a kind the pointer can point at, or for an option
+ * another option of such an element.
+ */
 function rename(draft: Draft, place: Place, id: string): PropertyKey[] {
-    const { holder, name, field, element } = idOf(place);
+    const { holder, name, field } = idOf(place);
     const before = holder[name];
     const steps = place.shape?.control === 'id' ? place.steps.slice(0, -1) : place.steps;
     if (before === id) return steps;
     const isOption = field.owner === 'option';
-    const siblings = isOption ? siblingsOf(draft, steps) : [];
-    if ((isOption ? siblings : [...takenIds(draft.design)]).includes(id)) throw new Refused('idTaken', { id });
+    const taken = isOption ? siblingsOf(draft, steps) : [...takenIds(draft.design)];
+    if (taken.includes(id)) throw new Refused('idTaken', { id });
     holder[name] = id;
-    // What still has the old id, now that this one has not. A pointer that one of those may be meant by stays
-    // with the id it names: which of the two it meant cannot be told, and the id still names something.
-    const others = isOption ? { option: siblings.filter((other) => other === before).length - 1 } : undefined;
     const stillDefined = definedIn(draft.design);
     const design = draft.design as unknown as Plain;
-    for (const reference of references(draft.design)) {
+    // An option is named together with the element it belongs to, which is the one its place is in.
+    const { element, elementKind } = place;
+    for (const { expected, id: pointed, option, path, optionPath } of references(draft.design)) {
         if (isOption) {
-            const names = reference.option === before && reference.id === element && reference.optionPath;
-            if (names && others?.option === 0) setAt(design, names, id);
-        } else if (reference.id === before && reference.expected.includes(field.owner as never)) {
-            if (!stillDefined({ expected: reference.expected, id: reference.id })) setAt(design, reference.path, id);
+            const meant = option === before && pointed === element && expected.includes(elementKind as never);
+            if (meant && optionPath && !stillDefined({ expected, id: pointed, option })) setAt(design, optionPath, id);
+        } else if (pointed === before && expected.includes(field.owner as never)) {
+            if (!stillDefined({ expected, id: pointed })) setAt(design, path, id);
         }
     }
     return steps;
@@ -195,7 +199,8 @@ function switched(draft: Draft, place: Place, to: string, text: string | undefin
 function newValueAt(draft: Draft, place: Place, make: Making, as: string | undefined): unknown {
     const { field, beside } = place;
     if (field.control !== 'optionPointer') return blankFor(make, field, as);
-    return firstOption(draft.design, beside?.value[field.element]);
+    const kinds = kindsPointedAt(beside?.fields[field.element]);
+    return firstOption(draft.design, kinds, beside?.value[field.element]);
 }
 
 const LEAVES: Field['control'][] = ['text', 'number', 'toggle', 'choice', 'id', 'pointer', 'optionPointer'];
@@ -214,11 +219,11 @@ function leafAt({ description }: Draft, place: Place): Field {
  * Keeps a pointer at an option true to the element it is an option of. When the pointer beside it moves to another
  * element, an option that may be left out is taken away, and one that must be there starts at that element's first.
  */
-function followWithOptions(draft: Draft, { name, beside }: Place, element: unknown): void {
+function followWithOptions(draft: Draft, { name, beside, shape }: Place, element: unknown): void {
     for (const [other, field] of Object.entries(beside?.fields ?? {})) {
         if (field.control !== 'optionPointer' || field.element !== name || beside?.value[other] === undefined) continue;
         if (field.optional) delete beside.value[other];
-        else beside.value[other] = firstOption(draft.design, element);
+        else beside.value[other] = firstOption(draft.design, kindsPointedAt(shape), element);
     }
 }
 
@@ -230,13 +235,19 @@ function within(position: number, last: number): number {
 
 /** Refuses an edit made from a form that no longer shows what the design holds at its path. */
 function mustBeAsSeen(draft: Draft, edit: Edit): void {
+    // The type asks for one or the other. A macro is plain JavaScript and can leave both out, which is refused
+    // too: an edit that says nothing of what it was made from must not pass for one that chose to.
+    const guard: { seen?: unknown; whateverIsThere?: unknown } = edit;
+    if (typeof guard.seen !== 'string' && guard.whateverIsThere !== true) throw new Refused('unguarded', {});
     if (!('seen' in edit)) return;
     const shown = edit.kind === 'move' ? parentPath(edit.path) : edit.path;
     if (seenAt(placeAt(draft, shown)) !== edit.seen) throw new Refused('stale', { path: edit.path });
 }
 
+type Handlers = Parameters<typeof byKind<Edit, [draft: Draft], PropertyKey[]>>[0];
+
 /** Each kind of edit changes the draft and says where its subject is afterwards, as keys and positions. */
-const carryOut = byKind<Edit, [draft: Draft], PropertyKey[]>({
+const EDITS: Handlers = {
     set: ({ path, value }, draft) => {
         const place = placeAt(draft, path);
         const leaf = leafAt(draft, place);
@@ -287,7 +298,21 @@ const carryOut = byKind<Edit, [draft: Draft], PropertyKey[]>({
         return [...item.steps.slice(0, -1), position];
     },
     rename: ({ path, id }, draft) => rename(draft, placeAt(draft, path), id),
-});
+};
+
+const carryOut = byKind<Edit, [draft: Draft], PropertyKey[]>(EDITS);
+
+/**
+ * Refuses what is no edit: an edit comes from a page or a macro, and may have a kind that is none of these, or
+ * that an object answers to all the same, or a path that is no text.
+ */
+function mustBeAnEdit(edit: Edit): void {
+    const given: { kind?: unknown; path?: unknown } = edit ?? {};
+    if (typeof given.kind !== 'string' || !Object.hasOwn(EDITS, given.kind)) {
+        throw new Refused('unknownEdit', { kind: String(given.kind) });
+    }
+    if (typeof given.path !== 'string') throw new Refused('unknownPath', { path: String(given.path) });
+}
 
 const changedFields = (before: Design, after: Design): string[] =>
     (Object.keys(after) as (keyof Design)[]).filter(
@@ -303,11 +328,13 @@ export function applyEdit(design: Design, edit: Edit): EditResult {
     const draft: Draft = { description, design: structuredClone(design) };
     let subject: PropertyKey[];
     try {
+        mustBeAnEdit(edit);
         mustBeAsSeen(draft, edit);
         subject = carryOut(edit, draft);
     } catch (error) {
         if (!(error instanceof Refused)) throw error;
-        return { ok: false, errors: [{ path: [], code: error.code, data: error.data, field: edit.path }] };
+        const field = typeof edit?.path === 'string' ? edit.path : '';
+        return { ok: false, errors: [{ path: [], code: error.code, data: error.data, field }] };
     }
     const parsed = parseDesign(draft.design);
     if (!parsed.ok) {

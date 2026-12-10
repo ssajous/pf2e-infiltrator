@@ -69,10 +69,31 @@ describe('outlineOf', () => {
         expect(band.children[0].children[0]).toMatchObject({ element: { kind: 'threshold' }, children: [] });
     });
 
-    it('says which elements belong to another, so that an objective can show its obstacles', () => {
+    it('says which elements belong to another, by id and path, so that an objective can show its obstacles', () => {
         const objectives = outline.find(({ path }) => path === 'objectives')?.children ?? [];
-        expect(objectives.map(({ groups }) => groups)).toEqual(example.objectives.map(({ obstacles }) => obstacles));
+        expect(objectives.map(({ groups }) => groups)).toEqual(
+            example.objectives.map(({ obstacles }) => obstacles.map((id) => ({ id, path: `obstacles.${id}` }))),
+        );
         expect(nodes.filter(({ groups }) => groups !== undefined)).toHaveLength(example.objectives.length);
+    });
+
+    it('gives an empty group, leaves out what points at nothing, and gives every element an id names', () => {
+        const gate = { id: 'gate', name: 'Gate', scope: 'group' as const, ip: 1, options: twoOptions() };
+        const odd = designOf({
+            objectives: [
+                { id: 'empty', name: 'Empty', obstacles: [] },
+                { id: 'in', name: 'In', obstacles: ['gate', 'gone'] },
+            ],
+            obstacles: [gate, gate],
+        });
+        const objectives = outlineOf(odd).find(({ path }) => path === 'objectives')?.children ?? [];
+        expect(objectives.map(({ groups }) => groups)).toEqual([
+            [],
+            [
+                { id: 'gate', path: 'obstacles.#0' },
+                { id: 'gate', path: 'obstacles.#1' },
+            ],
+        ]);
     });
 
     it('names an element by its position when another in its list has the same id, as the form does', () => {

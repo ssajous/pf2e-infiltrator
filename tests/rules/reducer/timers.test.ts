@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { endRoundEvent, timerDismissedEvent, timerEffectsAppliedEvent } from '../../../src/rules/events';
 import { reduce } from '../../../src/rules/reducer';
 import { design as designOf } from '../helpers';
 import {
@@ -49,18 +50,18 @@ describe('starting a timer', () => {
 
     it('starts by an effect with its full length', () => {
         const state = play(design, [apReason('wave')]);
-        expect(state.timers.tide).toEqual({ status: 'running', roundsLeft: 1 });
+        expect(state.timers.tide).toMatchObject({ status: 'running', roundsLeft: 1 });
         expect(state.log[0].changes).toEqual([{ kind: 'timerStarted', timer: 'tide' }]);
     });
 
     it('starts by the hand of the GM', () => {
-        expect(play(design, [timerStart('bell')]).timers.bell).toEqual({ status: 'running', roundsLeft: 2 });
+        expect(play(design, [timerStart('bell')]).timers.bell).toMatchObject({ status: 'running', roundsLeft: 2 });
     });
 
     it('starts by itself as part of the event that first reaches its threshold', () => {
         expect(play(design, [adjustAp('visible', 4)]).timers.bell.status).toBe('idle');
         const state = play(design, [adjustAp('visible', 5)]);
-        expect(state.timers.bell).toEqual({ status: 'running', roundsLeft: 2 });
+        expect(state.timers.bell).toMatchObject({ status: 'running', roundsLeft: 2 });
         expect(state.log[0].changes).toEqual([
             { kind: 'ap', pool: 'visible', amount: 5 },
             { kind: 'thresholdReached', threshold: 'roused-1' },
@@ -80,7 +81,7 @@ describe('starting a timer', () => {
 
     it('leaves a running timer alone when something starts it again', () => {
         const state = play(design, [timerStart('bell'), endRound(), apReason('ring'), timerStart('bell')]);
-        expect(state.timers.bell).toEqual({ status: 'running', roundsLeft: 1 });
+        expect(state.timers.bell).toMatchObject({ status: 'running', roundsLeft: 1 });
         expect(state.log[2].changes).toEqual([]);
         expect(state.log[3].changes).toEqual([]);
     });
@@ -93,11 +94,11 @@ describe('starting a timer', () => {
 describe('a timer counting down', () => {
     it('loses a round on each End round and fires at none left, waiting for the GM with its effects listed', () => {
         const running = play(design, [timerStart('bell'), endRound()]);
-        expect(running.timers.bell).toEqual({ status: 'running', roundsLeft: 1 });
+        expect(running.timers.bell).toMatchObject({ status: 'running', roundsLeft: 1 });
         expect(running.attention).toEqual([]);
 
         const fired = play(design, [timerStart('bell'), endRound(), endRound()]);
-        expect(fired.timers.bell).toEqual({ status: 'fired' });
+        expect(fired.timers.bell).toMatchObject({ status: 'fired' });
         expect(fired.attention).toEqual([
             {
                 kind: 'timer',
@@ -115,14 +116,14 @@ describe('a timer counting down', () => {
 
     it('keeps waiting, without counting further, until the GM deals with it', () => {
         const state = play(design, [timerStart('tide'), endRound(), endRound(), endRound()]);
-        expect(state.timers.tide).toEqual({ status: 'fired' });
+        expect(state.timers.tide).toMatchObject({ status: 'fired' });
         expect(state.attention).toHaveLength(1);
     });
 
     it('does not lose a round to the End round whose own clock started it', () => {
         const state = play(design, [adjustAp('visible', 4), endRound()]);
         expect(state.ap.total).toBe(5);
-        expect(state.timers.bell).toEqual({ status: 'running', roundsLeft: 2 });
+        expect(state.timers.bell).toMatchObject({ status: 'running', roundsLeft: 2 });
     });
 
     it('lists fired timers in the order they fired', () => {
@@ -164,7 +165,7 @@ describe('dealing with a fired timer', () => {
     it('applies nothing for a timer that has not fired: one still running, or one never started', () => {
         const running = play(quiet, [timerStart('tide'), timerEffectsApplied('tide')]);
         expect(running.flags.flooded).toBe(false);
-        expect(running.timers.tide).toEqual({ status: 'running', roundsLeft: 1 });
+        expect(running.timers.tide).toMatchObject({ status: 'running', roundsLeft: 1 });
         expect(running.log[1].changes).toEqual([]);
 
         const idle = play(quiet, [timerEffectsApplied('bell')]);
@@ -183,14 +184,14 @@ describe('dealing with a fired timer', () => {
         expect(reduce(designOf(quiet), partyOf(), log).flags.flooded).toBe(true);
         const undone = reduce(designOf(quiet), partyOf(), undo(log, 'e2'));
         expect(undone.flags.flooded).toBe(false);
-        expect(undone.timers.tide).toEqual({ status: 'running', roundsLeft: 1 });
+        expect(undone.timers.tide).toMatchObject({ status: 'running', roundsLeft: 1 });
     });
 
     it('can start again once cleared, even by its own effects', () => {
         const again = play(quiet, [...fired, timerDismissed('bell', 'fired'), timerStart('bell')]);
-        expect(again.timers.bell).toEqual({ status: 'running', roundsLeft: 2 });
+        expect(again.timers.bell).toMatchObject({ status: 'running', roundsLeft: 2 });
         const looping = play(quiet, [timerStart('loop'), endRound(), timerEffectsApplied('loop')]);
-        expect(looping.timers.loop).toEqual({ status: 'running', roundsLeft: 1 });
+        expect(looping.timers.loop).toMatchObject({ status: 'running', roundsLeft: 1 });
     });
 
     it('records nothing for a dismissal of a timer that is not running', () => {
@@ -216,7 +217,7 @@ describe('a dismissal and the timer as the GM saw it', () => {
     it('clears a fired timer, and leaves it running when the End round that fired it is undone', () => {
         expect(state(log).timers).toMatchObject({ bell: { status: 'idle' }, gong: { status: 'idle' } });
         const undone = state(undo(log, 'e2'));
-        expect(undone.timers).toEqual({
+        expect(undone.timers).toMatchObject({
             bell: { status: 'running', roundsLeft: 1 },
             gong: { status: 'running', roundsLeft: 1 },
         });
@@ -227,8 +228,82 @@ describe('a dismissal and the timer as the GM saw it', () => {
         const stopped = logOf(adjustAp('visible', 5), timerDismissed('gong', 'running'));
         expect(state(stopped).timers.gong).toEqual({ status: 'idle' });
         const late = logOf(adjustAp('visible', 5), endRound(), timerDismissed('gong', 'running'));
-        expect(state(late).timers.gong).toEqual({ status: 'fired' });
+        expect(state(late).timers.gong).toMatchObject({ status: 'fired' });
         expect(state(late).log[2].changes).toEqual([]);
+    });
+});
+
+describe('an Apply or a dismissal and the start of the timer it was made on', () => {
+    // A timer can be started, dealt with and started again. What the GM did to the second firing must not be done
+    // to the first when an undo brings the first back.
+    const quiet = { ...design, clock: { enabled: false } };
+    const twice = (dealWith: (startedBy: string) => ReturnType<typeof timerStart>) =>
+        logOf(
+            timerStart('bell'),
+            endRound(),
+            endRound(),
+            dealWith('e1'),
+            timerStart('bell'),
+            endRound(),
+            endRound(),
+            dealWith('e5'),
+        );
+    const state = (of: ReturnType<typeof twice>) => reduce(designOf(quiet), partyOf(), of);
+
+    it('says what started a timer for as long as it runs or waits', () => {
+        const started = play(quiet, [timerStart('bell')]);
+        expect(started.timers.bell).toEqual({ status: 'running', roundsLeft: 2, startedBy: 'e1' });
+        expect(play(quiet, [timerStart('bell'), endRound(), endRound()]).timers.bell).toEqual({
+            status: 'fired',
+            startedBy: 'e1',
+        });
+        expect(play(design, [adjustAp('visible', 5)]).timers.bell).toMatchObject({ startedBy: 'e1' });
+    });
+
+    it('leaves the first firing waiting when its dismissal is undone, whatever was done to the second', () => {
+        const log = twice((startedBy) => timerDismissed('bell', 'fired', startedBy));
+        expect(state(log).timers.bell).toEqual({ status: 'idle' });
+        const undone = state(undo(log, 'e4'));
+        expect(undone.timers.bell).toEqual({ status: 'fired', startedBy: 'e1' });
+        expect(undone.log[7].changes).toEqual([]);
+    });
+
+    it('offers the effects of the first firing again when its Apply is undone', () => {
+        const log = twice((startedBy) => timerEffectsApplied('bell', startedBy));
+        expect(state(log).ap.total).toBe(6);
+        const undone = state(undo(log, 'e4'));
+        expect(undone.timers.bell).toEqual({ status: 'fired', startedBy: 'e1' });
+        expect(undone.ap.total).toBe(0);
+        expect(undone.attention).toEqual([{ kind: 'timer', timer: 'bell', effects: expect.any(Array) }]);
+    });
+});
+
+describe('an event built from an entry the GM could not have acted on', () => {
+    const quiet = { ...design, clock: { enabled: false } };
+    const stamp = { id: 'e3', seq: 3, time: 3, user: 'gm' };
+    const before = logOf(timerStart('bell'), endRound());
+
+    it('cannot be built by the types, and is declined on replay when it is built all the same', () => {
+        const running = play(quiet, [timerStart('bell'), endRound()]).timers.bell;
+        expect(running).toEqual({ status: 'running', roundsLeft: 1, startedBy: 'e1' });
+        // @ts-expect-error an Apply takes a timer that has fired
+        const tooEarly = timerEffectsAppliedEvent(stamp, 'bell', running);
+        expect(tooEarly).toMatchObject({ was: 'running', startedBy: 'e1' });
+        // The timer then fires from the same start. The Apply was made on a running timer, and applies nothing.
+        const firing = endRoundEvent({ id: 'e4', seq: 4, time: 4, user: 'gm' });
+        const state = reduce(designOf(quiet), partyOf(), { ...before, e3: tooEarly, e4: firing });
+        expect(state.timers.bell).toEqual({ status: 'fired', startedBy: 'e1' });
+        expect(state.ap.total).toBe(0);
+        expect(state.log[2].changes).toEqual([]);
+        // @ts-expect-error a dismissal takes a timer that is running or has fired
+        expect(timerDismissedEvent(stamp, 'bell', { status: 'idle' })).toMatchObject({ was: 'idle', startedBy: null });
+    });
+
+    it('builds from the entry of a fired timer and of a running one', () => {
+        const fired = play(quiet, [timerStart('bell'), endRound(), endRound()]).timers.bell;
+        if (fired.status !== 'fired') expect.fail('the timer has not fired');
+        expect(timerEffectsAppliedEvent(stamp, 'bell', fired)).toMatchObject({ was: 'fired', startedBy: 'e1' });
+        expect(timerDismissedEvent(stamp, 'bell', fired)).toMatchObject({ was: 'fired', startedBy: 'e1' });
     });
 });
 

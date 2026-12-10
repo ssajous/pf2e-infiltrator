@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { checkDesign } from '../../src/rules/checker';
 import { definedIn, elementIds, isDefined } from '../../src/rules/elements';
 import { applyOptionEffectEvent } from '../../src/rules/events';
 import { reduce } from '../../src/rules/reducer';
@@ -24,6 +25,23 @@ describe('what a design defines', () => {
         expect(has({ expected: ['obstacle'], id: 'x', option: 'c' })).toBe(false);
         expect(has({ expected: ['obstacle', 'complication'], id: 'x', option: 'c' })).toBe(true);
         expect(isDefined(shared, { expected: ['timer'], id: 'x' })).toBe(false);
+    });
+
+    it('lets the checker find that option too, and miss one that neither element has', () => {
+        const waits = (option: string) => ({ kind: 'successOnOption' as const, element: 'x', option });
+        const pointing = (option: string) =>
+            designOf({
+                objectives: [{ id: 'in', name: 'In', obstacles: ['x'], autoComplete: waits(option) }],
+                obstacles: [
+                    { id: 'x', name: 'X', scope: 'group', ip: 1, options: [optionInput('a'), optionInput('b')] },
+                ],
+                complications: [{ id: 'x', name: 'X', options: [optionInput('c')] }],
+            });
+        const unknown = (option: string) =>
+            checkDesign(pointing(option)).filter(({ code }) => code.startsWith('unknown'));
+        expect(unknown('a')).toEqual([]);
+        expect(unknown('c')).toEqual([]);
+        expect(unknown('z')).toEqual([{ code: 'unknownOption', elementId: 'in', data: { element: 'x', option: 'z' } }]);
     });
 
     it('does not orphan an event that names an option of the obstacle', () => {

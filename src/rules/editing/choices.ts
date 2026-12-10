@@ -3,7 +3,8 @@ import type { Field, FieldDescription } from '../fields/description';
 import { type Owned, owned } from '../fields/own-ids';
 import type { Design } from '../schema/design';
 import type { IdOwner } from '../schema/field-meta';
-import { type FieldPath, locate } from './paths';
+import { kindsPointedAt } from './blank';
+import { type FieldPath, type Place, locate } from './paths';
 
 /** Something a pointer may point at. */
 export interface PointerChoice {
@@ -24,16 +25,24 @@ const isPointer = (field: Field | undefined): boolean =>
 
 const asChoice = ({ id, name, owner }: PointerChoice): PointerChoice => ({ id, name, owner });
 
+/** The fields beside a field and the object that holds them. */
+type Beside = Place['beside'];
+
 /**
  * What a pointer field may point at, among everything in a design that has an id: the elements of the kinds it
- * takes, or for a pointer at a check option the options of `element`, which the field beside it names.
+ * takes, or for a pointer at a check option the options of the element that the field beside it names, of a kind
+ * that field can point at.
  */
-export function choicesAmong(all: Owned[], pointer: Field | undefined, element: unknown): PointerChoice[] {
+export function choicesAmong(all: Owned[], pointer: Field | undefined, beside: Beside): PointerChoice[] {
     if (pointer?.control === 'pointer') {
         return all.filter(({ owner }) => owner !== 'option' && pointer.to.includes(owner)).map(asChoice);
     }
     if (pointer?.control !== 'optionPointer') return [];
-    return all.filter((option) => option.owner === 'option' && option.element === element).map(asChoice);
+    const element = beside?.value[pointer.element];
+    const kinds = kindsPointedAt(beside?.fields[pointer.element]);
+    const isOptionOfIt = ({ owner, element: of, elementKind }: Owned) =>
+        owner === 'option' && of === element && elementKind !== undefined && kinds.includes(elementKind);
+    return all.filter(isOptionOfIt).map(asChoice);
 }
 
 /**
@@ -44,6 +53,5 @@ export function pointerChoices(design: Design, path: FieldPath): PointerChoice[]
     const description = describeDesignFields();
     const place = locate(description, design, path);
     const pointer = place && pointerIn(description, place.field);
-    const beside = pointer?.control === 'optionPointer' ? place?.beside?.value[pointer.element] : undefined;
-    return choicesAmong(owned(design), pointer, beside);
+    return choicesAmong(owned(design), pointer, place?.beside);
 }

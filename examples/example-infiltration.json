@@ -1242,6 +1242,25 @@
                                         }
                                     ],
                                     "fakeAs": "success"
+                                },
+                                "criticalFailure": {
+                                    "gmText": "The manifest names a ship the house knows was lost. Showing it gives the party away.",
+                                    "effects": [
+                                        {
+                                            "kind": "grantEdgePoint",
+                                            "edgePoint": {
+                                                "name": "A Forged Manifest",
+                                                "playerText": "Paperwork for a delivery that never existed.",
+                                                "gmTruth": "It names a ship the house knows was lost. The check it is used on is a critical failure.",
+                                                "kind": "cursed",
+                                                "restriction": {
+                                                    "text": "Only where someone checks papers.",
+                                                    "targets": ["wharf-door", "night-clerks", "curious-porter"]
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "fakeAs": "success"
                                 }
                             }
                         },

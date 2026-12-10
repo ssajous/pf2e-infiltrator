@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { checkDesign } from '../../../src/rules/checker';
-import { blankDesign, describeDesignFields, elementPath, formAt, pointerChoices } from '../../../src/rules/editing';
+import {
+    type Edit,
+    applyEdit,
+    blankDesign,
+    describeDesignFields,
+    elementPath,
+    formAt,
+    pointerChoices,
+} from '../../../src/rules/editing';
 import { type Design, parseDesign } from '../../../src/rules/schema/design';
 import { design as designOf, optionInput, twoOptions } from '../helpers';
 import { edit, edited, exampleDesign, refusal } from './helpers';
@@ -147,6 +155,26 @@ describe('a design in which two elements of a list have the same id', () => {
         expect(checkDesign(flag)).toEqual([]);
     });
 
+    it('renames an option for the pointers that mean its element, and leaves those that mean another', () => {
+        const fumbled = { kind: 'criticalFailure' as const, obstacle: 'x', option: 'a' };
+        const waits = { kind: 'successOnOption' as const, element: 'x', option: 'a' };
+        const both = designOf({
+            objectives: [{ id: 'in', name: 'In', obstacles: [], autoComplete: waits }],
+            obstacles: [{ ...gate('X'), id: 'x', options: [optionInput('a'), optionInput('b')] }],
+            complications: [{ id: 'x', name: 'X', options: [optionInput('a')], triggers: [fumbled] }],
+        });
+        // The complication's option: the trigger means the obstacle's, and the condition may still mean the obstacle's.
+        const complication = edited(both, { kind: 'rename', path: 'complications.x.options.a', id: 'c' });
+        expect(complication.complications[0].triggers[0]).toEqual(fumbled);
+        expect(complication.objectives[0].autoComplete).toEqual(waits);
+        expect(checkDesign(complication).filter(({ code }) => code.startsWith('unknown'))).toEqual([]);
+        // The obstacle's option: the trigger can only mean it, and the condition may still mean the complication's.
+        const obstacle = edited(both, { kind: 'rename', path: 'obstacles.x.options.a', id: 'c' });
+        expect(obstacle.complications[0].triggers[0]).toEqual({ ...fumbled, option: 'c' });
+        expect(obstacle.objectives[0].autoComplete).toEqual(waits);
+        expect(checkDesign(obstacle).filter(({ code }) => code.startsWith('unknown'))).toEqual([]);
+    });
+
     it('gives an item one path only: a position does not name an item that its id names', () => {
         expect(refusal(twice, set('obstacles.#2.name', 'Wall'))).toMatchObject([{ code: 'unknownPath' }]);
         expect(refusal(twice, set('obstacles.#3.name', 'x'))).toMatchObject([{ code: 'unknownPath' }]);
@@ -232,6 +260,32 @@ describe('an edit made from a form that the design has moved on from', () => {
         const held = { ...set('timers.bell.name', 'Chime'), seen: seenAt(timed, 'timers.bell.name') };
         const elsewhere = edited(timed, add('flags', 'Flag'), set('timers.bell.rounds', 4));
         expect(edited(elsewhere, held).timers[0]).toMatchObject({ name: 'Chime', rounds: 4 });
+    });
+
+    it('is refused when it says neither what it saw nor that it looked at nothing, as a macro could', () => {
+        const bare = { kind: 'set', path: 'timers.bell.name', value: 'Chime' } as unknown as Edit;
+        expect(applyEdit(timed, bare)).toEqual({
+            ok: false,
+            errors: [{ path: [], code: 'unguarded', data: {}, field: 'timers.bell.name' }],
+        });
+        expect(applyEdit(timed, { ...bare, whateverIsThere: false } as unknown as Edit).ok).toBe(false);
+        expect(applyEdit(timed, { ...bare, seen: 5 } as unknown as Edit).ok).toBe(false);
+        expect(applyEdit(timed, { ...bare, whateverIsThere: true } as Edit).ok).toBe(true);
+    });
+
+    it('is refused, and does not throw, when it is no edit at all', () => {
+        const odd = (edit: object) =>
+            applyEdit(timed, { whateverIsThere: true, path: 'timers.bell', ...edit } as unknown as Edit);
+        for (const kind of ['toString', 'constructor', 'nonsense', undefined, 7]) {
+            expect(odd({ kind })).toMatchObject({ ok: false, errors: [{ code: 'unknownEdit', field: 'timers.bell' }] });
+        }
+        for (const path of [undefined, null, 7, { length: 1 }]) {
+            expect(odd({ kind: 'remove', path })).toMatchObject({ ok: false, errors: [{ code: 'unknownPath' }] });
+        }
+        expect(applyEdit(timed, undefined as unknown as Edit)).toMatchObject({
+            ok: false,
+            errors: [{ code: 'unknownEdit' }],
+        });
     });
 
     it('is made on whatever the path leads to when it says nothing of what it saw', () => {

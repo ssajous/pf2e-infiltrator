@@ -1,4 +1,4 @@
-import { degreeUsed } from './results';
+import { resultFor } from './results';
 import type { CheckOption, Result, Results } from './schema/checks';
 import type { Degree } from './schema/common';
 import type { Design } from './schema/design';
@@ -24,19 +24,15 @@ interface Checked {
     automaticResult?: Result;
 }
 
-const resultList = (element: string, degree: Degree, effects: Effect[]): EffectList => ({
-    element,
-    list: `result:${degree}`,
-    effects,
-});
+const RESULT = 'result';
 
 /**
- * The effects of the result that applies to a degree, named by the degree that result is written for: a critical
- * success that uses the success result fires the success result's list.
+ * The effects of the result that applies to a degree. The list is named as the element's result and not for a
+ * degree: an event has one degree, so "its result" names what it fired, and stays the same name when an author adds
+ * or removes a critical result, which changes the result that applies to it.
  */
 export function resultEffects({ id, results }: Pick<Checked, 'id' | 'results'>, degree: Degree): EffectList {
-    const used = degreeUsed(results, degree);
-    return resultList(id, used ?? degree, used === undefined ? [] : (results[used]?.effects ?? []));
+    return { element: id, list: RESULT, effects: resultFor(results, degree)?.effects ?? [] };
 }
 
 export const automaticEffects = ({ id, automaticResult }: Pick<Checked, 'id' | 'automaticResult'>): EffectList => ({
@@ -66,13 +62,9 @@ export const ownEffects = ({ id, effects }: { id: string; effects: Effect[] }): 
     effects,
 });
 
-/** Every effect list that the options and the results of an element give it. */
+/** The effect lists of an element that an origin can be asked about: its automatic result and its options'. */
 function checkEffectLists(element: Checked): EffectList[] {
-    return [
-        ...(Object.keys(element.results) as Degree[]).map((degree) => resultEffects(element, degree)),
-        automaticEffects(element),
-        ...element.options.map((option) => successEffects(element, option)),
-    ];
+    return [automaticEffects(element), ...element.options.map((option) => successEffects(element, option))];
 }
 
 function effectLists({
@@ -103,8 +95,15 @@ export function grantOrigin({ element, list, effects }: EffectList, index: numbe
 /** An obstacle completes by itself once and stays complete, so its effects fire once in a run whatever its log. */
 export const firesOncePerRun = ({ list }: GrantOrigin): boolean => list === AUTO_COMPLETE;
 
-/** Whether the design still has the grant effect an origin names. */
+/**
+ * Whether the design still has the grant effect an origin names.
+ *
+ * A result's grant is never still there once replay has left it unclaimed. The event that recorded it applied, so
+ * its result fired and claimed what it grants now, position by position. What is left is what the result no longer
+ * grants: the design lost it, whichever degree's result that was when it was recorded.
+ */
 export function hasGrant(design: Design, { element, list, grant }: GrantOrigin): boolean {
+    if (list === RESULT) return false;
     return effectLists(design).some(
         (candidate) =>
             candidate.element === element &&

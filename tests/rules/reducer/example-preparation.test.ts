@@ -108,6 +108,51 @@ describe('the preparation of the example design', () => {
         expect(state.preparation.pcs.pc1).toEqual({ attempts: 1, attemptsLeft: 1 });
     });
 
+    // GM Core gives a critical failure to Forge Documents a false Edge Point that turns the check it is used on into
+    // a critical failure (pf2e-infiltration skill, core-rules.md section 8). Without a result of its own it would
+    // use the failure's, which is only a dud.
+    it('gives a critical failure at forging a cursed manifest that looks like the real one', () => {
+        const forged = (degree: 'success' | 'failure' | 'criticalFailure') =>
+            run(preparationResult({ activity: 'forge-documents', degree, pc: 'pc3' }));
+        const [real] = forged('success').edgePoints;
+        const [dud] = forged('failure').edgePoints;
+        const [cursed] = forged('criticalFailure').edgePoints;
+        expect([real.edgePoint.kind, dud.edgePoint.kind, cursed.edgePoint.kind]).toEqual(['good', 'dud', 'cursed']);
+        expect(cursed.suggests).toBe('criticalFailure');
+        const seenByPlayers = ({ edgePoint: { name, playerText, restriction } }: typeof real) => ({
+            name,
+            playerText,
+            restriction,
+        });
+        expect(seenByPlayers(cursed)).toEqual(seenByPlayers(real));
+        expect(seenByPlayers(dud)).toEqual(seenByPlayers(real));
+        expect(forged('criticalFailure').preparation.activities['forge-documents'].results[0].shown).toBe('success');
+    });
+
+    it('lets no critical degree of an activity fall back to a result the rules reference contradicts', () => {
+        const grantsOf = (activity: string, degree: 'criticalSuccess' | 'criticalFailure') => {
+            const state = run(
+                preparationResult({ activity: 'gain-contact', degree: 'success', pc: 'pc1' }),
+                preparationResult({ activity, degree, pc: 'pc2' }),
+            );
+            return {
+                kinds: state.edgePoints.slice(1).map(({ edgePoint }) => edgePoint.kind),
+                hiddenAp: state.ap.hidden,
+            };
+        };
+        // Bribe Contact: a critical failure is the failure's false Edge Point and 2 AP. Scout Location: a cursed one.
+        expect(grantsOf('bribe-contact', 'criticalFailure')).toEqual({ kinds: ['dud'], hiddenAp: 2 });
+        expect(grantsOf('scout-location', 'criticalFailure')).toEqual({ kinds: ['cursed'], hiddenAp: 0 });
+        // Secure Disguises has no critical failure of its own in the reference: it is as the failure, nothing held.
+        expect(grantsOf('secure-disguises', 'criticalFailure')).toEqual({ kinds: [], hiddenAp: 0 });
+        // A critical success is as a success wherever the reference gives no more: one true Edge Point.
+        for (const activity of ['bribe-contact', 'forge-documents', 'scout-location', 'secure-disguises']) {
+            expect(grantsOf(activity, 'criticalSuccess')).toEqual({ kinds: ['good'], hiddenAp: 0 });
+        }
+        // Gossip's critical success has its own result, the bonus, and grants nothing.
+        expect(grantsOf('gossip', 'criticalSuccess')).toEqual({ kinds: [], hiddenAp: 0 });
+    });
+
     it('shows a critical failure at gossip as a plain failure, and notes the penalty for the GM', () => {
         const state = run(...secondDay);
         expect(state.preparation.activities.gossip.results).toEqual([

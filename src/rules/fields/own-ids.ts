@@ -1,5 +1,5 @@
 import type { Design } from '../schema/design';
-import type { IdOwner } from '../schema/field-meta';
+import type { ElementKind, IdOwner } from '../schema/field-meta';
 import type { Field, FieldDescription } from './description';
 import { describeDesignFields } from './index';
 import { fieldsOf, ownIdOf, visitValue } from './walk';
@@ -17,8 +17,9 @@ export interface Owned {
     /** The object that has the id, and where it is in the value that was searched. */
     value: Plain;
     path: PropertyKey[];
-    /** The element a check option belongs to. */
+    /** The element a check option belongs to, and what kind of element that is. */
     element?: string;
+    elementKind?: ElementKind;
 }
 
 // What a person calls a thing with an id: an element's name or label, a check option's approach, or else its id.
@@ -35,9 +36,10 @@ export function ownedIn(description: FieldDescription, field: Field, value: unkn
         const holder = held as Plain;
         const own = ownIdOf(fieldsOf(shape, holder), holder);
         if (!own) return;
-        const element = within.filter(({ owner }) => owner !== 'option').at(-1)?.id;
-        const ofOption = own.owner === 'option' && element !== undefined;
-        found.push({ ...own, name: nameOf(holder, own.id), value: holder, path, ...(ofOption && { element }) });
+        const inside = within.filter(({ owner }) => owner !== 'option').at(-1);
+        const ofOption = own.owner === 'option' && inside !== undefined;
+        const element = ofOption && { element: inside.id, elementKind: inside.owner as ElementKind };
+        found.push({ ...own, name: nameOf(holder, own.id), value: holder, path, ...element });
     });
     return found;
 }

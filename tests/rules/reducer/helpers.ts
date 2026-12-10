@@ -71,10 +71,16 @@ export const preparationResult = step(events.preparationResultEvent);
 export const extraDay = step(events.extraDayEvent);
 export const complicationTriggered = step(events.complicationTriggeredEvent);
 export const complicationPc = step(events.complicationPcEvent);
-export const complicationDismissed = step(events.complicationDismissedEvent);
+/** A dismissal of the complication as it waited because of `triggeredBy`, or of one triggered as the run opened. */
+export const complicationDismissed = (complication: string, triggeredBy: string | null): Step =>
+    step(events.complicationDismissedEvent)(complication, { active: true, triggeredBy });
 export const complicationResolved = step(events.complicationResolvedEvent);
 export const complicationGroupResolved = step(events.complicationGroupResolvedEvent);
 export const opportunityResult = step(events.opportunityResultEvent);
 export const timerStart = step(events.timerStartEvent);
-export const timerEffectsApplied = step(events.timerEffectsAppliedEvent);
-export const timerDismissed = step(events.timerDismissedEvent);
+/** An Apply on the timer as it had fired after `startedBy` started it. */
+export const timerEffectsApplied = (timer: string, startedBy: string | null = 'e1'): Step =>
+    step(events.timerEffectsAppliedEvent)(timer, { status: 'fired', startedBy });
+/** A dismissal of the timer as the GM saw it. Most tests start their timer with their first event. */
+export const timerDismissed = (timer: string, status: 'running' | 'fired', startedBy: string | null = 'e1'): Step =>
+    step(events.timerDismissedEvent)(timer, { status, startedBy });

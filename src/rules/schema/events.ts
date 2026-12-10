@@ -58,6 +58,9 @@ const sharedShape = {
     granted: z.array(grantedEdgePointSchema).optional(),
 };
 
+/** What a timer is doing: nothing, counting rounds, or waiting for the GM after its last round. */
+export const TIMER_STATUSES = ['idle', 'running', 'fired'] as const;
+
 const phaseSchema = z.enum(['preparation', 'infiltration', 'ended']);
 export type Phase = z.infer<typeof phaseSchema>;
 
@@ -131,7 +134,12 @@ const eventKinds = {
      * null for one that was triggered as the run opened. The dismissal clears only that one, and not a trigger that
      * an undo has put in its place.
      */
-    complicationDismissed: { complication: idSchema, triggeredBy: eventIdSchema.nullable() },
+    complicationDismissed: {
+        complication: idSchema,
+        /** Whether it waited when the GM dismissed it. A dismissal of one that did not wait dismisses nothing. */
+        was: z.enum(['waiting', 'idle']),
+        triggeredBy: eventIdSchema.nullable(),
+    },
     /** Without a degree it applies the automatic result of a complication that has no check. */
     complicationResolved: { complication: idSchema, degree: degreeSchema.optional(), ...rollShape },
     /** Every PC rolled and the party is judged as one: `successes` of the `rollers` succeeded. */
@@ -143,15 +151,25 @@ const eventKinds = {
     extraDay: { extraDay: idSchema },
     /** The GM starts a timer by hand. */
     timerStart: { timer: idSchema },
-    /** The GM applies the effects of a timer that has fired, which also clears it. Any other timer is left alone. */
-    timerEffectsApplied: { timer: idSchema },
-    /** The GM clears a timer without applying anything, whether it has fired or is still running. */
+    /**
+     * The GM applies the effects of a timer that has fired, which also clears it. `startedBy` is the event that
+     * started the timer as the GM saw it, or null for one that started as the run opened: the effects apply only to
+     * that firing, and not to a later one that an undo has put in its place.
+     */
+    timerEffectsApplied: {
+        timer: idSchema,
+        /** What the timer was doing when the GM pressed Apply. Only an Apply on a `fired` timer applies anything. */
+        was: z.enum(TIMER_STATUSES),
+        startedBy: eventIdSchema.nullable(),
+    },
     /**
      * Ends a timer as the GM saw it: one that had `fired` and waited, or one still `running` that the GM stops on
-     * purpose. It only does on replay what it did then, so an undo cannot turn a dismissal of a fired timer into the
-     * stopping of a running one.
+     * purpose. `startedBy` is the event that started it, or null for one that started as the run opened. It only does
+     * on replay what it did then, to the timer it did it to: an undo cannot turn a dismissal of a fired timer into the
+     * stopping of a running one, nor let it clear a later start of the same timer. A dismissal of an `idle` timer
+     * dismissed nothing, and never does anything.
      */
-    timerDismissed: { timer: idSchema, was: z.enum(['running', 'fired']) },
+    timerDismissed: { timer: idSchema, was: z.enum(TIMER_STATUSES), startedBy: eventIdSchema.nullable() },
 };
 
 // No more PCs can succeed than rolled. A field of one kind cannot be checked against another in the registry, so

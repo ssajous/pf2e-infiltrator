@@ -81,9 +81,8 @@ function playerBand(design: Design, state: RunState): PlayerBand | undefined {
 
 function playerTimers(design: Design, state: RunState): PlayerTimer[] {
     return design.timers.flatMap(({ id, playerText }) => {
-        const { status, roundsLeft } = state.timers[id] ?? {};
-        const shown = status === 'running' && roundsLeft !== undefined && playerText !== '';
-        return shown ? [{ playerText, roundsLeft }] : [];
+        const timer = state.timers[id];
+        return timer?.status === 'running' && playerText !== '' ? [{ playerText, roundsLeft: timer.roundsLeft }] : [];
     });
 }
 
