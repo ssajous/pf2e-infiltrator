@@ -353,7 +353,9 @@ The rules here live in the reducer and are covered by tests; a few notes say how
   conditions, and failure all read it, so a re-import with moved thresholds re-evaluates them from the same history.
 - **What players see of AP:** there is one band, driven by the total, and player surfaces show that band's name and
   fiction text. Hidden AP can therefore move the band players see, without showing why. The optional AP number shows the
-  visible pool only, so turning it on can let players infer hidden AP. It is off by default.
+  visible pool only, so turning it on can let players infer hidden AP. It is off by default. While the run prepares,
+  players see no band: the infiltration has not begun, and hidden AP from a secret result must not show how it went.
+  When the infiltration begins, their surfaces show the band in force.
 - **Floor:** when on, effect-driven reductions cannot take the total below the start of the highest band reached. A
   start option's minimum AP is a floor of the same kind. The GM's manual minus buttons are never blocked.
 - **Jump:** the jump button names the next band and adds enough visible AP to reach its start. The event names that
@@ -522,8 +524,9 @@ Preparation while the run prepares and on Run otherwise. Nothing that changes a 
   - It works for obstacles, complications, opportunities and preparation activities. A secret check reaches only the GM,
     whose copy carries the roll option, so Apply works there too.
 - **Chat cards:** an event posts short cards, public ones to everyone and GM details whispered to the GMs:
-  - a band change: public with the band's `playerText`, except a band lowered by the GM's manual AP change, which goes
-    to the GMs only;
+  - a band change: public with the band's `playerText`, except a band lowered by the GM's manual AP change, and any band
+    change while the run prepares, which go to the GMs only; when the infiltration begins, one public card tells the
+    band in force unless it is the first;
   - a threshold reached inside a band: GM only, since what players are told has not changed (a band's first threshold is
     told with the band);
   - a round end;

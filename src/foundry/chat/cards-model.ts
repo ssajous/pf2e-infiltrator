@@ -47,12 +47,20 @@ const bandIndex = (design: Design, band: string | undefined): number =>
 
 /**
  * Players see a band by its name and its player text: the band is what they are told (spec section 8). A band the GM
- * lowered by hand (a correction to the AP) is told to the GMs only. The GM card also carries the text of the band's
+ * lowered by hand (a correction to the AP) is told to the GMs only, and so is any band change while the run prepares
+ * (spec sections 8 and 11): hidden AP from a secret result must not tell players how it went. When the infiltration
+ * begins, players are told the band in force, unless it is the first. The GM card also carries the text of the band's
  * threshold the run landed on, which gets no card of its own when it is the band's first.
  */
 function bandChanged({ design, before, after, entry }: CardContext): ChatCard[] {
     const band = design.awareness.bands.find(({ id }) => id === after.awareness.band);
-    if (!band || before.awareness.band === after.awareness.band) return [];
+    if (!band) return [];
+    // The infiltration begins: players learn the band in force, unless it is the first, whatever preparation did.
+    const begins = before.phase === 'preparation' && after.phase === 'infiltration';
+    if (before.awareness.band === after.awareness.band)
+        return begins && bandIndex(design, band.id) > 0
+            ? [card('public', 'bandChanged', { band: band.name }, band.playerText)]
+            : [];
     const loweredByHand =
         entry.event.kind === 'adjustAp' &&
         bandIndex(design, after.awareness.band) < bandIndex(design, before.awareness.band);
@@ -66,7 +74,9 @@ function bandChanged({ design, before, after, entry }: CardContext): ChatCard[] 
         { band: band.name, total: after.ap.total, hidden: after.ap.hidden, dcIncrease: after.awareness.dcIncrease },
         gmText,
     );
-    return loweredByHand ? [gm] : [card('public', 'bandChanged', { band: band.name }, band.playerText), gm];
+    // During preparation the infiltration has not begun: a band change, from secret preparation AP, is the GMs' alone.
+    const toGmsOnly = loweredByHand || after.phase === 'preparation';
+    return toGmsOnly ? [gm] : [card('public', 'bandChanged', { band: band.name }, band.playerText), gm];
 }
 
 const trackIndex = ({ awareness }: RunState): number =>

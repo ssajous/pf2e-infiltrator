@@ -390,3 +390,14 @@ describe('the Preparation card', () => {
         expect(preparationCard(design, party)[0].options.map(({ id }) => id)).toEqual(['watch', 'ask']);
     });
 });
+
+describe('the band line while the run prepares', () => {
+    it('is not shown until the infiltration begins, and then shows the band in force', () => {
+        const opensPreparing = example.preparation.activities.length > 0;
+        expect(opensPreparing).toBe(true);
+        const preparing = play(example, adjustAp('hidden', 4));
+        expect(statusStrip(example, preparing, everyone, shown).band).toBeUndefined();
+        const begun = play(example, adjustAp('hidden', 4), start());
+        expect(statusStrip(example, begun, everyone, shown).band).toBeDefined();
+    });
+});

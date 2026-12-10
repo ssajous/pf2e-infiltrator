@@ -370,3 +370,16 @@ describe('the card that tells players what an Edge Point really is', () => {
         expect(noHolder[0]).not.toHaveProperty('whisperPcs');
     });
 });
+
+describe('band cards while the run prepares', () => {
+    // A design with preparation opens in the preparation phase; the start of the infiltration ends it.
+    it('tells only the GMs of a band reached during preparation, and everyone of it when the infiltration begins', () => {
+        const during = cardsOf([adjustAp('hidden', 4)]);
+        expect(during.filter(({ kind }) => kind === 'bandChanged').map(({ audience }) => audience)).toEqual(['gm']);
+        const begins = cardsOf([adjustAp('hidden', 4), start('quiet-night')]);
+        expect(begins.filter(({ kind }) => kind === 'bandChanged').map(({ audience }) => audience)).toEqual(['public']);
+        // Beginning in the first band tells players nothing new.
+        const calm = cardsOf([start('quiet-night')]);
+        expect(calm.filter(({ kind }) => kind === 'bandChanged')).toEqual([]);
+    });
+});
