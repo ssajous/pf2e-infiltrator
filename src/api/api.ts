@@ -365,7 +365,7 @@ const api: InfiltratorApi = {
         refuseIf(cardProblem(view.design, view.state, partyOf(view), subject), usersProblem(playerIds(), users));
         const name = cardPageName(view.design, view.state, subject) ?? fail('noCard', { kind: subject.kind });
         const outcome = await showCardToPlayers(entry, view.design, subject, name, users.length ? users : 'everyone');
-        if (!outcome.shown) fail('notAppended');
+        if (!outcome.shown) fail('showFailed');
         return { reached: (outcome.shown && outcome.reached) || null };
     },
 

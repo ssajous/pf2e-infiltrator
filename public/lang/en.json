@@ -548,7 +548,8 @@
                 "tooManySuccesses": "{successes} successes is more than the {rollers} rollers.",
                 "noRollers": "Nobody rolls on {id}: the party has no members. Pass rollers.",
                 "noCardFor": "There is no {kind} card for {id} to show.",
-                "importFailed": "Foundry could not import the design: {message}"
+                "importFailed": "Foundry could not import the design: {message}",
+                "showFailed": "The card could not be shown: Foundry did not save the page or its ownership."
             },
             "DesignPageName": "Design"
         }

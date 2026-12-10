@@ -49,6 +49,7 @@ export const API_PROBLEMS = [
     'unknownEvent',
     'noCard',
     'noCardFor',
+    'showFailed',
     'unknownUser',
 ] as const;
 export type ApiProblemCode = (typeof API_PROBLEMS)[number];
