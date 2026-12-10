@@ -5,7 +5,7 @@ import { type RunView, appendEvent, currentState, runPageOf, setUndone } from '.
 import { adjustApEvent, adjustIpEvent, endRoundEvent, resultEvent } from '../../rules/events';
 import { degreeSchema } from '../../rules/schema/common';
 import { apPoolSchema } from '../../rules/schema/effects';
-import type { Card } from '../../rules/schema/card';
+import type { CardSubject } from '../../rules/schema/card';
 import { templatePath } from '../templates';
 import { type GmViewInput, logModel, objectivesModel, statusModel } from './model';
 import { describeEvent } from './log-text';
@@ -16,7 +16,7 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 const DEGREES = degreeSchema.options;
 
-const obstacleCard = (id: string): Card => ({ kind: 'obstacle', id });
+const obstacleCard = (id: string): CardSubject => ({ kind: 'obstacle', id });
 
 /** A data attribute of the clicked control. A missing one reads as an empty string. */
 const dataOf = (target: HTMLElement, key: string): string => target.dataset[key] ?? '';

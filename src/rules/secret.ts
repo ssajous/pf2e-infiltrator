@@ -1,7 +1,8 @@
 import type { CheckOption } from './schema/checks';
 import type { Activity } from './schema/preparation';
 
-const SECRET_TRAIT = 'secret';
+/** pf2e's trait that makes a check secret. */
+export const SECRET_TRAIT = 'secret';
 
 /**
  * Whether an option's check is rolled in secret: the option says so itself, or the preparation activity that offers

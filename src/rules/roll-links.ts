@@ -4,6 +4,7 @@
 import { MODULE_ID } from '../constants';
 import { byKind } from './kinds';
 import type { CheckOption } from './schema/checks';
+import { SECRET_TRAIT } from './secret';
 
 type Roll = CheckOption['roll'];
 
@@ -24,8 +25,6 @@ export interface RollLinkContext {
 }
 
 export type RollLink = { kind: 'check'; text: string } | { kind: 'gmResolves' };
-
-const SECRET_TRAIT = 'secret';
 
 /** The statistic pf2e registers for a Lore of this name: its slug, with "lore" added unless it is already a word. */
 export function loreStatistic(name: string, sluggify: (text: string) => string): string {

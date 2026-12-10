@@ -1,4 +1,4 @@
-import type { Card } from '../rules/schema/card';
+import { type Card, type CardSubject, newCard } from '../rules/schema/card';
 import { CardPageModel } from './data-models';
 import { PAGE_TYPES } from './page-types';
 
@@ -14,12 +14,13 @@ export function cardOf(page: JournalEntryPage): Card | undefined {
     return parsed.ok ? parsed.card : undefined;
 }
 
-const sameCard = (first: Card, second: Card): boolean => first.kind === second.kind && first.id === second.id;
+const sameSubject = (first: CardSubject, second: CardSubject): boolean =>
+    first.kind === second.kind && first.id === second.id;
 
-function cardPageFor(runEntry: JournalEntry, card: Card): JournalEntryPage | undefined {
+function cardPageFor(runEntry: JournalEntry, subject: CardSubject): JournalEntryPage | undefined {
     return runEntry.pages.find((page) => {
         const shown = cardOf(page);
-        return page.type === PAGE_TYPES.card && shown !== undefined && sameCard(shown, card);
+        return page.type === PAGE_TYPES.card && shown !== undefined && sameSubject(shown, subject);
     });
 }
 
@@ -37,19 +38,19 @@ export function shownCards(runEntry: JournalEntry): Card[] {
  * Makes the card observable by every player and brings it to the front with Foundry's own show (spec section 9). The
  * page is named after the element as the design names it now, so a renamed element is shown by its new name.
  */
-export async function showCard(runEntry: JournalEntry, card: Card, name: string): Promise<void> {
+export async function showCard(runEntry: JournalEntry, subject: CardSubject, name: string): Promise<void> {
     const ownership = { default: OBSERVER };
-    const existing = cardPageFor(runEntry, card);
+    const existing = cardPageFor(runEntry, subject);
     if (existing) await existing.update({ name, ownership: _replace(ownership) });
     const [page] = existing
         ? [existing]
         : await runEntry.createEmbeddedDocuments('JournalEntryPage', [
-              { name, type: PAGE_TYPES.card, ownership, system: card },
+              { name, type: PAGE_TYPES.card, ownership, system: newCard(subject) },
           ]);
     if (page) await foundry.documents.collections.Journal.show(page);
 }
 
 /** Back to no access for players, which removes it from their journal. */
-export async function hideCard(runEntry: JournalEntry, card: Card): Promise<void> {
-    await cardPageFor(runEntry, card)?.update({ ownership: _replace({ default: NONE }) });
+export async function hideCard(runEntry: JournalEntry, subject: CardSubject): Promise<void> {
+    await cardPageFor(runEntry, subject)?.update({ ownership: _replace({ default: NONE }) });
 }

@@ -49,3 +49,12 @@ export const RUN_SCHEMA_VERSION = currentSchemaVersion(RUN_MIGRATIONS);
 export function migrateRun(raw: unknown): unknown {
     return runMigrations(raw, RUN_MIGRATIONS);
 }
+
+/** In version order. Appending a migration is what bumps the card's schema version. */
+const CARD_MIGRATIONS: readonly Migration[] = [];
+
+export const CARD_SCHEMA_VERSION = currentSchemaVersion(CARD_MIGRATIONS);
+
+export function migrateCard(raw: unknown): unknown {
+    return runMigrations(raw, CARD_MIGRATIONS);
+}

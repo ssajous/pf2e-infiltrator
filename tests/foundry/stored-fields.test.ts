@@ -22,8 +22,8 @@ describe('storedFieldKinds', () => {
         expect(kinds.obstacles).toBe('any');
     });
 
-    it('stores both fields of a card whole', () => {
-        expect(storedFieldKinds(cardJsonSchema())).toEqual({ kind: 'any', id: 'any' });
+    it('stores every field of a card whole', () => {
+        expect(storedFieldKinds(cardJsonSchema())).toEqual({ schemaVersion: 'any', kind: 'any', id: 'any' });
     });
 
     it('has no fields for a schema without properties', () => {

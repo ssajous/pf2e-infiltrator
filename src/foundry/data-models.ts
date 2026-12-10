@@ -1,4 +1,4 @@
-import { migrateDesign, migrateRun } from '../rules/migrations';
+import { migrateCard, migrateDesign, migrateRun } from '../rules/migrations';
 import { cardJsonSchema, parseCard, type ParsedCard } from '../rules/schema/card';
 import { designJsonSchema, parseDesign, type ParsedDesign } from '../rules/schema/design';
 import type { SchemaError } from '../rules/schema/errors';
@@ -80,6 +80,10 @@ export class RunPageModel extends foundry.abstract.TypeDataModel {
 export class CardPageModel extends foundry.abstract.TypeDataModel {
     static override defineSchema() {
         return fieldsOf(cardJsonSchema());
+    }
+
+    static override migrateData(source: FoundryData): FoundryData {
+        return migrated(source, migrateCard);
     }
 
     static override validateJoint(data: FoundryData): void {

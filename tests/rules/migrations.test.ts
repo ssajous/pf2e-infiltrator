@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { DESIGN_SCHEMA_VERSION, type Migration, migrateDesign, runMigrations } from '../../src/rules/migrations';
+import {
+    CARD_SCHEMA_VERSION,
+    DESIGN_SCHEMA_VERSION,
+    type Migration,
+    migrateCard,
+    migrateDesign,
+    runMigrations,
+} from '../../src/rules/migrations';
 
 describe('runMigrations', () => {
     const renameTitle: Migration = (raw) => ({ ...raw, name: raw.title, steps: [...(raw.steps as string[]), 'one'] });
@@ -45,5 +52,18 @@ describe('migrateDesign', () => {
         const raw = { schemaVersion: 1, round: '10 minutes' };
         expect(DESIGN_SCHEMA_VERSION).toBe(1);
         expect(migrateDesign(raw)).toBe(raw);
+    });
+});
+
+describe('migrateCard', () => {
+    it('is the identity while version 1 is the only version', () => {
+        const raw = { schemaVersion: 1, kind: 'obstacle', id: 'wharf-door' };
+        expect(CARD_SCHEMA_VERSION).toBe(1);
+        expect(migrateCard(raw)).toBe(raw);
+    });
+
+    it('leaves partial update data without a version alone', () => {
+        const partial = { id: 'wharf-door' };
+        expect(migrateCard(partial)).toBe(partial);
     });
 });

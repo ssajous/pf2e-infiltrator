@@ -2,7 +2,7 @@ import { cardOf } from '../../foundry/cards';
 import { localize } from '../../foundry/i18n';
 import { currentState, runPageOf } from '../../foundry/run-store';
 import type { RunView } from '../../foundry/run-store';
-import type { Card } from '../../rules/schema/card';
+import type { CardSubject } from '../../rules/schema/card';
 import { rollLabel } from '../roll-labels';
 import { type CardViewer, type ObstacleCard, obstacleCard } from './obstacle-card-model';
 
@@ -36,7 +36,7 @@ async function displayed(card: ObstacleCard, page: JournalEntryPage) {
     };
 }
 
-function obstacleCardOf(card: Card, view: RunView, runId: string) {
+function obstacleCardOf(card: CardSubject, view: RunView, runId: string) {
     const obstacle = view.design.obstacles.find(({ id }) => id === card.id);
     if (!obstacle) return undefined;
     return obstacleCard({
