@@ -162,7 +162,7 @@ export interface ActiveTimer {
 /** Timers that are counting down. */
 export function activeTimers({ design, state }: GmViewInput): ActiveTimer[] {
     return design.timers.flatMap(({ id, name }) => {
-        const { status, roundsLeft } = state.timers[id];
-        return status === 'running' && roundsLeft !== undefined ? [{ id, name, roundsLeft }] : [];
+        const timer = state.timers[id];
+        return timer.status === 'running' ? [{ id, name, roundsLeft: timer.roundsLeft }] : [];
     });
 }

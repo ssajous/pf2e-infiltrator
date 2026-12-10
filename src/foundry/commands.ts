@@ -11,8 +11,10 @@ import {
     startEvent,
     timerDismissedEvent,
     timerEffectsAppliedEvent,
+    type FiredTimerSeen,
+    type LiveTimerSeen,
+    type WaitingComplicationSeen,
 } from '../rules/events';
-import type { ComplicationState, TimerState } from '../rules/reducer/state';
 import type { EdgePoint } from '../rules/schema/edge-points';
 import type { ApPool } from '../rules/schema/effects';
 import { appendEvent } from './run-store';
@@ -40,21 +42,20 @@ export const jumpToBand = (runPage: JournalEntryPage, band: string): Appended =>
  * replay applies it only to that state: undoing what came before it never makes it act on something else.
  */
 
-/** Applies a fired timer's effects. Replay declines it for a timer that is not fired. */
-export const applyTimer = (runPage: JournalEntryPage, timer: string): Appended =>
-    appendEvent(runPage, (stamp) => timerEffectsAppliedEvent(stamp, timer));
+/** Applies a fired timer's effects: the firing seen, and no later one. */
+export const applyTimer = (runPage: JournalEntryPage, timer: string, seen: FiredTimerSeen): Appended =>
+    appendEvent(runPage, (stamp) => timerEffectsAppliedEvent(stamp, timer, seen));
 
 /** Dismisses a fired timer's effects, or cancels a running timer: which, the state seen says. */
-export const dismissTimer = (runPage: JournalEntryPage, timer: string, seen: TimerState): Appended =>
-    appendEvent(runPage, (stamp) => timerDismissedEvent(stamp, timer, seen.status === 'running' ? 'running' : 'fired'));
+export const dismissTimer = (runPage: JournalEntryPage, timer: string, seen: LiveTimerSeen): Appended =>
+    appendEvent(runPage, (stamp) => timerDismissedEvent(stamp, timer, seen));
 
-/** Takes a waiting complication away, naming the trigger it was seen waiting on. */
+/** Takes a waiting complication away: the trigger it was seen waiting on, and no later one. */
 export const dismissComplication = (
     runPage: JournalEntryPage,
     complication: string,
-    seen: ComplicationState,
-): Appended =>
-    appendEvent(runPage, (stamp) => complicationDismissedEvent(stamp, complication, seen.triggeredBy ?? null));
+    seen: WaitingComplicationSeen,
+): Appended => appendEvent(runPage, (stamp) => complicationDismissedEvent(stamp, complication, seen));
 
 /** A grant stores the whole Edge Point; `libraryId` records where it came from. */
 export const grantEdgePoint = (

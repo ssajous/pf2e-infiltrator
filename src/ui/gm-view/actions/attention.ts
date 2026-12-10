@@ -70,7 +70,8 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
         const complication = dataOf(target, 'complication');
         const seen = this.seen?.complications[complication];
         const runPage = this.runPage;
-        if (runPage && seen) await dismissComplication(runPage, complication, seen);
+        // Only a complication the GM saw waiting has a Dismiss control.
+        if (runPage && seen?.active) await dismissComplication(runPage, complication, seen);
     },
     async triggerComplication() {
         const complication = chosenTrigger(this.design?.complications ?? [], this.triggerChoice);
@@ -78,14 +79,15 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
     },
     async applyTimer(_event, target) {
         const timer = dataOf(target, 'timer');
+        const seen = this.seen?.timers[timer];
         const runPage = this.runPage;
-        if (runPage) await applyTimer(runPage, timer);
+        if (runPage && seen?.status === 'fired') await applyTimer(runPage, timer, seen);
     },
     async dismissTimer(_event, target) {
         const timer = dataOf(target, 'timer');
         const seen = this.seen?.timers[timer];
         const runPage = this.runPage;
-        if (runPage && seen) await dismissTimer(runPage, timer, seen);
+        if (runPage && seen && seen.status !== 'idle') await dismissTimer(runPage, timer, seen);
     },
     async toggleHasActed(_event, target) {
         const runPage = this.runPage;

@@ -58,6 +58,7 @@ const FIELD_ROLES: Record<FieldOf<LogEvent | Change | Effect>, FieldRole> = {
     round: 'plain',
     text: 'plain',
     triggeredBy: 'skip',
+    startedBy: 'skip',
     was: 'plain',
 };
 
