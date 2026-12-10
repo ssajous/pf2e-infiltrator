@@ -3,7 +3,18 @@ import { preparationResultEvent } from '../../../src/rules/events';
 import { withGrantSnapshot } from '../../../src/rules/grants';
 import { reduce } from '../../../src/rules/reducer';
 import { design as designOf, optionInput } from '../helpers';
-import { type Step, extraDay, logOf, partyOf, phaseChange, play, preparationResult, start, undo } from './helpers';
+import {
+    type Step,
+    extraDay,
+    jump,
+    logOf,
+    partyOf,
+    phaseChange,
+    play,
+    preparationResult,
+    start,
+    undo,
+} from './helpers';
 
 const ap = (amount: number, pool?: 'hidden') => ({ kind: 'ap' as const, amount, ...(pool && { pool }) });
 const grant = (edgePoint: string | object) => ({ kind: 'grantEdgePoint' as const, edgePoint: edgePoint as never });
@@ -134,6 +145,35 @@ describe('a preparation result', () => {
         expect(next.log[0].changes[0]).toEqual({ kind: 'ap', pool: 'hidden', amount: 4 });
         const named = play(noisy, [by('scout', 'pc1', 'criticalFailure')]);
         expect(named.ap).toMatchObject({ visible: 0, hidden: 9, total: 9 });
+    });
+
+    it('does not count a jump made while preparing toward one jump per encounter', () => {
+        const strict = {
+            awareness: {
+                failAt: 20,
+                jump: { oncePerEncounter: true },
+                bands: [
+                    { id: 'calm', name: 'Calm', thresholds: [{ id: 'calm-0', from: 0 }] },
+                    { id: 'uneasy', name: 'Uneasy', thresholds: [{ id: 'uneasy-1', from: 4 }] },
+                    { id: 'roused', name: 'Roused', thresholds: [{ id: 'roused-1', from: 9 }] },
+                ],
+            },
+            preparation: {
+                activities: [
+                    {
+                        id: 'scout',
+                        name: 'Scout',
+                        options: [optionInput('watch')],
+                        results: { failure: { effects: [{ kind: 'jumpToNextBand' as const }] } },
+                    },
+                ],
+            },
+        };
+        const prepared = [by('scout', 'pc1', 'failure'), phaseChange('infiltration'), start()];
+        const begun = play(strict, prepared);
+        expect(begun.ap.total).toBe(4);
+        expect(begun.awareness.jump.needsConfirmation).toBe(false);
+        expect(play(strict, [...prepared, jump('roused')]).awareness.jump.needsConfirmation).toBe(true);
     });
 
     it('keeps the true degree and the degree the players are shown', () => {

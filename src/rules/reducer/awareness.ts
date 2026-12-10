@@ -70,12 +70,13 @@ export function changeAp(replay: Replay, pool: ApPool, amount: number): void {
 }
 
 // Any jump that moves the total counts toward one jump per encounter, whoever made it. That count only tells the GM
-// when the jump button should ask first; it never holds a jump back.
+// when the jump button should ask first; it never holds a jump back. A jump made while the party prepares is in no
+// encounter, so it does not count.
 function raiseTotalApTo(replay: Replay, total: number, pool: ApPool): void {
     const { ledger } = replay;
     if (total <= totalAp(ledger)) return;
     changeAp(replay, pool, total - totalAp(ledger));
-    ledger.jumpedThisRound = true;
+    if (ledger.phase !== 'preparation') ledger.jumpedThisRound = true;
 }
 
 /** The pool a jump adds to. Players may be shown it: a jump is the house visibly on alert. */
