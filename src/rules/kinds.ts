@@ -9,13 +9,13 @@ type KindSchemas<Shared extends z.ZodRawShape, Shapes extends KindShapes> = {
 }[keyof Shapes & string];
 
 /** Where the words for the kinds already are, when the language file has them for another purpose. */
-type KindWords = Pick<FieldMeta, 'choiceLabels' | 'choiceWords'>;
+type KindWords<Shapes extends KindShapes> = Pick<FieldMeta<keyof Shapes>, 'choiceLabels' | 'choiceWords'>;
 
 /** The union of a registry's kinds, told apart by `kind`, where every kind also carries the `shared` fields. */
 export function kindUnionWith<Shared extends z.ZodRawShape, Shapes extends KindShapes>(
     shared: Shared,
     shapes: Shapes,
-    words: KindWords = {},
+    words: KindWords<NoInfer<Shapes>> = {},
 ): z.ZodDiscriminatedUnion<KindSchemas<Shared, Shapes>[]> {
     const schemas = Object.entries(shapes).map(([kind, shape]) =>
         z.strictObject({ ...shared, kind: z.literal(kind).register(fieldMeta, words), ...shape }),
@@ -26,7 +26,7 @@ export function kindUnionWith<Shared extends z.ZodRawShape, Shapes extends KindS
 const NOTHING_SHARED = {};
 
 /** The union of a registry's kinds, told apart by `kind`. Adding a kind is adding one registry entry. */
-export function kindUnion<Shapes extends KindShapes>(shapes: Shapes, words: KindWords = {}) {
+export function kindUnion<Shapes extends KindShapes>(shapes: Shapes, words: KindWords<NoInfer<Shapes>> = {}) {
     return kindUnionWith(NOTHING_SHARED, shapes, words);
 }
 

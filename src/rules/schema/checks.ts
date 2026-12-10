@@ -12,7 +12,7 @@ import {
     textSchema,
 } from './common';
 import { conditionSchema } from './conditions';
-import { fieldMeta } from './field-meta';
+import { withChoiceWords } from './field-meta';
 import { effectsSchema } from './effects';
 
 // Slugs as pf2e 8.7.0 spells them: CORE_SKILL_SLUGS and SAVE_TYPES in src/module/actor/values.ts.
@@ -74,12 +74,10 @@ export const checkOptionSchema = z
         dc: dcSchema.prefault({ kind: 'level' }),
         approach: textSchema,
         /** `auto` compares the DC with the party's level-based DC. */
-        difficulty: z
-            .enum([...DIFFICULTY_TAGS, 'auto'])
-            .register(fieldMeta, {
-                choiceWords: { easier: 'Card.Difficulty.easier', harder: 'Card.Difficulty.harder' },
-            })
-            .default('auto'),
+        difficulty: withChoiceWords(z.enum([...DIFFICULTY_TAGS, 'auto']), {
+            easier: 'Card.Difficulty.easier',
+            harder: 'Card.Difficulty.harder',
+        }).default('auto'),
         /** Ask `rollsSecret` whether the check is rolled in secret: an activity's trait can also make it so. */
         secret: z.boolean().default(false),
         onSuccess: effectsSchema,

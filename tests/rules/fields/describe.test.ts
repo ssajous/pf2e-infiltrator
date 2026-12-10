@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { type Field, type FieldDescription, describeDesignFields } from '../../../src/rules/fields';
 import { fieldKeys } from '../../../src/rules/fields/keys';
+import { kindUnion } from '../../../src/rules/kinds';
 import { designJsonSchema } from '../../../src/rules/schema/design';
+import { fieldMeta, withChoiceWords } from '../../../src/rules/schema/field-meta';
 
 const description = describeDesignFields();
 const { root, definitions } = description;
@@ -399,6 +402,20 @@ function describedFields({ root: design, definitions: named }: FieldDescription)
     for (const [name, definition] of Object.entries(named)) walk(definition, name);
     return found.sort();
 }
+
+describe('words taken from elsewhere for the values of a choice', () => {
+    it('can only be given for a value the choice has, by the types', () => {
+        const upOrDown = z.enum(['up', 'down']);
+        expect(fieldMeta.get(withChoiceWords(upOrDown, { up: 'Words.up' }))).toEqual({
+            choiceWords: { up: 'Words.up' },
+        });
+        // @ts-expect-error `sideways` is no value of the choice
+        withChoiceWords(upOrDown, { sideways: 'Words.sideways' });
+        kindUnion({ one: {}, other: {} }, { choiceWords: { one: 'Words.one' } });
+        // @ts-expect-error `third` is no kind of the union
+        kindUnion({ one: {}, other: {} }, { choiceWords: { third: 'Words.third' } });
+    });
+});
 
 describe('the description and the JSON Schema', () => {
     it('describe the same fields, so that a field added to the schema cannot be left out of the editor', () => {
