@@ -98,6 +98,19 @@ describe('what an Edge Point really does', () => {
         expect(state.ap.total).toBe(0);
     });
 
+    it.each([
+        ['a good one', good],
+        ['a dud', dud],
+        ['a cursed one', cursed],
+    ] as const)('costs nothing when %s is gained and nothing when it is spent', (_label, edgePoint) => {
+        const state = play(design, [edgePointGrant(edgePoint), edgePointSpend('e1')]);
+        expect(state.ap).toMatchObject({ visible: 0, hidden: 0 });
+        expect(state.log.map((entry) => entry.changes)).toEqual([
+            [{ kind: 'edgePointGranted', edgePoint: 'e1' }],
+            [{ kind: 'edgePointSpent', edgePoint: 'e1' }],
+        ]);
+    });
+
     it('spends an Edge Point once', () => {
         const state = play(design, [edgePointGrant(leakyWhenSpent), edgePointSpend('e1'), edgePointSpend('e1')]);
         expect(state.ap.hidden).toBe(2);
