@@ -1,31 +1,40 @@
 import { z } from 'zod';
-import { countSchema, idSchema, nameSchema, outcomeTextSchema, positiveCountSchema, textSchema } from './common';
+import {
+    countSchema,
+    longTextSchema,
+    nameSchema,
+    outcomeTextSchema,
+    ownIdSchema,
+    positiveCountSchema,
+    textSchema,
+} from './common';
 import { effectsSchema } from './effects';
 
 const thresholdSchema = z.strictObject({
-    id: idSchema,
+    id: ownIdSchema('threshold'),
     /** The total Awareness Points where it starts. */
     from: countSchema,
-    gmText: textSchema,
+    gmText: longTextSchema,
     /** The whole increase from here on, not an addition to the one before. Left out, the one before carries over. */
     dcIncrease: countSchema.optional(),
 });
 
 /** A named alert level: what players are told, what a jump aims at and what the floor holds. */
 const bandSchema = z.strictObject({
-    id: idSchema,
+    id: ownIdSchema('band'),
     name: nameSchema,
-    gmText: textSchema,
+    gmText: longTextSchema,
+    /** A short line in the fiction, which the players' status strip shows in place of the number. */
     playerText: textSchema,
     /** Shown to the GM when the infiltration is completed while in this band. */
-    successText: textSchema,
+    successText: longTextSchema,
     /** In rising order. The band starts at the first. */
     thresholds: z.array(thresholdSchema),
 });
 
 /** A fixed one-click Awareness Point event. `fight` marks the ones opportunities can key on. */
 const reasonSchema = z.strictObject({
-    id: idSchema,
+    id: ownIdSchema('reason'),
     label: nameSchema,
     effects: effectsSchema,
     fight: z.boolean().default(false),

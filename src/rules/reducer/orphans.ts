@@ -9,7 +9,7 @@ const one = (kind: ElementKind, id: string | undefined): ElementReference[] =>
     id === undefined ? NO_REFERENCES : [{ expected: [kind], id }];
 
 /** The design elements each kind of event points at. PCs and held Edge Points are not design elements. */
-const referencesOf = byKind<LogEvent, [], ElementReference[]>({
+export const referencesOf = byKind<LogEvent, [], ElementReference[]>({
     start: ({ startOption }) => one('startOption', startOption),
     phaseChange: nothing,
     result: ({ target }) => [{ expected: ['obstacle', 'complication'], id: target }],

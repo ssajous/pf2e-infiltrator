@@ -32,14 +32,21 @@ function dcBeforeIncrease(
     return dcForParty(override?.dc ?? option.dc, party);
 }
 
-/** The option's DC for this party right now: its own DC, the first override that holds, then the DC increase. */
+// The DC increase makes the checks of the infiltration harder as the house wakes up. A Strike is rolled against a
+// creature's Armor Class, which is that creature's own and not a DC of the infiltration, so it never takes it.
+const takesDcIncrease = ({ roll }: Pick<CheckOption, 'roll'>): boolean => roll.kind !== 'strike';
+
+/**
+ * The option's DC for this party right now: its own DC, the first override that holds, then the DC increase in
+ * force, which the Armor Class of a Strike leaves out.
+ */
 export function resolveDc(
-    option: Pick<CheckOption, 'dc' | 'dcOverrides'>,
+    option: Pick<CheckOption, 'roll' | 'dc' | 'dcOverrides'>,
     party: Party,
     context: DcContext,
 ): ResolvedDc {
     const beforeIncrease = dcBeforeIncrease(option, party, context.facts);
-    return { beforeIncrease, value: beforeIncrease + context.dcIncrease };
+    return { beforeIncrease, value: beforeIncrease + (takesDcIncrease(option) ? context.dcIncrease : 0) };
 }
 
 function difficultyAgainstPartyLevel(dc: number, party: Party): DifficultyTag {

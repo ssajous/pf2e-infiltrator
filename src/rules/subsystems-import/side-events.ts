@@ -1,4 +1,4 @@
-import { CORE_RESULTS } from '../core-results';
+import { coreResultOnComplication } from '../core-results';
 import type { Degree } from '../schema/common';
 import type { DesignInput } from '../schema/design';
 import { checkDescriptions, checkOptions, joinText } from './checks';
@@ -24,7 +24,7 @@ function paragraph(plain: string): string {
  * like an obstacle, so only what the source gives beyond that is added, and a note says what the core result adds.
  */
 function resultApEffects(degree: Degree, sourceAp: number, hasIp: boolean, id: string, notes: Notes) {
-    const coreAp = hasIp ? CORE_RESULTS[degree].ap : 0;
+    const coreAp = coreResultOnComplication(hasIp, degree)?.ap ?? 0;
     if (coreAp > 0) notes.push(note('apCountedByCoreResult', id, { degree, sourceAp, coreAp }));
     const amount = hasIp ? Math.max(sourceAp - coreAp, 0) : sourceAp;
     return amount === 0 ? [] : [{ kind: 'ap', amount } as const];

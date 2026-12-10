@@ -17,8 +17,10 @@ const afterFirstSuccess = { kind: 'successOnObstacle', obstacle: 'lock' } as con
 const lockOpened = facts({ successOnObstacle: (obstacle) => obstacle === 'lock' });
 const quiet = { facts: facts(), dcIncrease: 0 };
 
-function option(dc: Dc, dcOverrides: CheckOption['dcOverrides'] = []): Pick<CheckOption, 'dc' | 'dcOverrides'> {
-    return { dc, dcOverrides };
+type Rolled = Pick<CheckOption, 'roll' | 'dc' | 'dcOverrides'>;
+
+function option(dc: Dc, dcOverrides: CheckOption['dcOverrides'] = []): Rolled {
+    return { roll: { kind: 'flat' }, dc, dcOverrides };
 }
 
 describe('resolveDc', () => {
@@ -55,6 +57,16 @@ describe('resolveDc', () => {
             { when: afterFirstSuccess, dc: fixed(10) },
         ];
         expect(resolveDc(option(fixed(24), overrides), party, { facts: lockOpened, dcIncrease: 0 }).value).toBe(15);
+    });
+
+    it('never adds the DC increase to the Armor Class a Strike is made against', () => {
+        const overrides = [{ when: afterFirstSuccess, dc: fixed(16) }];
+        const strike = { ...option(fixed(18), overrides), roll: { kind: 'strike' as const } };
+        expect(resolveDc(strike, party, { facts: facts(), dcIncrease: 2 })).toEqual({ beforeIncrease: 18, value: 18 });
+        expect(resolveDc(strike, party, { facts: lockOpened, dcIncrease: 2 })).toEqual({
+            beforeIncrease: 16,
+            value: 16,
+        });
     });
 
     it('adds the DC increase in force last, on top of an override', () => {

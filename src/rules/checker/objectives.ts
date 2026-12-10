@@ -1,12 +1,7 @@
+import { ipOffered } from '../obstacle-ip';
 import { resolveScaled } from '../scaled';
 import type { Design } from '../schema/design';
-import type { Obstacle } from '../schema/obstacles';
 import { type DesignWarning, warning } from './warnings';
-
-function ipOffered(obstacle: Obstacle, partySize: number): number {
-    const ip = resolveScaled(obstacle.ip, partySize);
-    return obstacle.scope === 'individual' ? ip * partySize : ip;
-}
 
 /** Required obstacles that have a `closedWhen`: closing one before it is overcome leaves its objective out of reach. */
 export function requiredObstacleWarnings(design: Design): DesignWarning[] {

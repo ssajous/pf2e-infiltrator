@@ -1,15 +1,15 @@
 import { z } from 'zod';
 import { kindUnion } from '../kinds';
 import { sideEventShape } from './checks';
-import { degreeSchema, idSchema, positiveCountSchema, scaledNumberSchema } from './common';
+import { degreeSchema, optionOf, ownIdSchema, pointerTo, positiveCountSchema, scaledNumberSchema } from './common';
 import { conditionSchema } from './conditions';
 
 /** What flags a complication for the GM by itself. The GM can always trigger one by hand. */
 const triggerKinds = {
-    thresholdFirstReached: { threshold: idSchema },
-    thresholdEveryTime: { threshold: idSchema },
+    thresholdFirstReached: { threshold: pointerTo('threshold') },
+    thresholdEveryTime: { threshold: pointerTo('threshold') },
     /** A critical failure on the obstacle, or only on one of its options when `option` is given. */
-    criticalFailure: { obstacle: idSchema, option: idSchema.optional() },
+    criticalFailure: { obstacle: pointerTo('obstacle'), option: optionOf('obstacle').optional() },
     round: { round: positiveCountSchema },
 };
 const triggerSchema = kindUnion(triggerKinds);
@@ -36,6 +36,7 @@ const rollerKinds = {
 const rollersSchema = kindUnion(rollerKinds);
 
 export const complicationSchema = z.strictObject({
+    id: ownIdSchema('complication'),
     ...sideEventShape,
     /** With IP the complication is worked on like an obstacle. */
     ip: scaledNumberSchema.optional(),

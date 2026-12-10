@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { kindUnion } from '../kinds';
-import { flagValueShape, idSchema, requiredTextSchema } from './common';
+import { flagValueShape, pointerTo, requiredTextSchema } from './common';
 import { edgePointSchema } from './edge-points';
 
 /** The two Awareness Point pools. Players may be shown the visible one; bands follow the two together. */
@@ -11,12 +11,12 @@ const effectKinds = {
     /** A negative amount reduces the pool and respects the floor. */
     ap: { amount: z.int(), pool: apPoolSchema.default('visible') },
     jumpToNextBand: {},
-    jumpToBand: { band: idSchema },
-    ip: { obstacle: idSchema, amount: z.int() },
+    jumpToBand: { band: pointerTo('band') },
+    ip: { obstacle: pointerTo('obstacle'), amount: z.int() },
     /** An Edge Point from the library, by id, or one written out in place. */
-    grantEdgePoint: { edgePoint: z.union([idSchema, edgePointSchema]) },
-    startTimer: { timer: idSchema },
-    triggerComplication: { complication: idSchema },
+    grantEdgePoint: { edgePoint: z.union([pointerTo('edgePoint'), edgePointSchema]) },
+    startTimer: { timer: pointerTo('timer') },
+    triggerComplication: { complication: pointerTo('complication') },
     setFlag: flagValueShape,
     /** A reminder of a bonus or penalty. Shown, never applied. */
     bonusNote: { text: requiredTextSchema },
