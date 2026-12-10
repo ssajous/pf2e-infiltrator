@@ -1,10 +1,10 @@
 import { describeDesignFields } from '../fields';
 import type { Field, FieldDescription } from '../fields/description';
-import { nameOf } from '../fields/own-ids';
+import { nameOf, ownedIn } from '../fields/own-ids';
 import { fieldsOf, ownIdOf, shapeOf } from '../fields/walk';
 import type { Design } from '../schema/design';
 import type { ElementKind } from '../schema/field-meta';
-import { type FieldPath, joinPath, segmentsOf } from './paths';
+import { type FieldPath, joinPath, pathOf, segmentsOf } from './paths';
 
 type Plain = Record<string, unknown>;
 
@@ -22,14 +22,29 @@ export interface OutlineNode {
     elements?: ElementKind;
     /** For an element: what it is, and what to call it. */
     element?: { kind: ElementKind; id: string; name: string };
-    /** For an element: the ids of the elements that belong to it, in its own order (an objective's obstacles). */
-    groups?: string[];
+    /**
+     * For an element that others belong to (an objective and its obstacles): those elements, in its own order, by
+     * id and by path. There even when it is empty. An id that names nothing is left out, and an id that two
+     * elements have gives both.
+     */
+    groups?: { id: string; path: FieldPath }[];
     /** The lists of elements in a part, the elements of a list, and the lists of elements in an element. */
     children: OutlineNode[];
 }
 
 class Outliner {
-    constructor(private readonly description: FieldDescription) {}
+    /** The paths of the elements of each kind that have an id. */
+    private readonly paths = new Map<string, FieldPath[]>();
+
+    constructor(
+        private readonly description: FieldDescription,
+        design: Design,
+    ) {
+        for (const { owner, id, path } of ownedIn(description, description.root, design)) {
+            const key = `${owner} ${id}`;
+            this.paths.set(key, [...(this.paths.get(key) ?? []), pathOf(description, design, path)]);
+        }
+    }
 
     /** The lists of elements among some fields, each with its elements. Fields that hold none give nothing. */
     listsIn(fields: Record<string, Field>, holder: Plain, path: FieldPath): OutlineNode[] {
@@ -55,20 +70,27 @@ class Outliner {
         return { ...node, elements: keyed, children };
     }
 
+    /** The elements that a list of pointers names, each with where it is. */
+    private grouped(list: Field, ids: string[]): { id: string; path: FieldPath }[] {
+        const kinds = list.control === 'list' && list.item.control === 'pointer' ? list.item.to : [];
+        return ids.flatMap((id) =>
+            kinds.flatMap((kind) => (this.paths.get(`${kind} ${id}`) ?? []).map((path) => ({ id, path }))),
+        );
+    }
+
     private element(field: Field, value: Plain, path: FieldPath, label: string): OutlineNode {
         const shape = shapeOf(this.description, field, value);
         const fields = shape?.control === 'group' || shape?.control === 'kindSwitch' ? fieldsOf(shape, value) : {};
         const own = ownIdOf(fields, value);
-        const grouped = Object.entries(fields).flatMap(([name, inner]) =>
-            inner.control === 'list' && inner.groups ? (value[name] as string[]) : [],
-        );
+        const grouping = Object.entries(fields).filter(([, inner]) => inner.control === 'list' && inner.groups);
+        const groups = grouping.flatMap(([name, inner]) => this.grouped(inner, value[name] as string[]));
         return {
             path,
             label,
             control: shape?.control ?? field.control,
             ...(own &&
                 own.owner !== 'option' && { element: { kind: own.owner, id: own.id, name: nameOf(value, own.id) } }),
-            ...(grouped.length > 0 && { groups: grouped }),
+            ...(grouping.length > 0 && { groups }),
             children: this.listsIn(fields, value, path),
         };
     }
@@ -81,7 +103,7 @@ class Outliner {
  */
 export function outlineOf(design: Design): OutlineNode[] {
     const description = describeDesignFields();
-    const outliner = new Outliner(description);
+    const outliner = new Outliner(description, design);
     const fields = description.root.control === 'group' ? description.root.fields : {};
     return Object.entries(fields)
         .filter(([, field]) => field.control !== 'constant')
