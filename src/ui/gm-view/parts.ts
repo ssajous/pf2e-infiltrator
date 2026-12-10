@@ -13,6 +13,7 @@ import { flagsModel, objectivesModel } from './models/objectives';
 import { opportunitiesModel } from './models/opportunities';
 import type { OptionRow } from './models/options';
 import { edgePointsModel, libraryModel } from './models/edge-points';
+import { jumpBarModel } from './models/jump-bar';
 import { hasActedModel } from './models/party';
 import { preparationModel } from './models/preparation';
 import { shownCardsModel } from './models/show';
@@ -90,6 +91,7 @@ async function rightContext(input: GmViewInput): Promise<ApplicationRenderContex
         openingText: wordAll('Change', opening),
         edgePoints: edgePointsModel(input),
         library: libraryModel(input),
+        jumpBar: jumpBarModel(input),
         degrees: degrees(),
     };
 }

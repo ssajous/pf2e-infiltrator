@@ -21,7 +21,7 @@
         {{else unless (eq status "overcome")}}
             <button type="button" data-action="markObstacleOvercome" data-obstacle="{{id}}" data-marked="true">{{localize "PF2EInfiltrator.GmView.MarkOvercome"}}</button>
         {{/if}}
-        {{#if edgePoints.length}}<span class="gm-tag gm-usable" title="{{localize "PF2EInfiltrator.GmView.EdgePoints.UsableHere"}}"><i class="fa-solid fa-ticket"></i> {{#each edgePoints}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</span>{{/if}}
+        {{#if edgePoints.length}}<span class="gm-tag gm-usable" data-tooltip="{{localize "PF2EInfiltrator.GmView.EdgePoints.UsableHere"}}: {{#each edgePoints}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}"><i class="fa-solid fa-ticket"></i> {{#each edgePoints}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</span>{{/if}}
         {{> "modules/pf2e-infiltrator/templates/gm-view/show.hbs"}}
     </div>
     {{#if individual}}

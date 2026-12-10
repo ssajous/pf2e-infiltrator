@@ -525,3 +525,32 @@
 .pf2e-infiltrator .gm-tag.is-warning {
     border-color: var(--color-level-warning);
 }
+
+/* The right column's jump bar stays at the top of the column while it scrolls. */
+.pf2e-infiltrator .gm-jump-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding: 0.2rem 0;
+    background: var(--background);
+}
+
+.pf2e-infiltrator .gm-jump-bar button {
+    flex: 0 0 auto;
+    width: auto;
+}
+
+/* A long list of usable Edge Points is cut short; its tooltip holds the whole list. */
+.pf2e-infiltrator .gm-usable {
+    max-width: 18rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Success and failure banners stay one line until opened. */
+.pf2e-infiltrator details.gm-outcome summary {
+    cursor: pointer;
+}

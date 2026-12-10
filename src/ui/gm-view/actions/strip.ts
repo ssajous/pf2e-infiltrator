@@ -32,6 +32,11 @@ export const STRIP_ACTIONS: Record<string, GmViewAction> = {
         const runPage = this.runPage;
         if (runPage) await jumpToBand(runPage, band);
     },
+    /** The right column's jump bar brings a section into view; nothing is collapsed. */
+    async scrollToSection(_event, target) {
+        const section = this.element.querySelector(`.gm-right .${dataOf(target, 'section')}`);
+        section?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    },
     async apReason(_event, target) {
         const runPage = this.runPage;
         if (runPage) await addApForReason(runPage, dataOf(target, 'reason'));

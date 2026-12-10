@@ -1,4 +1,9 @@
 <section class="gm-column gm-right tab {{tab.cssClass}}" data-group="primary" data-tab="run">
+    <nav class="gm-jump-bar" aria-label="{{localize "PF2EInfiltrator.GmView.JumpBar.Label"}}">
+        {{#each jumpBar}}
+            <button type="button" class="gm-inline" data-action="scrollToSection" data-section="{{section}}">{{localize (concat "PF2EInfiltrator.GmView.JumpBar." label)}}{{#if count}} ({{count}}){{/if}}</button>
+        {{/each}}
+    </nav>
     {{#unless problem}}
     <section class="gm-panel gm-attention {{ifThen attention.length "has-items" ""}}">
         <h3><i class="fa-solid fa-bell"></i> {{localize "PF2EInfiltrator.GmView.Attention"}} {{#if attention.length}}<span class="gm-count">{{attention.length}}</span>{{/if}}</h3>

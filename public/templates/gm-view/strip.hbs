@@ -3,18 +3,16 @@
         <p class="gm-notice">{{problem}}</p>
     {{else}}
         {{#if strip.outcome.failed}}
-            <div class="gm-outcome is-failed" role="status">
-                <i class="fa-solid fa-triangle-exclamation"></i>
-                <strong>{{localize "PF2EInfiltrator.GmView.Failed"}}</strong>
+            <details class="gm-outcome is-failed" role="status">
+                <summary><i class="fa-solid fa-triangle-exclamation"></i> <strong>{{localize "PF2EInfiltrator.GmView.Failed"}}</strong></summary>
                 {{strip.outcome.failed.gmText}}
-            </div>
+            </details>
         {{/if}}
         {{#if strip.outcome.succeeded}}
-            <div class="gm-outcome is-succeeded" role="status">
-                <i class="fa-solid fa-flag-checkered"></i>
-                <strong>{{localize "PF2EInfiltrator.GmView.Succeeded"}}</strong>
+            <details class="gm-outcome is-succeeded" role="status">
+                <summary><i class="fa-solid fa-flag-checkered"></i> <strong>{{localize "PF2EInfiltrator.GmView.Succeeded"}}</strong></summary>
                 {{strip.outcome.succeeded.gmText}} {{strip.outcome.succeeded.bandText}}
-            </div>
+            </details>
         {{/if}}
         <div class="gm-row gm-strip-main">
             <span class="gm-band">

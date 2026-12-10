@@ -14,6 +14,7 @@ import { GM_VIEW_ACTIONS } from './actions';
 import type { PlayerUser } from './models/show';
 import { setEdgePointHolder } from './actions/edge-points';
 import { PART_PARTIALS } from './part-partials';
+import { gmViewSize } from './window-size';
 import { type Picker, isPicker } from './pickers';
 import type { GmViewInput } from './models/input';
 import { PART_CONTEXTS, isPart } from './parts';
@@ -97,7 +98,9 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
     readonly showTargets = new Map<string, string>();
 
     constructor(runId: string) {
-        super({ id: `${MODULE_ID}-gm-view-${runId}` });
+        // Sized to the browser window when it opens, so that a small screen is not cramped and a large one is used.
+        const size = gmViewSize({ width: window.innerWidth, height: window.innerHeight });
+        super({ id: `${MODULE_ID}-gm-view-${runId}`, position: size });
         this.runId = runId;
     }
 

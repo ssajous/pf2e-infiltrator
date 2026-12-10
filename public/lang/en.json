@@ -381,7 +381,15 @@
             "Everyone": "Everyone",
             "PlayersSee": "Players see:",
             "NothingShown": "No cards shown",
-            "BlockedBy": "Held up by {complications}"
+            "BlockedBy": "Held up by {complications}",
+            "JumpBar": {
+                "Label": "Go to",
+                "attention": "Needs attention",
+                "timers": "Timers",
+                "edgePoints": "Edge Points",
+                "hasActed": "Has acted",
+                "log": "Log"
+            }
         },
         "Card": {
             "Roll": "Roll",
