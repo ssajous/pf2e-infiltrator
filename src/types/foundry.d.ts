@@ -18,19 +18,12 @@ type ApplicationClickAction<App> = (this: App, event: PointerEvent, target: HTML
 interface ApplicationOptions<App = never> {
     id?: string;
     classes?: string[];
-    tag?: string;
     window?: {
-        frame?: boolean;
-        positioned?: boolean;
-        title?: string;
         icon?: string | false;
-        minimizable?: boolean;
         resizable?: boolean;
-        contentClasses?: string[];
     };
     actions?: Record<string, ApplicationClickAction<App>>;
     position?: { width?: number | 'auto'; height?: number | 'auto'; top?: number; left?: number };
-    form?: { submitOnChange?: boolean; closeOnSubmit?: boolean };
     /** Page sheets only: classes added to the page's element inside the journal (`journal-entry-page-sheet.mjs`). */
     viewClasses?: string[];
     /** Document sheets only: the level a user needs to see it (`client/applications/api/document-sheet.mjs`). */
@@ -52,7 +45,6 @@ interface HandlebarsTemplatePart {
     /** Partials the part uses, loaded with it. */
     templates?: string[];
     root?: boolean;
-    classes?: string[];
     scrollable?: string[];
 }
 
@@ -77,14 +69,12 @@ interface ApplicationHeaderControl {
     icon: string;
     label: string;
     onClick?: (event: PointerEvent) => unknown;
-    visible?: boolean;
 }
 
 /** `client/applications/api/dialog.mjs`, DialogV2Button. */
 interface DialogButton {
     action: string;
     label: string;
-    icon?: string;
     default?: boolean;
 }
 
@@ -96,7 +86,6 @@ interface SettingConfig {
     config: boolean;
     type: StringConstructor | BooleanConstructor | NumberConstructor;
     default: string | boolean | number;
-    onChange?: (value: unknown) => void;
 }
 
 /** `client/_types.mjs`, KeybindingActionConfig, as far as this module sets it. */
@@ -207,7 +196,6 @@ declare namespace foundry {
     namespace abstract {
         /** `common/abstract/data.mjs`. */
         class DataModel {
-            constructor(data?: FoundryData, options?: FoundryData);
             /** A deep copy of the source data. */
             toObject(source?: boolean): FoundryData;
             static defineSchema(): Record<string, foundry.data.fields.DataField>;
@@ -269,10 +257,7 @@ declare namespace foundry {
             /** `client/documents/collections/journal.mjs`. */
             class Journal {
                 /** Shows the entry or page to the players who can observe it, and opens it on the caller's client. */
-                static show(
-                    doc: JournalEntry | JournalEntryPage,
-                    options?: { force?: boolean; users?: string[] },
-                ): Promise<JournalEntry | JournalEntryPage>;
+                static show(doc: JournalEntry | JournalEntryPage): Promise<JournalEntry | JournalEntryPage>;
             }
         }
     }
