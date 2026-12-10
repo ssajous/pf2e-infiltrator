@@ -2,7 +2,9 @@ import { MODULE_ID } from '../../constants';
 import { shownCards } from '../../foundry/cards';
 import { readDesign } from '../../foundry/design';
 import { format, localize } from '../../foundry/i18n';
+import { partyActorFor, readParty } from '../../foundry/party';
 import { type RunView, appendEvent, currentState, runPageOf } from '../../foundry/run-store';
+import type { PartyMember } from '../../rules/party';
 import { RunPageModel } from '../../foundry/data-models';
 import type { Design } from '../../rules/schema/design';
 import type { EventStamp, LogEvent } from '../../rules/schema/events';
@@ -58,6 +60,12 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
     /** The option the GM named for the next result on an obstacle. A result uses it up. */
     readonly namedOptions = new Map<string, string>();
 
+    /** The count of successes picked for each group-scored complication. */
+    readonly groupSuccesses = new Map<string, number>();
+
+    /** The complication picked to trigger by hand. */
+    triggerChoice: string | undefined;
+
     constructor(runId: string) {
         super({ id: `${MODULE_ID}-gm-view-${runId}` });
         this.runId = runId;
@@ -90,6 +98,13 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         return reading?.ok ? reading.design : undefined;
     }
 
+    /** The PCs, without replaying the run. */
+    get members(): PartyMember[] {
+        const run = this.run;
+        const party = run ? readParty(partyActorFor(run.partyId)) : undefined;
+        return party?.found ? party.party.members : [];
+    }
+
     /** Appends an event to the run's log. `alongside` changes other stored fields in the same update. */
     async append(build: (stamp: EventStamp) => LogEvent, alongside: Partial<Pick<Run, 'hasActed'>> = {}) {
         const runPage = this.runPage;
@@ -107,6 +122,8 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
             pickedPcs: this.pickedPcs,
             namedOptions: this.namedOptions,
             hasActed: view.run.hasActed,
+            groupSuccesses: this.groupSuccesses,
+            triggerChoice: this.triggerChoice,
         };
     }
 
@@ -124,8 +141,25 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         options: ApplicationRenderOptions,
     ): Promise<ApplicationRenderContext> {
         const partContext = await super._preparePartContext(partId, context, options);
-        if (!context.input || !isPart(partId)) return partContext;
+        // Without a run to draw, the strip shows why and the columns stay empty.
+        if (!context.input || !isPart(partId)) return { ...partContext, problem: context.problem };
         return { ...partContext, ...(await PART_CONTEXTS[partId](context.input)) };
+    }
+
+    /**
+     * The pickers keep their choice in the view, as the PC chips do, so that a re-render (any change to the run)
+     * does not reset them before the GM presses the button next to them.
+     */
+    override async _onRender(context: ApplicationRenderContext, options: ApplicationRenderOptions): Promise<void> {
+        await super._onRender(context, options);
+        for (const select of this.element.querySelectorAll<HTMLSelectElement>('select[data-choice]')) {
+            select.addEventListener('change', () => this.#choose(select));
+        }
+    }
+
+    #choose(select: HTMLSelectElement): void {
+        if (select.dataset.choice === 'trigger') this.triggerChoice = select.value;
+        else this.groupSuccesses.set(select.dataset.complication ?? '', Number(select.value));
     }
 
     override _onClose(options: object): void {

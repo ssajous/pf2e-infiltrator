@@ -2,7 +2,7 @@ import { conditionParts } from '../../../rules/conditions';
 import type { Condition } from '../../../rules/schema/conditions';
 import type { Objective } from '../../../rules/schema/objectives';
 import type { Obstacle } from '../../../rules/schema/obstacles';
-import type { GmViewInput, PcChip } from './input';
+import { type GmViewInput, type PcChip, namedOptionOf, pickedMember } from './input';
 import { type NameOf, nameLookup } from './names';
 import { type OptionRow, optionRows } from './options';
 
@@ -79,9 +79,7 @@ export function flagsRead(input: GmViewInput, conditions: (Condition | undefined
             condition ? conditionParts(condition).flatMap((part) => (part.kind === 'flag' ? [part.flag] : [])) : [],
         ),
     );
-    return input.design.flags
-        .filter(({ id }) => ids.has(id))
-        .map(({ id, label }) => ({ id, label, value: input.state.flags[id] ?? false }));
+    return flagsModel(input).filter(({ id }) => ids.has(id));
 }
 
 function lockOf(input: GmViewInput, obstacle: Obstacle, name: NameOf): LockRow | undefined {
@@ -100,7 +98,7 @@ function obstaclePcs(input: GmViewInput, obstacle: Obstacle): ObstaclePcChip[] {
     const state = input.state.obstacles[obstacle.id];
     if (state.scope !== 'individual') return [];
     const blocked = blockedPcs(input);
-    const picked = input.pickedPcs.get(obstacle.id);
+    const picked = pickedMember(input.members, input.pickedPcs, obstacle.id);
     return input.members.map(({ id, name }) => ({
         id,
         name,
@@ -116,7 +114,7 @@ function obstacleRow(input: GmViewInput, obstacle: Obstacle, name: NameOf): Obst
     const individual = state.scope === 'individual';
     const pcs = obstaclePcs(input, obstacle);
     const lock = lockOf(input, obstacle, name);
-    const named = input.namedOptions.get(obstacle.id);
+    const named = namedOptionOf(obstacle.options, input.namedOptions, obstacle.id);
     return {
         id: obstacle.id,
         name: obstacle.name,
@@ -133,7 +131,7 @@ function obstacleRow(input: GmViewInput, obstacle: Obstacle, name: NameOf): Obst
         twists: obstacle.twists,
         payoff: obstacle.payoff,
         options: optionRows(obstacle.options, state.options),
-        ...(named !== undefined && obstacle.options.some(({ id }) => id === named) && { namedOption: named }),
+        ...(named !== undefined && { namedOption: named }),
         pending: state.pendingOptionEffects.flatMap((id) =>
             obstacle.options.filter((option) => option.id === id).map(({ approach }) => ({ id, approach })),
         ),

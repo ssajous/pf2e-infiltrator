@@ -19,6 +19,41 @@ export interface GmViewInput {
     namedOptions: ReadonlyMap<string, string>;
     /** The PCs who have acted this round, as the run stores them. */
     hasActed: readonly string[];
+    /** The count of successes the GM picked for a group-scored complication, by its id. */
+    groupSuccesses: ReadonlyMap<string, number>;
+    /** The complication the GM picked to trigger by hand. */
+    triggerChoice?: string;
+}
+
+/**
+ * The PC picked on an element, if it is still a party member. The model and the button handlers both ask this, so a
+ * button is enabled exactly when its handler will act.
+ */
+export function pickedMember(
+    members: readonly PartyMember[],
+    picks: ReadonlyMap<string, string>,
+    element: string,
+): string | undefined {
+    const pc = picks.get(element);
+    return members.some(({ id }) => id === pc) ? pc : undefined;
+}
+
+/** The complication the trigger button acts on: the one picked while the design has it, else the first. */
+export function chosenTrigger(
+    complications: readonly { id: string }[],
+    choice: string | undefined,
+): string | undefined {
+    return complications.some(({ id }) => id === choice) ? choice : complications[0]?.id;
+}
+
+/** The option named for the next result on an element, if the element still has it (a re-import can remove it). */
+export function namedOptionOf(
+    options: readonly { id: string }[],
+    named: ReadonlyMap<string, string>,
+    element: string,
+): string | undefined {
+    const option = named.get(element);
+    return options.some(({ id }) => id === option) ? option : undefined;
 }
 
 /** A PC as a chip: who they are, and whether the chip is picked. */

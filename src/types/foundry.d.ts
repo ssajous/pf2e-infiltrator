@@ -292,11 +292,14 @@ declare namespace foundry {
                 constructor(options?: ApplicationOptions);
                 readonly id: string;
                 readonly rendered: boolean;
+                readonly element: HTMLElement;
                 get title(): string;
                 render(options?: ApplicationRenderOptions): Promise<this>;
                 close(): Promise<this>;
                 _prepareContext(options: ApplicationRenderOptions): Promise<ApplicationRenderContext>;
                 _onClose(options: object): void;
+                /** After each render; the element is in place. */
+                _onRender(context: ApplicationRenderContext, options: ApplicationRenderOptions): Promise<void>;
             }
 
             /** `client/applications/api/handlebars-application.mjs`. */

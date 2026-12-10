@@ -1,7 +1,7 @@
 import type { Complication } from '../../../rules/schema/complications';
 import type { Effect } from '../../../rules/schema/effects';
 import { type Worded, worded } from './details';
-import type { GmViewInput, PcChip } from './input';
+import { type GmViewInput, type PcChip, chosenTrigger, pickedMember } from './input';
 import { type NameOf, nameLookup } from './names';
 import { type OptionRow, optionRows } from './options';
 
@@ -12,9 +12,10 @@ export interface ComplicationAttention {
     gmText: string;
     rollers: Complication['rollers']['kind'];
     /**
-     * One PC: the chips name who it falls on. Every PC: pick a PC, then a result; `resolved` marks who has had theirs.
+     * One PC: the chips name who it falls on. Every PC: pick a PC, then a result; `resolved` marks who has had theirs,
+     * and their chip can no longer be picked.
      */
-    pcs: (PcChip & { resolved: boolean })[];
+    pcs: (PcChip & { resolved: boolean; disabled: boolean })[];
     /** A result needs a PC: one PC still unnamed, or every PC with none picked. Never for one with no check. */
     needsPc: boolean;
     /** The PC the next result belongs to: the one it falls on, or the one picked. */
@@ -24,8 +25,8 @@ export interface ComplicationAttention {
     automatic: boolean;
     /** For a complication with IP, worked on like an obstacle through results. */
     ip?: { earned: number; need: number };
-    /** For a group-scored complication: how many PCs roll, and each count of successes the GM can pick. */
-    group?: { rollers: number; counts: number[] };
+    /** For a group-scored complication: how many PCs roll, each count of successes, and the one picked. */
+    group?: { rollers: number; counts: number[]; selected: number };
 }
 
 export interface TimerAttention {
@@ -53,13 +54,12 @@ function complicationPcs(input: GmViewInput, complication: Complication): Compli
     const state = input.state.complications[complication.id];
     const kind = complication.rollers.kind;
     if (kind === 'groupScored') return [];
-    const picked = kind === 'onePc' ? state.pc : input.pickedPcs.get(complication.id);
-    return input.members.map(({ id, name }) => ({
-        id,
-        name,
-        picked: id === picked,
-        resolved: state.resolvedPcs.includes(id),
-    }));
+    const picked = kind === 'onePc' ? state.pc : pickedMember(input.members, input.pickedPcs, complication.id);
+    return input.members.map(({ id, name }) => {
+        const resolved = state.resolvedPcs.includes(id);
+        const faced = kind === 'everyPc' && resolved;
+        return { id, name, picked: id === picked && !faced, resolved, disabled: faced };
+    });
 }
 
 const counts = (rollers: number): number[] => Array.from({ length: rollers + 1 }, (_, count) => count);
@@ -83,7 +83,11 @@ function complicationRow(input: GmViewInput, complication: Complication): Compli
         automatic: complication.options.length === 0,
         ...(state.ip !== undefined && state.need !== undefined && { ip: { earned: state.ip, need: state.need } }),
         ...(rollers === 'groupScored' && {
-            group: { rollers: input.members.length, counts: counts(input.members.length) },
+            group: {
+                rollers: input.members.length,
+                counts: counts(input.members.length),
+                selected: input.groupSuccesses.get(complication.id) ?? 0,
+            },
         }),
     };
 }
@@ -123,13 +127,21 @@ export function attentionModel(input: GmViewInput): AttentionRow[] {
 export interface TriggerChoice {
     id: string;
     name: string;
+    /** The one the GM picked, or the first when none is. */
+    selected: boolean;
     /** It is waiting already: triggering it again by hand names its PC instead. */
     active: boolean;
 }
 
 /** Every complication, for the GM's button that triggers one by hand. */
-export function triggerChoices({ design, state }: GmViewInput): TriggerChoice[] {
-    return design.complications.map(({ id, name }) => ({ id, name, active: state.complications[id].active }));
+export function triggerChoices({ design, state, triggerChoice }: GmViewInput): TriggerChoice[] {
+    const chosen = chosenTrigger(design.complications, triggerChoice);
+    return design.complications.map(({ id, name }) => ({
+        id,
+        name,
+        selected: id === chosen,
+        active: state.complications[id].active,
+    }));
 }
 
 export interface ActiveTimer {

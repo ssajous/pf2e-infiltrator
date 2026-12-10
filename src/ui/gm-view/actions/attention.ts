@@ -10,7 +10,8 @@ import {
     timerEffectsAppliedEvent,
 } from '../../../rules/events';
 import { degreeSchema } from '../../../rules/schema/common';
-import { type GmViewAction, dataOf, flagOf, numberOf, optionalOf, selectedIn } from './data';
+import { chosenTrigger } from '../models/input';
+import { type GmViewAction, dataOf, flagOf, numberOf, optionalOf, toggleIn } from './data';
 
 const degreeOf = (target: HTMLElement) => {
     const degree = optionalOf(target, 'degree');
@@ -18,8 +19,8 @@ const degreeOf = (target: HTMLElement) => {
 };
 
 /**
- * The PC a complication's result belongs to: the one it falls on (one PC, from the button), or the one picked (every
- * PC). The buttons stay disabled without one; this is the same rule for a click that arrives anyway.
+ * The PC a complication's result belongs to, as the model worked it out for the button: the one it falls on (one PC)
+ * or the one picked who is still in the party and has not faced it (every PC).
  */
 const complicationPc = (target: HTMLElement): string | undefined => optionalOf(target, 'pc');
 
@@ -36,19 +37,19 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
             await this.append((stamp) => complicationTriggeredEvent(stamp, complication, pc));
             return;
         }
-        if (this.pickedPcs.get(complication) === pc) this.pickedPcs.delete(complication);
-        else this.pickedPcs.set(complication, pc);
-        await this.render();
+        await toggleIn(this, this.pickedPcs, complication, pc, 'right');
     },
     /** Without a degree it applies the automatic result of a complication that has no check. */
     async resolveComplication(_event, target) {
         const complication = dataOf(target, 'complication');
-        const pc = complicationPc(target) ?? this.pickedPcs.get(complication);
+        const pc = complicationPc(target);
         if (flagOf(target, 'needsPc') && pc === undefined) {
-            ui.notifications.warn(localize('GmView.PickPcFirst'));
+            ui.notifications.warn(localize(`GmView.PickPc.${dataOf(target, 'rollers')}`));
             return;
         }
         const degree = degreeOf(target);
+        // A PC faces an every-PC complication once: the next result belongs to someone else.
+        this.pickedPcs.delete(complication);
         await this.append((stamp) => complicationResolvedEvent(stamp, { complication, degree, pc }));
     },
     /** A complication with IP is worked on like an obstacle: results earn IP and AP until its IP is met. */
@@ -61,15 +62,15 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
     async resolveGroup(_event, target) {
         const complication = dataOf(target, 'complication');
         const rollers = numberOf(target, 'rollers');
-        const successes = Number(selectedIn(target, '.gm-complication'));
+        const successes = this.groupSuccesses.get(complication) ?? 0;
         await this.append((stamp) => complicationGroupResolvedEvent(stamp, { complication, successes, rollers }));
     },
     async dismissComplication(_event, target) {
         const complication = dataOf(target, 'complication');
         await this.append((stamp) => complicationDismissedEvent(stamp, complication));
     },
-    async triggerComplication(_event, target) {
-        const complication = selectedIn(target, '.gm-trigger');
+    async triggerComplication() {
+        const complication = chosenTrigger(this.design?.complications ?? [], this.triggerChoice);
         if (complication) await this.append((stamp) => complicationTriggeredEvent(stamp, complication));
     },
     async applyTimer(_event, target) {

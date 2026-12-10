@@ -1,4 +1,5 @@
 <section class="gm-column gm-right">
+    {{#unless problem}}
     <section class="gm-panel gm-attention {{ifThen attention.length "has-items" ""}}">
         <h3><i class="fa-solid fa-bell"></i> {{localize "PF2EInfiltrator.GmView.Attention"}} {{#if attention.length}}<span class="gm-count">{{attention.length}}</span>{{/if}}</h3>
         {{#each attention}}
@@ -9,8 +10,8 @@
     </section>
     <section class="gm-panel gm-trigger gm-row">
         <span class="gm-label">{{localize "PF2EInfiltrator.GmView.TriggerByHand"}}</span>
-        <select aria-label="{{localize "PF2EInfiltrator.GmView.TriggerByHand"}}">
-            {{#each triggerChoices}}<option value="{{id}}">{{name}}{{#if active}} ({{localize "PF2EInfiltrator.GmView.Waiting"}}){{/if}}</option>{{/each}}
+        <select data-choice="trigger" aria-label="{{localize "PF2EInfiltrator.GmView.TriggerByHand"}}">
+            {{#each triggerChoices}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}{{#if active}} ({{localize "PF2EInfiltrator.GmView.Waiting"}}){{/if}}</option>{{/each}}
         </select>
         <button type="button" data-action="triggerComplication">{{localize "PF2EInfiltrator.GmView.Trigger"}}</button>
     </section>
@@ -45,4 +46,5 @@
         {{#each designCheck.warnings}}<p class="gm-notice">{{this}}</p>{{else}}<p class="gm-quiet">{{localize "PF2EInfiltrator.Design.NoWarnings"}}</p>{{/each}}
     </section>
     {{> "modules/pf2e-infiltrator/templates/gm-view/log.hbs"}}
+    {{/unless}}
 </section>

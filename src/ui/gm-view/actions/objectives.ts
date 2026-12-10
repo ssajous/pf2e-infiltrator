@@ -15,16 +15,10 @@ import {
 import type { CardSubject } from '../../../rules/schema/card';
 import { degreeSchema } from '../../../rules/schema/common';
 import type { GmView } from '../gm-view';
-import { type GmViewAction, dataOf, flagOf, numberOf, optionalOf } from './data';
+import { namedOptionOf, pickedMember } from '../models/input';
+import { type GmViewAction, dataOf, flagOf, numberOf, optionalOf, toggleIn } from './data';
 
 const obstacleCard = (id: string): CardSubject => ({ kind: 'obstacle', id });
-
-/** Picks or unpicks a key's value in one of the view's own maps, and redraws. */
-async function toggle(view: GmView, map: Map<string, string>, key: string, value: string): Promise<void> {
-    if (map.get(key) === value) map.delete(key);
-    else map.set(key, value);
-    await view.render();
-}
 
 /**
  * The PC an individual obstacle's result or IP belongs to. The buttons stay disabled until one is picked; this is
@@ -33,7 +27,7 @@ async function toggle(view: GmView, map: Map<string, string>, key: string, value
 function pcFor(view: GmView, obstacle: string): { ok: boolean; pc?: string } {
     const individual = view.design?.obstacles.find(({ id }) => id === obstacle)?.scope === 'individual';
     if (!individual) return { ok: true };
-    const pc = view.pickedPcs.get(obstacle);
+    const pc = pickedMember(view.members, view.pickedPcs, obstacle);
     if (pc === undefined) ui.notifications.warn(localize('GmView.PickPcFirst'));
     return { ok: pc !== undefined, pc };
 }
@@ -64,18 +58,19 @@ export const OBJECTIVE_ACTIONS: Record<string, GmViewAction> = {
         await this.append((stamp) => markPcDoneEvent(stamp, mark));
     },
     async pickPc(_event, target) {
-        await toggle(this, this.pickedPcs, dataOf(target, 'element'), dataOf(target, 'pc'));
+        await toggleIn(this, this.pickedPcs, dataOf(target, 'element'), dataOf(target, 'pc'), 'left');
     },
     /** Names an option for the next result on the obstacle (spec section 8, "Naming the option"). */
     async nameOption(_event, target) {
-        await toggle(this, this.namedOptions, dataOf(target, 'obstacle'), dataOf(target, 'option'));
+        await toggleIn(this, this.namedOptions, dataOf(target, 'obstacle'), dataOf(target, 'option'), 'left');
     },
     async result(_event, target) {
         const obstacle = dataOf(target, 'obstacle');
         const { ok, pc } = pcFor(this, obstacle);
         if (!ok) return;
         const degree = degreeSchema.parse(dataOf(target, 'degree'));
-        const option = this.namedOptions.get(obstacle);
+        const options = this.design?.obstacles.find(({ id }) => id === obstacle)?.options ?? [];
+        const option = namedOptionOf(options, this.namedOptions, obstacle);
         this.namedOptions.delete(obstacle);
         await this.append((stamp) => resultEvent(stamp, { target: obstacle, degree, option, pc }));
     },

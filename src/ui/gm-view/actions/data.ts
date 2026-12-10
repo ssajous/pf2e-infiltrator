@@ -15,7 +15,18 @@ export const flagOf = (target: HTMLElement, key: string): boolean => dataOf(targ
 /** An optional data attribute: undefined when missing or empty. */
 export const optionalOf = (target: HTMLElement, key: string): string | undefined => dataOf(target, key) || undefined;
 
-/** The value of the `<select>` in the same block as the clicked control. */
-export function selectedIn(target: HTMLElement, block: string): string {
-    return target.closest(block)?.querySelector('select')?.value ?? '';
+/**
+ * Picks a value for a key in one of the view's own maps, or unpicks it when it is already picked, and redraws only
+ * the part that shows it.
+ */
+export async function toggleIn(
+    view: GmView,
+    map: Map<string, string>,
+    key: string,
+    value: string,
+    part: 'left' | 'right',
+): Promise<void> {
+    if (map.get(key) === value) map.delete(key);
+    else map.set(key, value);
+    await view.render({ parts: [part] });
 }

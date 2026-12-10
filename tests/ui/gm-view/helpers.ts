@@ -30,6 +30,7 @@ export function inputOf(state: RunState, extra: Partial<GmViewInput> = {}): GmVi
         pickedPcs: new Map(),
         namedOptions: new Map(),
         hasActed: [],
+        groupSuccesses: new Map(),
         ...extra,
     };
 }

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { activeTimers, attentionModel, triggerChoices } from '../../../src/ui/gm-view/models/attention';
-import { adjustAp, complicationTriggered, endRound, result, start } from '../../rules/reducer/helpers';
+import {
+    adjustAp,
+    complicationResolved,
+    complicationTriggered,
+    endRound,
+    result,
+    start,
+} from '../../rules/reducer/helpers';
 import { example, inputOf, run } from './helpers';
 import { reduce } from '../../../src/rules/reducer';
 import { logOf } from '../../rules/reducer/helpers';
@@ -63,6 +70,42 @@ describe('attentionModel', () => {
         expect(patrol?.kind === 'complication' && patrol.pcs.find(({ picked }) => picked)?.id).toBe('pc2');
     });
 
+    it('lets a PC face an every-PC complication once: their chip is then off, and no longer counts as picked', () => {
+        const state = run(
+            start('quiet-night'),
+            endRound(),
+            endRound(),
+            endRound(),
+            complicationResolved({ complication: 'watch-patrol', degree: 'success', pc: 'pc2' }),
+        );
+        const patrol = attentionModel(inputOf(state, { pickedPcs: new Map([['watch-patrol', 'pc2']]) })).find(
+            (row) => row.id === 'watch-patrol',
+        );
+        expect(patrol?.kind === 'complication' && patrol.pcs.find(({ id }) => id === 'pc2')).toMatchObject({
+            resolved: true,
+            disabled: true,
+            picked: false,
+        });
+        expect(patrol).toMatchObject({ needsPc: true });
+        expect(patrol?.kind === 'complication' && patrol.pc).toBeUndefined();
+    });
+
+    it('does not count a picked PC who has left the party', () => {
+        const state = run(start('quiet-night'), endRound(), endRound(), endRound());
+        const patrol = attentionModel(inputOf(state, { pickedPcs: new Map([['watch-patrol', 'gone']]) })).find(
+            (row) => row.id === 'watch-patrol',
+        );
+        expect(patrol).toMatchObject({ needsPc: true });
+    });
+
+    it('keeps the count of successes the GM picked', () => {
+        const state = run(start('quiet-night'), adjustAp('visible', 10));
+        const rollCall = attentionModel(inputOf(state, { groupSuccesses: new Map([['roll-call', 3]]) })).find(
+            (row) => row.id === 'roll-call',
+        );
+        expect(rollCall).toMatchObject({ group: { selected: 3 } });
+    });
+
     it('shows the IP of a complication worked on like an obstacle', () => {
         const state = run(start('quiet-night'), result('strongroom-door', 'criticalFailure'));
         const pick = attentionModel(inputOf(state)).find((row) => row.id === 'snapped-pick');
@@ -86,6 +129,17 @@ describe('attentionModel', () => {
 });
 
 describe('triggerChoices and activeTimers', () => {
+    it('keeps the complication picked to trigger, or picks the first', () => {
+        const state = run(start('quiet-night'));
+        expect(triggerChoices(inputOf(state)).find(({ selected }) => selected)?.id).toBe('curious-porter');
+        expect(
+            triggerChoices(inputOf(state, { triggerChoice: 'roll-call' })).find(({ selected }) => selected)?.id,
+        ).toBe('roll-call');
+        expect(triggerChoices(inputOf(state, { triggerChoice: 'gone' })).find(({ selected }) => selected)?.id).toBe(
+            'curious-porter',
+        );
+    });
+
     it('offers every complication to trigger by hand, marking the waiting ones', () => {
         const choices = triggerChoices(inputOf(run(start('quiet-night'), adjustAp('visible', 4))));
         expect(choices.map(({ id, active }) => [id, active])).toEqual([
