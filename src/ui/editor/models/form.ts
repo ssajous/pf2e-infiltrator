@@ -11,6 +11,7 @@ import type { Party } from '../../../rules/party';
 import { DEFINITIONS } from '../../../rules/schema/definitions';
 import type { Design } from '../../../rules/schema/design';
 import type { IdOwner } from '../../../rules/schema/field-meta';
+import { elementLabel } from './names';
 import { type EditorWords, UI, systemListOf } from './words';
 
 /** One value a select offers. */
@@ -137,12 +138,15 @@ function choiceOptions(choices: Choice[], current: unknown, words: EditorWords):
 }
 
 /** An element as a pointer offers it: its name, and its id when that says something more. */
-const pointerLabel = ({ id, name }: PointerChoice): string => (name === id ? id : `${name} (${id})`);
+function pointerLabel(choice: PointerChoice, words: EditorWords): string {
+    const label = elementLabel(choice, words);
+    return label === choice.id ? label : `${label} (${choice.id})`;
+}
 
 function pointerOptions(choices: PointerChoice[], current: unknown, words: EditorWords): Option[] {
     const options = choices.map((choice) => ({
         value: choice.id,
-        label: pointerLabel(choice),
+        label: pointerLabel(choice, words),
         selected: choice.id === current,
     }));
     // A pointer at nothing says so rather than seeming to point at the first element offered.

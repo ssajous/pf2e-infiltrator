@@ -66,6 +66,7 @@ describe('fieldView', () => {
         const view = viewAt('timers.watch-sergeant.startsWhen.threshold');
         if (view.partial !== 'pointer') expect.fail(view.partial);
         expect(view.options.find(({ selected }) => selected)?.value).toBe('roused-1');
+        expect(view.options.find(({ selected }) => selected)?.label).toBe('Roused, from 10 AP (roused-1)');
         const dangling = fieldView(
             { ...nodeAt('timers.watch-sergeant.startsWhen.threshold'), value: 'gone' } as FormNode,
             contextOf(),

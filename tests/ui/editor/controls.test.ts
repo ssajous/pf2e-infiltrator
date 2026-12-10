@@ -31,6 +31,20 @@ describe('editOfControl', () => {
         });
     });
 
+    it('makes one edit for each change a number field fires, as each spinner click does', () => {
+        const at = { commit: 'set', control: 'number', path: 'awareness.failAt' };
+        const edits = ['11', '12'].map((value) => editOf(editOfControl(control(at, value), 'New')));
+        expect(edits).toEqual([
+            { kind: 'set', path: 'awareness.failAt', seen: 'seen', value: 11 },
+            { kind: 'set', path: 'awareness.failAt', seen: 'seen', value: 12 },
+        ]);
+    });
+
+    it("makes no edit of a rich text editor's own source view, which carries no way to commit", () => {
+        const source = { dataset: {}, value: '<p>half</p>', defaultValue: '' } as unknown as HTMLElement;
+        expect(editOfControl(source, 'New')).toBeUndefined();
+    });
+
     it('makes no edit of a number it cannot read, which an input reports as empty', () => {
         const at = { commit: 'set', control: 'number', path: 'awareness.failAt' };
         expect(editOfControl(control(at, '', { validity: { badInput: true } }), 'New')).toEqual({

@@ -1205,12 +1205,14 @@
                 },
                 "all": {
                     "conditions": {
-                        "Label": "Conditions"
+                        "Label": "Conditions",
+                        "Hint": "With no condition listed, this always holds."
                     }
                 },
                 "any": {
                     "conditions": {
-                        "Label": "Conditions"
+                        "Label": "Conditions",
+                        "Hint": "With no condition listed, this never holds."
                     }
                 },
                 "not": {
@@ -1449,7 +1451,7 @@
                     "notSwitchable": "This cannot change its kind.",
                     "idTaken": "The id {id} is already in use.",
                     "nothingToRename": "This has no id to rename.",
-                    "stale": "The design changed before this edit arrived, so it was not made. The form now shows the design as it is.",
+                    "stale": "This changed while you were editing it, so the edit was not made. What you typed is still in the field: check it against the change and enter it again.",
                     "notASingleValue": "Only a single value can be set here.",
                     "notAPosition": "{position} is not a place in the list.",
                     "unguarded": "This edit does not say what the form showed, so it was not made.",
@@ -1465,7 +1467,12 @@
                     "badNumber": "Not a number."
                 },
                 "Accept": "OK",
-                "NotSaved": "The change could not be written to the design."
+                "NotSaved": "The change could not be written to the design.",
+                "Unnamed": {
+                    "threshold": "{within}, from {mark} AP",
+                    "extraDay": "Extra day {id}",
+                    "Within": "{within}: {id}"
+                }
             }
         },
         "Starter": {

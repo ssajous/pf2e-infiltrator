@@ -10,6 +10,7 @@ import {
     type Edit,
     type FieldPath,
     type FormNode,
+    type OutlineNode,
     describeDesignFields,
     formAt,
     impactOfEdit,
@@ -27,6 +28,7 @@ import { type FormContext, allViews } from './models/form';
 import { type ImpactModel, impactModel } from './models/impact';
 import { type MainModel, mainModel } from './models/main';
 import { errorMessage, errorsByField } from './models/messages';
+import { elementLabels } from './models/names';
 import { type NavigationModel, OVERVIEW, namedOwners, navigationModel } from './models/navigation';
 import { type ControlState, carryOver, mayRetry } from './models/redraw';
 import { selectionAfter, shownSelection } from './models/selection';
@@ -101,6 +103,13 @@ export class DesignEditor {
     #drawnSelection: FieldPath | undefined;
     #selectionChanged = false;
 
+    /** The main column is being drawn again: its old fields are being taken out of the page. */
+    #replacing = false;
+
+    get replacing(): boolean {
+        return this.#replacing;
+    }
+
     /** The id of the control to give the focus back to once the sheet is drawn again. */
     #refocus: string | undefined;
 
@@ -122,15 +131,25 @@ export class DesignEditor {
     #domId = (path: FieldPath): string => `${this.sheet.id}-field-${path}`;
 
     async model(): Promise<EditorModel> {
+        // A drawing that failed half way left no field being replaced.
+        this.#replacing = false;
         const reading = readDesignPage(this.page);
         if (!reading.ok) return { state: 'invalid', errors: (reading.errors ?? []).map(schemaErrorMessage) };
         const { design } = reading;
+        const outline = outlineOf(design);
+        const labels = elementLabels(outline, foundryWords);
+        const called = (value: unknown) => (typeof value === 'string' ? (labels.get(value) ?? value) : value);
+        // The design check names elements by id; here each is called as the navigation calls it.
         const worded = checkDesign(design).map((warning) => ({
             elementId: warning.elementId,
-            message: warningMessage(warning),
+            message: warningMessage({
+                ...warning,
+                elementId: String(called(warning.elementId)),
+                data: Object.fromEntries(Object.entries(warning.data).map(([key, value]) => [key, called(value)])),
+            } as typeof warning),
         }));
         const warned = warnedIds(worded);
-        const navigation = this.#navigation(design, warned);
+        const navigation = this.#navigation(outline, warned);
         const paths = this.selected === OVERVIEW ? navigation.overview : [this.selected];
         const nodes = paths.flatMap((path) => formAt(design, path) ?? []);
         const context = this.#formContext(design, warned, navigation.navigated);
@@ -143,8 +162,7 @@ export class DesignEditor {
     }
 
     /** The navigation, with the selection moved back to its part when what it named is gone. */
-    #navigation(design: Design, warned: Set<string>): NavigationModel {
-        const outline = outlineOf(design);
+    #navigation(outline: OutlineNode[], warned: Set<string>): NavigationModel {
         const build = (selected: FieldPath) =>
             navigationModel({
                 outline,
@@ -281,6 +299,7 @@ export class DesignEditor {
     /** Reads, before a redraw of the main column, what the GM has typed and where the focus is. */
     captureControls(partId: string, prior: HTMLElement, state: Record<string, unknown>): void {
         if (partId !== 'main') return;
+        this.#replacing = true;
         const focused = prior.querySelector(':focus')?.closest(COMMITTING);
         const controls: ControlState[] = [];
         for (const control of prior.querySelectorAll<HTMLElement>(COMMITTING)) {
@@ -300,6 +319,7 @@ export class DesignEditor {
     /** Puts back, after a redraw of the main column, what the GM had typed and where the focus was. */
     restoreControls(partId: string, next: HTMLElement, state: Record<string, unknown>): void {
         if (partId !== 'main') return;
+        this.#replacing = false;
         if (this.#selectionChanged) next.scrollTop = 0;
         const present = new Map<string, HTMLElement>();
         for (const control of next.querySelectorAll<HTMLElement>(COMMITTING)) present.set(keyOf(control), control);

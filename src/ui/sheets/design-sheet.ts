@@ -1,6 +1,6 @@
 import { MODULE_ID } from '../../constants';
 import { readDesignPage } from '../../foundry/design';
-import { type PartyReading, foundParty, readParty } from '../../foundry/party';
+import { foundParty, readParty } from '../../foundry/party';
 import { type FeasibilityInputs, defaultInputs } from '../../foundry/feasibility-inputs';
 import { mountFeasibilityPanel } from '../feasibility/panel';
 import { schemaErrorMessage } from '../../foundry/schema-messages';
@@ -31,15 +31,6 @@ function summary(design: Design) {
 
 const { JournalEntryPageHandlebarsSheet } = foundry.applications.sheets.journal;
 
-/** The feasibility panel's choices for each design page, kept while the world is open, so a re-render keeps them. */
-const panelInputs = new Map<string, FeasibilityInputs>();
-
-function inputsOf(pageUuid: string, party: PartyReading): FeasibilityInputs {
-    const kept = panelInputs.get(pageUuid) ?? defaultInputs(foundParty(party));
-    panelInputs.set(pageUuid, kept);
-    return kept;
-}
-
 /**
  * The design page, which only the GM sees. View mode shows what the design holds, what the checker found, Start run
  * and the feasibility panel; edit mode is the editor (spec section 19), with core's page header and without its Save
@@ -62,6 +53,12 @@ export class DesignPageSheet extends JournalEntryPageHandlebarsSheet {
     readonly editor = new DesignEditor(this);
 
     /**
+     * The feasibility panel's inputs the GM changed in this window, kept across its re-renders. The rest follow the
+     * party, as the GM view's do: the view of the page in its journal and the editor each keep their own.
+     */
+    readonly #feasibilityTouched: Partial<FeasibilityInputs> = {};
+
+    /**
      * Only a GM edits a design. A player who owns the journal gets no edit button in it (the journal reads
      * `isEditable`, `journal-entry-sheet.mjs:533`), and edit mode refuses to open for them.
      */
@@ -77,7 +74,7 @@ export class DesignPageSheet extends JournalEntryPageHandlebarsSheet {
 
     override async _onFirstRender(context: ApplicationRenderContext, options: ApplicationRenderOptions): Promise<void> {
         await super._onFirstRender(context, options);
-        if (!this.isView) markTyping(this.element);
+        if (!this.isView) markTyping(this.element, this.editor);
     }
 
     override _preSyncPartState(
@@ -123,10 +120,9 @@ export class DesignPageSheet extends JournalEntryPageHandlebarsSheet {
         const reading = readDesignPage(this.page);
         if (!root || !reading.ok) return;
         const party = readParty(game.actors.party);
-        await mountFeasibilityPanel(
-            root,
-            { design: reading.design, partyFound: party.found },
-            inputsOf(this.page.uuid, party),
+        const inputs = { ...defaultInputs(foundParty(party)), ...this.#feasibilityTouched };
+        await mountFeasibilityPanel(root, { design: reading.design, partyFound: party.found }, inputs, (key, value) =>
+            Object.assign(this.#feasibilityTouched, { [key]: value }),
         );
     }
 

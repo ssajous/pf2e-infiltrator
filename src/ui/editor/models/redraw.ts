@@ -29,3 +29,24 @@ const shownAs = (value: unknown): string => (value === undefined || value === nu
  * of the same list. Otherwise someone changed the field itself, and the GM decides again.
  */
 export const mayRetry = (stored: unknown, shown: string): boolean => shownAs(stored) === shown;
+
+/** What a change event from a field asks of the editor. */
+export type ChangeAction = 'commit' | 'carry' | 'ignore';
+
+/**
+ * What to do with a change event. A control that commits nothing (a select that only picks what to add, a rich text
+ * editor's own source view) is ignored. While the form is being drawn again the browser fires a change on the field
+ * that had the focus as it takes it out of the page: that is not the GM finishing it, so its value is carried to the
+ * new field, still unsaved, and committed when the GM leaves that field.
+ */
+export function changeAction({ commits, replacing }: { commits: boolean; replacing: boolean }): ChangeAction {
+    if (!commits) return 'ignore';
+    return replacing ? 'carry' : 'commit';
+}
+
+/**
+ * Whether leaving a field commits it: when it holds typing that no change event committed, as when its value was
+ * carried across a redraw and the GM then leaves it without typing more, so the browser sees no change.
+ */
+export const commitsOnLeave = ({ dirty, replacing }: { dirty: boolean; replacing: boolean }): boolean =>
+    dirty && !replacing;
