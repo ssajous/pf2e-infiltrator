@@ -125,12 +125,22 @@ const rename: EditorAction = async function (this, _event, target) {
     await this.editor.commit(made);
 };
 
+/**
+ * A button whose action redraws the editor gets the focus back afterwards when it is still there, found by its id:
+ * the redraw replaces every button, and a click does not always focus one. A moved item's buttons move with it.
+ */
+const keepingFocus = (action: EditorAction): EditorAction =>
+    function (this, event, target) {
+        if (target.id) this.editor.refocusAfterDraw(target.id);
+        return action.call(this, event, target);
+    };
+
 /** The editor's buttons. Their names carry the module's prefix: a page sheet shares its clicks with the journal's. */
 export const EDITOR_ACTIONS = {
-    pf2eInfiltratorEditorSelect: select,
-    pf2eInfiltratorEditorAdd: add,
-    pf2eInfiltratorEditorRemove: remove,
-    pf2eInfiltratorEditorDuplicate: duplicate,
-    pf2eInfiltratorEditorMove: move,
-    pf2eInfiltratorEditorRename: rename,
+    pf2eInfiltratorEditorSelect: keepingFocus(select),
+    pf2eInfiltratorEditorAdd: keepingFocus(add),
+    pf2eInfiltratorEditorRemove: keepingFocus(remove),
+    pf2eInfiltratorEditorDuplicate: keepingFocus(duplicate),
+    pf2eInfiltratorEditorMove: keepingFocus(move),
+    pf2eInfiltratorEditorRename: keepingFocus(rename),
 };

@@ -1416,7 +1416,7 @@
                 "Rename": "Rename",
                 "Warned": "The design check has something to say about this.",
                 "Name": {
-                    "Title": "New {list}",
+                    "Title": "Add to {list}",
                     "Label": "Name",
                     "Hint": "Its id is made from the name."
                 },

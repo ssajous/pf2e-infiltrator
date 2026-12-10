@@ -101,6 +101,9 @@ export class DesignEditor {
     #drawnSelection: FieldPath | undefined;
     #selectionChanged = false;
 
+    /** The id of the control to give the focus back to once the sheet is drawn again. */
+    #refocus: string | undefined;
+
     #errors = new Map<FieldPath, string[]>();
     #attempts = new Map<FieldPath, unknown>();
 
@@ -318,6 +321,19 @@ export class DesignEditor {
                 }
             }
         }
+    }
+
+    /** Gives the focus back to a control after the next drawing, when that drawing still has it. */
+    refocusAfterDraw(id: string): void {
+        this.#refocus = id;
+    }
+
+    /** After each drawing: the focus goes back to the control that asked for it, once. */
+    restoreFocus(): void {
+        const id = this.#refocus;
+        this.#refocus = undefined;
+        if (id === undefined) return;
+        this.sheet.element.querySelector<HTMLElement>(`#${CSS.escape(id)}`)?.focus();
     }
 
     /** What each run of this design would lose by an edit, or undefined when no run plays it. */
