@@ -41,7 +41,11 @@ export const richTextSchema = z.string().register(fieldMeta, { text: 'rich' }).d
 /** The path of an image file. */
 export const imagePathSchema = z.string().register(fieldMeta, { text: 'image' }).default('');
 
-export const countSchema = z.int().min(0);
+const newCountSchema = () => z.int().min(0);
+export const countSchema = newCountSchema();
+
+/** A count that tells an element with no name from the others of its kind, such as where a threshold starts. */
+export const markingCountSchema = newCountSchema().register(fieldMeta, { marks: true });
 
 export const positiveCountSchema = z.int().min(1);
 

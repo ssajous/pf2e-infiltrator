@@ -1,6 +1,6 @@
 import { describeDesignFields } from '../fields';
 import type { Field, FieldDescription } from '../fields/description';
-import { type Owned, owned } from '../fields/own-ids';
+import { type Owned, type Unnamed, owned } from '../fields/own-ids';
 import type { Design } from '../schema/design';
 import type { IdOwner } from '../schema/field-meta';
 import { kindsPointedAt } from './blank';
@@ -11,6 +11,8 @@ export interface PointerChoice {
     id: string;
     name: string;
     owner: IdOwner;
+    /** For a choice that has no name of its own, such as a threshold: what tells it from the others. */
+    unnamed?: Unnamed;
 }
 
 /** The pointer a field is, behind a definition or as one of the alternatives it offers. */
@@ -23,7 +25,12 @@ export function pointerIn(description: FieldDescription, field: Field): Field | 
 const isPointer = (field: Field | undefined): boolean =>
     field?.control === 'pointer' || field?.control === 'optionPointer';
 
-const asChoice = ({ id, name, owner }: PointerChoice): PointerChoice => ({ id, name, owner });
+const asChoice = ({ id, name, owner, unnamed }: PointerChoice): PointerChoice => ({
+    id,
+    name,
+    owner,
+    ...(unnamed && { unnamed }),
+});
 
 /** The fields beside a field and the object that holds them. */
 type Beside = Place['beside'];

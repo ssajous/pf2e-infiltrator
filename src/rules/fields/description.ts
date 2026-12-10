@@ -17,6 +17,8 @@ interface FieldBase {
     optional: boolean;
     /** What the field holds when the author leaves it out. Absent when it has no default. */
     default?: unknown;
+    /** The value of the field tells an element that has no name from the others of its kind. */
+    marks?: true;
 }
 
 /** One line of text, text of several lines, text that Foundry enriches, and the path of an image. */

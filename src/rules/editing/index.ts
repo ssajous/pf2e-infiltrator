@@ -8,3 +8,4 @@ export { type FieldPath, dcAt, elementPath, fieldPathOf } from './locating';
 export { describeDesignFields } from '../fields';
 export type * from '../fields/description';
 export { type FieldKeys, fieldKeys } from '../fields/keys';
+export type { Unnamed } from '../fields/own-ids';

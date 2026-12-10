@@ -50,6 +50,8 @@ export interface FieldMeta<Value = string> {
     labels?: string;
     /** On a list of pointers: the elements it points at belong to the element the list is in. */
     groups?: true;
+    /** The value of this field tells an element that has no name from the others of its kind. */
+    marks?: true;
 }
 
 /**

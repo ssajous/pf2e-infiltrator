@@ -1,7 +1,7 @@
 import { describeDesignFields } from '../fields';
 import type { Field, FieldDescription } from '../fields/description';
-import { nameOf, ownedIn } from '../fields/own-ids';
-import { fieldsOf, ownIdOf, shapeOf } from '../fields/walk';
+import { type Owned, type Unnamed, ownedIn } from '../fields/own-ids';
+import { fieldsOf, shapeOf } from '../fields/walk';
 import type { Design } from '../schema/design';
 import type { ElementKind } from '../schema/field-meta';
 import { type FieldPath, joinPath, pathOf, segmentsOf } from './paths';
@@ -21,7 +21,7 @@ export interface OutlineNode {
     /** For a list of elements: the kind of element it holds, which `add` makes more of. */
     elements?: ElementKind;
     /** For an element: what it is, and what to call it. */
-    element?: { kind: ElementKind; id: string; name: string };
+    element?: { kind: ElementKind; id: string; name: string; unnamed?: Unnamed };
     /**
      * For an element that others belong to (an objective and its obstacles): those elements, in its own order, by
      * id and by path. There even when it is empty. An id that names nothing is left out, and an id that two
@@ -35,14 +35,18 @@ export interface OutlineNode {
 class Outliner {
     /** The paths of the elements of each kind that have an id. */
     private readonly paths = new Map<string, FieldPath[]>();
+    /** Everything with an id, by its path: what each is called is asked of the one rule for it. */
+    private readonly owned = new Map<FieldPath, Owned>();
 
     constructor(
         private readonly description: FieldDescription,
         design: Design,
     ) {
-        for (const { owner, id, path } of ownedIn(description, description.root, design)) {
-            const key = `${owner} ${id}`;
-            this.paths.set(key, [...(this.paths.get(key) ?? []), pathOf(description, design, path)]);
+        for (const one of ownedIn(description, description.root, design)) {
+            const key = `${one.owner} ${one.id}`;
+            const path = pathOf(description, design, one.path);
+            this.paths.set(key, [...(this.paths.get(key) ?? []), path]);
+            this.owned.set(path, one);
         }
     }
 
@@ -78,18 +82,21 @@ class Outliner {
         );
     }
 
+    private called(kind: ElementKind, { id, name, unnamed }: Owned): NonNullable<OutlineNode['element']> {
+        return { kind, id, name, ...(unnamed && { unnamed }) };
+    }
+
     private element(field: Field, value: Plain, path: FieldPath, label: string): OutlineNode {
         const shape = shapeOf(this.description, field, value);
         const fields = shape?.control === 'group' || shape?.control === 'kindSwitch' ? fieldsOf(shape, value) : {};
-        const own = ownIdOf(fields, value);
+        const own = this.owned.get(path);
         const grouping = Object.entries(fields).filter(([, inner]) => inner.control === 'list' && inner.groups);
         const groups = grouping.flatMap(([name, inner]) => this.grouped(inner, value[name] as string[]));
         return {
             path,
             label,
             control: shape?.control ?? field.control,
-            ...(own &&
-                own.owner !== 'option' && { element: { kind: own.owner, id: own.id, name: nameOf(value, own.id) } }),
+            ...(own && own.owner !== 'option' && { element: this.called(own.owner, own) }),
             ...(grouping.length > 0 && { groups }),
             children: this.listsIn(fields, value, path),
         };

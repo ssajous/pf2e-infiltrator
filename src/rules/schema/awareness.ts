@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
     countSchema,
     longTextSchema,
+    markingCountSchema,
     nameSchema,
     outcomeTextSchema,
     ownIdSchema,
@@ -13,7 +14,7 @@ import { effectsSchema } from './effects';
 const thresholdSchema = z.strictObject({
     id: ownIdSchema('threshold'),
     /** The total Awareness Points where it starts. */
-    from: countSchema,
+    from: markingCountSchema,
     gmText: longTextSchema,
     /** The whole increase from here on, not an addition to the one before. Left out, the one before carries over. */
     dcIncrease: countSchema.optional(),

@@ -74,7 +74,8 @@ class Describer {
     /** A field at `stem`, the language key its own label and hint hang from. */
     field(wrapped: Schema, stem: string): Field {
         const { schema, optional, meta, ...withDefault } = peel(wrapped);
-        const base = { label: `${stem}.Label`, hint: `${stem}.Hint`, optional, ...withDefault };
+        const marks = meta.marks && { marks: meta.marks };
+        const base = { label: `${stem}.Label`, hint: `${stem}.Hint`, optional, ...withDefault, ...marks };
         const name = definitionName(schema);
         if (name !== undefined) return { ...base, ...this.definition(name, schema, meta) };
         return { ...base, ...this.content(schema, meta, meta.labels ? scopeOf(meta.labels) : stem) };

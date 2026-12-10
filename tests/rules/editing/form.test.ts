@@ -48,7 +48,7 @@ describe('pointerChoices', () => {
     it('offers the options of the element that the field beside an option pointer names', () => {
         expect(pointerChoices(design, 'obstacles.gate.closedWhen.option')).toEqual([
             { id: 'pick', name: 'Pick the lock', owner: 'option' },
-            { id: 'force', name: 'force', owner: 'option' },
+            { id: 'force', name: 'force', owner: 'option', unnamed: { within: 'The door' } },
         ]);
         expect(pointerChoices(design, 'obstacles.gate.closedWhen.element').map(({ id }) => id)).toEqual([
             'gate',
@@ -161,7 +161,7 @@ describe('formAt', () => {
             value: 'pick',
             pointsAt: [
                 { id: 'pick', name: 'Pick the lock', owner: 'option' },
-                { id: 'force', name: 'force', owner: 'option' },
+                { id: 'force', name: 'force', owner: 'option', unnamed: { within: 'The door' } },
             ],
         });
     });

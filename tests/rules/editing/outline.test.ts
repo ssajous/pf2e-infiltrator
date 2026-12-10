@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { type FormNode, type OutlineNode, blankDesign, formAt, outlineOf } from '../../../src/rules/editing';
+import {
+    type FormNode,
+    type OutlineNode,
+    blankDesign,
+    formAt,
+    outlineOf,
+    pointerChoices,
+} from '../../../src/rules/editing';
 import { owned } from '../../../src/rules/fields/own-ids';
 import { design as designOf, twoOptions } from '../helpers';
 import { exampleDesign } from './helpers';
@@ -48,7 +55,7 @@ describe('outlineOf', () => {
     it('gives every element its kind, id and name, and every list the kind it holds', () => {
         const elements = owned(example).filter(({ owner }) => owner !== 'option');
         expect(nodes.flatMap(({ element }) => (element ? [element] : []))).toEqual(
-            elements.map(({ owner, id, name }) => ({ kind: owner, id, name })),
+            elements.map(({ owner, id, name, unnamed }) => ({ kind: owner, id, name, ...(unnamed && { unnamed }) })),
         );
         expect(outline.find(({ path }) => path === 'obstacles')).toMatchObject({
             control: 'list',
@@ -101,6 +108,47 @@ describe('outlineOf', () => {
         const twice = designOf({ obstacles: [gate, gate] });
         const obstacles = outlineOf(twice).find(({ path }) => path === 'obstacles');
         expect(obstacles?.children.map(({ path }) => path)).toEqual(['obstacles.#0', 'obstacles.#1']);
+    });
+
+    // A threshold has no name. What tells one from another is the band it is in and where it starts, which the
+    // rules give as data for the interface to word.
+    it('says of an element with no name what it sits in and what marks it, for the outline and for a pointer', () => {
+        const banded = designOf({
+            awareness: {
+                failAt: 20,
+                bands: [
+                    { id: 'calm', name: 'Calm', thresholds: [{ id: 'calm-0', from: 0 }] },
+                    {
+                        id: 'roused',
+                        name: 'Roused',
+                        thresholds: [
+                            { id: 'r1', from: 6 },
+                            { id: 'r2', from: 9 },
+                        ],
+                    },
+                ],
+            },
+            timers: [{ id: 'bell', name: 'Bell', rounds: 1, startsWhen: { threshold: 'r2' } }],
+            preparation: { extraDays: [{ id: 'second-day' }] },
+        });
+        const elements = everyNode(outlineOf(banded)).flatMap(({ element }) => (element ? [element] : []));
+        expect(elements.filter(({ kind }) => kind === 'threshold')).toEqual([
+            { kind: 'threshold', id: 'calm-0', name: 'calm-0', unnamed: { within: 'Calm', mark: 0 } },
+            { kind: 'threshold', id: 'r1', name: 'r1', unnamed: { within: 'Roused', mark: 6 } },
+            { kind: 'threshold', id: 'r2', name: 'r2', unnamed: { within: 'Roused', mark: 9 } },
+        ]);
+        expect(elements.find(({ kind }) => kind === 'band')).toEqual({ kind: 'band', id: 'calm', name: 'Calm' });
+        expect(elements.find(({ kind }) => kind === 'extraDay')).toEqual({
+            kind: 'extraDay',
+            id: 'second-day',
+            name: 'second-day',
+            unnamed: {},
+        });
+        expect(pointerChoices(banded, 'timers.bell.startsWhen.threshold')).toEqual([
+            { id: 'calm-0', name: 'calm-0', owner: 'threshold', unnamed: { within: 'Calm', mark: 0 } },
+            { id: 'r1', name: 'r1', owner: 'threshold', unnamed: { within: 'Roused', mark: 6 } },
+            { id: 'r2', name: 'r2', owner: 'threshold', unnamed: { within: 'Roused', mark: 9 } },
+        ]);
     });
 
     it('has the parts and empty lists of a blank design', () => {
