@@ -331,9 +331,8 @@ export class DesignEditor {
     async #commit(edit: Edit, options: CommitOptions, retried: boolean): Promise<void> {
         const { follow = false, attempt } = options;
         const before = this.selected;
-        const result = await commitDesignEdit(this.page, edit, ({ design, path, before: from }) => {
+        const result = await commitDesignEdit(this.page, edit, ({ design, path }) => {
             this.#forget();
-            this.#own.record({ from: markOf(from), to: markOf(design), inPlace: keepsPaths(edit, path) });
             const resolves = (at: FieldPath) => formAt(design, at) !== undefined;
             this.selected = selectionAfter({ selected: this.selected, edit, subject: path, follow, resolves });
         });
@@ -357,6 +356,11 @@ export class DesignEditor {
             this.#attempts = attemptOf(edit, attempt);
             await this.sheet.render();
             return;
+        }
+        const { written } = result;
+        if (written) {
+            const inPlace = keepsPaths(edit, result.path, written.before);
+            this.#own.record({ from: markOf(written.before), to: markOf(written.after), inPlace });
         }
         // Nothing was written, so no update draws the sheet again.
         if (result.changed.length === 0) await this.sheet.render();

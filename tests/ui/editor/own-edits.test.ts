@@ -12,7 +12,7 @@ const seenAt = (design: Design, path: string): string | undefined => formAt(desi
 function made(design: Design, edit: Edit, own?: OwnEdits): Design {
     const result = applyEdit(design, edit);
     if (!result.ok) throw new Error(JSON.stringify(result.errors));
-    own?.record({ from: markOf(design), to: markOf(result.design), inPlace: keepsPaths(edit, result.path) });
+    own?.record({ from: markOf(design), to: markOf(result.design), inPlace: keepsPaths(edit, result.path, design) });
     return result.design;
 }
 
@@ -21,11 +21,24 @@ const item = `${effects}.0`;
 const amount = `${item}.amount`;
 
 describe('keepsPaths', () => {
-    it('holds for a value set where it was, and for nothing that adds, takes away, moves, renames or switches', () => {
-        expect(keepsPaths({ kind: 'set', path: amount }, amount)).toBe(true);
-        expect(keepsPaths({ kind: 'set', path: 'obstacles.gate.id' }, 'obstacles.door')).toBe(false);
-        for (const kind of ['add', 'remove', 'duplicate', 'move', 'rename', 'switch'] as const) {
-            expect(keepsPaths({ kind, path: item }, item)).toBe(false);
+    const subjectOf = (edit: Edit): string => {
+        const result = applyEdit(example, edit);
+        if (!result.ok) throw new Error(JSON.stringify(result.errors));
+        return result.path;
+    };
+
+    it('holds for a value set where it was, and for taking away a field, which shifts nothing', () => {
+        expect(keepsPaths({ kind: 'set', path: amount }, amount, example)).toBe(true);
+        const clear: Edit = { kind: 'remove', path: `${item}.pool`, whateverIsThere: true };
+        expect(keepsPaths(clear, subjectOf(clear), example)).toBe(true);
+    });
+
+    it('does not for taking away an item, nor for anything that adds, moves, renames or switches', () => {
+        const remove: Edit = { kind: 'remove', path: item, whateverIsThere: true };
+        expect(keepsPaths(remove, subjectOf(remove), example)).toBe(false);
+        expect(keepsPaths({ kind: 'set', path: 'obstacles.gate.id' }, 'obstacles.door', example)).toBe(false);
+        for (const kind of ['add', 'duplicate', 'move', 'rename', 'switch'] as const) {
+            expect(keepsPaths({ kind, path: item }, item, example)).toBe(false);
         }
     });
 });

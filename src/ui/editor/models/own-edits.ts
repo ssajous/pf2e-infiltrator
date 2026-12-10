@@ -1,10 +1,11 @@
-import type { Edit, FieldPath } from '../../../rules/editing';
+import { type Edit, type FieldPath, formAt } from '../../../rules/editing';
+import type { Design } from '../../../rules/schema/design';
 
 /** One edit the GM made here, from the design it started from to the design it made, each by its mark. */
 export interface OwnStep {
     from: string;
     to: string;
-    /** It left every path naming what it named before: a value set where it was. */
+    /** It left every path naming what it named before (`keepsPaths`). */
     inPlace: boolean;
 }
 
@@ -12,12 +13,17 @@ export interface OwnStep {
 const REMEMBERED = 64;
 
 /**
- * Whether an edit leaves every path naming what it named: a `set` whose value stayed where it was. Adding, taking
- * away, copying or moving an item shifts the positions after it, a rename changes the paths through an id, and a
- * switch changes what the fields under it are.
+ * Whether an edit, made to `before`, left every path naming what it named: a `set` whose value stayed where it was
+ * (`subject` is where the edit's value is now), or a `remove` of an optional field or a keyed entry, which shifts
+ * nothing. Adding, taking away, copying or moving an item of a list shifts the positions after it, a rename changes
+ * the paths through an id, and a switch changes what the fields under it are.
  */
-export const keepsPaths = (edit: Pick<Edit, 'kind' | 'path'>, subject: FieldPath): boolean =>
-    edit.kind === 'set' && subject === edit.path;
+export function keepsPaths(edit: Pick<Edit, 'kind' | 'path'>, subject: FieldPath, before: Design): boolean {
+    if (edit.kind === 'set') return subject === edit.path;
+    // A removal names the value that held what it took away: a list for an item, an object for anything else.
+    if (edit.kind === 'remove') return formAt(before, subject)?.control !== 'list';
+    return false;
+}
 
 /**
  * The edits the GM made in this editor, which tell what a drawing is behind by. What the form saw of an item that
