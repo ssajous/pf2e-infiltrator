@@ -5,11 +5,13 @@ import { type GmViewInput, type PcChip, chosenTrigger, pickedMember } from './in
 import { type NameOf, nameLookup } from './names';
 import { hasFaced, isGroupScored, resultNeedsPc, resultPc } from './complication-rollers';
 import { edgePointNames } from './objectives';
+import { type ShowControl, showControl } from './show';
 import { type OptionRow, optionRows } from './options';
 
 export interface ComplicationAttention {
     kind: 'complication';
     id: string;
+    show: ShowControl;
     name: string;
     gmText: string;
     rollers: Complication['rollers']['kind'];
@@ -75,6 +77,7 @@ function complicationRow(input: GmViewInput, complication: Complication): Compli
     return {
         kind: 'complication',
         id: complication.id,
+        show: showControl(input, { kind: 'complication', id: complication.id }),
         name: complication.name,
         gmText: complication.gmText,
         rollers,

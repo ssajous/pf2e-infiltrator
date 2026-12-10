@@ -22,12 +22,7 @@
             <button type="button" data-action="markObstacleOvercome" data-obstacle="{{id}}" data-marked="true">{{localize "PF2EInfiltrator.GmView.MarkOvercome"}}</button>
         {{/if}}
         {{#if edgePoints.length}}<span class="gm-tag gm-usable" title="{{localize "PF2EInfiltrator.GmView.EdgePoints.UsableHere"}}"><i class="fa-solid fa-ticket"></i> {{#each edgePoints}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</span>{{/if}}
-        {{#if shown}}
-            <span class="gm-tag is-shown"><i class="fa-solid fa-eye"></i> {{localize "PF2EInfiltrator.GmView.Shown"}}</span>
-            <button type="button" data-action="hideCard" data-obstacle="{{id}}">{{localize "PF2EInfiltrator.GmView.Hide"}}</button>
-        {{else}}
-            <button type="button" data-action="showCard" data-obstacle="{{id}}">{{localize "PF2EInfiltrator.GmView.Show"}}</button>
-        {{/if}}
+        {{> "modules/pf2e-infiltrator/templates/gm-view/show.hbs"}}
     </div>
     {{#if individual}}
         <div class="gm-row gm-pcs">

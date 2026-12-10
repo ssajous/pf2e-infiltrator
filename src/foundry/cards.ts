@@ -22,33 +22,81 @@ function cardPageFor(runEntry: JournalEntry, subject: CardSubject): JournalEntry
     });
 }
 
-/** Shown to players: every player observes it. Per-player showing arrives later. */
-export function isShown(page: JournalEntryPage): boolean {
-    return page.ownership.default >= OBSERVER;
+/** Whom a card is shown to: every player, or the players chosen by user id. */
+export type ShownTo = 'everyone' | string[];
+
+export interface ShownCard {
+    subject: CardSubject;
+    to: ShownTo;
 }
 
-/** The cards of a run journal that players can see now. */
-export function shownCards(runEntry: JournalEntry): Card[] {
-    return runEntry.pages.filter(isShown).flatMap((page) => cardOf(page) ?? []);
+type Ownership = Record<string, number>;
+
+/** The users other than `default` that observe a page. */
+const observers = (ownership: Ownership): string[] =>
+    Object.entries(ownership)
+        .filter(([user, level]) => user !== 'default' && level >= OBSERVER)
+        .map(([user]) => user);
+
+/**
+ * Whom a card page is shown to, or undefined when no player can see it. The run journal is observable by everyone,
+ * so a page shown to chosen players sets its own default to none rather than inheriting.
+ */
+export function shownTo(page: JournalEntryPage): ShownTo | undefined {
+    if (page.ownership.default >= OBSERVER) return 'everyone';
+    const users = observers(page.ownership);
+    return users.length > 0 ? users : undefined;
+}
+
+/** The cards of a run journal that players can see now, and whom to. */
+export function shownCards(runEntry: JournalEntry): ShownCard[] {
+    return [...runEntry.pages.values()].flatMap((page) => {
+        const card = cardOf(page);
+        const to = shownTo(page);
+        return card && to ? [{ subject: card, to }] : [];
+    });
+}
+
+/** The page's ownership once it is also shown to `to`. Showing to everyone covers anyone already chosen. */
+function ownershipShownTo(page: JournalEntryPage | undefined, to: 'everyone' | string): Ownership {
+    if (to === 'everyone' || (page && shownTo(page) === 'everyone')) return { default: OBSERVER };
+    const chosen = page ? observers(page.ownership) : [];
+    return Object.fromEntries([['default', NONE], ...[...chosen, to].map((user) => [user, OBSERVER])]);
+}
+
+/** Whether the users `to` names could see the page before. */
+function alreadySeenBy(page: JournalEntryPage | undefined, to: 'everyone' | string): boolean {
+    const before = page && shownTo(page);
+    if (before === undefined) return false;
+    return before === 'everyone' || (to !== 'everyone' && before.includes(to));
 }
 
 /**
- * Makes the card observable by every player and brings it to the front with Foundry's own show (spec section 9). The
- * page is named after the element as the design names it now, so a renamed element is shown by its new name.
+ * Makes the card observable by every player, or by one more chosen player, and brings it to the front for them with
+ * Foundry's own show (`Journal.show`, `client/documents/collections/journal.mjs:69`, spec section 9). The page is
+ * named after what it shows as the design names it now. Resolves to whether those players could not see it before.
  */
-export async function showCard(runEntry: JournalEntry, subject: CardSubject, name: string): Promise<void> {
-    if (!mayWrite()) return;
-    const ownership = { default: OBSERVER };
+export async function showCard(
+    runEntry: JournalEntry,
+    subject: CardSubject,
+    name: string,
+    to: 'everyone' | string,
+): Promise<boolean> {
+    if (!mayWrite()) return false;
     const existing = cardPageFor(runEntry, subject);
+    const newlyShown = !alreadySeenBy(existing, to);
+    const ownership = ownershipShownTo(existing, to);
     // An update with nothing to change resolves to nothing too, so only a needed update can fail.
-    const needsUpdate = existing !== undefined && (existing.name !== name || !isShown(existing));
-    if (existing && needsUpdate && !(await existing.update({ name, ownership: _replace(ownership) }))) return;
+    const needsUpdate = existing !== undefined && (existing.name !== name || newlyShown);
+    if (existing && needsUpdate && !(await existing.update({ name, ownership: _replace(ownership) }))) return false;
     const [page] = existing
         ? [existing]
         : await runEntry.createEmbeddedDocuments('JournalEntryPage', [
               { name, type: PAGE_TYPES.card, ownership, system: newCard(subject) },
           ]);
-    if (page) await foundry.documents.collections.Journal.show(page);
+    if (!page) return false;
+    await foundry.documents.collections.Journal.show(page, { users: to === 'everyone' ? [] : [to] });
+    return newlyShown;
 }
 
 /** Back to no access for players, which removes it from their journal. */

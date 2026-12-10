@@ -13,9 +13,11 @@ export type Audience = 'public' | 'gm';
  */
 export interface ChatCard {
     audience: Audience;
-    kind: ChatCardKind;
+    kind: ChatCardKind | ShownCardKind;
     data: Record<string, string | number>;
     text: string;
+    /** For a public card meant for chosen players only: their user ids. The GMs see it too. */
+    whisper?: string[];
 }
 
 /** What a card rule reads: the run before and after the event, the event's own entry, and the design. */
@@ -160,3 +162,25 @@ export function chatCardsFor(context: CardContext): ChatCard[] {
 
 /** Every kind of card, for checking that each is worded. */
 export const CHAT_CARD_KINDS = Object.keys(CARD_KINDS) as ChatCardKind[];
+
+/** Cards posted when the GM shows a player card, not by an event. They have a public heading only. */
+export const SHOWN_CARD_KINDS = ['complicationShown'] as const;
+export type ShownCardKind = (typeof SHOWN_CARD_KINDS)[number];
+
+/**
+ * A complication's card has just been shown: its name and player text go to the players it was shown to, as the card
+ * itself does (spec section 11). Chosen players get it as a whisper, so nobody else learns of it from chat.
+ */
+export function complicationShownCard(design: Design, id: string, to: 'everyone' | string[]): ChatCard[] {
+    const complication = design.complications.find((candidate) => candidate.id === id);
+    if (!complication) return [];
+    return [
+        {
+            audience: 'public',
+            kind: 'complicationShown',
+            data: { complication: complication.name },
+            text: complication.playerText,
+            ...(to !== 'everyone' && { whisper: to }),
+        },
+    ];
+}

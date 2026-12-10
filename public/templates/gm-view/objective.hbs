@@ -15,6 +15,7 @@
         {{else unless complete}}
             <button type="button" data-action="markObjectiveComplete" data-objective="{{id}}" data-marked="true">{{localize "PF2EInfiltrator.GmView.MarkComplete"}}</button>
         {{/if}}
+        {{#if show}}{{> "modules/pf2e-infiltrator/templates/gm-view/show.hbs"}}{{/if}}
     </header>
     <div class="gm-row">
         <span class="gm-label">{{localize "PF2EInfiltrator.GmView.OffCard"}}</span>

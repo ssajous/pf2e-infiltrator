@@ -8,6 +8,7 @@
             <span class="gm-tag"><i class="fa-solid fa-xmark"></i> {{localize (concat "PF2EInfiltrator.GmView.Unavailable." unavailable)}}</span>
         {{/if}}
         <span class="gm-label">{{localize "PF2EInfiltrator.GmView.TimesUsed" count=timesUsed}}</span>
+        {{> "modules/pf2e-infiltrator/templates/gm-view/show.hbs"}}
     </div>
     {{#if requirementText}}<p class="gm-gm-text">{{requirementText}}</p>{{/if}}
     {{> "modules/pf2e-infiltrator/templates/gm-view/options.hbs"}}

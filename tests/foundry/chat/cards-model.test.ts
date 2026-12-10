@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type ChatCard, chatCardsFor } from '../../../src/foundry/chat/cards-model';
+import { type ChatCard, chatCardsFor, complicationShownCard } from '../../../src/foundry/chat/cards-model';
 import { reduce } from '../../../src/rules/reducer';
 import type { Design } from '../../../src/rules/schema/design';
 import {
@@ -247,5 +247,24 @@ describe("the order of an event's cards", () => {
             edgePointSpend('e3'),
         ]);
         expect(publicCards(cards).map(({ kind }) => kind)).toEqual(['edgePointSpent', 'bandChanged']);
+    });
+});
+
+describe('the card that announces a complication shown to players', () => {
+    it('tells everyone its name and player text, or whispers it to the chosen players', () => {
+        const porter = example.complications.find(({ id }) => id === 'curious-porter')!;
+        expect(complicationShownCard(example, 'curious-porter', 'everyone')).toEqual([
+            {
+                audience: 'public',
+                kind: 'complicationShown',
+                data: { complication: porter.name },
+                text: porter.playerText,
+            },
+        ]);
+        expect(complicationShownCard(example, 'curious-porter', ['user1'])[0].whisper).toEqual(['user1']);
+        expect(complicationShownCard(example, 'gone', 'everyone')).toEqual([]);
+        expect(JSON.stringify(complicationShownCard(example, 'curious-porter', 'everyone'))).not.toContain(
+            porter.gmText,
+        );
     });
 });

@@ -21,6 +21,18 @@
             "chatCards": {
                 "Name": "Chat cards",
                 "Hint": "Post chat cards for band changes, round ends, timers, failure and success. GM details are whispered to the GMs."
+            },
+            "stripBand": {
+                "Name": "Card strip: band",
+                "Hint": "Show players the current Awareness band and its words at the top of every card, in place of a number."
+            },
+            "stripEdgePoints": {
+                "Name": "Card strip: Edge Points",
+                "Hint": "Show players the party's unspent Edge Points by name and restriction at the top of every card."
+            },
+            "stripVisibleAp": {
+                "Name": "Card strip: visible Awareness Points",
+                "Hint": "Also show players the number of visible Awareness Points. Hidden ones are never shown."
             }
         },
         "Degree": {
@@ -102,7 +114,6 @@
             "Complete": "Complete",
             "Skipped": "Skipped",
             "Hidden": "Hidden",
-            "Shown": "Shown to players",
             "Show": "Show to players",
             "Hide": "Hide",
             "PickPcFirst": "Pick a PC on this individual obstacle first.",
@@ -350,7 +361,11 @@
                     "partyLimit": "The party has used its attempts",
                     "requirements": "Requirements not met"
                 }
-            }
+            },
+            "ShownToEveryone": "Shown to everyone",
+            "ShownTo": "Shown to {players}",
+            "ShowTo": "Show to",
+            "Everyone": "Everyone"
         },
         "Card": {
             "Roll": "Roll",
@@ -367,6 +382,14 @@
             "Difficulty": {
                 "easier": "Easier",
                 "harder": "Harder"
+            },
+            "Kind": {
+                "obstacle": "Obstacle",
+                "complication": "Complication",
+                "opportunity": "Opportunity",
+                "objective": "Objective",
+                "preparation": "Preparation",
+                "howItWorks": "How Infiltration Works"
             }
         },
         "Roll": {
@@ -434,6 +457,9 @@
             "preparationResult": {
                 "public": "{activity}: {degree}",
                 "gm": "{activity}: really {degree}, shown as {shown}"
+            },
+            "complicationShown": {
+                "public": "Complication: {complication}"
             }
         }
     },

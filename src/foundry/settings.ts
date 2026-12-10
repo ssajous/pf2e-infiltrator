@@ -8,7 +8,31 @@ const SETTINGS = {
     activeRun: { scope: 'world', config: false, type: String, default: '' },
     /** Chat cards for band changes, round ends, timers, failure and success (spec section 11). */
     chatCards: { scope: 'world', config: true, type: Boolean, default: true },
+    /** The status strip on player cards: the band line, the party's Edge Points, the visible AP number (spec 14). */
+    stripBand: { scope: 'world', config: true, type: Boolean, default: true },
+    stripEdgePoints: { scope: 'world', config: true, type: Boolean, default: true },
+    stripVisibleAp: { scope: 'world', config: true, type: Boolean, default: false },
 } satisfies Record<string, Omit<SettingConfig, 'name' | 'hint'>>;
+
+type SettingKey = keyof typeof SETTINGS;
+
+/** What the status strip on player cards shows, by the world settings. */
+export interface StripSettings {
+    band: boolean;
+    edgePoints: boolean;
+    visibleAp: boolean;
+}
+
+const isOn = (key: SettingKey): boolean => game.settings.get(MODULE_ID, key) === true;
+
+export function stripSettings(): StripSettings {
+    return { band: isOn('stripBand'), edgePoints: isOn('stripEdgePoints'), visibleAp: isOn('stripVisibleAp') };
+}
+
+/** The settings whose change redraws the player cards. */
+export const STRIP_SETTING_KEYS: readonly string[] = (['stripBand', 'stripEdgePoints', 'stripVisibleAp'] as const).map(
+    (key) => `${MODULE_ID}.${key}`,
+);
 
 export function registerSettings(): void {
     for (const [key, config] of Object.entries(SETTINGS)) {

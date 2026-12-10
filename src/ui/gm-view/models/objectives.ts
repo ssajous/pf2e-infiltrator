@@ -5,6 +5,7 @@ import type { Obstacle } from '../../../rules/schema/obstacles';
 import { type GmViewInput, type PcChip, namedOptionOf, pickedMember } from './input';
 import { type NameOf, nameLookup } from './names';
 import { type OptionRow, optionRows } from './options';
+import { type ShowControl, showControl } from './show';
 
 export interface FlagToggle {
     id: string;
@@ -39,7 +40,7 @@ export interface ObstacleRow {
      * controls wait until a party member is picked.
      */
     needsPc: boolean;
-    shown: boolean;
+    show: ShowControl;
     gmText: string;
     /** Rich text from the design. */
     twists: string;
@@ -57,6 +58,8 @@ export interface ObstacleRow {
 
 export interface ObjectiveRow {
     id: string;
+    /** For an `eachPcAnyOne` objective, which has a card of its own. */
+    show?: ShowControl;
     name: string;
     gmText: string;
     hidden: boolean;
@@ -136,7 +139,7 @@ function obstacleRow(input: GmViewInput, obstacle: Obstacle, name: NameOf): Obst
         individual,
         pcs,
         needsPc: individual && !pcs.some(({ picked }) => picked),
-        shown: input.shown.some((card) => card.kind === 'obstacle' && card.id === obstacle.id),
+        show: showControl(input, { kind: 'obstacle', id: obstacle.id }),
         gmText: obstacle.gmText,
         twists: obstacle.twists,
         payoff: obstacle.payoff,
@@ -181,6 +184,10 @@ function objectiveRow(input: GmViewInput, objective: Objective, name: NameOf): O
         offCard: state.offCard,
         pcs: objectivePcs(input, objective),
         obstacles: obstacles.map((obstacle) => obstacleRow(input, obstacle, name)),
+        // Only an objective each PC completes on their own has a card (spec section 9).
+        ...(objective.completion.kind === 'eachPcAnyOne' && {
+            show: showControl(input, { kind: 'objective', id: objective.id }),
+        }),
     };
 }
 

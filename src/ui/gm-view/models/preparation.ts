@@ -5,6 +5,7 @@ import { rollsSecret } from '../../../rules/secret';
 import { type GmViewInput, type PcChip, pickedMember } from './input';
 import { type NameOf, nameLookup } from './names';
 import { type OptionRow, optionRows } from './options';
+import { type ShowControl, showControl } from './show';
 
 export interface ActivityResultRow {
     pcName?: string;
@@ -39,6 +40,8 @@ export interface ActivityRow {
 }
 
 export interface PreparationModel {
+    /** The two cards of the run as a whole. */
+    cards: { preparation: ShowControl; howItWorks: ShowControl };
     /** Preparation is over; the tab stays readable. */
     locked: boolean;
     days: number;
@@ -87,6 +90,10 @@ export function preparationModel(input: GmViewInput): PreparationModel {
     const { preparation } = state;
     const name = nameLookup(input);
     return {
+        cards: {
+            preparation: showControl(input, { kind: 'preparation' }),
+            howItWorks: showControl(input, { kind: 'howItWorks' }),
+        },
         locked: preparation.locked,
         days: preparation.days,
         limits: design.preparation.limits,

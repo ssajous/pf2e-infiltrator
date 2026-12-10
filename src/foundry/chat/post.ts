@@ -24,15 +24,16 @@ async function post(card: ChatCard): Promise<void> {
         title: format(`Chat.${card.kind}.${card.audience}`, words(card.data)),
         text: card.text,
     });
-    const gm = card.audience === 'gm';
+    const whisper = card.audience === 'gm' ? gmIds() : card.whisper && [...card.whisper, ...gmIds()];
+    // `gm` keeps a whisper list it is given (`ChatMessage.applyMode`, `client/documents/chat-message.mjs:165`).
     await foundry.documents.ChatMessage.implementation.create(
         {
             content,
             speaker: { alias: localize('Chat.Speaker') },
-            whisper: gm ? gmIds() : [],
+            whisper: whisper ?? [],
             flags: { [MODULE_ID]: { card: card.kind } },
         },
-        { messageMode: gm ? 'gm' : 'public' },
+        { messageMode: whisper ? 'gm' : 'public' },
     );
 }
 

@@ -27,6 +27,11 @@ export function inputOf(state: RunState, extra: Partial<GmViewInput> = {}): GmVi
         members: party.members,
         partyFound: true,
         shown: [],
+        players: [
+            { id: 'user1', name: 'Player One' },
+            { id: 'user2', name: 'Player Two' },
+        ],
+        showTargets: new Map(),
         pickedPcs: new Map(),
         namedOptions: new Map(),
         hasActed: [],

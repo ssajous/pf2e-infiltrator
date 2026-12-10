@@ -11,6 +11,7 @@ import type { EventStamp, LogEvent } from '../../rules/schema/events';
 import type { Run } from '../../rules/schema/run';
 import { templatePath } from '../templates';
 import { GM_VIEW_ACTIONS } from './actions';
+import type { PlayerUser } from './models/show';
 import { setEdgePointHolder } from './actions/edge-points';
 import type { GmViewInput } from './models/input';
 import { PART_CONTEXTS, isPart } from './parts';
@@ -90,6 +91,9 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
     /** Spent Edge Points whose follow-up the GM has applied from this window. */
     readonly followedUp = new Set<string>();
 
+    /** Whom each card is shown to next, by `subjectKey`: everyone or a user id. */
+    readonly showTargets = new Map<string, string>();
+
     constructor(runId: string) {
         super({ id: `${MODULE_ID}-gm-view-${runId}` });
         this.runId = runId;
@@ -121,6 +125,18 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         return run && game.journal.get(run.designId);
     }
 
+    /** The run replayed now, or undefined when it cannot be read. */
+    get reading(): RunView | undefined {
+        const runPage = this.runPage;
+        const reading = runPage && currentState(runPage);
+        return reading?.ok ? reading.view : undefined;
+    }
+
+    /** The players who are not GMs, whom a card can be shown to. */
+    get players(): PlayerUser[] {
+        return game.users.filter((user) => !user.isGM).map(({ id, name }) => ({ id, name }));
+    }
+
     /** The design the run plays, without replaying the run. */
     get design(): Design | undefined {
         const run = this.run;
@@ -149,6 +165,8 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
             members: party.found ? party.party.members : [],
             partyFound: party.found,
             shown: this.runEntry ? shownCards(this.runEntry) : [],
+            players: this.players,
+            showTargets: this.showTargets,
             pickedPcs: this.pickedPcs,
             namedOptions: this.namedOptions,
             hasActed: view.run.hasActed,
@@ -198,6 +216,7 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         if (choice === 'trigger') this.triggerChoice = select.value;
         else if (choice === 'successes') this.groupSuccesses.set(key, Number(select.value));
         else if (choice === 'libraryHolder') this.libraryHolders.set(key, select.value);
+        else if (choice === 'showTo') this.showTargets.set(key, select.value);
         else if (choice === 'followUp') this.#pickFollowUp(key, select.value);
         else if (choice === 'holder') void setEdgePointHolder(this, key, select.value);
     }

@@ -2,8 +2,9 @@
 // be tested. A later part is one more builder and one more template.
 import type { PartyMember } from '../../../rules/party';
 import type { RunState } from '../../../rules/reducer/state';
-import type { CardSubject } from '../../../rules/schema/card';
+import type { ShownCard } from '../../../foundry/cards';
 import type { Design } from '../../../rules/schema/design';
+import type { PlayerUser } from './show';
 
 export interface GmViewInput {
     design: Design;
@@ -11,8 +12,12 @@ export interface GmViewInput {
     /** The PCs. Empty when there is no party. */
     members: PartyMember[];
     partyFound: boolean;
-    /** The cards players can see now. */
-    shown: CardSubject[];
+    /** The cards players can see now, and whom to. */
+    shown: ShownCard[];
+    /** The players who are not GMs, to show a card to. */
+    players: PlayerUser[];
+    /** Whom the GM picked to show each card to next, by `subjectKey`: everyone or a user id. */
+    showTargets: ReadonlyMap<string, string>;
     /** The PC the GM picked on an individual obstacle or a complication, by its id. */
     pickedPcs: ReadonlyMap<string, string>;
     /** The option the GM named for the next result on an obstacle, by obstacle id. */

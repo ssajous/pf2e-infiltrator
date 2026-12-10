@@ -1,5 +1,11 @@
 <section class="gm-column gm-preparation tab {{tab.cssClass}}" data-group="primary" data-tab="preparation">
     {{#unless problem}}
+        <div class="gm-panel gm-row gm-run-cards">
+            <span class="gm-label">{{localize "PF2EInfiltrator.Card.Kind.preparation"}}</span>
+            {{> "modules/pf2e-infiltrator/templates/gm-view/show.hbs" show=preparation.cards.preparation}}
+            <span class="gm-label">{{localize "PF2EInfiltrator.Card.Kind.howItWorks"}}</span>
+            {{> "modules/pf2e-infiltrator/templates/gm-view/show.hbs" show=preparation.cards.howItWorks}}
+        </div>
         <div class="gm-panel gm-row">
             {{#if preparation.locked}}
                 <span class="gm-tag is-good"><i class="fa-solid fa-lock"></i> {{localize "PF2EInfiltrator.GmView.Preparation.Locked"}}</span>

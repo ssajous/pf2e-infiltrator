@@ -1,5 +1,6 @@
 import { ATTENTION_ACTIONS } from './attention';
 import type { GmViewAction } from './data';
+import { CARD_ACTIONS } from './cards';
 import { EDGE_POINT_ACTIONS } from './edge-points';
 import { OBJECTIVE_ACTIONS } from './objectives';
 import { PREPARATION_ACTIONS } from './preparation';
@@ -12,4 +13,5 @@ export const GM_VIEW_ACTIONS: Record<string, GmViewAction> = {
     ...ATTENTION_ACTIONS,
     ...EDGE_POINT_ACTIONS,
     ...PREPARATION_ACTIONS,
+    ...CARD_ACTIONS,
 };

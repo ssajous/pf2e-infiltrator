@@ -1,4 +1,3 @@
-import { hideCard, showCard } from '../../../foundry/cards';
 import { localize } from '../../../foundry/i18n';
 import {
     adjustIpEvent,
@@ -12,13 +11,10 @@ import {
     opportunityResultEvent,
     resultEvent,
 } from '../../../rules/events';
-import type { CardSubject } from '../../../rules/schema/card';
 import { degreeSchema } from '../../../rules/schema/common';
 import type { GmView } from '../gm-view';
 import { namedOptionOf, pickedMember } from '../models/input';
 import { type GmViewAction, dataOf, flagOf, numberOf, optionalOf, toggleIn } from './data';
-
-const obstacleCard = (id: string): CardSubject => ({ kind: 'obstacle', id });
 
 /**
  * The PC an individual obstacle's result or IP belongs to. The buttons stay disabled until one is picked; this is
@@ -96,13 +92,6 @@ export const OBJECTIVE_ACTIONS: Record<string, GmViewAction> = {
         const flag = dataOf(target, 'flag');
         const value = flagOf(target, 'value');
         await this.append((stamp) => flagChangeEvent(stamp, flag, value));
-    },
-    async showCard(_event, target) {
-        const obstacle = this.design?.obstacles.find(({ id }) => id === dataOf(target, 'obstacle'));
-        if (this.runEntry && obstacle) await showCard(this.runEntry, obstacleCard(obstacle.id), obstacle.name);
-    },
-    async hideCard(_event, target) {
-        if (this.runEntry) await hideCard(this.runEntry, obstacleCard(dataOf(target, 'obstacle')));
     },
     /** Without a degree it applies the automatic result of an opportunity that has no check. */
     async opportunityResult(_event, target) {

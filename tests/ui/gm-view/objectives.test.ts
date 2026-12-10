@@ -169,10 +169,9 @@ describe('objectivesModel', () => {
     });
 
     it('marks the obstacles whose card players can see', () => {
-        expect(obstacle(fresh, 'wharf-door', { shown: [{ kind: 'obstacle', id: 'wharf-door' }] })?.shown).toBe(true);
-        expect(obstacle(fresh, 'roof-skylight', { shown: [{ kind: 'obstacle', id: 'wharf-door' }] })?.shown).toBe(
-            false,
-        );
+        const shown = [{ subject: { kind: 'obstacle' as const, id: 'wharf-door' }, to: 'everyone' as const }];
+        expect(obstacle(fresh, 'wharf-door', { shown })?.show.shown).toBe(true);
+        expect(obstacle(fresh, 'roof-skylight', { shown })?.show.shown).toBe(false);
     });
 });
 
