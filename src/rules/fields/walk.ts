@@ -65,11 +65,11 @@ export function fieldsOf(shape: FieldOf<'group'> | FieldOf<'kindSwitch'>, value:
     return { ...shape.shared, ...shape.kinds.find((candidate) => candidate.kind === kind)?.fields };
 }
 
-/** What a value with fields is the id of, when one of its fields is its own id. */
-export function ownIdOf(fields: Fields, value: Plain): { owner: IdOwner; id: string } | undefined {
-    for (const [name, field] of Object.entries(fields)) {
-        const id = value[name];
-        if (field.control === 'id' && typeof id === 'string') return { owner: field.owner, id };
+/** What a value with fields is the id of, when one of its fields is its own id, and which field that is. */
+export function ownIdOf(fields: Fields, value: Plain): { owner: IdOwner; id: string; idField: string } | undefined {
+    for (const [idField, field] of Object.entries(fields)) {
+        const id = value[idField];
+        if (field.control === 'id' && typeof id === 'string') return { owner: field.owner, id, idField };
     }
     return undefined;
 }
@@ -94,6 +94,11 @@ type Visitor = (visit: Visit) => void;
  * field that is left out is not visited, and neither is a value that its field does not describe.
  */
 export function visitFields(description: FieldDescription, design: unknown, visitor: Visitor): void {
+    visitValue(description, description.root, design, visitor);
+}
+
+/** Visits a value that `field` describes and everything in it, as `visitFields` does for a whole design. */
+export function visitValue(description: FieldDescription, field: Field, value: unknown, visitor: Visitor): void {
     const walk = (field: Field, value: unknown, at: Omit<Visit, 'shape' | 'value'>): void => {
         const shape = shapeOf(description, field, value);
         if (!shape || !holds(shape, value)) return;
@@ -117,5 +122,5 @@ export function visitFields(description: FieldDescription, design: unknown, visi
             }
         }
     };
-    walk(description.root, design, { path: [], within: [] });
+    walk(field, value, { path: [], within: [] });
 }

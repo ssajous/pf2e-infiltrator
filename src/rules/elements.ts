@@ -54,6 +54,9 @@ export function mapElements<Result>(design: Design, mappers: ElementMappers<Resu
     return (Object.keys(lists) as ElementKind[]).flatMap((kind) => lists[kind].map(mapperOf[kind]));
 }
 
+/** Every element id of a design. They share one namespace, so a new element must take none of them. */
+export const takenIds = (design: Design): Set<string> => new Set(Object.values(elementIds(design)).flat());
+
 /** The ids a design defines, by kind of element. */
 export function elementIds(design: Design): Record<ElementKind, string[]> {
     return mapRecord<ElementKind, { id: string }[], string[]>(elementLists(design), (elements) =>

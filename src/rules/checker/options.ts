@@ -6,7 +6,7 @@ import { type DesignWarning, warning } from './warnings';
 
 // Every obstacle offers 2 to 5 ways through: the pattern across published infiltrations recorded in the
 // pf2e-infiltration skill's dc-guide.md, section 2.
-const FEWEST_OPTIONS = 2;
+export const FEWEST_OPTIONS = 2;
 const MOST_OPTIONS = 5;
 
 export function optionCountWarnings(design: Design): DesignWarning[] {

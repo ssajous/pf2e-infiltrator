@@ -1,0 +1,185 @@
+import { thresholdTrack } from '../awareness';
+import { FEWEST_OPTIONS } from '../checker/options';
+import { checkedElements, elementIds } from '../elements';
+import type { Field, FieldDescription, FieldOf, Fields } from '../fields/description';
+import { freeId, idFromName } from '../ids';
+import { type Design, parseDesign } from '../schema/design';
+import type { ElementKind, IdOwner } from '../schema/field-meta';
+import { DESIGN_SCHEMA_VERSION } from '../migrations';
+
+type Plain = Record<string, unknown>;
+
+/** Why a value could not be made or an edit could not be carried out, when it is not the parser that says so. */
+export class Refused extends Error {
+    constructor(
+        readonly code: string,
+        readonly data: Record<string, unknown> = {},
+    ) {
+        super(code);
+    }
+}
+
+/** What making a new value draws on. */
+export interface Making {
+    description: FieldDescription;
+    design: Design;
+    /** The words for every text the new value cannot do without: an element's name or label, a note's text. */
+    text: string;
+    /** The element ids in use, to which every id made is added. */
+    taken: Set<string>;
+    /** The ids of the check options beside a new option, to which every option id made is added. */
+    takenOptions: Set<string>;
+}
+
+// The least Awareness Points a design can fail at. A blank design has to name some number, and the author sets it.
+const LEAST_FAIL_AT = 1;
+
+/** The smallest design that parses, for an author to start from. */
+export function blankDesign(): Design {
+    const parsed = parseDesign({ schemaVersion: DESIGN_SCHEMA_VERSION, awareness: { failAt: LEAST_FAIL_AT } });
+    if (!parsed.ok) throw new Error('the blank design does not parse');
+    return parsed.design;
+}
+
+// What an id is made from when its owner has no name to make it from: `extraDay` gives `extra-day`.
+const idWord = (owner: IdOwner): string => owner.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+
+/** A new id: from the words when what it names is named by them, and from the kind of thing it is otherwise. */
+function newId(making: Making, owner: IdOwner, named: boolean): string {
+    const taken = owner === 'option' ? making.takenOptions : making.taken;
+    const id = freeId(taken, idFromName(named ? making.text : '', idWord(owner)));
+    taken.add(id);
+    return id;
+}
+
+const isName = (field: Field): boolean => field.control === 'text' && field.required;
+
+/** The first element the design has of any of the kinds, for a new pointer to start at. */
+function firstOf(design: Design, kinds: readonly ElementKind[], wanted: (id: string) => boolean = () => true): string {
+    const ids = elementIds(design);
+    const id = kinds.flatMap((kind) => ids[kind]).find(wanted);
+    if (id === undefined) throw new Refused('nothingToPointAt', { expected: kinds });
+    return id;
+}
+
+const optionsOf = (design: Design, element: unknown) =>
+    checkedElements(design).find(({ id }) => id === element)?.options ?? [];
+
+/** The first check option of an element, for a new pointer at one of its options to start at. */
+export function firstOption(design: Design, element: unknown): string {
+    const [first] = optionsOf(design, element);
+    if (!first) throw new Refused('nothingToPointAt', { expected: ['option'] });
+    return first.id;
+}
+
+const mustBeGiven = (field: Field): boolean => !field.optional && !('default' in field);
+
+function blankFields(making: Making, fields: Fields): Plain {
+    const needed = Object.entries(fields).filter(([, field]) => mustBeGiven(field));
+    const options = needed.filter(([, field]) => field.control === 'optionPointer') as [
+        string,
+        FieldOf<'optionPointer'>,
+    ][];
+    const hasOptions = (id: string) => optionsOf(making.design, id).length > 0;
+    const named = needed.some(([, field]) => isName(field));
+    const blank: Plain = {};
+    for (const [name, field] of needed) {
+        if (field.control === 'optionPointer') continue;
+        if (field.control === 'id') {
+            blank[name] = newId(making, field.owner, named);
+            continue;
+        }
+        // A pointer that an option is chosen under must start at an element that has options to choose.
+        const narrowed = field.control === 'pointer' && options.some(([, option]) => option.element === name);
+        blank[name] = narrowed ? firstOf(making.design, field.to, hasOptions) : blankFor(making, field);
+    }
+    for (const [name, { element }] of options) blank[name] = firstOption(making.design, blank[element]);
+    return blank;
+}
+
+// An obstacle that needs no IP is overcome as soon as it exists, which a running run would show at once.
+const FIRST_IP = 1;
+
+const itemOf = (field: Field): Field => (field.control === 'list' ? field.item : field);
+
+/** What a new element starts with beyond what its schema asks for. */
+const STARTS_WITH: Partial<Record<IdOwner, (making: Making, fields: Fields) => Plain>> = {
+    // A band starts at its first threshold, so a band without one starts nowhere.
+    band: (making, { thresholds }) => ({ thresholds: [blankFor(making, itemOf(thresholds))] }),
+    // Thresholds rise, so a new one starts above every one there is, and the first of a design at 0.
+    threshold: ({ design }) => ({ from: (thresholdTrack(design.awareness).at(-1)?.from ?? -1) + 1 }),
+    // Fewer options than the checker asks of an obstacle would put a warning on every new one.
+    obstacle: (making, { options }) => {
+        const inside = { ...making, takenOptions: new Set<string>() };
+        const option = itemOf(options);
+        return { ip: FIRST_IP, options: Array.from({ length: FEWEST_OPTIONS }, () => blankFor(inside, option)) };
+    },
+};
+
+function blankGroup(making: Making, fields: Fields): Plain {
+    const blank = blankFields(making, fields);
+    const id = Object.values(fields).find((field) => field.control === 'id');
+    const extra = id?.control === 'id' ? STARTS_WITH[id.owner]?.(making, fields) : undefined;
+    return { ...blank, ...extra };
+}
+
+function blankKind(making: Making, field: FieldOf<'kindSwitch'>, as: string | undefined): Plain {
+    const wanted = as ?? field.defaultKind ?? field.kinds[0].kind;
+    const kind = field.kinds.find((candidate) => candidate.kind === wanted);
+    if (!kind) throw new Refused('unknownKind', { kind: wanted });
+    return { [field.discriminator]: kind.kind, ...blankGroup(making, { ...field.shared, ...kind.fields }) };
+}
+
+// The alternative asked for by its control, or else the first one that can be made: a pointer cannot when the design
+// has nothing for it to point at.
+function blankAlternative(making: Making, { alternatives }: FieldOf<'oneOf'>, as: string | undefined): unknown {
+    const named = alternatives.find(({ field }) => field.control === as);
+    if (named) return blankFor(making, named.field);
+    let refusal: unknown;
+    for (const { field } of alternatives) {
+        try {
+            return blankFor(making, field, as);
+        } catch (error) {
+            refusal ??= error;
+        }
+    }
+    throw refusal;
+}
+
+/**
+ * A new value for a field: the least that parses, with every default left for the parser to fill in. `as` asks for a
+ * kind of a kind-switched value, or for an alternative by the control it is.
+ */
+export function blankFor(making: Making, field: Field, as?: string): unknown {
+    switch (field.control) {
+        case 'definition':
+            return blankFor(making, making.description.definitions[field.name], as);
+        case 'oneOf':
+            return blankAlternative(making, field, as);
+        case 'kindSwitch':
+            return blankKind(making, field, as);
+        case 'group':
+            return blankGroup(making, field.fields);
+        case 'list':
+            return Array.from({ length: field.min }, () => blankFor(making, field.item));
+        case 'byKey':
+            return {};
+        case 'text':
+            return field.required ? making.text : '';
+        case 'number':
+            return field.min ?? 0;
+        case 'toggle':
+            return false;
+        case 'choice':
+            return field.choices[0].value;
+        case 'constant':
+            return field.value;
+        case 'id':
+            return newId(making, field.owner, false);
+        case 'pointer':
+            return firstOf(making.design, field.to);
+        // Which options there are depends on the element the field beside this one names, which `blankFields` knows.
+        case 'optionPointer':
+            throw new Refused('nothingToPointAt', { expected: ['option'] });
+    }
+}
