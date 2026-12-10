@@ -133,7 +133,10 @@ export class DesignEditor {
         return this.#replacing;
     }
 
-    /** The id of the control to give the focus back to once the sheet is drawn again. */
+    /**
+     * The id of the button to give the focus back to once the sheet is drawn again: set only as an edit or a
+     * selection is made, since an action that draws nothing (a cancelled dialog) must not leave it waiting.
+     */
     #refocus: string | undefined;
 
     #errors = new Map<FieldPath, string[]>();
@@ -242,7 +245,7 @@ export class DesignEditor {
     /** Shows a part or an element in the main column, and gives the focus back to the button that asked. */
     async select(path: FieldPath, refocus?: string): Promise<void> {
         this.selected = path;
-        if (refocus !== undefined) this.refocusAfterDraw(refocus);
+        if (refocus !== undefined) this.#refocus = refocus;
         this.#forget();
         await this.sheet.render({ parts: ['navigation', 'main'] });
     }
@@ -275,7 +278,7 @@ export class DesignEditor {
      * An open rich text editor saves itself when a structural edit redraws it away, and its save would then name a
      * place the edit may have moved. So it is saved first, and its commit is queued before the structural one.
      */
-    settleOpenEditors(): void {
+    #settleOpenEditors(): void {
         for (const editor of this.sheet.element.querySelectorAll<HTMLElement & { save(): void }>(
             'prose-mirror[open]',
         )) {
@@ -289,7 +292,7 @@ export class DesignEditor {
      * those edits made, and it must not be written before them.
      */
     async settled(): Promise<void> {
-        this.settleOpenEditors();
+        this.#settleOpenEditors();
         await Promise.allSettled([...this.#inFlight]);
     }
 
@@ -314,7 +317,7 @@ export class DesignEditor {
      * update is sent, since the update draws the sheet again from the stored design.
      */
     commit(edit: Edit, options: CommitOptions = {}): Promise<void> {
-        if (options.refocus !== undefined) this.refocusAfterDraw(options.refocus);
+        if (options.refocus !== undefined) this.#refocus = options.refocus;
         const done = this.#commit(edit, options, false);
         this.#inFlight.add(done);
         void done.finally(() => this.#inFlight.delete(done));
@@ -415,11 +418,6 @@ export class DesignEditor {
                 }
             }
         }
-    }
-
-    /** Gives the focus back to a control after the next drawing, when that drawing still has it. */
-    refocusAfterDraw(id: string): void {
-        this.#refocus = id;
     }
 
     /**

@@ -88,6 +88,7 @@ interface ItemView {
     /** What the form showed for the item, and for the list it is in, which a move is checked against. */
     seen: string;
     listSeen: string;
+    list: FieldPath;
     field: FieldView;
 }
 
@@ -296,6 +297,7 @@ class FormViews {
             warned: this.warnedItem(item),
             seen: item.seen,
             listSeen: list.seen,
+            list: list.path,
             field: this.field(item, true),
         };
     }

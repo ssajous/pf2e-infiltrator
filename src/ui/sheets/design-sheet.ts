@@ -8,7 +8,7 @@ import { openPreparation, opensInPreparation, startRun } from '../../foundry/sta
 import { checkDesign } from '../../rules/checker';
 import type { Design } from '../../rules/schema/design';
 import { warningMessage } from '../design-messages';
-import { EDITOR_ACTIONS } from '../editor/actions';
+import { EDITOR_ACTIONS, keepPresses } from '../editor/actions';
 import { listenToRichText, markTyping, takeChange } from '../editor/changes';
 import { DesignEditor } from '../editor/design-editor';
 import { localize } from '../../foundry/i18n';
@@ -74,7 +74,9 @@ export class DesignPageSheet extends JournalEntryPageHandlebarsSheet {
 
     override async _onFirstRender(context: ApplicationRenderContext, options: ApplicationRenderOptions): Promise<void> {
         await super._onFirstRender(context, options);
-        if (!this.isView) markTyping(this.element, this.editor);
+        if (this.isView) return;
+        markTyping(this.element, this.editor);
+        keepPresses(this);
     }
 
     override _preSyncPartState(

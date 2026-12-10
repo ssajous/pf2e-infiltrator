@@ -109,6 +109,8 @@ describe('fieldView', () => {
             { removable: true, first: true, last: false },
             { removable: true, first: false, last: true },
         ]);
+        // A move is checked against the list, which its buttons name so that it can be looked up again.
+        expect(bands.items[0]?.list).toBe('awareness.bands.uneasy.thresholds');
     });
 
     it('draws a list the navigation shows as links to its elements', () => {
