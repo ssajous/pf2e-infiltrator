@@ -1,0 +1,16 @@
+<section class="gm-objectives">
+    {{#each objectives}}
+    <article class="gm-objective {{ifThen hidden 'is-hidden' ''}} {{ifThen complete 'is-complete' ''}}">
+        <header class="gm-row">
+            <h3>{{name}}</h3>
+            <span class="gm-count">{{progress}} / {{target}}</span>
+            {{#if complete}}<span class="gm-tag">{{localize "PF2EInfiltrator.GmView.Complete"}}</span>{{/if}}
+            {{#if skipped}}<span class="gm-tag">{{localize "PF2EInfiltrator.GmView.Skipped"}}</span>{{/if}}
+            {{#if hidden}}<span class="gm-tag">{{localize "PF2EInfiltrator.GmView.Hidden"}}</span>{{/if}}
+        </header>
+        {{#each obstacles}}
+        {{> "modules/pf2e-infiltrator/templates/gm-view/obstacle.hbs" degrees=@root.degrees}}
+        {{/each}}
+    </article>
+    {{/each}}
+</section>

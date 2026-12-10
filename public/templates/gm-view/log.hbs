@@ -1,0 +1,21 @@
+<section class='gm-log'>
+    <h3>{{localize 'PF2EInfiltrator.GmView.Log.Title'}}</h3>
+    <ol>
+        {{#each entries}}
+            <li class='gm-row {{ifThen undone "is-undone" ""}} {{ifThen orphaned "is-orphaned" ""}}'>
+                <span class='gm-label'>{{localize 'PF2EInfiltrator.GmView.Log.Round'}} {{round}}</span>
+                <span class='gm-log-text'>{{text}}</span>
+                {{#if orphaned}}<span class='gm-tag'>{{localize 'PF2EInfiltrator.GmView.Log.Orphaned'}}</span>{{/if}}
+                {{#if undone}}
+                    <button type='button' data-action='setUndone' data-event='{{id}}' data-undone='false'>{{localize
+                            'PF2EInfiltrator.GmView.Log.Redo'
+                        }}</button>
+                {{else}}
+                    <button type='button' data-action='setUndone' data-event='{{id}}' data-undone='true'>{{localize
+                            'PF2EInfiltrator.GmView.Log.Undo'
+                        }}</button>
+                {{/if}}
+            </li>
+        {{/each}}
+    </ol>
+</section>

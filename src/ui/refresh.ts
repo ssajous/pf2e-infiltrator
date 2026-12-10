@@ -1,0 +1,65 @@
+import { isDesignJournal } from '../foundry/design';
+import { RunPageModel } from '../foundry/data-models';
+import { isRunJournal, runPageOf } from '../foundry/run-store';
+import { openGmViews } from './gm-view/gm-view';
+
+type JournalEntry = foundry.documents.JournalEntry;
+
+/** The design journal a run journal plays, if its run can be read. */
+function designIdOf(runEntry: JournalEntry): string | undefined {
+    const system = runPageOf(runEntry)?.system;
+    if (!(system instanceof RunPageModel)) return undefined;
+    const parsed = system.parsed;
+    return parsed.ok ? parsed.run.designId : undefined;
+}
+
+/** Run journals whose players' cards and GM views draw on this design. */
+const runsOf = (designEntry: JournalEntry): JournalEntry[] =>
+    game.journal.filter((entry) => isRunJournal(entry) && designIdOf(entry) === designEntry.id);
+
+function rerender(app: foundry.applications.api.ApplicationV2): void {
+    if (app.rendered) void app.render();
+}
+
+/**
+ * Re-renders what draws on a changed journal. A run journal's own sheet already re-renders when one of its pages
+ * changes (`client/documents/abstract/client-document.mjs:669`), so only GM views need telling about a run. A design
+ * change, a re-import included, reaches the sheets of the runs that play it, where players see its cards.
+ */
+function journalChanged(entry: JournalEntry | null): void {
+    if (!entry) return;
+    const runs = isDesignJournal(entry) ? runsOf(entry) : [];
+    runs.forEach((run) => rerender(run.sheet));
+    const affected = new Set([entry.id, ...runs.map(({ id }) => id)]);
+    openGmViews()
+        .filter(({ runId }) => affected.has(runId))
+        .forEach(rerender);
+}
+
+/** The party drives every run: its PCs, its size and its level. */
+function partyChanged(): void {
+    game.journal.filter(isRunJournal).forEach((run) => rerender(run.sheet));
+    openGmViews().forEach(rerender);
+}
+
+const PARTY_ACTOR_TYPES = new Set(['party', 'character']);
+
+/** Keeps every client's GM views and cards in step with the documents they are drawn from. */
+export function registerRefresh(): void {
+    Hooks.on('updateJournalEntryPage', (page) => journalChanged(page.parent));
+    Hooks.on('createJournalEntryPage', (page) => journalChanged(page.parent));
+    Hooks.on('deleteJournalEntryPage', (page) => journalChanged(page.parent));
+    // An import replaces every page and fires only this hook (`client/data/client-backend.mjs:337`).
+    Hooks.on('updateJournalEntry', (entry, changed) => {
+        if ('pages' in changed) journalChanged(entry);
+    });
+    Hooks.on('updateActor', (actor) => {
+        if (PARTY_ACTOR_TYPES.has(actor.type)) partyChanged();
+    });
+    // pf2e keeps the active party in this world setting (`src/module/system/settings/index.ts` in pf2e 8.7.0).
+    const activePartyChanged = (setting: foundry.documents.Setting) => {
+        if (setting.key === 'pf2e.activeParty') partyChanged();
+    };
+    Hooks.on('createSetting', activePartyChanged);
+    Hooks.on('updateSetting', activePartyChanged);
+}

@@ -7,13 +7,158 @@
         },
         "Run": {
             "JournalName": "{design} (run)",
-            "PageName": "Run"
+            "PageName": "Run",
+            "Explanation": "This page holds the run's log. Players never see it."
         },
         "Settings": {
             "activeRun": {
                 "Name": "Active run",
                 "Hint": "The run journal the GM view acts on by default."
             }
+        },
+        "Sheet": {
+            "design": "Infiltration design",
+            "run": "Infiltration run",
+            "card": "Infiltration card"
+        },
+        "Degree": {
+            "criticalSuccess": "Critical success",
+            "success": "Success",
+            "failure": "Failure",
+            "criticalFailure": "Critical failure"
+        },
+        "StartRun": {
+            "Title": "Start run",
+            "Prompt": "How does the infiltration begin?"
+        },
+        "Design": {
+            "Invalid": "This design does not match the design format",
+            "SchemaError": "{path}: {code}",
+            "Objectives": "Objectives",
+            "Obstacles": "Obstacles",
+            "Complications": "Complications",
+            "Opportunities": "Opportunities",
+            "StartOptions": "Start options",
+            "Activities": "Preparation activities",
+            "Warnings": "Design check",
+            "NoWarnings": "The design check found nothing to look at.",
+            "StartRun": "Start run",
+            "Warning": {
+                "thresholdsStartAboveZero": "{element}: the first threshold starts at {from}, so the run begins in no band.",
+                "thresholdOutOfOrder": "{element}: starts at {from}, at or below {previous} ({previousFrom}).",
+                "bandWithoutThreshold": "{element}: the band has no threshold.",
+                "dcIncreaseDrops": "{element}: the DC increase drops to {dcIncrease} from {previous}.",
+                "failAtNotAboveLastThreshold": "{element}: the infiltration fails at {failAt}, at or below the last threshold ({from}).",
+                "duplicateId": "{element}: {count} elements share this id.",
+                "duplicateOptionId": "{element}: {count} options share the id {option}.",
+                "unknownReference": "{element}: {id} names no {expected}.",
+                "unknownOption": "{element}: {option} is not an option of {element}.",
+                "obstacleOptionCount": "{element}: has {count} options, outside {minimum} to {maximum}.",
+                "automaticResultWithCheck": "{element}: has {options} check options and an automatic result, which never applies.",
+                "noCheckOrAutomaticResult": "{element}: has no check option and no automatic result, so nothing resolves it.",
+                "ipTargetUnreachable": "{element}: needs {target} IP, but its obstacles offer {available} for a party of {partySize}.",
+                "dependsOnNamedOption": "{element}: waits for a success on option {option} of {element}, which is known only when a result names the option."
+            }
+        },
+        "GmView": {
+            "Title": "Infiltration: {run}",
+            "Open": "Open GM view",
+            "Unavailable": "This run cannot be shown: its run page or its design is missing or invalid.",
+            "NoParty": "There is no active party with characters. Individual obstacles cannot be tracked, and level-based DCs are for level 1.",
+            "Round": "Round",
+            "EndRound": "End round",
+            "Total": "Total AP",
+            "Band": "Band",
+            "NoBand": "None",
+            "DcIncrease": "DC increase",
+            "Pool": {
+                "visible": "Visible AP",
+                "hidden": "Hidden AP"
+            },
+            "Phase": {
+                "preparation": "Preparation",
+                "infiltration": "Infiltration",
+                "ended": "Ended"
+            },
+            "Status": {
+                "open": "Open",
+                "locked": "Locked",
+                "overcome": "Overcome",
+                "closed": "Closed"
+            },
+            "After": "after",
+            "Ip": "IP",
+            "IpEach": "IP each",
+            "Complete": "Complete",
+            "Skipped": "Skipped",
+            "Hidden": "Hidden",
+            "Shown": "Shown to players",
+            "Show": "Show to players",
+            "Hide": "Hide",
+            "PickPcFirst": "Pick a PC on this individual obstacle first.",
+            "Log": {
+                "Title": "Log",
+                "Round": "Round",
+                "Undo": "Undo",
+                "Redo": "Redo",
+                "Orphaned": "Not in the design",
+                "On": "on",
+                "Off": "off",
+                "With": {
+                    "startOption": "({startOption})",
+                    "band": "to {band}",
+                    "option": "with {option}",
+                    "pc": "for {pc}"
+                },
+                "Event": {
+                    "start": "Infiltration started",
+                    "phaseChange": "Phase: {phase}",
+                    "result": "{degree} on {target}",
+                    "adjustIp": "{amount} IP on {obstacle}",
+                    "adjustAp": "{amount} {pool}",
+                    "adjustProgress": "{amount} off-card progress on {objective}",
+                    "markPcDone": "Marked done on {objective}: {marked}",
+                    "markObstacleOvercome": "{obstacle} marked overcome: {marked}",
+                    "markObjectiveComplete": "{objective} marked complete: {marked}",
+                    "endRound": "End of round",
+                    "clockPause": "Clock paused: {paused}",
+                    "apReason": "{reason}",
+                    "jump": "Band jump",
+                    "flagChange": "{flag}: {value}",
+                    "edgePointGrant": "Edge Point granted",
+                    "edgePointSpend": "Edge Point spent",
+                    "edgePointReveal": "Edge Point revealed",
+                    "complicationTriggered": "{complication} triggered",
+                    "complicationDismissed": "{complication} dismissed",
+                    "complicationResolved": "{complication} resolved",
+                    "opportunityResult": "{opportunity} attempted",
+                    "preparationResult": "{degree} on {activity}",
+                    "timerStart": "{timer} started"
+                }
+            }
+        },
+        "Card": {
+            "Roll": "Roll",
+            "WaysThrough": "Ways Through",
+            "GmResolves": "The GM resolves this roll.",
+            "OtherIdeas": "Have another idea? Tell the GM.",
+            "Overcome": "This obstacle is overcome.",
+            "YouAreDone": "Your character is through.",
+            "YouAreNotDone": "Your character is not through yet.",
+            "GmDcs": "DCs (GM only)",
+            "Dc": "DC",
+            "Unavailable": "This card cannot be shown right now.",
+            "ElementMissing": "What this card showed is no longer in the infiltration.",
+            "Difficulty": {
+                "easier": "Easier",
+                "harder": "Harder"
+            }
+        },
+        "Roll": {
+            "Perception": "Perception",
+            "Flat": "Flat check",
+            "Strike": "Strike",
+            "ActionVariant": "{action}: {variant}"
         }
     },
     "TYPES": {

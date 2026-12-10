@@ -1,0 +1,42 @@
+<div class='journal-page-content'>
+    {{#if problem}}
+        <p class='notice'>{{problem}}</p>
+    {{else}}
+        {{#if card.art}}<img class='card-art' src='{{card.art}}' alt='{{card.name}}' />{{/if}}
+        <h2>{{card.name}}</h2>
+        {{#if card.sizeNote}}<p class='card-size'>{{card.sizeNote}}</p>{{/if}}
+        {{#if card.playerText}}<p>{{card.playerText}}</p>{{/if}}
+        {{#if card.overcome}}
+            <p class='card-status'>{{localize 'PF2EInfiltrator.Card.Overcome'}}</p>
+        {{else}}
+            {{#if (eq card.viewerDone true)}}<p class='card-status'>{{localize
+                        'PF2EInfiltrator.Card.YouAreDone'
+                    }}</p>{{/if}}
+            {{#if (eq card.viewerDone false)}}<p class='card-status'>{{localize
+                        'PF2EInfiltrator.Card.YouAreNotDone'
+                    }}</p>{{/if}}
+            <h3>{{localize 'PF2EInfiltrator.Card.WaysThrough'}}</h3>
+            <table class='card-ways'>
+                <tbody>
+                    {{#each card.rows}}
+                        <tr>
+                            <td class='card-difficulty'>{{difficulty}}</td>
+                            <td class='card-rolled'>{{rolled}}</td>
+                            <td class="card-approach">{{approach}}</td>
+                            <td class='card-link'>{{#if link}}{{{link}}}{{else}}{{localize
+                                        'PF2EInfiltrator.Card.GmResolves'
+                                    }}{{/if}}</td>
+                        </tr>
+                    {{/each}}
+                </tbody>
+            </table>
+            <p class='card-closing'>{{localize 'PF2EInfiltrator.Card.OtherIdeas'}}</p>
+        {{/if}}
+        {{#if card.dcs}}
+            <footer class='card-gm-footer'>
+                <h4>{{localize 'PF2EInfiltrator.Card.GmDcs'}}</h4>
+                <ul>{{#each card.dcs}}<li>{{rolled}}: {{localize 'PF2EInfiltrator.Card.Dc'}} {{dc}}</li>{{/each}}</ul>
+            </footer>
+        {{/if}}
+    {{/if}}
+</div>

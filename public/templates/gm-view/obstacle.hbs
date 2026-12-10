@@ -1,0 +1,28 @@
+<div class="gm-obstacle status-{{status}}">
+    <div class="gm-row">
+        <span class="gm-name">{{name}}</span>
+        <span class="gm-tag">{{statusLabel}}{{#if lockedAfter}}: {{localize "PF2EInfiltrator.GmView.After"}} {{lockedAfter}}{{/if}}</span>
+        <span class="gm-label">{{#if individual}}{{localize "PF2EInfiltrator.GmView.IpEach"}}{{else}}{{localize "PF2EInfiltrator.GmView.Ip"}}{{/if}}</span>
+        <button type="button" class="gm-step" data-action="adjustIp" data-obstacle="{{id}}" data-amount="-1">&minus;</button>
+        <span class="gm-count">{{#unless individual}}{{ip}} / {{/unless}}{{need}}</span>
+        <button type="button" class="gm-step" data-action="adjustIp" data-obstacle="{{id}}" data-amount="1">+</button>
+        {{#if shown}}
+        <span class="gm-tag is-shown">{{localize "PF2EInfiltrator.GmView.Shown"}}</span>
+        <button type="button" data-action="hideCard" data-obstacle="{{id}}">{{localize "PF2EInfiltrator.GmView.Hide"}}</button>
+        {{else}}
+        <button type="button" data-action="showCard" data-obstacle="{{id}}">{{localize "PF2EInfiltrator.GmView.Show"}}</button>
+        {{/if}}
+    </div>
+    {{#if individual}}
+    <div class="gm-row gm-pcs">
+        {{#each pcs}}
+        <button type="button" class="gm-pc {{ifThen picked 'is-picked' ''}} {{ifThen done 'is-done' ''}}" data-action="pickPc" data-obstacle="{{../id}}" data-pc="{{id}}">{{name}} {{ip}}/{{../need}}</button>
+        {{/each}}
+    </div>
+    {{/if}}
+    <div class="gm-row gm-results">
+        {{#each degrees}}
+        <button type="button" class="degree-{{degree}}" data-action="result" data-obstacle="{{../id}}" data-degree="{{degree}}">{{label}}</button>
+        {{/each}}
+    </div>
+</div>

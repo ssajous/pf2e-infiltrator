@@ -28,13 +28,14 @@ interface ApplicationOptions {
     actions?: Record<string, ApplicationClickAction>;
     position?: { width?: number | 'auto'; height?: number | 'auto'; top?: number; left?: number };
     form?: { submitOnChange?: boolean; closeOnSubmit?: boolean };
+    /** Page sheets only: classes added to the page's element inside the journal (`journal-entry-page-sheet.mjs`). */
+    viewClasses?: string[];
 }
 
 /** `client/applications/_types.mjs`, ApplicationRenderOptions. */
 interface ApplicationRenderOptions {
     force?: boolean;
     parts?: string[];
-    isFirstRender?: boolean;
 }
 
 /** The context a template renders with. */
@@ -96,8 +97,6 @@ interface SettingConfig {
 /** What `Hooks` passes to the handlers this module registers, by hook name. */
 interface HookEvents {
     init: () => void;
-    setup: () => void;
-    ready: () => void;
     /** `client/data/client-backend.mjs`, #handleUpdateDocuments. */
     updateJournalEntry: (entry: foundry.documents.JournalEntry, changed: FoundryData) => void;
     updateJournalEntryPage: (page: foundry.documents.JournalEntryPage, changed: FoundryData) => void;
@@ -134,17 +133,12 @@ declare const CONFIG: {
 
 declare const ui: {
     notifications: {
-        info(message: string): void;
         warn(message: string): void;
-        error(message: string): void;
     };
 };
 
 declare const game: {
-    /** `game.version`, for example "14.371". */
-    version: string;
     user: foundry.documents.User;
-    users: foundry.utils.Collection<foundry.documents.User>;
     i18n: {
         localize(key: string): string;
         format(key: string, data: Record<string, string | number>): string;
@@ -167,10 +161,8 @@ declare namespace foundry {
     namespace utils {
         /** `common/utils/collection.mjs`. */
         class Collection<Value> extends Map<string, Value> {
-            get contents(): Value[];
             find(predicate: (value: Value) => boolean): Value | undefined;
             filter(predicate: (value: Value) => boolean): Value[];
-            some(predicate: (value: Value) => boolean): boolean;
         }
         /** `common/utils/helpers.mjs`: a random 16-character alphanumeric id. */
         function randomID(length?: number): string;
@@ -213,9 +205,7 @@ declare namespace foundry {
             readonly id: string;
             readonly uuid: string;
             readonly name: string;
-            readonly isOwner: boolean;
             ownership: Record<string, OwnershipLevel>;
-            testUserPermission(user: User, permission: keyof typeof CONST.DOCUMENT_OWNERSHIP_LEVELS): boolean;
             update(data: FoundryData): Promise<this | undefined>;
         }
 
@@ -226,7 +216,6 @@ declare namespace foundry {
             readonly pages: foundry.utils.Collection<JournalEntryPage>;
             readonly sheet: foundry.applications.api.ApplicationV2;
             createEmbeddedDocuments(embeddedName: 'JournalEntryPage', data: FoundryData[]): Promise<JournalEntryPage[]>;
-            importFromJSON(json: string): Promise<JournalEntry>;
         }
 
         class JournalEntryPage extends ClientDocument {
@@ -275,9 +264,8 @@ declare namespace foundry {
                 constructor(options?: ApplicationOptions);
                 readonly id: string;
                 readonly rendered: boolean;
-                readonly element: HTMLElement;
+                get title(): string;
                 render(options?: ApplicationRenderOptions): Promise<this>;
-                close(): Promise<this>;
                 _prepareContext(options: ApplicationRenderOptions): Promise<ApplicationRenderContext>;
                 _onClose(options: object): void;
             }
@@ -286,9 +274,7 @@ declare namespace foundry {
             function HandlebarsApplicationMixin(base: typeof ApplicationV2): HandlebarsApplicationClass;
 
             /** `client/applications/api/document-sheet.mjs`. */
-            class DocumentSheetV2 extends ApplicationV2 {
-                readonly isEditable: boolean;
-            }
+            class DocumentSheetV2 extends ApplicationV2 {}
 
             /** `client/applications/api/dialog.mjs`. */
             class DialogV2 {
@@ -307,7 +293,6 @@ declare namespace foundry {
                 static EDIT_PARTS: Record<string, HandlebarsTemplatePart>;
                 static VIEW_PARTS: Record<string, HandlebarsTemplatePart>;
                 readonly page: foundry.documents.JournalEntryPage;
-                readonly isView: boolean;
                 _prepareContentContext(
                     context: ApplicationRenderContext,
                     options: ApplicationRenderOptions,

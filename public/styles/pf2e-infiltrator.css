@@ -1,1 +1,153 @@
-/* Styles for the PF2e Infiltrator module go here. */
+/* Only Foundry's semantic theme variables, which switch between the light and dark themes (public/css/foundry2.css). */
+
+/* GM view */
+.pf2e-infiltrator.gm-view .window-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+/* The counts stay in view; the objectives and the log scroll on their own. */
+.pf2e-infiltrator .gm-objectives {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.pf2e-infiltrator .gm-log {
+    flex: 0 0 auto;
+    max-height: 30%;
+    overflow-y: auto;
+}
+
+.pf2e-infiltrator .gm-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.pf2e-infiltrator .gm-row > button {
+    flex: 0 0 auto;
+    width: auto;
+}
+
+.pf2e-infiltrator .gm-step {
+    min-width: 1.75rem;
+}
+
+.pf2e-infiltrator .gm-label {
+    color: var(--color-text-secondary);
+}
+
+.pf2e-infiltrator .gm-count {
+    font-weight: bold;
+    color: var(--color-text-emphatic);
+}
+
+.pf2e-infiltrator .gm-tag {
+    padding: 0 0.35rem;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    color: var(--color-text-secondary);
+}
+
+.pf2e-infiltrator .gm-tag.is-shown {
+    color: var(--color-text-accent);
+    border-color: var(--color-text-accent);
+}
+
+.pf2e-infiltrator .gm-objective {
+    padding: 0.35rem;
+    border: 1px solid var(--color-fieldset-border);
+    border-radius: 4px;
+    margin-bottom: 0.5rem;
+}
+
+.pf2e-infiltrator .gm-objective.is-hidden {
+    opacity: 0.65;
+}
+
+.pf2e-infiltrator .gm-objective h3 {
+    margin: 0;
+    border: none;
+}
+
+.pf2e-infiltrator .gm-obstacle {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.35rem 0;
+    border-top: 1px solid var(--color-border);
+}
+
+.pf2e-infiltrator .gm-name {
+    font-weight: bold;
+}
+
+.pf2e-infiltrator .gm-obstacle.status-overcome .gm-name,
+.pf2e-infiltrator .gm-obstacle.status-closed .gm-name {
+    text-decoration: line-through;
+}
+
+.pf2e-infiltrator .gm-pc.is-picked {
+    outline: 2px solid var(--color-text-accent);
+}
+
+.pf2e-infiltrator .gm-pc.is-done {
+    color: var(--color-text-subtle);
+}
+
+.pf2e-infiltrator .gm-log ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.pf2e-infiltrator .gm-log li.is-undone .gm-log-text {
+    text-decoration: line-through;
+    color: var(--color-text-subtle);
+}
+
+.pf2e-infiltrator .gm-log-text {
+    flex: 1;
+}
+
+.pf2e-infiltrator .notice {
+    color: var(--color-text-accent);
+}
+
+/* Cards, inside the journal. The page view loses its sheet classes there, so it is styled by its view class. */
+.pf2e-infiltrator-card .card-art {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: none;
+}
+
+.pf2e-infiltrator-card .card-size,
+.pf2e-infiltrator-card .card-closing {
+    font-style: italic;
+    color: var(--color-text-secondary);
+}
+
+.pf2e-infiltrator-card .card-status {
+    font-weight: bold;
+    color: var(--color-text-accent);
+}
+
+.pf2e-infiltrator-card .card-difficulty,
+.pf2e-infiltrator-card .card-link a {
+    white-space: nowrap;
+}
+
+.pf2e-infiltrator-card .card-approach {
+    width: 50%;
+}
+
+.pf2e-infiltrator-card .card-gm-footer {
+    margin-top: 1rem;
+    padding-top: 0.5rem;
+    border-top: 1px dashed var(--color-border);
+    color: var(--color-text-secondary);
+}
