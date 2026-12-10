@@ -6,6 +6,7 @@ import { reduce } from '../../src/rules/reducer';
 import { degreeUsed, resultFor, shownDegree } from '../../src/rules/results';
 import { design as designOf, optionInput, twoOptions } from './helpers';
 import {
+    complicationGroupResolved,
     complicationResolved,
     complicationTriggered,
     logOf,
@@ -115,6 +116,19 @@ describe('a critical degree with no result of its own, wherever results are read
             opportunityResult({ opportunity: 'crate', degree: 'criticalSuccess' }),
         ]);
         expect(crate.ap.total).toBe(4);
+    });
+
+    it('applies to the degree that group scoring gives, which is worked out as before', () => {
+        const none = { successes: 'none' as const, degree: 'criticalFailure' as const };
+        const scored = {
+            ...design,
+            complications: [{ ...design.complications[0], rollers: { kind: 'groupScored' as const, rules: [none] } }],
+        };
+        const state = play(scored, [
+            complicationTriggered('dog'),
+            complicationGroupResolved({ complication: 'dog', successes: 0, rollers: 4 }),
+        ]);
+        expect(state.ap.total).toBe(3);
     });
 
     it('grants the Edge Point of a preparation success on a critical success, and records where it came from', () => {
