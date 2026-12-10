@@ -63,29 +63,28 @@ export async function saveEdgePointToLibrary(entry: JournalEntry, edgePoint: Edg
 
 const libraryWrites = keyedQueue();
 
-/** A new design journal, or the schema errors of a design Foundry imported but this module cannot read. */
 /**
- * A new design journal, or why it could not be read after the import: the schema errors of a design this module
- * cannot read, or `pageMissing` when the import kept no design page.
+ * A new design journal, or why there is none: the user may not write (`notPermitted`), Foundry made no stub
+ * (`notCreated`), or the import left a journal this module cannot read, for the schema errors of its design
+ * (`invalid`) or for want of a design page (`pageMissing`).
  */
 export type CreatedDesign =
-    { ok: true; entry: JournalEntry } | { ok: false; problem: DesignProblem; errors: SchemaError[] };
+    | { ok: true; entry: JournalEntry }
+    | { ok: false; problem: 'notPermitted' | 'notCreated' }
+    | { ok: false; problem: Exclude<DesignProblem, 'journalMissing'>; errors: SchemaError[] };
 
 /**
  * A new design journal made from an exported one with Foundry's own import, onto a stub entry, as a GM does it from
  * the sidebar. A stub whose design does not read after the import (Foundry dropped or kept a page this module cannot
- * read) is removed, as is one whose import fails. Undefined for a non-GM.
+ * read) is removed, as is one whose import fails, which rejects with Foundry's error.
  */
-export async function createDesignJournal(
-    source: DesignJournalExport,
-    folder?: string,
-): Promise<CreatedDesign | undefined> {
-    if (!mayWrite()) return undefined;
+export async function createDesignJournal(source: DesignJournalExport, folder?: string): Promise<CreatedDesign> {
+    if (!mayWrite()) return { ok: false, problem: 'notPermitted' };
     const stub = await foundry.documents.JournalEntry.implementation.create({
         name: source.name,
         folder: folder ?? null,
     });
-    if (!stub) return undefined;
+    if (!stub) return { ok: false, problem: 'notCreated' };
     try {
         await stub.importFromJSON(JSON.stringify(source));
     } catch (error) {
@@ -96,7 +95,9 @@ export async function createDesignJournal(
     const reading = readDesignOf(entry);
     if (reading.ok) return { ok: true, entry };
     await entry.delete();
-    return { ok: false, problem: reading.problem, errors: reading.errors ?? [] };
+    // The stub exists, so its journal cannot be missing: a design that does not read is invalid or has no page.
+    const problem = reading.problem === 'invalid' ? 'invalid' : 'pageMissing';
+    return { ok: false, problem, errors: reading.errors ?? [] };
 }
 
 /** The design a run plays, read from the design journal by its id. */

@@ -45,10 +45,9 @@ import type { EdgePoint } from '../rules/schema/edge-points';
 import type { ApPool } from '../rules/schema/effects';
 import { type SubsystemsConversion, convertSubsystemsExport } from '../rules/subsystems-import';
 import type { FeasibilityEstimate } from '../rules/feasibility';
-import { type ImportedEvent, conversionErrorMessages, importInfiltrations } from '../foundry/subsystems-import';
+import { type ImportedEvent, importInfiltrations, readExport } from '../foundry/subsystems-import';
 import { readParty } from '../foundry/party';
 import { defaultInputs, estimateFor, runInputs } from '../foundry/feasibility-inputs';
-import { parsedExport } from '../foundry/subsystems-notes';
 import { EVENT_FOR } from '../ui/chat/apply-model';
 import { warningMessage } from '../ui/design-messages';
 import { openGmView as openGmViewWindow } from '../ui/gm-view/gm-view';
@@ -286,10 +285,10 @@ async function newDesignJournal(source: unknown, options: unknown) {
     const created = await createDesignJournal({ ...journal, name: name ?? journal.name }, folder).catch(
         (error: unknown) => fail('importFailed', { message: error instanceof Error ? error.message : String(error) }),
     );
-    if (!created) return fail('notAppended');
-    if (!created.ok && created.problem === 'invalid') return invalid(withMessages(created.errors));
-    if (!created.ok) return fail('designPageMissing');
-    return { journalId: created.entry.id };
+    if (created.ok) return { journalId: created.entry.id };
+    if (created.problem === 'invalid') return invalid(withMessages(created.errors));
+    if (created.problem === 'pageMissing') return fail('designPageMissing');
+    return created.problem === 'notPermitted' ? fail('gmOnly') : fail('notAppended');
 }
 
 /** The design's check, from the run's design journal: its warnings, or its schema errors when it breaks the schema. */
@@ -434,16 +433,8 @@ const api: InfiltratorApi = {
     async importSubsystemsExport(raw, options) {
         asGm();
         const { infiltrations, folder } = optionsOf(OPTIONS.import, options);
-        const parsed = typeof raw === 'string' ? parsedExport(raw) : { ok: true as const, raw };
-        if (!parsed.ok) return { ok: false, errors: [{ code: 'notJson', message: localize('Import.Error.notJson') }] };
-        const conversion = convertSubsystemsExport(parsed.raw);
-        if (!conversion.ok) {
-            const messages = conversionErrorMessages(conversion.errors);
-            return {
-                ok: false,
-                errors: conversion.errors.map((error, index) => ({ ...error, message: messages[index] })),
-            };
-        }
+        const conversion = readExport(raw, localize('Api.Error.notJson'));
+        if (!conversion.ok) return conversion;
         const known = conversion.infiltrations.map(({ sourceId }) => sourceId);
         const unknown = infiltrations?.find((id) => !known.includes(id));
         if (unknown !== undefined) fail('unknownInfiltration', { id: unknown });

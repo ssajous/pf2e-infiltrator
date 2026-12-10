@@ -22,11 +22,14 @@
                     <input type="checkbox" data-source-id="{{sourceId}}" {{checked chosen}} {{#if importedAs}}disabled{{/if}}> <strong>{{name}}</strong>
                     {{#if importedAs}}<span class="import-done">{{localize "PF2EInfiltrator.Import.AlreadyImported" journal=importedAs}}</span>{{/if}}
                 </label>
-                {{#each groups}}
-                    <div class="import-notes {{ifThen changesPlay "changes-play" ""}}">
-                        <h4>{{#if changesPlay}}<i class="fa-solid fa-triangle-exclamation"></i> {{/if}}{{title}}</h4>
-                        <ul>{{#each lines}}<li>{{this}}</li>{{/each}}</ul>
-                    </div>
+                {{#each sections}}
+                    <h4 class="import-section {{ifThen changesPlay "changes-play" ""}}">{{#if changesPlay}}<i class="fa-solid fa-triangle-exclamation"></i> {{/if}}{{heading}}</h4>
+                    {{#each groups}}
+                        <div class="import-notes">
+                            <h5>{{title}}</h5>
+                            <ul>{{#each lines}}<li>{{this}}</li>{{/each}}</ul>
+                        </div>
+                    {{/each}}
                 {{else}}
                     <p>{{localize "PF2EInfiltrator.Import.NoNotes"}}</p>
                 {{/each}}

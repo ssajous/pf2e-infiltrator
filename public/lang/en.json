@@ -662,7 +662,8 @@
                 "notJson": "This is not JSON. Paste the whole export file, or choose it.",
                 "noInfiltrations": "The export holds no infiltration event.",
                 "designInvalid": "Event {event} does not convert to a valid design: {errors}",
-                "fileUnreadable": "The file could not be read."
+                "fileUnreadable": "The file could not be read.",
+                "fileTooLarge": "The file is larger than {megabytes} MB, which no PF2e Subsystems export should be."
             },
             "NoteTitle": {
                 "edgePointGrantInferred": "Edge Points from preparation",
@@ -718,8 +719,13 @@
                 "textNotCarried": "{field}, which the design has no field for: {text}",
                 "liveProgressIgnored": "The export held a run in progress, which a design does not keep: {awarenessPoints} AP ({hiddenAwarenessPoints} hidden), {infiltrationPoints} IP, {outcomes} preparation outcomes and {edgePoints} Edge Points."
             },
-            "NotPermitted": "Only a GM can import designs.",
-            "AlreadyImported": "Imported as {journal}"
+            "AlreadyImported": "Imported as {journal}",
+            "Failure": {
+                "notPermitted": "Only a GM can import designs.",
+                "notCreated": "Foundry did not create the journal.",
+                "pageMissing": "Foundry imported the journal but kept no design page.",
+                "thrown": "Foundry could not import it: {message}"
+            }
         }
     },
     "TYPES": {

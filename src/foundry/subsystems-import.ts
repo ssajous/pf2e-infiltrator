@@ -2,9 +2,9 @@
 // Each event becomes one new journal made with Foundry's own `importFromJSON` on a stub (`createDesignJournal`), with
 // the converter's notes kept on a plain text page beside the design page. Nothing is read from or written to the other
 // module's settings.
-import type { ConversionError, ConvertedInfiltration } from '../rules/subsystems-import';
-import { type NoteLine, type Word, noteGroups } from './subsystems-notes';
-import { createDesignJournal } from './design';
+import { type ConversionError, type ConvertedInfiltration, convertSubsystemsExport } from '../rules/subsystems-import';
+import { type NoteLine, type Word, noteGroups, parsedExport } from './subsystems-notes';
+import { type CreatedDesign, createDesignJournal } from './design';
 import { format, localize } from './i18n';
 import { PAGE_TYPES } from './page-types';
 import { schemaErrorMessage } from './schema-messages';
@@ -28,15 +28,59 @@ export function noteText({ code, element, words }: NoteLine): string {
 
 /** What the converter said about the event, as the notes page's HTML. Source text is escaped. */
 function notesHtml(infiltration: ConvertedInfiltration): string {
-    const groups = noteGroups(infiltration.design, infiltration.notes);
-    const sections = groups.map(
-        ({ code, lines }) =>
-            `<h2>${escapeHTML(localize(`Import.NoteTitle.${code}`))}</h2><ul>${lines
-                .map((line) => `<li>${escapeHTML(noteText(line))}</li>`)
-                .join('')}</ul>`,
+    const sections = notesBySection(infiltration).map(
+        ({ heading, groups }) =>
+            `<h2>${escapeHTML(heading)}</h2>${groups
+                .map(
+                    ({ title, lines }) =>
+                        `<h3>${escapeHTML(title)}</h3><ul>${lines.map((line) => `<li>${escapeHTML(line)}</li>`).join('')}</ul>`,
+                )
+                .join('')}`,
     );
     const body = sections.length > 0 ? sections.join('') : `<p>${escapeHTML(localize('Import.NoNotes'))}</p>`;
     return `<p>${escapeHTML(localize('Import.NotesIntro'))}</p>${body}`;
+}
+
+/** A section of notes, as the dialog and the notes page show them: a heading, then each kind's title and lines. */
+export interface NoteSection {
+    heading: string;
+    changesPlay: boolean;
+    groups: { title: string; lines: string[] }[];
+}
+
+/**
+ * An event's notes in two sections, each left out when empty: those that change what happens at the table, marked
+ * so, first; then what was left out or renamed.
+ */
+export function notesBySection({ design, notes }: Pick<ConvertedInfiltration, 'design' | 'notes'>): NoteSection[] {
+    const groups = noteGroups(design, notes);
+    const section = (changesPlay: boolean, heading: string): NoteSection[] => {
+        const inSection = groups.filter((group) => group.changesPlay === changesPlay);
+        if (inSection.length === 0) return [];
+        const worded = inSection.map(({ code, lines }) => ({
+            title: localize(`Import.NoteTitle.${code}`),
+            lines: lines.map(noteText),
+        }));
+        return [{ heading: localize(heading), changesPlay, groups: worded }];
+    };
+    return [...section(true, 'Import.ChangesPlay'), ...section(false, 'Import.Other')];
+}
+
+/** An export read and converted: its events, or why it is not one, each problem worded. */
+export type ExportReading =
+    { ok: true; infiltrations: ConvertedInfiltration[] } | { ok: false; errors: { code: string; message: string }[] };
+
+/**
+ * Reads an export, given as its text or as parsed JSON: the one way the dialog and the API read one. Text that is
+ * not JSON never reaches the converter; `notJson` is the caller's own wording for it.
+ */
+export function readExport(input: unknown, notJson: string): ExportReading {
+    const parsed = typeof input === 'string' ? parsedExport(input) : { ok: true as const, raw: input };
+    if (!parsed.ok) return { ok: false, errors: [{ code: 'notJson', message: notJson }] };
+    const conversion = convertSubsystemsExport(parsed.raw);
+    if (conversion.ok) return conversion;
+    const messages = conversionErrorMessages(conversion.errors);
+    return { ok: false, errors: conversion.errors.map((error, index) => ({ ...error, message: messages[index] })) };
 }
 
 /** The journal Foundry imports for one event: its design page, and its notes beside it. Exported for its test. */
@@ -64,24 +108,29 @@ export async function importInfiltrations(
     const imported: ImportedEvent[] = [];
     for (const infiltration of infiltrations) {
         const { sourceId, name } = infiltration;
-        const created = await createDesignJournal(journalOf(infiltration), folder).catch((error: unknown) => ({
-            ok: false as const,
-            errors: [],
-            thrown: error instanceof Error ? error.message : String(error),
-        }));
-        if (created?.ok) imported.push({ sourceId, name, ok: true, journalId: created.entry.id });
-        else {
-            const errors = !created
-                ? [localize('Import.NotPermitted')]
-                : 'thrown' in created
-                  ? [created.thrown]
-                  : created.errors.length > 0
-                    ? created.errors.map(schemaErrorMessage)
-                    : [localize('Api.Error.designPageMissing')];
-            imported.push({ sourceId, name, ok: false, errors });
-        }
+        const created = await createDesignJournal(journalOf(infiltration), folder).catch(
+            (error: unknown): CreatedDesign | { ok: false; problem: 'thrown'; message: string } => ({
+                ok: false,
+                problem: 'thrown',
+                message: error instanceof Error ? error.message : String(error),
+            }),
+        );
+        imported.push(
+            created.ok
+                ? { sourceId, name, ok: true, journalId: created.entry.id }
+                : { sourceId, name, ok: false, errors: failureOf(created) },
+        );
     }
     return imported;
+}
+
+/** Why one event's journal is not there, worded for what happened. */
+function failureOf(
+    failure: Exclude<CreatedDesign, { ok: true }> | { ok: false; problem: 'thrown'; message: string },
+): string[] {
+    if (failure.problem === 'thrown') return [format('Import.Failure.thrown', { message: failure.message })];
+    if (failure.problem === 'invalid') return failure.errors.map(schemaErrorMessage);
+    return [localize(`Import.Failure.${failure.problem}`)];
 }
 
 /** Why an export could not be converted, one line each. */

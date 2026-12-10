@@ -1,12 +1,20 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { conversionErrorMessages, journalOf, noteText } from '../../src/foundry/subsystems-import';
+import {
+    conversionErrorMessages,
+    importInfiltrations,
+    journalOf,
+    notesBySection,
+    noteText,
+    readExport,
+} from '../../src/foundry/subsystems-import';
 import { convertSubsystemsExport } from '../../src/rules/subsystems-import';
 import { NOTE_CODES, noteGroups, parsedExport } from '../../src/foundry/subsystems-notes';
 import { language, stubLanguage } from '../ui/language-stub';
 
 // The journal import needs Foundry; the parts tested here do not.
-vi.mock('../../src/foundry/design', () => ({ createDesignJournal: vi.fn() }));
+const { createDesignJournal } = vi.hoisted(() => ({ createDesignJournal: vi.fn() }));
+vi.mock('../../src/foundry/design', () => ({ createDesignJournal }));
 
 const fixture = JSON.parse(
     readFileSync(new URL('../rules/fixtures/pf2e-subsystems-export.json', import.meta.url), 'utf8'),
@@ -74,7 +82,7 @@ describe('the journal an import creates, and its errors', () => {
         const html = (journal.pages[1] as { text: { content: string } }).text.content;
         expect(html).not.toMatch(/{\w+}/);
         // The fixture's free trigger text holds & and <>, which must reach the page escaped.
-        expect(html).not.toMatch(/<(?!\/?(p|h2|ul|li)>)/);
+        expect(html).not.toMatch(/<(?!\/?(p|h2|h3|ul|li)>)/);
         const lines = noteGroups(event.design, event.notes).flatMap(({ lines }) => lines.map(noteText));
         expect(lines.every((line) => !/{\w+}/.test(line))).toBe(true);
     });
@@ -93,5 +101,62 @@ describe('reading pasted text', () => {
     it('reads JSON and refuses what is not', () => {
         expect(parsedExport('{"a":1}')).toEqual({ ok: true, raw: { a: 1 } });
         expect(parsedExport('not json')).toEqual({ ok: false });
+    });
+});
+
+describe('importing the events', () => {
+    beforeEach(stubFoundry);
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        createDesignJournal.mockReset();
+    });
+
+    it('says, for each event, the journal it became or why it did not, worded for what happened', async () => {
+        const outcomes = [
+            { ok: true, entry: { id: 'j1' } },
+            { ok: false, problem: 'notPermitted' },
+            { ok: false, problem: 'notCreated' },
+            { ok: false, problem: 'pageMissing', errors: [] },
+            {
+                ok: false,
+                problem: 'invalid',
+                errors: [{ path: ['awareness', 'failAt'], code: 'invalid_type', data: {} }],
+            },
+        ];
+        for (const outcome of outcomes) createDesignJournal.mockResolvedValueOnce(outcome);
+        createDesignJournal.mockRejectedValueOnce(new Error('the server said no'));
+        const imported = await importInfiltrations(Array(outcomes.length + 1).fill(event));
+        expect(imported[0]).toMatchObject({ ok: true, journalId: 'j1', sourceId: event.sourceId });
+        expect(imported.slice(1).map((result) => (result.ok ? [] : result.errors))).toEqual([
+            [strings.Failure.notPermitted],
+            [strings.Failure.notCreated],
+            [strings.Failure.pageMissing],
+            ['The value at awareness.failAt is not valid (invalid_type)'],
+            ['Foundry could not import it: the server said no'],
+        ]);
+    });
+});
+
+describe('reading an export, for the dialog and the API alike', () => {
+    beforeEach(stubFoundry);
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('reads text or parsed JSON, and words text that is not JSON as the caller asks', () => {
+        expect(readExport(JSON.stringify(fixture), 'no').ok).toBe(true);
+        expect(readExport(fixture, 'no').ok).toBe(true);
+        expect(readExport('not json', 'Not JSON, says the caller')).toEqual({
+            ok: false,
+            errors: [{ code: 'notJson', message: 'Not JSON, says the caller' }],
+        });
+        const notExport = readExport({ hello: 1 }, 'no');
+        expect(notExport.ok === false && notExport.errors.every(({ message }) => message.length > 0)).toBe(true);
+    });
+
+    it('shows the notes that change play first, under their own heading, and the rest under another', () => {
+        const sections = notesBySection(event);
+        expect(sections.map(({ heading, changesPlay }) => [heading, changesPlay])).toEqual([
+            [strings.ChangesPlay, true],
+            [strings.Other, false],
+        ]);
     });
 });

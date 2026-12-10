@@ -1,12 +1,15 @@
 import { MODULE_ID } from '../../constants';
 import { localize, format } from '../../foundry/i18n';
-import { conversionErrorMessages, importInfiltrations, noteText } from '../../foundry/subsystems-import';
-import { type ConvertedInfiltration, convertSubsystemsExport } from '../../rules/subsystems-import';
+import { importInfiltrations, notesBySection, readExport } from '../../foundry/subsystems-import';
+import type { ConvertedInfiltration } from '../../rules/subsystems-import';
 import { templatePath } from '../templates';
-import { noteGroups, parsedExport } from '../../foundry/subsystems-notes';
 import { type ImportChoice, afterImport, freshChoice, toImport, toggled } from './choice';
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
+
+const BYTES_PER_MEGABYTE = 1024 * 1024;
+/** The largest file the dialog reads. A PF2e Subsystems export holds text and image paths, far below this. */
+const MAX_EXPORT_BYTES = 5 * BYTES_PER_MEGABYTE;
 
 /**
  * Import from PF2e Subsystems: the GM pastes an export or picks its file, reads what the converter found (each
@@ -22,9 +25,14 @@ export class SubsystemsImportDialog extends HandlebarsApplicationMixin(Applicati
         actions: { read: SubsystemsImportDialog.#read, import: SubsystemsImportDialog.#import },
     };
 
+    override _onClose(options: object): void {
+        super._onClose(options);
+        openDialog = undefined;
+    }
+
     static override PARTS = { body: { template: templatePath('import/dialog.hbs'), scrollable: [''] } };
 
-    /** The export as pasted or read from the file. */
+    /** The export as pasted. A chosen file's text is read but not shown back. */
     #text = '';
     #errors: string[] = [];
     #found: ConvertedInfiltration[] = [];
@@ -43,11 +51,7 @@ export class SubsystemsImportDialog extends HandlebarsApplicationMixin(Applicati
                 name,
                 chosen: this.#choice.chosen.has(sourceId),
                 importedAs: this.#choice.imported.get(sourceId),
-                groups: noteGroups(design, notes).map(({ code, changesPlay, lines }) => ({
-                    title: localize(`Import.NoteTitle.${code}`),
-                    changesPlay,
-                    lines: lines.map(noteText),
-                })),
+                sections: notesBySection({ design, notes }),
             })),
         };
     }
@@ -66,22 +70,22 @@ export class SubsystemsImportDialog extends HandlebarsApplicationMixin(Applicati
     }
 
     async #readFile(file: File): Promise<void> {
+        if (file.size > MAX_EXPORT_BYTES) {
+            const megabytes = String(MAX_EXPORT_BYTES / BYTES_PER_MEGABYTE);
+            return this.#show({ errors: [format('Import.Error.fileTooLarge', { megabytes })] });
+        }
         try {
-            this.#text = await file.text();
+            this.#convert(await file.text());
         } catch {
             this.#show({ errors: [localize('Import.Error.fileUnreadable')] });
-            return;
         }
-        this.#convert();
     }
 
     /** Reads the export and shows what it holds, or why it is not one. Creates nothing. */
-    #convert(): void {
-        const parsed = parsedExport(this.#text);
-        if (!parsed.ok) return this.#show({ errors: [localize('Import.Error.notJson')] });
-        const conversion = convertSubsystemsExport(parsed.raw);
-        if (!conversion.ok) return this.#show({ errors: conversionErrorMessages(conversion.errors) });
-        this.#show({ found: conversion.infiltrations });
+    #convert(text: string): void {
+        const reading = readExport(text, localize('Import.Error.notJson'));
+        if (!reading.ok) return this.#show({ errors: reading.errors.map(({ message }) => message) });
+        this.#show({ found: reading.infiltrations });
     }
 
     #show({ errors = [], found = [] }: { errors?: string[]; found?: ConvertedInfiltration[] }): void {
@@ -93,7 +97,7 @@ export class SubsystemsImportDialog extends HandlebarsApplicationMixin(Applicati
 
     static #read(this: SubsystemsImportDialog): void {
         this.#text = this.element.querySelector<HTMLTextAreaElement>('textarea[name=export]')?.value ?? '';
-        this.#convert();
+        this.#convert(this.#text);
     }
 
     static async #import(this: SubsystemsImportDialog): Promise<void> {
@@ -131,4 +135,10 @@ export class SubsystemsImportDialog extends HandlebarsApplicationMixin(Applicati
     }
 }
 
-export const openSubsystemsImport = (): void => void new SubsystemsImportDialog().render({ force: true });
+/** The dialog is one window: a second click brings the open one forward, with what it has read. */
+let openDialog: SubsystemsImportDialog | undefined;
+
+export function openSubsystemsImport(): void {
+    openDialog ??= new SubsystemsImportDialog();
+    void openDialog.render({ force: true });
+}

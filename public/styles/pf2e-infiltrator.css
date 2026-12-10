@@ -606,7 +606,7 @@
 }
 
 .pf2e-infiltrator-import .import-errors li,
-.pf2e-infiltrator-import .changes-play h4 {
+.pf2e-infiltrator-import h4.changes-play {
     color: var(--color-text-emphatic);
     padding-left: 0.3rem;
     border-left: 3px solid var(--color-level-error);
