@@ -325,7 +325,7 @@ class FormViews {
 }
 
 /** The id of the element or option a form node is, when it is one. */
-export function ownIdOf(node: FormNode): string | undefined {
+function ownIdOf(node: FormNode): string | undefined {
     if (node.control !== 'group' && node.control !== 'kindSwitch') return undefined;
     const id = Object.values(node.fields).find((field) => field.control === 'id');
     return id && 'value' in id ? asText(id.value) : undefined;

@@ -1,7 +1,7 @@
 import type { Edit, FieldPath } from '../../rules/editing';
 
 /** What the form showed for the target of an edit, which the rules use to refuse an edit made on stale ground. */
-export type Token = string | undefined;
+type Token = string | undefined;
 
 /** A form control that commits an edit, with what it says about itself in its data attributes. */
 type Control = HTMLElement & { value?: unknown; checked?: boolean };

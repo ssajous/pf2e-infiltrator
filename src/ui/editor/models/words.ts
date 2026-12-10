@@ -1,7 +1,7 @@
 import { SAVES, SKILLS } from '../../../rules/schema/checks';
 
 /** The fixed lists whose values pf2e words itself, so the module keeps no words of its own for them. */
-export const SYSTEM_LISTS = { skill: SKILLS, save: SAVES } as const;
+const SYSTEM_LISTS = { skill: SKILLS, save: SAVES } as const;
 
 export type SystemList = keyof typeof SYSTEM_LISTS;
 
