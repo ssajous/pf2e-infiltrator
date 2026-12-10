@@ -82,6 +82,12 @@ export function complicationGroupResolved(event: EventOf<'complicationGroupResol
     if (degree !== undefined) applyOutcome(replay, complication, { degree });
 }
 
+/** The GM changes the IP of a waiting complication by hand. Like a result, meeting its need resolves it. */
+export function adjustComplicationIp({ obstacle: id, amount }: EventOf<'adjustIp'>, replay: Replay): void {
+    const complication = complicationOf(replay, id);
+    if (complication && earnComplicationIp(replay, complication, amount)) resolveComplication(replay, id);
+}
+
 /**
  * A complication with IP is worked on like an obstacle: a result on it earns IP and Awareness Points by the core
  * rule, and it resolves when its IP is met. A complication without IP is resolved, not worked on, so a result on it

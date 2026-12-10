@@ -198,7 +198,11 @@ describe('replay against a changed design', () => {
     });
 
     it.each<[string, Step, object]>([
-        ['an obstacle given IP', adjustIp({ obstacle: 'gone', amount: 1 }), { expected: ['obstacle'], id: 'gone' }],
+        [
+            'an obstacle given IP',
+            adjustIp({ obstacle: 'gone', amount: 1 }),
+            { expected: ['obstacle', 'complication'], id: 'gone' },
+        ],
         ['an obstacle marked overcome', markObstacleOvercome('gone'), { expected: ['obstacle'], id: 'gone' }],
         ['an objective given progress', adjustProgress('gone', 1), { expected: ['objective'], id: 'gone' }],
         ['an objective marked complete', markObjectiveComplete('gone'), { expected: ['objective'], id: 'gone' }],

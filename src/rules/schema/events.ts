@@ -63,8 +63,8 @@ const eventKinds = {
         source: z.enum(['button', 'chat']).default('button'),
     },
     /**
-     * The GM's manual changes. The floor does not hold them back. Counts stop at 0, and IP also stops at what the
-     * obstacle needs.
+     * The GM's manual changes. The floor does not hold them back. Counts stop at 0, and IP also stops at what is
+     * needed. `adjustIp` names an obstacle, or a complication that has IP.
      */
     adjustIp: { obstacle: idSchema, amount: z.int(), pc: foundryIdSchema.optional() },
     adjustAp: { pool: apPoolSchema, amount: z.int() },

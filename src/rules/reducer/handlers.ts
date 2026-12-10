@@ -10,6 +10,7 @@ import { setFlag } from './flags';
 import { earnIp } from './progress';
 import { type Replay, pairKey } from './replay';
 import {
+    adjustComplicationIp,
     complicationGroupResolved,
     complicationResolved,
     opportunityResult,
@@ -71,9 +72,10 @@ function applyOptionEffect({ target, option: id, pc }: EventOf<'applyOptionEffec
     applyEffects(replay, option.onSuccess, { pc });
 }
 
-function adjustIp({ obstacle: id, amount, pc }: EventOf<'adjustIp'>, replay: Replay): void {
-    const obstacle = replay.obstacles.get(id);
-    if (obstacle) earnIp(replay, obstacle, amount, pc);
+function adjustIp(event: EventOf<'adjustIp'>, replay: Replay): void {
+    const obstacle = replay.obstacles.get(event.obstacle);
+    if (!obstacle) return adjustComplicationIp(event, replay);
+    earnIp(replay, obstacle, event.amount, event.pc);
 }
 
 function adjustProgress({ objective, amount }: EventOf<'adjustProgress'>, replay: Replay): void {

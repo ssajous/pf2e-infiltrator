@@ -71,14 +71,14 @@ export function hasEveryPcFaced(replay: Replay, id: string): boolean {
 }
 
 /**
- * Adds IP to a waiting complication that has IP, never past what it needs. True once its IP is met. A complication
- * that is not waiting has nothing to earn toward.
+ * Adds IP to a waiting complication that has IP, never past what it needs and never below 0. True once its IP is
+ * met. A complication that is not waiting has nothing to earn toward.
  */
 export function earnComplicationIp(replay: Replay, complication: Complication, amount: number): boolean {
     const waiting = replay.ledger.complications.get(complication.id);
     const need = ipNeeded(replay, complication);
     if (!waiting || need === undefined) return false;
-    const earned = Math.min(waiting.ip + amount, need) - waiting.ip;
+    const earned = Math.min(Math.max(waiting.ip + amount, 0), need) - waiting.ip;
     waiting.ip += earned;
     if (earned !== 0) replay.changes.push({ kind: 'complicationIp', complication: complication.id, amount: earned });
     return waiting.ip >= need;

@@ -12,9 +12,9 @@ const one = (kind: ElementKind, id: string | undefined): ElementReference[] =>
 const referencesOf = byKind<LogEvent, [], ElementReference[]>({
     start: ({ startOption }) => one('startOption', startOption),
     phaseChange: nothing,
-    // A result lands on an obstacle, or on a complication that has IP.
     result: ({ target }) => [{ expected: ['obstacle', 'complication'], id: target }],
-    adjustIp: ({ obstacle }) => one('obstacle', obstacle),
+    // Like a result, a manual IP change lands on an obstacle, or on a complication that has IP.
+    adjustIp: ({ obstacle }) => [{ expected: ['obstacle', 'complication'], id: obstacle }],
     adjustAp: nothing,
     adjustProgress: ({ objective }) => one('objective', objective),
     markPcDone: ({ objective }) => one('objective', objective),

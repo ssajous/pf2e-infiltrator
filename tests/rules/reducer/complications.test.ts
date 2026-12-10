@@ -4,6 +4,7 @@ import { design as designOf, optionInput, twoOptions } from '../helpers';
 import {
     type Step,
     adjustAp,
+    adjustIp,
     apReason,
     complicationDismissed,
     complicationGroupResolved,
@@ -496,6 +497,32 @@ describe('a complication with IP', () => {
         expect(state.complications.snapped).toMatchObject({ ip: 0, timesResolved: 0 });
         expect(state.log[0].changes).toEqual([]);
         expect(state.ap.total).toBe(2);
+    });
+
+    it('lets the GM change its IP by hand, between 0 and what it needs, and resolves it when the need is met', () => {
+        const up = play(quiet, [snap, adjustIp({ obstacle: 'snapped', amount: 1 })]);
+        expect(up.complications.snapped).toMatchObject({ active: true, ip: 1 });
+        expect(up.log[1].changes).toEqual([{ kind: 'complicationIp', complication: 'snapped', amount: 1 }]);
+
+        const down = play(quiet, [
+            snap,
+            adjustIp({ obstacle: 'snapped', amount: 1 }),
+            adjustIp({ obstacle: 'snapped', amount: -5 }),
+        ]);
+        expect(down.complications.snapped.ip).toBe(0);
+        expect(down.log[2].changes).toEqual([{ kind: 'complicationIp', complication: 'snapped', amount: -1 }]);
+
+        const met = play(quiet, [snap, adjustIp({ obstacle: 'snapped', amount: 9 })]);
+        expect(met.complications.snapped).toMatchObject({ active: false, timesResolved: 1 });
+        expect(met.log[1].changes).toEqual([
+            { kind: 'complicationIp', complication: 'snapped', amount: 2 },
+            { kind: 'complicationResolved', complication: 'snapped' },
+        ]);
+    });
+
+    it('has no IP to change by hand while it is not waiting, or when it has no IP at all', () => {
+        expect(play(quiet, [adjustIp({ obstacle: 'snapped', amount: 1 })]).log[0].changes).toEqual([]);
+        expect(play(design, [to(3), adjustIp({ obstacle: 'porter', amount: 1 })]).log[1].changes).toEqual([]);
     });
 
     it('ignores a result on a complication that has no IP, which is resolved, not worked on', () => {
