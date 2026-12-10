@@ -9,7 +9,6 @@ describe('event constructors', () => {
     it.each<[string, LogEvent, Record<string, unknown>]>([
         ['start with an option', events.startEvent(stamp, 'quiet'), { kind: 'start', startOption: 'quiet' }],
         ['start without one', events.startEvent(stamp), { kind: 'start' }],
-        ['phase change', events.phaseChangeEvent(stamp, 'ended'), { kind: 'phaseChange', phase: 'ended' }],
         [
             'result from a button',
             events.resultEvent(stamp, { target: 'gate', degree: 'success' }),

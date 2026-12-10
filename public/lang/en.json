@@ -103,8 +103,7 @@
             },
             "Phase": {
                 "preparation": "Preparation",
-                "infiltration": "Infiltration",
-                "ended": "Ended"
+                "infiltration": "Infiltration"
             },
             "Status": {
                 "open": "Open",
@@ -143,7 +142,6 @@
             },
             "Event": {
                 "start": "Infiltration started",
-                "phaseChange": "Phase: {phase}",
                 "result": "{degree} on {target}",
                 "adjustIp": "{amount} IP on {obstacle}",
                 "adjustAp": "{amount} {pool}",

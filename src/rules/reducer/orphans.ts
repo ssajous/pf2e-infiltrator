@@ -11,7 +11,6 @@ const one = (kind: ElementKind, id: string | undefined): ElementReference[] =>
 /** The design elements each kind of event points at. PCs and held Edge Points are not design elements. */
 export const referencesOf = byKind<LogEvent, [], ElementReference[]>({
     start: ({ startOption }) => one('startOption', startOption),
-    phaseChange: nothing,
     result: ({ target }) => [{ expected: ['obstacle', 'complication'], id: target }],
     // Like a result, a manual IP change lands on an obstacle, or on a complication that has IP.
     adjustIp: ({ obstacle }) => [{ expected: ['obstacle', 'complication'], id: obstacle }],

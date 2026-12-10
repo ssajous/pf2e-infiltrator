@@ -296,8 +296,8 @@ One `design` page per design journal. Every element has a stable string `id` cho
 
 The `run` page holds: `schemaVersion`, the design journal id, the party actor id recorded at start, the "has acted" list
 for the current round, and the log. "Has acted" is a stored field, not a log event: the GM toggles it, End round clears
-it in the same update, and undo does not touch it. The phase (`preparation`, `infiltration`, `ended`), the start option
-and the clock's paused state come from log events, so they can be undone like anything else.
+it in the same update, and undo does not touch it. The phase (`preparation`, `infiltration`), the start option and the
+clock's paused state come from log events, so they can be undone like anything else.
 
 - A run starts in the preparation phase when the design has preparation activities, otherwise in the infiltration phase.
 - The start option is chosen when the infiltration phase begins, not when the run is created, because preparation can

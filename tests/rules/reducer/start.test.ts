@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { endRound, flagChange, phaseChange, play, result, start } from './helpers';
+import { endRound, flagChange, play, result, start } from './helpers';
 
 const prepared = { preparation: { activities: [{ id: 'scout', name: 'Scout' }] } };
 const options = {
@@ -100,17 +100,7 @@ describe('what the GM may do before the start', () => {
     });
 });
 
-describe('phase and flag changes', () => {
-    it('sets the phase the GM chose', () => {
-        const state = play({}, [phaseChange('ended')]);
-        expect(state.phase).toBe('ended');
-        expect(state.log[0].changes).toEqual([{ kind: 'phase', phase: 'ended' }]);
-    });
-
-    it('records no change when the phase is already the one chosen', () => {
-        expect(play({}, [phaseChange('infiltration')]).log[0].changes).toEqual([]);
-    });
-
+describe('flag changes', () => {
     it('sets a flag, and records nothing when it already has that value', () => {
         const state = play(options, [flagChange('warned', true), flagChange('warned', true), flagChange('lit', false)]);
         expect(state.flags).toEqual({ warned: true, lit: false });

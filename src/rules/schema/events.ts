@@ -62,8 +62,8 @@ const sharedShape = {
 /** What a timer is doing: nothing, counting rounds, or waiting for the GM after its last round. */
 const TIMER_STATUSES = ['idle', 'running', 'fired'] as const;
 
-const phaseSchema = z.enum(['preparation', 'infiltration', 'ended']);
-export type Phase = z.infer<typeof phaseSchema>;
+/** A run prepares, then infiltrates: the start of the infiltration moves it on, and undoing the start moves it back. */
+export type Phase = 'preparation' | 'infiltration';
 
 /** A check someone rolled: the degree, and the option and the PC when they are known. */
 const rollShape = {
@@ -78,7 +78,6 @@ const marked = z.boolean().default(true);
 const eventKinds = {
     /** The infiltration begins, with the start option the GM chose if the design offers any. */
     start: { startOption: idSchema.optional() },
-    phaseChange: { phase: phaseSchema },
     /** A result on an obstacle, or on a complication that has IP. `source` is where the GM applied it from. */
     result: {
         target: idSchema,
