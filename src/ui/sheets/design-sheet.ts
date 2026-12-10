@@ -114,6 +114,8 @@ export class DesignPageSheet extends JournalEntryPageHandlebarsSheet {
     override async _onRender(context: ApplicationRenderContext, options: ApplicationRenderOptions): Promise<void> {
         await super._onRender(context, options);
         if (!this.isView) listenToRichText(this.element, this.editor);
+        // View mode draws the panel below Start run; edit mode, beside the design check (spec section 19). Every
+        // change to the design draws the sheet again, and so the estimate.
         const root = this.element.querySelector<HTMLElement>('.pf2e-infiltrator-feasibility-mount');
         const reading = readDesignPage(this.page);
         if (!root || !reading.ok) return;

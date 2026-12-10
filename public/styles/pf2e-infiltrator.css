@@ -973,18 +973,9 @@
     margin-bottom: 0.25rem;
 }
 
-.pf2e-infiltrator .editor-feasibility:empty {
-    display: none;
-}
-
 .pf2e-infiltrator .editor-feasibility {
     padding-top: 0.5rem;
     border-top: 1px solid var(--color-border);
-}
-
-/* The New design button in the Journal sidebar sits with core's create buttons. */
-.pf2e-infiltrator-new-design {
-    flex: 1 1 100%;
 }
 
 /* What the players see now: each shown card with a small Hide button inside its tag. */

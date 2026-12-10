@@ -1,9 +1,7 @@
-import { type Edit, type EditResult, applyEdit, blankDesign } from '../rules/editing';
+import { type Edit, type EditResult, applyEdit } from '../rules/editing';
 import { designJsonSchema } from '../rules/schema/design';
 import { designUpdate } from './design-update';
 import { designWrites, readDesignPage } from './design';
-import { localize } from './i18n';
-import { PAGE_TYPES } from './page-types';
 import { mayWrite } from './permissions';
 import { type StoredFieldKind, storedFieldKinds } from './stored-fields';
 
@@ -42,15 +40,4 @@ export async function commitDesignEdit(
         });
         return updated ? result : undefined;
     });
-}
-
-/** A new design journal, GM only like every design, holding the rules' blank design. Gives its design page. */
-export async function createDesign(name: string): Promise<JournalEntryPage | undefined> {
-    if (!mayWrite()) return undefined;
-    const entry = await foundry.documents.JournalEntry.implementation.create({
-        name,
-        ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE },
-        pages: [{ name: localize('Editor.Design.Label'), type: PAGE_TYPES.design, system: blankDesign() }],
-    });
-    return entry?.pages.find(({ type }) => type === PAGE_TYPES.design);
 }

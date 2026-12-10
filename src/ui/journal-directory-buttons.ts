@@ -1,5 +1,6 @@
 import { infiltratorApi } from '../api/api';
 import { localize } from '../foundry/i18n';
+import { newDesign } from './editor/new-design';
 import { openSubsystemsImport } from './subsystems-import/dialog';
 
 type JournalEntry = foundry.documents.JournalEntry;
@@ -13,10 +14,11 @@ interface HeaderButton {
 }
 
 /**
- * The module's buttons beside Create Entry, GMs only: a new design from the starter, and an import from PF2e
- * Subsystems. The design editor adds its own "New design" action elsewhere.
+ * The module's buttons beside Create Entry, GMs only: a blank design opened in the editor, a new design from the
+ * starter, and an import from PF2e Subsystems.
  */
 const BUTTONS: HeaderButton[] = [
+    { marker: 'pf2eInfiltratorNewDesign', icon: 'fa-file-circle-plus', label: 'Editor.Ui.NewDesign', run: newDesign },
     { marker: 'pf2eInfiltratorStarter', icon: 'fa-user-secret', label: 'Starter.Button', run: createAndOpenStarter },
     {
         marker: 'pf2eInfiltratorSubsystemsImport',

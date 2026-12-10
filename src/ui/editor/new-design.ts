@@ -1,48 +1,27 @@
-import { createDesign } from '../../foundry/design-edits';
+import { infiltratorApi } from '../../api/api';
 import { localize } from '../../foundry/i18n';
+import { PAGE_TYPES } from '../../foundry/page-types';
+import { blankDesign } from '../../rules/editing';
 import { askText } from './dialogs';
 
-const NEW_DESIGN = 'Editor.Ui.NewDesign';
-const BUTTON_CLASS = 'pf2e-infiltrator-new-design';
-
-/** Asks for a name, creates a blank design journal with it, and opens its design in edit mode. */
-async function newDesign(): Promise<void> {
+/**
+ * Asks for a name, creates a design journal holding the rules' blank design through the one path that creates
+ * design journals (the API's, which imports it with Foundry's own `importFromJSON`), and opens its design in edit
+ * mode: a page's own sheet is its edit mode (`journal-entry-page-sheet.mjs`, `mode: "edit"`).
+ */
+export async function newDesign(): Promise<void> {
     const name = await askText({
-        title: localize(`${NEW_DESIGN}.Title`),
+        title: localize('Editor.Ui.NewDesign'),
         label: localize('Editor.Ui.Name.Label'),
-        value: localize(`${NEW_DESIGN}.Default`),
+        value: localize('Api.NewDesignName'),
     });
     if (name === undefined) return;
-    const page = await createDesign(name);
-    // A page's own sheet is its edit mode (`journal-entry-page-sheet.mjs`, `mode: "edit"`).
-    if (page) await page.sheet.render({ force: true });
-}
-
-function newDesignButton(): HTMLButtonElement {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = BUTTON_CLASS;
-    const icon = document.createElement('i');
-    icon.className = 'fa-solid fa-user-secret';
-    icon.inert = true;
-    const label = document.createElement('span');
-    label.textContent = localize(`${NEW_DESIGN}.Button`);
-    button.append(icon, label);
-    button.addEventListener('click', () => void newDesign());
-    return button;
-}
-
-/**
- * A "New design" button beside core's create buttons in the Journal sidebar, for GMs. The hook runs after every
- * render of the directory (`client/applications/api/application.mjs`, `render` hook of `_onRender`), and a render of
- * its header replaces the header's buttons, so the button is put back whenever it is missing
- * (`templates/sidebar/directory/header.hbs`, `.header-actions`).
- */
-export function registerNewDesign(): void {
-    Hooks.on('renderJournalDirectory', (_app, element) => {
-        if (!game.user.isGM) return;
-        const actions = element.querySelector('.header-actions');
-        if (!actions || actions.querySelector(`.${BUTTON_CLASS}`)) return;
-        actions.append(newDesignButton());
-    });
+    try {
+        const { journalId } = await infiltratorApi().createDesignJournal(blankDesign(), { name });
+        const page = game.journal.get(journalId)?.pages.find(({ type }) => type === PAGE_TYPES.design);
+        if (page) await page.sheet.render({ force: true });
+    } catch (error) {
+        console.error(error);
+        ui.notifications.error(error instanceof Error ? error.message : localize('Editor.Ui.NotSaved'));
+    }
 }
