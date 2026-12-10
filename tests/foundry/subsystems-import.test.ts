@@ -9,7 +9,7 @@ import {
     readExport,
 } from '../../src/foundry/subsystems-import';
 import { convertSubsystemsExport } from '../../src/rules/subsystems-import';
-import { NOTE_CODES, noteGroups, parsedExport } from '../../src/foundry/subsystems-notes';
+import { NOTE_CODES, NOTE_WORD_KEYS, noteGroups, parsedExport } from '../../src/foundry/subsystems-notes';
 import { language, stubLanguage } from '../ui/language-stub';
 
 // The journal import needs Foundry; the parts tested here do not.
@@ -56,6 +56,20 @@ describe('the notes the import shows', () => {
 });
 
 describe('the import strings', () => {
+    it('have every key a note looks up beyond its own line', () => {
+        const keys = [
+            ...Object.values(NOTE_WORD_KEYS.grantBasis),
+            ...Object.values(NOTE_WORD_KEYS.grantKind),
+            ...Object.values(NOTE_WORD_KEYS.field),
+            NOTE_WORD_KEYS.none,
+        ];
+        const lookUp = (key: string) =>
+            key
+                .split('.')
+                .reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], language.PF2EInfiltrator);
+        expect(keys.filter((key) => typeof lookUp(key) !== 'string')).toEqual([]);
+    });
+
     it('word and title every note code', () => {
         expect(NOTE_CODES.filter((code) => typeof strings.Note[code] !== 'string')).toEqual([]);
         expect(NOTE_CODES.filter((code) => typeof strings.NoteTitle[code] !== 'string')).toEqual([]);
@@ -85,6 +99,13 @@ describe('the journal an import creates, and its errors', () => {
         expect(html).not.toMatch(/<(?!\/?(p|h2|h3|ul|li)>)/);
         const lines = noteGroups(event.design, event.notes).flatMap(({ lines }) => lines.map(noteText));
         expect(lines.every((line) => !/{\w+}/.test(line))).toBe(true);
+    });
+
+    it('words the degrees of a complication without a check by their names', () => {
+        const [group] = noteGroups(event.design, [
+            { code: 'resultsWithoutCheck', elementId: 'nowhere', data: { degrees: ['success', 'criticalFailure'] } },
+        ]);
+        expect(noteText(group.lines[0])).toContain('Success, Critical failure');
     });
 
     it('words a file that is not an export, and one with no infiltration', () => {

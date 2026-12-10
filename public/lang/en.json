@@ -585,7 +585,7 @@
             "ComplicationsExpected": "Complications the estimate expects the run to reach:",
             "ComplicationLine": "{name}: checks {checks}, AP {ap}",
             "FinishWithout": "Without Edge Points: {ap} AP expected",
-            "FinishWith": "With {edgePoints} Edge Points: {ap} AP expected",
+            "FinishWith": "With Edge Points ({edgePoints}): {ap} AP expected",
             "FinishBand": "Expected to finish in {band}.",
             "FinishBelowTrack": "Expected to finish below the first threshold.",
             "ReachesFailAt": "The expected AP reaches the failure point.",

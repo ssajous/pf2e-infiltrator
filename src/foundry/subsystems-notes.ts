@@ -52,7 +52,7 @@ const rank = (code: NoteCode): number => {
 };
 
 /** A value that fills a placeholder: a language key to look up, or a value as it is. */
-export type Word = { key: string } | { text: string | number };
+export type Word = { key: string } | { keys: string[] } | { text: string | number };
 
 export interface NoteLine {
     /** The note's language key under `Import.Note`. */
@@ -71,10 +71,33 @@ export interface NoteGroup {
 const text = (value: string | number): Word => ({ text: value });
 const list = (values: (string | number)[]): Word => ({ text: values.join(', ') });
 const degree = (value: string): Word => ({ key: `Degree.${value}` });
+const degrees = (values: string[]): Word => ({ keys: values.map((value) => `Degree.${value}`) });
 
-/** An Edge Point kind the converter grants, or none. */
-const grantKind = (kind: string | null): Word =>
-    kind === null ? { key: 'Import.NoGrant' } : { key: `GmView.EdgePoints.Kind.${kind}` };
+type NoteData<Code extends NoteCode> = Extract<ConversionNote, { code: Code }>['data'];
+
+/**
+ * The language keys the notes look up beyond their own lines, typed over every value the converter can give, so a
+ * new value fails to compile until it has a key; the coverage test reads them from here.
+ */
+export const NOTE_WORD_KEYS = {
+    grantBasis: {
+        coreActivity: 'Import.GrantBasis.coreActivity',
+        shownDegree: 'Import.GrantBasis.shownDegree',
+    } satisfies Record<NoteData<'edgePointGrantInferred'>['basis'], string>,
+    grantKind: {
+        good: 'GmView.EdgePoints.Kind.good',
+        dud: 'GmView.EdgePoints.Kind.dud',
+        cursed: 'GmView.EdgePoints.Kind.cursed',
+        none: 'Import.NoGrant',
+    } satisfies Record<NonNullable<NoteData<'edgePointGrantInferred'>['kind']> | 'none', string>,
+    field: {
+        premise: 'Import.Field.premise',
+        gmNotes: 'Import.Field.gmNotes',
+        background: 'Import.Field.background',
+        description: 'Import.Field.description',
+    } satisfies Record<NoteData<'textNotCarried'>['field'], string>,
+    none: 'Import.None',
+};
 
 /** The placeholders of a note: its data as words, lists joined, degrees and kinds by their language keys. */
 function wordsOf(note: ConversionNote): Record<string, Word> {
@@ -82,8 +105,8 @@ function wordsOf(note: ConversionNote): Record<string, Word> {
         case 'edgePointGrantInferred':
             return {
                 degree: degree(note.data.degree),
-                kind: grantKind(note.data.kind),
-                basis: { key: `Import.GrantBasis.${note.data.basis}` },
+                kind: { key: NOTE_WORD_KEYS.grantKind[note.data.kind ?? 'none'] },
+                basis: { key: NOTE_WORD_KEYS.grantBasis[note.data.basis] },
             };
         case 'apCountedByCoreResult':
             return {
@@ -92,17 +115,17 @@ function wordsOf(note: ConversionNote): Record<string, Word> {
                 coreAp: text(note.data.coreAp),
             };
         case 'resultsWithoutCheck':
-            return { degrees: list(note.data.degrees) };
+            return { degrees: degrees(note.data.degrees) };
         case 'failAtFromHighestBreakpoint':
             return {
                 breakpoint: text(note.data.breakpoint),
                 failAt: text(note.data.failAt),
-                dcIncrease: note.data.dcIncrease === null ? { key: 'Import.None' } : text(note.data.dcIncrease),
+                dcIncrease: note.data.dcIncrease === null ? { key: NOTE_WORD_KEYS.none } : text(note.data.dcIncrease),
             };
         case 'dcAdjustmentChosen':
             return { option: text(note.data.option), chosen: text(note.data.chosen), choices: list(note.data.choices) };
         case 'textNotCarried':
-            return { field: { key: `Import.Field.${note.data.field}` }, text: text(note.data.text) };
+            return { field: { key: NOTE_WORD_KEYS.field[note.data.field] }, text: text(note.data.text) };
         case 'liveProgressIgnored':
             return {
                 awarenessPoints: text(note.data.awarenessPoints),
@@ -152,7 +175,7 @@ export function noteGroups(design: Design, notes: ConversionNote[]): NoteGroup[]
 }
 
 const assumedFirst = ({ words }: NoteLine): number =>
-    'key' in words.basis && words.basis.key.endsWith('shownDegree') ? 0 : 1;
+    'key' in words.basis && words.basis.key === NOTE_WORD_KEYS.grantBasis.shownDegree ? 0 : 1;
 
 /** Text pasted into the dialog, read as JSON. Text that is not JSON never reaches the converter. */
 export function parsedExport(text: string): { ok: true; raw: unknown } | { ok: false } {

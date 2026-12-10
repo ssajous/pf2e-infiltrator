@@ -158,6 +158,10 @@ export const bandProblem = (design: Design, band: string): ApiProblem | undefine
 export const memberProblem = (members: PartyMember[], pc: string | undefined): ApiProblem | undefined =>
     pc === undefined || members.some(({ id }) => id === pc) ? undefined : problem('notInParty', { id: pc });
 
+/** Whether the event is already undone, or already not, as an undo call asks: then there is nothing to write. */
+export const isAlreadyAsAsked = (state: RunState, eventId: string, undone: boolean): boolean =>
+    (state.log.find(({ event }) => event.id === eventId)?.event.undone ?? false) === undone;
+
 export const eventProblem = (state: RunState, eventId: string): ApiProblem | undefined =>
     state.log.some(({ event }) => event.id === eventId) ? undefined : problem('unknownEvent', { id: eventId });
 

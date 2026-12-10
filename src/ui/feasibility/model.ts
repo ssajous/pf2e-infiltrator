@@ -2,7 +2,7 @@
 // a number of Edge Points. Every number and every list comes from the rules' estimate (`estimateFeasibility`); this
 // file only rounds, names and orders them, so the panel states no rule of its own.
 import { type FeasibilityInputs, INPUT_BOUNDS, estimateFor } from '../../foundry/feasibility-inputs';
-import type { FeasibilityEstimate, Finish } from '../../rules/feasibility';
+import type { ExpectedAp, FeasibilityEstimate, Finish } from '../../rules/feasibility';
 import type { Design } from '../../rules/schema/design';
 
 const oneDecimal = (value: number): number => Math.round(value * 10) / 10;
@@ -53,7 +53,21 @@ export interface FeasibilityPanel {
     estimate: FeasibilityEstimate;
 }
 
-const AP_SOURCES = ['fromChecks', 'fromClock', 'fromStart', 'complications', 'total'] as const;
+/**
+ * The order the panel lists the expected AP in, the total last. Typed over every source the estimate gives, so a new
+ * one fails to compile until it has a place here (and a string, which the coverage test checks).
+ */
+const AP_ORDER: Record<keyof ExpectedAp, number> = {
+    fromChecks: 0,
+    fromClock: 1,
+    fromStart: 2,
+    complications: 3,
+    total: 4,
+};
+const AP_SOURCES = (Object.keys(AP_ORDER) as (keyof ExpectedAp)[]).sort((a, b) => AP_ORDER[a] - AP_ORDER[b]);
+
+/** Rates of IP and AP a check, rounded as every rate the panel shows is. */
+const rates = ({ ip, ap }: { ip: number; ap: number }) => ({ ip: twoDecimals(ip), ap: twoDecimals(ap) });
 
 function finishModel(design: Design, finish: Finish): FinishModel {
     const bandName = (id: string) => design.awareness.bands.find((band) => band.id === id)?.name ?? id;
@@ -116,14 +130,10 @@ export function feasibilityPanelModel(
         finishes: finishes.map((finish) => finishModel(design, finish)),
         guide: {
             levelDc: assumptions.levelDc,
-            ratesAtLevelDc: assumptions.ratesAtLevelDc,
-            rateShiftPerTwoDc: assumptions.rateShiftPerTwoDc,
+            ratesAtLevelDc: rates(assumptions.ratesAtLevelDc),
+            rateShiftPerTwoDc: twoDecimals(assumptions.rateShiftPerTwoDc),
             apPerEdgePoint: assumptions.apPerEdgePoint,
-            ratesByDcOffset: assumptions.ratesByDcOffset.map(({ dcOffset, ip, ap }) => ({
-                dcOffset,
-                ip: twoDecimals(ip),
-                ap: twoDecimals(ap),
-            })),
+            ratesByDcOffset: assumptions.ratesByDcOffset.map(({ dcOffset, ...rate }) => ({ dcOffset, ...rates(rate) })),
             thresholdTargets: {
                 first: assumptions.thresholdTargets.first,
                 second: assumptions.thresholdTargets.second,

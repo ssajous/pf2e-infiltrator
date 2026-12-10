@@ -15,7 +15,11 @@ const HTML_FORMAT = 1;
 /** Source text comes from another module's file: Foundry's own escape makes it safe in the notes page. */
 const escapeHTML = (value: string): string => foundry.utils.escapeHTML(value);
 
-const wordOf = (word: Word): string => ('key' in word ? localize(word.key) : String(word.text));
+function wordOf(word: Word): string {
+    if ('key' in word) return localize(word.key);
+    if ('keys' in word) return word.keys.map((key) => localize(key)).join(', ');
+    return String(word.text);
+}
 
 /** One note as a line of text: the element it is about, then what the converter says about it. */
 export function noteText({ code, element, words }: NoteLine): string {

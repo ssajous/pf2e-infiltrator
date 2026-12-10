@@ -63,6 +63,7 @@ import {
     eventProblem,
     grantSchema,
     groupProblem,
+    isAlreadyAsAsked,
     isProblem,
     memberProblem,
     OPTIONS,
@@ -397,8 +398,7 @@ const api: InfiltratorApi = {
         const { page, view } = runAt(run);
         refuseIf(eventProblem(view.state, eventId));
         // Already as asked: nothing to write, and Foundry would answer an empty update with nothing.
-        const event = view.state.log.find((entry) => entry.event.id === eventId)?.event;
-        if ((event?.undone ?? false) === undone) return { changed: false };
+        if (isAlreadyAsAsked(view.state, eventId, undone)) return { changed: false };
         if (!(await setUndone(page, eventId, undone))) fail('notAppended');
         return { changed: true };
     },
@@ -476,7 +476,10 @@ function feasibilitySourceOf(design: unknown) {
     const inputs = defaultInputs(foundParty(world));
     if (typeof design === 'string') {
         const reading = readDesign(design);
-        return { design: reading.ok ? reading.design : fail('unknownDesign', { id: design }), inputs };
+        if (reading.ok) return { design: reading.design, inputs };
+        // A design journal whose design breaks the schema is refused with its errors, as checkDesign reports them.
+        if (reading.problem === 'invalid') return invalid(withMessages(reading.errors));
+        return fail('unknownDesign', { id: design });
     }
     const parsed = parseDesign(migrateDesign(designSourceOf(design).design));
     return { design: parsed.ok ? parsed.design : invalid(withMessages(parsed.errors)), inputs };

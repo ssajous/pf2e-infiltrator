@@ -290,10 +290,15 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
     /** The success and failure banners the GM opened, so a re-render (any change to the run) keeps them open. */
     readonly openBanners = new Set<string>();
 
+    /** Banners already listened to: a partial render leaves a banner in place, and it needs no second listener. */
+    readonly #bannersHeard = new WeakSet<HTMLDetailsElement>();
+
     #keepBannersOpen(): void {
         for (const banner of this.element.querySelectorAll<HTMLDetailsElement>('details[data-banner]')) {
             const kind = banner.dataset.banner ?? '';
             banner.open = this.openBanners.has(kind);
+            if (this.#bannersHeard.has(banner)) continue;
+            this.#bannersHeard.add(banner);
             banner.addEventListener('toggle', () => {
                 if (banner.open) this.openBanners.add(kind);
                 else this.openBanners.delete(kind);
