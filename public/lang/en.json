@@ -133,7 +133,11 @@
                     "complicationResolved": "{complication} resolved",
                     "opportunityResult": "{opportunity} attempted",
                     "preparationResult": "{degree} on {activity}",
-                    "timerStart": "{timer} started"
+                    "timerStart": "{timer} started",
+                    "applyOptionEffect": "Option effects applied on {target}",
+                    "complicationGroupResolved": "{complication} resolved: {successes} of {rollers} succeeded",
+                    "timerEffectsApplied": "{timer} effects applied",
+                    "timerDismissed": "{timer} dismissed"
                 }
             }
         },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RunState } from '../../src/rules/reducer/state';
-import type { Card } from '../../src/rules/schema/card';
+import type { CardSubject } from '../../src/rules/schema/card';
 import { type GmViewInput, logModel, objectivesModel, statusModel } from '../../src/ui/gm-view/model';
 import { design, twoOptions } from '../rules/helpers';
 import { reduce } from '../../src/rules/reducer';
@@ -70,7 +70,7 @@ describe('objectivesModel', () => {
         expect(inside).toMatchObject({ id: 'inside', name: 'Get inside', hidden: false, complete: false });
         expect(inside.obstacles.map(({ id, status, ip, need }) => ({ id, status, ip, need }))).toEqual([
             { id: 'door', status: 'open', ip: 1, need: 2 },
-            { id: 'wall', status: 'locked', ip: 1, need: 1 },
+            { id: 'wall', status: 'locked', ip: undefined, need: 1 },
         ]);
         expect(secret).toMatchObject({ hidden: true, obstacles: [] });
     });
@@ -93,8 +93,16 @@ describe('objectivesModel', () => {
         expect(inside.obstacles[0]).toMatchObject({ individual: false, pcs: [] });
     });
 
+    it('holds back the controls of an individual obstacle until a party member is picked', () => {
+        const needsPc = (pickedPcs: Map<string, string>) =>
+            objectivesModel(input(state, { pickedPcs }))[0].obstacles.map((obstacle) => obstacle.needsPc);
+        expect(needsPc(new Map())).toEqual([false, true]);
+        expect(needsPc(new Map([['wall', 'pc1']]))).toEqual([false, false]);
+        expect(needsPc(new Map([['wall', 'someone-who-left']]))).toEqual([false, true]);
+    });
+
     it('marks the obstacles whose card players can see', () => {
-        const shown: Card[] = [{ kind: 'obstacle', id: 'wall' }];
+        const shown: CardSubject[] = [{ kind: 'obstacle', id: 'wall' }];
         const [inside] = objectivesModel(input(state, { shown }));
         expect(inside.obstacles.map(({ shown: isShown }) => isShown)).toEqual([false, true]);
     });

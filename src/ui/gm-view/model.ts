@@ -3,7 +3,7 @@
 import { type ElementMappers, mapElements } from '../../rules/elements';
 import type { PartyMember } from '../../rules/party';
 import type { LogEntry, ObstacleState, RunState } from '../../rules/reducer/state';
-import type { Card } from '../../rules/schema/card';
+import type { CardSubject } from '../../rules/schema/card';
 import type { Design } from '../../rules/schema/design';
 import type { ApPool } from '../../rules/schema/effects';
 import type { EventKind } from '../../rules/schema/events';
@@ -17,7 +17,7 @@ export interface GmViewInput {
     members: PartyMember[];
     partyFound: boolean;
     /** The cards players can see now. */
-    shown: Card[];
+    shown: CardSubject[];
     /** The PC the GM picked on each individual obstacle, by obstacle id. */
     pickedPcs: ReadonlyMap<string, string>;
 }
@@ -87,11 +87,18 @@ export interface ObstacleRow {
     status: ObstacleState['status'];
     /** For an obstacle locked behind an earlier one, that obstacle's name. */
     lockedAfter?: string;
-    ip: number;
+    /** The group's pool. Absent for an individual obstacle, whose IP is each PC's, in `pcs`. */
+    ip?: number;
+    /** The IP it needs: from the pool, or from each PC on an individual obstacle. */
     need: number;
     individual: boolean;
     /** For an individual obstacle, each PC and whether they are done. */
     pcs: PcChip[];
+    /**
+     * An individual obstacle's results and IP belong to one PC, and the rules ignore them without one, so its
+     * controls wait until a party member is picked.
+     */
+    needsPc: boolean;
     shown: boolean;
 }
 
@@ -109,13 +116,14 @@ export interface ObjectiveRow {
 function obstacleRow(input: GmViewInput, obstacle: Obstacle, name: (id: string) => string): ObstacleRow {
     const state = input.state.obstacles[obstacle.id];
     const picked = input.pickedPcs.get(obstacle.id);
-    const individual = obstacle.scope === 'individual';
+    const individual = state.scope === 'individual';
+    const pickedMember = input.members.some(({ id }) => id === picked);
     return {
         id: obstacle.id,
         name: obstacle.name,
         status: state.status,
         ...(state.lock?.by === 'order' && { lockedAfter: name(state.lock.after) }),
-        ip: state.ip,
+        ...(state.ip !== undefined && { ip: state.ip }),
         need: state.need,
         individual,
         pcs: individual
@@ -127,6 +135,7 @@ function obstacleRow(input: GmViewInput, obstacle: Obstacle, name: (id: string) 
                   picked: id === picked,
               }))
             : [],
+        needsPc: individual && !pickedMember,
         shown: input.shown.some((card) => card.kind === 'obstacle' && card.id === obstacle.id),
     };
 }
