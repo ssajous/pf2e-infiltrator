@@ -59,7 +59,6 @@ describe('event constructors', () => {
         ['end round', events.endRoundEvent(stamp), { kind: 'endRound' }],
         ['clock pause', events.clockPauseEvent(stamp, true), { kind: 'clockPause', paused: true }],
         ['AP reason', events.apReasonEvent(stamp, 'fight'), { kind: 'apReason', reason: 'fight' }],
-        ['jump to the next band', events.jumpEvent(stamp), { kind: 'jump' }],
         ['jump to a named band', events.jumpEvent(stamp, 'roused'), { kind: 'jump', band: 'roused' }],
         [
             'flag change',

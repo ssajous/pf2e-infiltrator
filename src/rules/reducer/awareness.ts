@@ -65,8 +65,13 @@ export function changeAp(replay: Replay, pool: ApPool, amount: number): void {
     setAp(replay, pool, ledger.ap[pool] - Math.min(-amount, room, ledger.ap[pool]));
 }
 
+// Any jump that moves the total counts toward one jump per encounter, whoever made it. That count only tells the GM
+// when the jump button should ask first; it never holds a jump back.
 function raiseTotalApTo(replay: Replay, total: number): void {
-    changeAp(replay, 'visible', Math.max(0, total - totalAp(replay.ledger)));
+    const { ledger } = replay;
+    if (total <= totalAp(ledger)) return;
+    changeAp(replay, 'visible', total - totalAp(ledger));
+    ledger.jumpedThisRound = true;
 }
 
 /** Adds the visible AP that brings the total to the start of the next band. Does nothing in the last band. */

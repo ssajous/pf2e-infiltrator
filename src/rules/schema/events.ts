@@ -62,8 +62,11 @@ const eventKinds = {
     endRound: {},
     clockPause: { paused: z.boolean() },
     apReason: { reason: idSchema },
-    /** To the named band, or to the next band when none is named. */
-    jump: { band: idSchema.optional() },
+    /**
+     * The GM jumps to a band. The band is always named, so that the jump lands where its button said it would
+     * whatever is undone before it.
+     */
+    jump: { band: idSchema },
     flagChange: { flag: idSchema, value: z.boolean() },
     /**
      * Applies the `onSuccess` effects of one option of an obstacle on their own, for a success whose result did not

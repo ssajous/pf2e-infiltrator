@@ -34,7 +34,10 @@ export interface TrackStep extends TrackThreshold {
 export interface JumpState {
     /** Where the jump button goes and the visible AP it adds. Absent in the last band. */
     target?: { band: string; ap: number };
-    /** With one jump per encounter on: a jump has already been made this round, so the next one asks first. */
+    /**
+     * With one jump per encounter on: a jump, by the GM or by an effect, has already moved the total this round, so
+     * the jump button should ask first. It informs the button only: a jump in the log always applies.
+     */
     needsConfirmation: boolean;
 }
 

@@ -61,7 +61,6 @@ describe('parseRun', () => {
         [{ kind: 'endRound' }],
         [{ kind: 'clockPause', paused: true }],
         [{ kind: 'apReason', reason: 'fight' }],
-        [{ kind: 'jump' }],
         [{ kind: 'jump', band: 'roused' }],
         [{ kind: 'flagChange', flag: 'warned', value: true }],
         [
@@ -113,6 +112,10 @@ describe('parseRun', () => {
         const [error] = errorsOf(runInput({ [id]: { ...stamp, id, kind: 'endRound' } }));
         expect(error.path.slice(0, 2)).toEqual(['log', id]);
         expect(JSON.stringify(error)).not.toMatch(/message|Invalid/);
+    });
+
+    it('rejects a jump that names no band', () => {
+        expect(errorsOf(runInput({ e1: { ...stamp, kind: 'jump' } }))[0].path).toEqual(['log', 'e1', 'band']);
     });
 
     it('rejects a group resolution with a negative count', () => {

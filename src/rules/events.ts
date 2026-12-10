@@ -55,8 +55,8 @@ export const clockPauseEvent = (stamp: EventStamp, paused: boolean) => event('cl
 
 export const apReasonEvent = (stamp: EventStamp, reason: string) => event('apReason', stamp, { reason });
 
-/** A jump to the named band, or to the next band when none is named. */
-export const jumpEvent = (stamp: EventStamp, band?: string) => event('jump', stamp, { band });
+/** A jump to the start of the band named, which is the band the GM's jump button showed. */
+export const jumpEvent = (stamp: EventStamp, band: string) => event('jump', stamp, { band });
 
 export const flagChangeEvent = (stamp: EventStamp, flag: string, value: boolean) =>
     event('flagChange', stamp, { flag, value });

@@ -1,7 +1,7 @@
 import { CORE_RESULTS, isSuccess } from '../core-results';
 import { byKind } from '../kinds';
 import type { EventOf, LogEvent, Phase } from '../schema/events';
-import { adjustApByHand, changeAp, jumpToBand, jumpToNextBand, totalAp } from './awareness';
+import { adjustApByHand, changeAp, jumpToBand } from './awareness';
 import { clockAmount } from './clock';
 import { applyEffects } from './effects';
 import { grantByEvent } from './edge-points';
@@ -106,15 +106,6 @@ function apReason({ reason: id }: EventOf<'apReason'>, replay: Replay): void {
     }
 }
 
-// Only a jump the GM makes counts toward one jump per encounter, and only when it moved the total: a jump made by
-// an effect is the design's doing, and a jump with nowhere to go has no effect at all.
-function jump({ band }: EventOf<'jump'>, replay: Replay): void {
-    const before = totalAp(replay.ledger);
-    if (band === undefined) jumpToNextBand(replay);
-    else jumpToBand(replay, band);
-    if (totalAp(replay.ledger) > before) replay.ledger.jumpedThisRound = true;
-}
-
 // The opportunity itself is not replayed yet. Its use is noted, so that a fight can make it available again.
 function opportunityResult({ opportunity }: EventOf<'opportunityResult'>, replay: Replay): void {
     replay.ledger.fightSinceLastUse.set(opportunity, false);
@@ -160,7 +151,7 @@ export const applyEvent = byKind<LogEvent, [replay: Replay], void>({
     endRound,
     clockPause,
     apReason,
-    jump,
+    jump: ({ band }, replay) => jumpToBand(replay, band),
     flagChange: ({ flag, value }, replay) => setFlag(replay, flag, value),
     applyOptionEffect,
     edgePointGrant: (event, replay) => grantByEvent(replay, event),

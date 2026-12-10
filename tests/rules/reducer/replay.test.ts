@@ -289,7 +289,7 @@ describe('reduce as a pure function', () => {
         apReason('noise'),
         endRound(),
         flagChange('warned', true),
-        jump(),
+        jump('uneasy'),
     ];
 
     function deepFreeze<Value>(value: Value): Value {
