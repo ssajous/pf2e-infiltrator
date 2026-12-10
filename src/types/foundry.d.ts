@@ -30,6 +30,8 @@ interface ApplicationOptions {
     form?: { submitOnChange?: boolean; closeOnSubmit?: boolean };
     /** Page sheets only: classes added to the page's element inside the journal (`journal-entry-page-sheet.mjs`). */
     viewClasses?: string[];
+    /** Document sheets only: the level a user needs to see it (`client/applications/api/document-sheet.mjs`). */
+    viewPermission?: OwnershipLevel;
 }
 
 /** `client/applications/_types.mjs`, ApplicationRenderOptions. */

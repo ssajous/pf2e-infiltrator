@@ -20,13 +20,22 @@ export function isDesignJournal(entry: JournalEntry): boolean {
     return designModelOf(entry) !== undefined;
 }
 
-export function readDesignOf(entry: JournalEntry): DesignReading {
-    const model = designModelOf(entry);
+function readModel(model: DesignPageModel | undefined, entry: JournalEntry): DesignReading {
     if (!model) return { ok: false, problem: 'pageMissing' };
     const parsed = model.parsed;
     return parsed.ok
         ? { ok: true, design: parsed.design, entry }
         : { ok: false, problem: 'invalid', errors: parsed.errors };
+}
+
+export function readDesignOf(entry: JournalEntry): DesignReading {
+    return readModel(designModelOf(entry), entry);
+}
+
+/** The design on one design page, for its own sheet. */
+export function readDesignPage(page: foundry.documents.JournalEntryPage): DesignReading {
+    const model = page.system instanceof DesignPageModel ? page.system : undefined;
+    return page.parent ? readModel(model, page.parent) : { ok: false, problem: 'journalMissing' };
 }
 
 /** The design a run plays, read from the design journal by its id. */

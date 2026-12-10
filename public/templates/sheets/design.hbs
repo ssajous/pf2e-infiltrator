@@ -1,30 +1,30 @@
-<div class='journal-page-content'>
-    {{#if errors}}
-        <h2>{{localize 'PF2EInfiltrator.Design.Invalid'}}</h2>
-        <ul class='design-errors'>
+<div class="journal-page-content">
+    {{#if invalid}}
+        <h2>{{localize "PF2EInfiltrator.Design.Invalid"}}</h2>
+        <ul class="design-errors">
             {{#each errors}}<li>{{this}}</li>{{/each}}
         </ul>
     {{else}}
-        <h2>{{name}}</h2>
-        <ul class='design-summary'>
-            <li>{{localize 'PF2EInfiltrator.Design.Objectives'}}: {{summary.objectives}}</li>
-            <li>{{localize 'PF2EInfiltrator.Design.Obstacles'}}: {{summary.obstacles}}</li>
-            <li>{{localize 'PF2EInfiltrator.Design.Complications'}}: {{summary.complications}}</li>
-            <li>{{localize 'PF2EInfiltrator.Design.Opportunities'}}: {{summary.opportunities}}</li>
-            <li>{{localize 'PF2EInfiltrator.Design.StartOptions'}}: {{summary.startOptions}}</li>
-            <li>{{localize 'PF2EInfiltrator.Design.Activities'}}: {{summary.activities}}</li>
+        <h2>{{title}}</h2>
+        <ul class="design-summary">
+            <li>{{localize "PF2EInfiltrator.Design.Objectives"}}: {{summary.objectives}}</li>
+            <li>{{localize "PF2EInfiltrator.Design.Obstacles"}}: {{summary.obstacles}}</li>
+            <li>{{localize "PF2EInfiltrator.Design.Complications"}}: {{summary.complications}}</li>
+            <li>{{localize "PF2EInfiltrator.Design.Opportunities"}}: {{summary.opportunities}}</li>
+            <li>{{localize "PF2EInfiltrator.Design.StartOptions"}}: {{summary.startOptions}}</li>
+            <li>{{localize "PF2EInfiltrator.Design.Activities"}}: {{summary.activities}}</li>
         </ul>
-        <h3>{{localize 'PF2EInfiltrator.Design.Warnings'}}</h3>
+        <h3>{{localize "PF2EInfiltrator.Design.Warnings"}}</h3>
         {{#if warnings.length}}
-            <ul class='design-warnings'>
+            <ul class="design-warnings">
                 {{#each warnings}}<li>{{this}}</li>{{/each}}
             </ul>
         {{else}}
-            <p>{{localize 'PF2EInfiltrator.Design.NoWarnings'}}</p>
+            <p>{{localize "PF2EInfiltrator.Design.NoWarnings"}}</p>
         {{/if}}
         {{#if canStart}}
-            <button type='button' data-action='pf2eInfiltratorStartRun'>{{localize
-                    'PF2EInfiltrator.Design.StartRun'
+            <button type="button" data-action="pf2eInfiltratorStartRun">{{localize
+                    "PF2EInfiltrator.Design.StartRun"
                 }}</button>
         {{/if}}
     {{/if}}

@@ -7,6 +7,8 @@ export class RunPageSheet extends foundry.applications.sheets.journal.JournalEnt
     static override DEFAULT_OPTIONS: ApplicationOptions = {
         classes: [MODULE_ID],
         viewClasses: [`${MODULE_ID}-run`],
+        // Only owners, in practice GMs, see the run page: players never see the log.
+        viewPermission: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER,
         actions: { pf2eInfiltratorOpenGmView: RunPageSheet.#openGmView },
     };
 
