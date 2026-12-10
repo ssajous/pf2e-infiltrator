@@ -1,6 +1,6 @@
 import { resolveScaled } from '../scaled';
 import type { Obstacle } from '../schema/obstacles';
-import { type CheckCost, type EstimateContext, checkCost } from './cost';
+import { type CheckCost, type EstimateContext, checkCost, withinNeed } from './cost';
 
 export interface ObstacleEstimate extends CheckCost {
     obstacle: string;
@@ -10,8 +10,8 @@ export interface ObstacleEstimate extends CheckCost {
     ipPerEarner: number;
     /**
      * dc-guide.md section 4, "Checks needed": a group obstacle of N IP takes about N / IP-a-check checks, shared by
-     * the party; an individual one takes that for every PC. A 1 IP obstacle comes out at the guide's own figures for
-     * it (1.4 checks at the level DC, 1.25 at 2 below, 1.7 at 2 above), so it needs no rule of its own.
+     * the party; an individual one takes that for every PC. Within 6 of the level DC a 1 IP obstacle comes out at
+     * the guide's own figures for it (1.4 checks at the level DC, 1.25 at 2 below, 1.7 at 2 above).
      */
     checks: number;
 }
@@ -20,7 +20,7 @@ export function obstacleEstimate(obstacle: Obstacle, context: EstimateContext): 
     const partySize = context.party.members.length;
     const earners = obstacle.scope === 'individual' ? partySize : 1;
     const ipPerEarner = resolveScaled(obstacle.ip, partySize);
-    const cost = checkCost(obstacle.options, context);
+    const cost = withinNeed(checkCost(obstacle.options, context), ipPerEarner);
     const checks = (earners * ipPerEarner) / cost.rates.ip;
     return { obstacle: obstacle.id, scope: obstacle.scope, ...cost, earners, ipPerEarner, checks };
 }

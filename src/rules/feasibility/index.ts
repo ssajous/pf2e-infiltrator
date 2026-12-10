@@ -7,7 +7,7 @@ import type { Party } from '../party';
 import type { Design } from '../schema/design';
 import { clockAp } from './clock';
 import { type ComplicationEstimate, complicationEstimate } from './complications';
-import { type EstimateContext, startOfRunFacts } from './cost';
+import { type CheckCost, type EstimateContext, startOfRunFacts } from './cost';
 import { type Finish, finish } from './finish';
 import { type ObjectiveEstimate, objectiveEstimate } from './objectives';
 import { type ObstacleEstimate, obstacleEstimate } from './obstacles';
@@ -17,6 +17,7 @@ export type { ComplicationEstimate } from './complications';
 export type { Finish, ThresholdReading } from './finish';
 export type { ObjectiveEstimate } from './objectives';
 export type { ObstacleEstimate } from './obstacles';
+export type { CheckCost, CostBasis } from './cost';
 export type { CheckRates } from './rates';
 
 /** dc-guide.md section 4, "Expected AP at the finish": "- about 1 per Edge Point since each EP erases a failure". */
@@ -44,6 +45,31 @@ const NOT_MODELLED = [
     'complicationRounds',
 ] as const;
 
+/**
+ * The estimate's own simplifications, where the guide gives no arithmetic but the estimate needs a number. Each is
+ * named where it is applied, so the panel can tell guide arithmetic from this module's choices.
+ */
+const OWN_RULES = [
+    /** A flat check counts for no DC: no DC table calibrates it (`cost.ts`). */
+    'flatChecksLeftOut',
+    /** A Lore or a Strike is read only when an element offers no skill, Perception, save or action (`cost.ts`). */
+    'loreAndStrikeOnlyWithoutOtherOptions',
+    /** An option closed when the run begins is not read (`cost.ts`). */
+    'closedOptionsLeftOut',
+    /** No DC is read further from the level DC than the widest DC adjustment, nor a rate below 0 (`rates.ts`). */
+    'dcOffsetWithinAdjustmentTable',
+    /** A check never earns more IP than the obstacle needs: the guide's note on 1 IP obstacles, made general. */
+    'noMoreIpThanNeeded',
+    /** Where the completion lets the party choose, it takes the obstacles that cost fewest checks (`objectives.ts`). */
+    'cheapestObstaclesFirst',
+    /** A complication counts in full when the expected AP or rounds reach a trigger, else not at all. */
+    'complicationsAtReachedTriggers',
+    /** A complication takes its IP's checks, or one check, or one a PC, as its rollers say (`complications.ts`). */
+    'complicationChecksByRollers',
+    /** Edge Points take off no more AP than failed checks are expected to add (`index.ts`). */
+    'edgePointsEraseOnlyFailures',
+] as const;
+
 export interface FeasibilityOptions {
     /** The start option the run begins with: its starting AP is added and the objectives it skips cost nothing. */
     startOption?: string;
@@ -65,11 +91,12 @@ export interface FeasibilityAssumptions {
     levelDc: number;
     ratesAtLevelDc: CheckRates;
     rateShiftPerTwoDc: number;
-    /** The rates used: one entry for each DC offset an obstacle, or a complication with a check, was read at. */
+    /** The rates used: one entry for each DC offset of an obstacle counted or an expected complication with a check. */
     ratesByDcOffset: ({ dcOffset: number } & CheckRates)[];
     apPerEdgePoint: number;
     thresholdTargets: typeof THRESHOLD_TARGETS;
     notModelled: readonly (typeof NOT_MODELLED)[number][];
+    ownRules: readonly (typeof OWN_RULES)[number][];
 }
 
 export interface FeasibilityEstimate {
@@ -89,12 +116,28 @@ export interface FeasibilityEstimate {
 
 const sum = (numbers: number[]): number => numbers.reduce((total, number) => total + number, 0);
 
-function ratesByDcOffset(read: { dcOffset: number; rates: CheckRates }[]): FeasibilityAssumptions['ratesByDcOffset'] {
+function ratesByDcOffset(read: CheckCost[]): FeasibilityAssumptions['ratesByDcOffset'] {
     const byOffset = new Map(read.map(({ dcOffset, rates }) => [dcOffset, { dcOffset, ...rates }]));
     return [...byOffset.values()].sort((first, second) => first.dcOffset - second.dcOffset);
 }
 
-/** An Edge Point erases a failure, so together they never take off more AP than failed checks are expected to add. */
+/** The obstacles the objectives counted, and the expected complications that take a check. */
+function ratesRead(
+    obstacles: ObstacleEstimate[],
+    objectives: ObjectiveEstimate[],
+    complications: ComplicationEstimate[],
+): CheckCost[] {
+    const counted = new Set(objectives.flatMap((objective) => objective.obstacles));
+    return [
+        ...obstacles.filter(({ obstacle }) => counted.has(obstacle)),
+        ...complications.filter(({ expected, checks }) => expected && checks > 0),
+    ];
+}
+
+/**
+ * The estimate's own rule (`edgePointsEraseOnlyFailures`): an Edge Point erases a failure, so together they never
+ * take off more AP than failed checks are expected to add.
+ */
 const edgePointReduction = (edgePoints: number, ap: ExpectedAp): number =>
     Math.min(edgePoints * AP_PER_EDGE_POINT, ap.fromChecks + ap.complications);
 
@@ -143,10 +186,11 @@ export function estimateFeasibility(
             levelDc: levelDc(party.level),
             ratesAtLevelDc: RATES_AT_LEVEL_DC,
             rateShiftPerTwoDc: RATE_SHIFT_PER_TWO_DC,
-            ratesByDcOffset: ratesByDcOffset([...obstacles, ...complications.filter(({ checks }) => checks > 0)]),
+            ratesByDcOffset: ratesByDcOffset(ratesRead(obstacles, objectives, complications)),
             apPerEdgePoint: AP_PER_EDGE_POINT,
             thresholdTargets: THRESHOLD_TARGETS,
             notModelled: NOT_MODELLED,
+            ownRules: OWN_RULES,
         },
     };
 }

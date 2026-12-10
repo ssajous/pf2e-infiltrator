@@ -1,5 +1,5 @@
 import { thresholdTrack } from '../awareness';
-import type { ConditionFacts } from '../conditions';
+import { type ConditionFacts, evaluateCondition } from '../conditions';
 import { resolveDc } from '../dc';
 import { levelDc } from '../dc-table';
 import type { Party } from '../party';
@@ -41,28 +41,65 @@ export function startOfRunFacts(design: Design, start: StartOption | undefined, 
     };
 }
 
+/**
+ * What the DC was read from: the best-fit option, a Lore or Strike for want of anything else, or the level-based DC
+ * when no option counts.
+ */
+export type CostBasis = 'bestFit' | 'loreOrStrike' | 'levelDc';
+
 /** The DC the estimate reads an element at, how far that is from the level-based DC, and the rates there. */
 export interface CheckCost {
     dc: number;
     dcOffset: number;
     rates: CheckRates;
+    basis: CostBasis;
 }
 
-// A flat check is not on the ladder of DCs the guide's rates are calibrated on, so it never counts as the best fit. A
-// Strike against an Armor Class is: published infiltrations set it on the same ladder (dc-guide.md section 2, point 4).
-const OFF_THE_LADDER: ReadonlySet<CheckOption['roll']['kind']> = new Set(['flat']);
+type RollKind = CheckOption['roll']['kind'];
+
+// dc-guide.md section 4 reads a check at the best-fit skill. A Lore sits apart, at Best minus 2, and is one PC's at
+// most (section 2, point 3); a Strike's Armor Class is not a DC of the ladder (section 2, point 4 only lists it as a
+// way in). The estimate's own rules (`loreAndStrikeOnlyWithoutOtherOptions`, `flatChecksLeftOut`): it reads them only
+// when the element offers nothing else, and never a flat check, which no DC table calibrates.
+const BEST_FIT_KINDS: ReadonlySet<RollKind> = new Set(['skill', 'perception', 'save', 'action']);
+const FALLBACK_KINDS: ReadonlySet<RollKind> = new Set(['lore', 'strike']);
+
+/** The estimate's own rule (`closedOptionsLeftOut`): an option closed when the run begins is one nobody can pick. */
+const isOpen = (option: CheckOption, facts: ConditionFacts): boolean =>
+    option.closedWhen === undefined || !evaluateCondition(option.closedWhen, facts);
+
+function lowestDc(options: CheckOption[], kinds: ReadonlySet<RollKind>, { party, facts }: EstimateContext) {
+    const dcs = options
+        .filter((option) => kinds.has(option.roll.kind) && isOpen(option, facts))
+        .map((option) => resolveDc(option, party, { facts, dcIncrease: 0 }).value);
+    return dcs.length > 0 ? Math.min(...dcs) : undefined;
+}
+
+function readDc(options: CheckOption[], context: EstimateContext): { dc: number; basis: CostBasis } {
+    const bestFit = lowestDc(options, BEST_FIT_KINDS, context);
+    if (bestFit !== undefined) return { dc: bestFit, basis: 'bestFit' };
+    const fallback = lowestDc(options, FALLBACK_KINDS, context);
+    if (fallback !== undefined) return { dc: fallback, basis: 'loreOrStrike' };
+    return { dc: levelDc(context.party.level), basis: 'levelDc' };
+}
 
 /**
  * dc-guide.md section 4: "use the DC the party will most often pick (usually the best-fit skill, since players choose
- * their strongest option)". That is the lowest DC among the options, before any Awareness DC increase. With no
- * option on the ladder, the estimate reads the level-based DC.
+ * their strongest option)". That is the lowest DC among the open skill, Perception, save and action options, before
+ * any Awareness DC increase.
  */
-export function checkCost(options: CheckOption[], { party, facts }: EstimateContext): CheckCost {
-    const partyLevelDc = levelDc(party.level);
-    const dcs = options
-        .filter(({ roll }) => !OFF_THE_LADDER.has(roll.kind))
-        .map((option) => resolveDc(option, party, { facts, dcIncrease: 0 }).value);
-    const dc = dcs.length > 0 ? Math.min(...dcs) : partyLevelDc;
-    const dcOffset = dc - partyLevelDc;
-    return { dc, dcOffset, rates: checkRates(dcOffset) };
+export function checkCost(options: CheckOption[], context: EstimateContext): CheckCost {
+    const { dc, basis } = readDc(options, context);
+    const dcOffset = dc - levelDc(context.party.level);
+    return { dc, dcOffset, rates: checkRates(dcOffset), basis };
+}
+
+/**
+ * The estimate's own rule (`noMoreIpThanNeeded`), from the guide's note on 1 IP obstacles: "a critical success can't
+ * earn more than the obstacle needs". One check never earns an earner more IP than the obstacle or complication needs
+ * of them, however easy the DC.
+ */
+export function withinNeed(cost: CheckCost, need: number): CheckCost {
+    if (need <= 0 || cost.rates.ip <= need) return cost;
+    return { ...cost, rates: { ...cost.rates, ip: need } };
 }

@@ -107,16 +107,70 @@ describe('estimateFeasibility reproduces the guide', () => {
                 { ...obstacle('luck', 2), options: [flat('one', 5), flat('two', 11)] },
             ],
         });
-        expect(result.obstacles.map(({ dcOffset }) => dcOffset)).toEqual([2, 0]);
+        expect(result.obstacles.map(({ dcOffset, basis }) => ({ dcOffset, basis }))).toEqual([
+            { dcOffset: 2, basis: 'bestFit' },
+            { dcOffset: 0, basis: 'levelDc' },
+        ]);
     });
 
-    it('reads a Strike against an Armor Class on the same ladder as a DC', () => {
+    it('reads a Lore or a Strike only when the obstacle offers no skill, Perception or save', () => {
         const strike = optionInput('hit', { roll: { kind: 'strike' }, dc: { kind: 'fixed', value: 18 } });
-        const result = estimate({
-            objectives: [objective('o', ['chain'])],
-            obstacles: [{ ...obstacle('chain', 2), options: [strike, ...options('hard')] }],
+        const lore = optionInput('know', {
+            roll: { kind: 'lore', name: 'Lock Lore' },
+            dc: { kind: 'level', adjustment: 'easy' },
         });
-        expect(result.obstacles[0]).toMatchObject({ dc: 18, dcOffset: -1 });
+        const save = optionInput('brace', { roll: { kind: 'save', save: 'fortitude' } });
+        const perception = optionInput('look', { roll: { kind: 'perception' } });
+        const result = estimate({
+            objectives: [objective('o', ['chain', 'lock', 'gap', 'hall', 'only-lore'])],
+            obstacles: [
+                { ...obstacle('chain', 2), options: [strike, ...options('hard')] },
+                { ...obstacle('lock', 2), options: [lore, save] },
+                { ...obstacle('gap', 2), options: [lore, perception] },
+                { ...obstacle('hall', 2), options: [strike, lore] },
+                { ...obstacle('only-lore', 2), options: [lore] },
+            ],
+        });
+        expect(result.obstacles.map(({ dcOffset, basis }) => ({ dcOffset, basis }))).toEqual([
+            { dcOffset: 2, basis: 'bestFit' },
+            { dcOffset: 0, basis: 'bestFit' },
+            { dcOffset: 0, basis: 'bestFit' },
+            { dcOffset: -2, basis: 'loreOrStrike' },
+            { dcOffset: -2, basis: 'loreOrStrike' },
+        ]);
+    });
+
+    it('leaves out an option that is closed when the run begins', () => {
+        const closed = optionInput('easy', {
+            dc: { kind: 'level', adjustment: 'easy' },
+            closedWhen: { kind: 'flag', flag: 'barred', value: true },
+        });
+        const parts = (initial: boolean): Parts => ({
+            flags: [{ id: 'barred', label: 'Barred', initial }],
+            objectives: [objective('o', ['door'])],
+            obstacles: [{ ...obstacle('door', 2), options: [closed, ...options('hard')] }],
+        });
+        expect(estimate(parts(true)).obstacles[0].dcOffset).toBe(2);
+        expect(estimate(parts(false)).obstacles[0].dcOffset).toBe(-2);
+    });
+
+    it('never lets one check earn more IP than the obstacle needs', () => {
+        const easy = (id: string, ip: number, scope: 'group' | 'individual') => ({
+            ...obstacle(id, ip, scope),
+            options: [
+                optionInput('trivial', { dc: { kind: 'fixed', value: 5 } }),
+                optionInput('also', { dc: { kind: 'fixed', value: 5 } }),
+            ],
+        });
+        const result = estimate({
+            objectives: [objective('o', ['step', 'stair'])],
+            obstacles: [easy('step', 1, 'individual'), easy('stair', 2, 'group')],
+        });
+        // 14 below the level DC, read at the widest offset (-10): 1.2 IP a check, but a 1 IP obstacle takes one.
+        expect(result.obstacles[0].rates.ip).toBe(1);
+        expect(result.obstacles[0].checks).toBeCloseTo(4);
+        expect(result.obstacles[1].rates.ip).toBeCloseTo(1.2);
+        expect(result.obstacles[1].checks).toBeCloseTo(2 / 1.2);
     });
 });
 
@@ -367,6 +421,29 @@ describe('estimateFeasibility states its assumptions as data', () => {
         expect(result.assumptions.notModelled).toEqual(
             expect.arrayContaining(['aid', 'awarenessDcIncrease', 'authoredEffects', 'requirements']),
         );
+        expect(result.assumptions.ownRules).toEqual([
+            'flatChecksLeftOut',
+            'loreAndStrikeOnlyWithoutOtherOptions',
+            'closedOptionsLeftOut',
+            'dcOffsetWithinAdjustmentTable',
+            'noMoreIpThanNeeded',
+            'cheapestObstaclesFirst',
+            'complicationsAtReachedTriggers',
+            'complicationChecksByRollers',
+            'edgePointsEraseOnlyFailures',
+        ]);
+    });
+
+    it('lists only the rates of the obstacles it counted', () => {
+        const result = estimate({
+            objectives: [objective('two', ['door', 'easy-door', 'hard-door'], { kind: 'pickN', count: 2 })],
+            obstacles: [
+                obstacle('door', 2),
+                obstacle('easy-door', 2, 'group', 'easy'),
+                obstacle('hard-door', 2, 'group', 'hard'),
+            ],
+        });
+        expect(result.assumptions.ratesByDcOffset.map(({ dcOffset }) => dcOffset)).toEqual([-2, 0]);
     });
 });
 
@@ -405,14 +482,14 @@ describe('estimateFeasibility of the example design', () => {
         return parsed.design;
     };
 
-    // By hand at level 4 (DC 19). Getting inside: the coal chute's easy Lore option, 1 / 0.8 checks a PC. The ledger:
-    // the required strongroom door (3 IP, best option standard) is 3 / 0.7 checks, then the cheapest IP left: the
-    // counting floor's easy option (0.8 IP a check, its flat check left out), then the cellar grate, whose Strike
-    // against AC 18 is 1 below the level DC (0.75).
+    // By hand at level 4 (DC 19). Getting inside: every entry's best skill is at the level DC (the coal chute's Lore
+    // is left out), 1 / 0.7 checks a PC. The ledger: the required strongroom door (3 IP, best skill standard) is
+    // 3 / 0.7 checks, then the fastest IP left: the counting floor's easy Deception (0.8 IP a check, its flat check
+    // left out), then the night clerks at the level DC (0.7; the cellar grate's Strike is left out, so it ties).
     it.each([
-        [4, 4 * 1.25, 3 / 0.7 + 2 / 0.8],
-        [5, 5 * 1.25, 3 / 0.7 + 2 / 0.8 + 1 / 0.75],
-        [6, 6 * 1.25, 3 / 0.7 + 2 / 0.8 + 2 / 0.75],
+        [4, 4 / 0.7, 3 / 0.7 + 2 / 0.8],
+        [5, 5 / 0.7, 3 / 0.7 + 2 / 0.8 + 1 / 0.7],
+        [6, 6 / 0.7, 3 / 0.7 + 2 / 0.8 + 2 / 0.7],
     ])('for %i PCs', (size, getInside, reachTheLedger) => {
         const result = estimateFeasibility(example(), party(size));
         expect(objectiveOf(result, 'get-inside').checks).toBeCloseTo(getInside);
@@ -422,15 +499,19 @@ describe('estimateFeasibility of the example design', () => {
         expect(result.withoutEdgePoints.failAt.ap).toBe(16);
     });
 
-    it('for 4 PCs, expects the run to finish Uneasy with the first two complications seen', () => {
+    it('for 4 PCs, expects the run to finish Roused, with three complications seen', () => {
         const result = estimateFeasibility(example(), party(4));
-        // 5 x 0.35 + (3 / 0.7) x 0.45 + 2.5 x 0.35 from checks, plus about 2.95 rounds of the clock: 7.5.
-        expect(result.ap.fromChecks + result.ap.fromClock).toBeCloseTo(7.5);
+        const checks = 4 / 0.7 + 3 / 0.7 + 2 / 0.8;
+        const fromChecks = (4 / 0.7) * 0.45 + (3 / 0.7) * 0.45 + 2.5 * 0.35;
+        expect(result.ap.fromChecks).toBeCloseTo(fromChecks);
+        expect(result.ap.fromClock).toBeCloseTo(checks / 4);
+        // Past 7 AP the porter and the lamps have come; past round 3 the patrol, which every PC rolls against.
         expect(result.complications.filter(({ expected }) => expected).map(({ complication }) => complication)).toEqual(
-            ['curious-porter', 'lamps-relit'],
+            ['curious-porter', 'lamps-relit', 'watch-patrol'],
         );
-        expect(result.ap.total).toBeCloseTo(7.95);
-        expect(result.withoutEdgePoints).toMatchObject({ band: 'uneasy', reachesFailAt: false });
+        expect(result.ap.complications).toBeCloseTo(0.45 + 4 * 0.45);
+        expect(result.ap.total).toBeCloseTo(fromChecks + checks / 4 + 0.45 + 4 * 0.45);
+        expect(result.withoutEdgePoints).toMatchObject({ band: 'roused', reachesFailAt: false });
     });
 
     it('adds the starting AP of the house on edge', () => {

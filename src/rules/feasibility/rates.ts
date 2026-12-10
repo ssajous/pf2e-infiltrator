@@ -16,9 +16,10 @@ export const RATE_SHIFT_PER_TWO_DC = 0.1;
 
 const RATE_SHIFT_PER_DC = RATE_SHIFT_PER_TWO_DC / 2;
 
-// Not from the guide: its shift is a straight line, which past a point gives a party no IP at all or AP below zero.
-// The estimate reads no DC further from the level-based DC than the widest adjustment of the DC table, and no rate
-// below zero.
+// The estimate's own rule (`dcOffsetWithinAdjustmentTable`), not the guide's: the guide's shift is a straight line,
+// which far enough from the level DC gives no IP at all or AP below zero. The estimate reads no DC further from the
+// level-based DC than the widest adjustment of the DC table, and no rate below zero. More than about 6 under the level
+// DC the IP rate passes 1, which only an obstacle of 2 IP or more can use (see `withinNeed`).
 const WIDEST_DC_OFFSET = Math.max(...Object.values(DC_ADJUSTMENTS).map(Math.abs));
 
 const notBelowZero = (rate: number): number => Math.max(rate, 0);

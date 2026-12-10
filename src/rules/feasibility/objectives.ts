@@ -18,9 +18,9 @@ interface Tally {
 const inFull = (obstacles: ObstacleEstimate[]): CountedChecks[] =>
     obstacles.map((obstacle) => ({ obstacle, checks: obstacle.checks }));
 
-// Where the completion lets the party choose, the estimate assumes it takes the obstacles that cost it fewest checks.
-// The guide reads each obstacle at the option the players are likely to pick, their strongest (dc-guide.md section
-// 4); taking the cheapest obstacles is the same assumption one step up, and is the estimate's own.
+// The estimate's own rule (`cheapestObstaclesFirst`): where the completion lets the party choose, it takes the
+// obstacles that cost it fewest checks. The guide reads each obstacle at the option the players are likely to pick,
+// their strongest (dc-guide.md section 4); taking the cheapest obstacles is the same assumption one step up.
 const fewestChecksFirst = (obstacles: ObstacleEstimate[]): ObstacleEstimate[] =>
     [...obstacles].sort((first, second) => first.checks - second.checks);
 
