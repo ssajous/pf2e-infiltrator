@@ -398,7 +398,14 @@
             "CancelTimerHint": "Stop this timer before it fires",
             "StaleControl": "That control was out of date, so nothing was done. The view has been drawn again: try once more.",
             "StartTimerByHand": "Start a timer",
-            "StartTimer": "Start"
+            "StartTimer": "Start",
+            "Results": {
+                "Summary": "What each result says and does",
+                "Automatic": "Automatic result",
+                "Players": "Players:",
+                "Effects": "Effects:",
+                "Applied": "What this result says"
+            }
         },
         "Card": {
             "Roll": "Roll",

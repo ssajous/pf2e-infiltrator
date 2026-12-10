@@ -3,6 +3,9 @@ import type { Opportunity } from '../../../rules/schema/opportunities';
 import type { GmViewInput } from './input';
 import { type OptionRow, optionRows } from './options';
 import { type ShowControl, showControl } from './show';
+import { nameLookup } from './names';
+import { type ResultLine, authoredResults, resultTips } from './results';
+import type { Degree } from '../../../rules/schema/common';
 
 interface OpportunityRow {
     id: string;
@@ -20,11 +23,15 @@ interface OpportunityRow {
     /** Not available now: its result buttons stay live but look subdued. */
     subdued: boolean;
     show: ShowControl;
+    /** Its authored results, for the GM to read before pressing one, and what each degree button applies. */
+    authored: ResultLine[];
+    tips: Partial<Record<Degree, string>>;
 }
 
 /** Opportunities in the design's order, with whether each can be used now and why not. */
 export function opportunitiesModel(input: GmViewInput): OpportunityRow[] {
     const { design, state } = input;
+    const name = nameLookup(input);
     return design.opportunities.map((opportunity) => {
         const { available, unavailable, timesUsed, options } = state.opportunities[opportunity.id];
         return {
@@ -40,6 +47,8 @@ export function opportunitiesModel(input: GmViewInput): OpportunityRow[] {
             options: optionRows(opportunity.options, options),
             automatic: opportunity.options.length === 0,
             show: showControl(input, { kind: 'opportunity', id: opportunity.id }),
+            authored: authoredResults(opportunity, name),
+            tips: resultTips(opportunity),
         };
     });
 }

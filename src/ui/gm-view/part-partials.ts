@@ -4,8 +4,8 @@
  */
 export const PART_PARTIALS = {
     strip: ['track', 'shown-cards'],
-    left: ['objective', 'obstacle', 'options', 'degrees', 'opportunity', 'show'],
-    right: ['attention', 'options', 'degrees', 'edge-points', 'log', 'show'],
-    preparation: ['options', 'degrees', 'show', 'shown-cards'],
+    left: ['objective', 'obstacle', 'options', 'degrees', 'opportunity', 'show', 'results'],
+    right: ['attention', 'options', 'degrees', 'edge-points', 'log', 'show', 'results'],
+    preparation: ['options', 'degrees', 'show', 'shown-cards', 'results'],
     estimate: [],
 } as const;

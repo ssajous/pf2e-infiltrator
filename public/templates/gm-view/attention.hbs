@@ -33,14 +33,15 @@
                 <button type="button" data-action="resolveComplication" data-complication="{{id}}">{{localize "PF2EInfiltrator.GmView.ApplyAutomatic"}}</button>
             {{else if group}}
                 <select data-choice="successes" data-key="{{id}}" aria-label="{{localize "PF2EInfiltrator.GmView.Successes"}}">
-                    {{#each group.counts}}<option value="{{this}}" {{#if (eq this ../group.selected)}}selected{{/if}}>{{this}}</option>{{/each}}
+                    {{#each group.counts}}<option value="{{this}}" {{#if (eq this ../group.selected)}}selected{{/if}}
+            {{> "modules/pf2e-infiltrator/templates/gm-view/results.hbs"}}>{{this}}</option>{{/each}}
                 </select>
                 <span class="gm-label">{{localize "PF2EInfiltrator.GmView.OfRollers" rollers=group.rollers}}</span>
                 <button type="button" data-action="resolveGroup" data-complication="{{id}}" data-rollers="{{group.rollers}}" {{#unless group.rollers}}disabled{{/unless}}>{{localize "PF2EInfiltrator.GmView.Resolve"}}</button>
             {{else if takesResults}}
-                {{> "modules/pf2e-infiltrator/templates/gm-view/degrees.hbs" action="complicationResult" idKey="complication" id=id pc=pc}}
+                {{> "modules/pf2e-infiltrator/templates/gm-view/degrees.hbs" action="complicationResult" idKey="complication" id=id pc=pc tips=tips}}
             {{else}}
-                {{> "modules/pf2e-infiltrator/templates/gm-view/degrees.hbs" action="resolveComplication" idKey="complication" id=id pc=pc disabled=needsPc needsPc=needsPc rollers=rollers}}
+                {{> "modules/pf2e-infiltrator/templates/gm-view/degrees.hbs" action="resolveComplication" idKey="complication" id=id pc=pc disabled=needsPc needsPc=needsPc rollers=rollers tips=tips}}
             {{/if}}
         </div>
     </div>

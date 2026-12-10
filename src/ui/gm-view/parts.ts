@@ -18,6 +18,7 @@ import { hasActedModel } from './models/party';
 import { preparationModel } from './models/preparation';
 import { shownCardsModel } from './models/show';
 import { stripModel } from './models/strip';
+import type { ResultLine } from './models/results';
 import { logLine, word, wordAll } from './wording';
 
 /** The four result buttons. Each degree has its own icon as well as its words, so that colour is never the only cue. */
@@ -30,6 +31,14 @@ const DEGREE_ICONS = {
 
 const degrees = () =>
     degreeSchema.options.map((degree) => ({ degree, label: localize(`Degree.${degree}`), icon: DEGREE_ICONS[degree] }));
+
+/** An element's authored results, worded for the expandable list under it. */
+const authoredText = (lines: ResultLine[]) =>
+    lines.map((line) => ({
+        ...line,
+        label: line.degree ? localize(`Degree.${line.degree}`) : localize('GmView.Results.Automatic'),
+        effectsText: wordAll('Effect', line.effects),
+    }));
 
 const withRolled = (options: OptionRow[]) =>
     options.map((option) => ({ ...option, rolled: rollLabel(option.roll), dcLabel: targetLabel(option.roll) }));
@@ -56,6 +65,7 @@ async function leftContext(input: GmViewInput): Promise<ApplicationRenderContext
                 objective.obstacles.map(async (obstacle) => ({
                     ...obstacle,
                     options: withRolled(obstacle.options),
+                    authored: authoredText(obstacle.authored),
                     pending: obstacle.pending.map((owed) => ({
                         ...owed,
                         effectsText: wordAll('Effect', owed.effects),
@@ -68,13 +78,20 @@ async function leftContext(input: GmViewInput): Promise<ApplicationRenderContext
     const opportunities = opportunitiesModel(input).map((opportunity) => ({
         ...opportunity,
         options: withRolled(opportunity.options),
+        authored: authoredText(opportunity.authored),
     }));
     return { objectives, flags: flagsModel(input), opportunities, degrees: degrees() };
 }
 
 async function rightContext(input: GmViewInput): Promise<ApplicationRenderContext> {
     const attention = attentionModel(input).map((row) => {
-        if (row.kind === 'complication') return { ...row, isComplication: true, options: withRolled(row.options) };
+        if (row.kind === 'complication')
+            return {
+                ...row,
+                isComplication: true,
+                options: withRolled(row.options),
+                authored: authoredText(row.authored),
+            };
         if (row.kind === 'timer') return { ...row, isTimer: true, effectsText: wordAll('Effect', row.effects) };
         return { ...row, isOrphan: true, eventText: word('Event', row.event) };
     });
@@ -113,6 +130,7 @@ async function preparationContext(input: GmViewInput): Promise<ApplicationRender
             ...activity,
             link: await compendiumLink(activity.uuid, activity.name),
             options: withRolled(activity.options),
+            authored: authoredText(activity.authored),
         })),
     );
     return { preparation: { ...preparation, activities }, degrees: degrees(), shownCards: shownCardsModel(input) };
