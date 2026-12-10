@@ -1,0 +1,126 @@
+import { describe, expect, it } from 'vitest';
+import { edgePointsModel, libraryEdgePoint, libraryModel } from '../../../src/ui/gm-view/models/edge-points';
+import { quickCreated } from '../../../src/ui/gm-view/models/quick-create';
+import {
+    adjustAp,
+    edgePointGrant,
+    edgePointHolder,
+    edgePointReveal,
+    edgePointSpend,
+    start,
+} from '../../rules/reducer/helpers';
+import { example, inputOf, run } from './helpers';
+
+const grant = (id: string, holder?: string) => edgePointGrant(libraryEdgePoint({ design: example }, id)!, id, holder);
+
+describe('edgePointsModel', () => {
+    it('shows each held Edge Point with what players see and its truth', () => {
+        const [manifest] = edgePointsModel(inputOf(run(start('quiet-night'), grant('forged-manifest', 'pc2'))));
+        expect(manifest).toMatchObject({
+            name: 'A Forged Manifest',
+            playerText: 'Paperwork for a delivery that never existed.',
+            restriction: 'Only where someone checks papers.',
+            kind: 'good',
+            poisoned: false,
+            gmTruth: 'Good work. It holds up wherever papers are checked.',
+            holderName: 'PC 2',
+            spent: false,
+        });
+        expect(manifest.holders.filter(({ picked }) => picked).map(({ id }) => id)).toEqual(['pc2']);
+    });
+
+    it('says where a restricted Edge Point is meant to be used: open obstacles and waiting complications', () => {
+        const [manifest] = edgePointsModel(
+            inputOf(run(start('quiet-night'), adjustAp('visible', 4), grant('forged-manifest'))),
+        );
+        expect(manifest.usableOn).toEqual(['A Curious Porter', 'The Wharf Door', 'The Night Clerks']);
+    });
+
+    it('offers the follow-up a spent Edge Point suggests, and none for a dud', () => {
+        const state = run(
+            start('quiet-night'),
+            grant('false-floor-plan'),
+            edgePointSpend('e2'),
+            grant('worthless-pass'),
+            edgePointSpend('e4'),
+        );
+        const [cursed, dud] = edgePointsModel(inputOf(state));
+        expect(cursed).toMatchObject({
+            kind: 'cursed',
+            poisoned: true,
+            spent: true,
+            followUp: { degree: 'criticalFailure' },
+        });
+        expect(cursed.followUp?.targets[0]).toEqual({ kind: 'obstacle', id: 'wharf-door', name: 'The Wharf Door' });
+        expect(dud).toMatchObject({ kind: 'dud', spent: true });
+        expect(dud.followUp).toBeUndefined();
+    });
+
+    it('shows a leaky Edge Point cost, a reveal and a new holder', () => {
+        const state = run(
+            start('quiet-night'),
+            grant('chatty-contact'),
+            edgePointHolder('e2', 'pc3'),
+            edgePointReveal('e2', 'holder'),
+        );
+        expect(edgePointsModel(inputOf(state))[0]).toMatchObject({
+            leaks: { amount: 1, when: 'spent' },
+            holderName: 'PC 3',
+            revealedTo: 'holder',
+        });
+    });
+});
+
+describe('libraryModel', () => {
+    it('lists the library to grant from, and a grant copies an entry without its id', () => {
+        expect(libraryModel(inputOf(run())).map(({ id, kind }) => [id, kind])).toEqual([
+            ['dock-pass', 'good'],
+            ['forged-manifest', 'good'],
+            ['worthless-pass', 'dud'],
+            ['false-floor-plan', 'cursed'],
+            ['chatty-contact', 'leaky'],
+        ]);
+        expect(libraryEdgePoint({ design: example }, 'dock-pass')).not.toHaveProperty('id');
+        expect(libraryEdgePoint({ design: example }, 'gone')).toBeUndefined();
+    });
+});
+
+describe('quickCreated', () => {
+    it('needs only a name, and makes a good one from the good button', () => {
+        expect(quickCreated({ name: ' A Key ', playerText: '', save: false }, false)).toEqual({
+            edgePoint: { name: 'A Key', playerText: '', gmTruth: '', kind: 'good' },
+            save: false,
+        });
+    });
+
+    it('makes a cursed one from the poisoned button unless another poison is picked', () => {
+        expect(quickCreated({ name: 'A Key' }, true)?.edgePoint.kind).toBe('cursed');
+        expect(quickCreated({ name: 'A Key', kind: 'dud' }, true)?.edgePoint.kind).toBe('dud');
+        expect(
+            quickCreated({ name: 'A Key', kind: 'leaky', hiddenAp: 2, when: 'gained' }, true)?.edgePoint,
+        ).toMatchObject({
+            kind: 'leaky',
+            hiddenAp: { amount: 2, when: 'gained' },
+        });
+    });
+
+    it('keeps the restriction, the holder and the save choice', () => {
+        expect(quickCreated({ name: 'A Key', restriction: 'Only on doors', holder: 'pc1', save: true }, false)).toEqual(
+            {
+                edgePoint: {
+                    name: 'A Key',
+                    playerText: '',
+                    gmTruth: '',
+                    kind: 'good',
+                    restriction: { text: 'Only on doors', targets: [] },
+                },
+                holder: 'pc1',
+                save: true,
+            },
+        );
+    });
+
+    it('makes nothing without a name', () => {
+        expect(quickCreated({ name: '  ' }, false)).toBeUndefined();
+    });
+});

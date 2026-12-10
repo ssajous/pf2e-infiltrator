@@ -1,0 +1,107 @@
+import type { ActivityState } from '../../../rules/reducer/state';
+import type { Degree } from '../../../rules/schema/common';
+import type { Activity } from '../../../rules/schema/preparation';
+import { rollsSecret } from '../../../rules/secret';
+import { type GmViewInput, type PcChip, pickedMember } from './input';
+import { type NameOf, nameLookup } from './names';
+import { type OptionRow, optionRows } from './options';
+
+export interface ActivityResultRow {
+    pcName?: string;
+    /** What was really rolled. */
+    degree: Degree;
+    /** What the players are shown. */
+    shown: Degree;
+    faked: boolean;
+}
+
+export interface ActivityRow {
+    id: string;
+    name: string;
+    /** The compendium entry that holds the rules text. */
+    uuid?: string;
+    traits: string[];
+    /** Its rolls are secret checks. */
+    secret: boolean;
+    /** Left off the players' Preparation card. */
+    hidden: boolean;
+    cost: string;
+    requirementText: string;
+    available: boolean;
+    unavailable?: ActivityState['unavailable'];
+    attempts: number;
+    maxAttempts?: number;
+    attemptsLeft?: number;
+    attemptedBy: string[];
+    options: OptionRow[];
+    pcs: PcChip[];
+    results: ActivityResultRow[];
+}
+
+export interface PreparationModel {
+    /** Preparation is over; the tab stays readable. */
+    locked: boolean;
+    days: number;
+    limits: { perPc?: number; perParty?: number };
+    attempts: number;
+    attemptsLeft?: number;
+    pcs: { id: string; name: string; attempts: number; attemptsLeft?: number }[];
+    activities: ActivityRow[];
+    extraDays: { id: string; gmText: string; playerText: string; taken: boolean }[];
+}
+
+function activityRow(input: GmViewInput, activity: Activity, name: NameOf): ActivityRow {
+    const state = input.state.preparation.activities[activity.id];
+    const picked = pickedMember(input.members, input.pickedPcs, activity.id);
+    return {
+        id: activity.id,
+        name: activity.name,
+        ...(activity.uuid && { uuid: activity.uuid }),
+        traits: activity.traits,
+        secret: activity.options.some((option) => rollsSecret(option, activity)),
+        hidden: activity.hidden,
+        cost: activity.cost,
+        requirementText: activity.requirements.text,
+        available: state.available,
+        ...(state.unavailable && { unavailable: state.unavailable }),
+        attempts: state.attempts,
+        ...(activity.maxAttempts !== undefined && { maxAttempts: activity.maxAttempts }),
+        ...(state.attemptsLeft !== undefined && { attemptsLeft: state.attemptsLeft }),
+        attemptedBy: state.attemptedBy.map(name),
+        options: optionRows(activity.options, state.options),
+        pcs: input.members.map(({ id, name: pcName }) => ({ id, name: pcName, picked: id === picked })),
+        results: state.results.map(({ pc, degree, shown }) => ({
+            ...(pc !== undefined && { pcName: name(pc) }),
+            degree,
+            shown,
+            faked: degree !== shown,
+        })),
+    };
+}
+
+/** The Preparation tab: the activities, the limits, the extra days, and whether preparation is over. */
+export function preparationModel(input: GmViewInput): PreparationModel {
+    const { design, state, members } = input;
+    const { preparation } = state;
+    const name = nameLookup(input);
+    return {
+        locked: preparation.locked,
+        days: preparation.days,
+        limits: design.preparation.limits,
+        attempts: preparation.attempts,
+        ...(preparation.attemptsLeft !== undefined && { attemptsLeft: preparation.attemptsLeft }),
+        pcs: members.map(({ id, name: pcName }) => ({
+            id,
+            name: pcName,
+            attempts: preparation.pcs[id]?.attempts ?? 0,
+            ...(preparation.pcs[id]?.attemptsLeft !== undefined && { attemptsLeft: preparation.pcs[id].attemptsLeft }),
+        })),
+        activities: design.preparation.activities.map((activity) => activityRow(input, activity, name)),
+        extraDays: design.preparation.extraDays.map(({ id, gmText, playerText }) => ({
+            id,
+            gmText,
+            playerText,
+            taken: preparation.extraDays[id]?.taken ?? false,
+        })),
+    };
+}
