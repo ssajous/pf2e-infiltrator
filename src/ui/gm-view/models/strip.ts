@@ -35,7 +35,7 @@ export interface Outcome {
     succeeded?: { gmText: string; bandText: string };
 }
 
-interface StripModel {
+export interface StripModel {
     round: number;
     /** What one round is in the fiction (the design's `round`), or '' when the design does not say. */
     roundLength: string;

@@ -1119,3 +1119,47 @@
     border: 1px solid var(--color-border, currentColor);
     border-radius: 4px;
 }
+
+/* The command bar's compact track: visible AP solid, hidden AP hatched (so colour is not the only cue), a tick per band. */
+.pf2e-infiltrator .gm-meter {
+    position: relative;
+    display: inline-block;
+    width: 8rem;
+    height: 0.7rem;
+    border: 1px solid var(--color-border);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.pf2e-infiltrator .gm-meter-visible,
+.pf2e-infiltrator .gm-meter-hidden {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+}
+
+.pf2e-infiltrator .gm-meter-visible {
+    left: 0;
+    background: var(--color-text-accent);
+}
+
+.pf2e-infiltrator .gm-meter-hidden {
+    background: repeating-linear-gradient(45deg, var(--color-text-accent) 0 2px, transparent 2px 4px);
+}
+
+.pf2e-infiltrator .gm-meter-tick {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--color-text-primary);
+}
+
+/* A party chip's status shows in its words and icon; the border only echoes it. */
+.pf2e-infiltrator .gm-pc.is-held {
+    border-color: var(--color-level-warning);
+}
+
+.pf2e-infiltrator .gm-pc.is-acted {
+    color: var(--color-text-subtle);
+}

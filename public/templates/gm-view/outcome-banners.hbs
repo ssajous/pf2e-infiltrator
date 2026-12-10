@@ -1,0 +1,12 @@
+{{#if strip.outcome.failed}}
+    <details class="gm-outcome is-failed" data-banner="failed">
+        <summary><i class="fa-solid fa-triangle-exclamation"></i> <strong>{{localize "PF2EInfiltrator.GmView.Failed"}}</strong></summary>
+        {{strip.outcome.failed.gmText}}
+    </details>
+{{/if}}
+{{#if strip.outcome.succeeded}}
+    <details class="gm-outcome is-succeeded" data-banner="succeeded">
+        <summary><i class="fa-solid fa-flag-checkered"></i> <strong>{{localize "PF2EInfiltrator.GmView.Succeeded"}}</strong></summary>
+        {{strip.outcome.succeeded.gmText}} {{strip.outcome.succeeded.bandText}}
+    </details>
+{{/if}}

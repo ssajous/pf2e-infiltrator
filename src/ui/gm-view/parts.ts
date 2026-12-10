@@ -6,6 +6,7 @@ import { apPoolSchema } from '../../rules/schema/effects';
 import { namedWarningMessages } from '../design-messages';
 import { rollLabel, targetLabel } from '../roll-labels';
 import { activeTimers, attentionModel, idleTimerChoices, triggerChoices } from './models/attention';
+import { apMeterModel } from './models/ap-meter';
 import { designCheckModel } from './models/design-check';
 import type { GmViewInput } from './models/input';
 import { logModel, remindersModel } from './models/log';
@@ -16,9 +17,10 @@ import { edgePointsModel, libraryModel } from './models/edge-points';
 import { improvisedModel } from './models/improvised';
 import { jumpBarModel } from './models/jump-bar';
 import { hasActedModel } from './models/party';
+import { partyBarModel } from './models/party-bar';
 import { preparationModel } from './models/preparation';
 import { shownCardsModel } from './models/show';
-import { stripModel } from './models/strip';
+import { type StripModel, stripModel } from './models/strip';
 import { type ResultLine, plain } from './models/results';
 import type { Degree } from '../../rules/schema/common';
 import { logLine, word, wordAll } from './wording';
@@ -72,14 +74,18 @@ const withRolled = (options: OptionRow[]) =>
 const enrich = (html: string): Promise<string> =>
     html ? foundry.applications.ux.TextEditor.implementation.enrichHTML(html, { secrets: true }) : Promise.resolve('');
 
+/** Each AP pool with its words and count, for the minus and plus buttons. */
+const apPools = ({ ap }: StripModel) =>
+    apPoolSchema.options.map((pool) => ({ pool, label: localize(`GmView.Pool.${pool}`), value: ap[pool] }));
+
 async function stripContext(input: GmViewInput): Promise<ApplicationRenderContext> {
     const strip = stripModel(input);
-    const pools = apPoolSchema.options.map((pool) => ({
-        pool,
-        label: localize(`GmView.Pool.${pool}`),
-        value: strip.ap[pool],
-    }));
-    return { strip, pools, shownCards: shownCardsModel(input) };
+    return { strip, pools: apPools(strip), shownCards: shownCardsModel(input) };
+}
+
+async function commandContext(input: GmViewInput): Promise<ApplicationRenderContext> {
+    const strip = stripModel(input);
+    return { strip, pools: apPools(strip), meter: apMeterModel(strip), party: partyBarModel(input) };
 }
 
 async function leftContext(input: GmViewInput): Promise<ApplicationRenderContext> {
@@ -191,6 +197,7 @@ async function preparationContext(input: GmViewInput): Promise<ApplicationRender
 
 export const PART_CONTEXTS = {
     strip: stripContext,
+    command: commandContext,
     left: leftContext,
     right: rightContext,
     preparation: preparationContext,

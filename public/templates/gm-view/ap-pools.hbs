@@ -1,0 +1,8 @@
+{{#each pools}}
+    <span class="gm-group">
+        <span class="gm-label">{{label}}</span>
+        <button type="button" class="gm-step" data-action="adjustAp" data-pool="{{pool}}" data-amount="-1" aria-label="-1">&minus;</button>
+        <span class="gm-count">{{value}}</span>
+        <button type="button" class="gm-step" data-action="adjustAp" data-pool="{{pool}}" data-amount="1" aria-label="+1">+</button>
+    </span>
+{{/each}}

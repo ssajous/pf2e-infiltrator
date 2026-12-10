@@ -413,6 +413,22 @@
             "PlayersSee": "Players see:",
             "NothingShown": "No cards shown",
             "BlockedBy": "Held up by {complications}",
+            "Party": {
+                "Label": "Party:",
+                "Status": {
+                    "toAct": "To act",
+                    "acted": "Acted",
+                    "held": "Held by {complications}"
+                },
+                "ToActCount": "{count} to act",
+                "New": "New:",
+                "Cards": {
+                    "one": "{count} card",
+                    "other": "{count} cards"
+                },
+                "Manage": "Manage",
+                "OpenAwareness": "Open the Awareness item"
+            },
             "JumpBar": {
                 "Label": "Go to",
                 "attention": "Needs attention",
