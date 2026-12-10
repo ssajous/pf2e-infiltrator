@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { type FormNode, applyEdit, formAt } from '../../../src/rules/editing';
+import { type FormNode, applyEdit, formAt, outlineOf } from '../../../src/rules/editing';
 import { NO_PARTY } from '../../../src/rules/party';
-import { type FieldView, allViews, fieldView, itemTitle } from '../../../src/ui/editor/models/form';
+import { type FieldView, allViews, fieldView, itemTitle, keyedTitle } from '../../../src/ui/editor/models/form';
+import { elementLabels } from '../../../src/ui/element-labels';
 import { contextOf, example, words } from './helpers';
 
 const nodeAt = (path: string): FormNode => {
@@ -100,6 +101,20 @@ describe('fieldView', () => {
         expect(itemTitle(effects.items[1], 1, words)).toBe('Encounter note');
         expect(itemTitle(nodeAt('obstacles.wharf-door'), 0, words)).toBe('The Wharf Door');
         expect(itemTitle(nodeAt('awareness.bands.uneasy.thresholds.uneasy-1'), 0, words)).toBe('uneasy-1');
+    });
+
+    it('calls a keyed item by its name as the design has it now, and an element as the navigation does', () => {
+        const renamed = applyEdit(example, {
+            kind: 'set',
+            path: 'obstacles.wharf-door.name',
+            whateverIsThere: true,
+            value: 'The Doomed Gate',
+        });
+        if (!renamed.ok) expect.fail(JSON.stringify(renamed.errors));
+        const labels = elementLabels(outlineOf(renamed.design), words);
+        const at = (path: string) => formAt(renamed.design, path) as FormNode;
+        expect(keyedTitle(at('obstacles.wharf-door'), labels, words)).toBe('The Doomed Gate');
+        expect(keyedTitle(at('awareness.bands.uneasy.thresholds.uneasy-1'), labels, words)).toBe('Uneasy, from 4 AP');
     });
 
     it('lets an item go only while the list keeps its least number of items', () => {

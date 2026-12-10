@@ -20,11 +20,12 @@ import { NO_PARTY } from '../../rules/party';
 import type { Design } from '../../rules/schema/design';
 import type { IdOwner } from '../../rules/schema/field-meta';
 import { namedWarningMessages } from '../design-messages';
+import { elementLabelsOf } from '../element-labels';
 import { runsOf } from '../refresh';
 import { type ControlEdit, shownValueOf } from './controls';
 import { foundryWords } from './foundry-words';
 import { type WarningLink, warnedIds, warningLinks } from './models/checker';
-import { type FormContext, allViews } from './models/form';
+import { type FormContext, allViews, keyedTitle } from './models/form';
 import { type ImpactModel, impactModel } from './models/impact';
 import { type MainModel, mainModel } from './models/main';
 import { errorMessage, errorsByField, withoutTyping } from './models/messages';
@@ -230,6 +231,13 @@ export class DesignEditor {
                 secrets: true,
             });
         }
+    }
+
+    /** What the keyed item at a path is called in the design as it is stored now. */
+    titleAt(path: FieldPath): string | undefined {
+        const design = this.design;
+        const node = design && formAt(design, path);
+        return node ? keyedTitle(node, elementLabelsOf(design), foundryWords) : undefined;
     }
 
     /** What the last drawing showed at a path, for a button that the outline drew without a form. */

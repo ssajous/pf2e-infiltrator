@@ -369,6 +369,16 @@ export function itemTitle(item: FormNode, position: number, words: EditorWords):
     return words.format(`${UI}.Item`, { position: position + 1 });
 }
 
+/**
+ * What the keyed item at a path is called in a design: as the navigation calls an element (`labels`, by id), else as
+ * the form calls the item. A question about an item, such as a delete confirm, is asked after the GM's earlier
+ * commits are written, so it reads the name from the design as it is then, not from the button's drawing.
+ */
+export function keyedTitle(node: FormNode, labels: ReadonlyMap<string, string>, words: EditorWords): string {
+    const id = ownIdOf(node);
+    return (id !== undefined ? labels.get(id) : undefined) ?? itemTitle(node, 0, words);
+}
+
 /** An element's name or label: the text it cannot be without. */
 function nameOf(item: FormNode): string | undefined {
     const fields = item.control === 'group' || item.control === 'kindSwitch' ? Object.values(item.fields) : [];

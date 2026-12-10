@@ -104,7 +104,7 @@ const remove: EditorAction = async ({ editor }, press) => {
     if (seen === undefined) return;
     const made: Edit = { kind: 'remove', path: pathOf(press), seen };
     if (flagOf(press, 'keyed')) {
-        const name = press.data.title ?? '';
+        const name = editor.titleAt(pathOf(press)) ?? '';
         const impact = editor.impactOf(made);
         const confirmed = await confirmChange({
             title: format(`${UI}.DeleteDialog.Title`, { name }),
