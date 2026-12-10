@@ -30,7 +30,7 @@ import { type ImpactModel, impactModel } from './models/impact';
 import { type MainModel, mainModel } from './models/main';
 import { errorMessage, errorsByField, withoutTyping } from './models/messages';
 import { type NavigationModel, OVERVIEW, namedOwners, navigationModel } from './models/navigation';
-import { OwnEdits, keepsPaths, seenToSend } from './models/own-edits';
+import { OwnEdits, differsOnlyIn, keepsPaths, seenToSend } from './models/own-edits';
 import { type ControlState, carriedData, carryOver, mayRetry } from './models/redraw';
 import { selectionAfter, shownSelection } from './models/selection';
 import { UI } from './models/words';
@@ -358,7 +358,9 @@ export class DesignEditor {
         }
         const { written } = result;
         if (written) {
-            const inPlace = keepsPaths(edit, result.path, written.before);
+            const inPlace =
+                keepsPaths(edit, result.path, written.before) &&
+                differsOnlyIn(written.before, written.after, result.changed);
             this.#own.record({ from: markOf(written.before), to: markOf(written.after), inPlace });
         }
         // Nothing was written, so no update draws the sheet again.

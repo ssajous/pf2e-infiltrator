@@ -26,6 +26,19 @@ export function keepsPaths(edit: Pick<Edit, 'kind' | 'path'>, subject: FieldPath
 }
 
 /**
+ * Whether two designs differ only in the given top-level fields. The design an edit is read back as after its write
+ * can hold another GM's write to another field, made inside the same round trip: the step from before to after is
+ * then not the GM's own alone.
+ */
+export function differsOnlyIn(before: Design, after: Design, fields: readonly string[]): boolean {
+    const keep = new Set(fields);
+    const valueOf = (design: Design, key: string) =>
+        JSON.stringify((design as unknown as Record<string, unknown>)[key]);
+    const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+    return [...keys].every((key) => keep.has(key) || valueOf(before, key) === valueOf(after, key));
+}
+
+/**
  * The edits the GM made in this editor, which tell what a drawing is behind by. What the form saw of an item that
  * a path reaches by position covers the whole item (`seenAt`), so the GM's own commit of one field makes what the
  * form saw of every other control and button of that item out of date until the sheet is drawn again. When nothing

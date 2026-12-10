@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Edit, applyEdit, formAt } from '../../../src/rules/editing';
 import type { Design } from '../../../src/rules/schema/design';
-import { OwnEdits, keepsPaths, seenToSend } from '../../../src/ui/editor/models/own-edits';
+import { OwnEdits, differsOnlyIn, keepsPaths, seenToSend } from '../../../src/ui/editor/models/own-edits';
 import { mayRetry } from '../../../src/ui/editor/models/redraw';
 import { example } from './helpers';
 
@@ -40,6 +40,19 @@ describe('keepsPaths', () => {
         for (const kind of ['add', 'duplicate', 'move', 'rename', 'switch'] as const) {
             expect(keepsPaths({ kind, path: item }, item, example)).toBe(false);
         }
+    });
+});
+
+describe('differsOnlyIn', () => {
+    const own = made(example, { kind: 'set', path: amount, whateverIsThere: true, value: 3 });
+
+    it("holds when only the edit's own top-level field changed", () => {
+        expect(differsOnlyIn(example, own, ['complications'])).toBe(true);
+    });
+
+    it("does not when another GM's write to another field landed inside the same round trip", () => {
+        const both = made(own, { kind: 'set', path: 'obstacles.wharf-door.name', whateverIsThere: true, value: 'X' });
+        expect(differsOnlyIn(example, both, ['complications'])).toBe(false);
     });
 });
 
