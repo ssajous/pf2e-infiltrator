@@ -60,8 +60,14 @@ const OWN_RULES = [
     'dcOffsetWithinAdjustmentTable',
     /** A check never earns more IP than the obstacle needs: the guide's note on 1 IP obstacles, made general. */
     'noMoreIpThanNeeded',
-    /** Where the completion lets the party choose, it takes the obstacles that cost fewest checks (`objectives.ts`). */
+    /** Where the completion asks for some of the obstacles, it takes those that cost fewest checks (`objectives.ts`). */
     'cheapestObstaclesFirst',
+    /** Toward an IP target it takes the obstacles that earn most IP a check first (`objectives.ts`). */
+    'fastestIpTowardTarget',
+    /** The last obstacle toward an IP target counts only for the IP still needed (`objectives.ts`). */
+    'obstaclesCountedInPart',
+    /** A clock the design changed counts round by round at the amount in force, a part round in part (`clock.ts`). */
+    'changedClockRoundByRound',
     /** A complication counts in full when the expected AP or rounds reach a trigger, else not at all. */
     'complicationsAtReachedTriggers',
     /** A complication takes its IP's checks, or one check, or one a PC, as its rollers say (`complications.ts`). */

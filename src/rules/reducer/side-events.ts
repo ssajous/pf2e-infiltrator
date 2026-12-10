@@ -1,4 +1,4 @@
-import { CORE_RESULTS, isSuccess } from '../core-results';
+import { coreResultOnComplication, isSuccess } from '../core-results';
 import { automaticEffects, ownEffects, resultEffects, successEffects } from '../effect-lists';
 import { groupDegree } from '../group-scoring';
 import type { CheckOption, Result, Results } from '../schema/checks';
@@ -94,10 +94,10 @@ export function adjustComplicationIp({ obstacle: id, amount }: EventOf<'adjustIp
  */
 export function resultOnComplication(event: EventOf<'result'>, replay: Replay): void {
     const complication = replay.complications.get(event.target);
-    if (!complication || complication.ip === undefined) return;
-    const { ip, ap } = CORE_RESULTS[event.degree];
-    const met = earnComplicationIp(replay, complication, ip);
-    changeAp(replay, 'visible', ap);
+    const core = complication && coreResultOnComplication(complication.ip !== undefined, event.degree);
+    if (!complication || !core) return;
+    const met = earnComplicationIp(replay, complication, core.ip);
+    changeAp(replay, 'visible', core.ap);
     if (met) resolveComplication(replay, complication.id);
     applyOutcome(replay, complication, event);
 }

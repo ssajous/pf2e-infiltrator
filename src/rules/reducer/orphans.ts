@@ -1,4 +1,4 @@
-import { type ElementKind, type ElementReference, isDefined } from '../elements';
+import type { ElementKind, ElementReference } from '../elements';
 import { byKind } from '../kinds';
 import type { LogEvent } from '../schema/events';
 import type { Replay } from './replay';
@@ -9,7 +9,7 @@ const one = (kind: ElementKind, id: string | undefined): ElementReference[] =>
     id === undefined ? NO_REFERENCES : [{ expected: [kind], id }];
 
 /** The design elements each kind of event points at. PCs and held Edge Points are not design elements. */
-const referencesOf = byKind<LogEvent, [], ElementReference[]>({
+export const referencesOf = byKind<LogEvent, [], ElementReference[]>({
     start: ({ startOption }) => one('startOption', startOption),
     phaseChange: nothing,
     result: ({ target }) => [{ expected: ['obstacle', 'complication'], id: target }],
@@ -46,8 +46,8 @@ const referencesOf = byKind<LogEvent, [], ElementReference[]>({
 });
 
 /** What makes an event an orphan: the first id it points at that the design no longer has. */
-export function missingReference({ design, ids }: Replay, event: LogEvent): ElementReference | undefined {
-    const missing = referencesOf(event).find((reference) => !isDefined(design, reference));
+export function missingReference({ ids, isDefined }: Replay, event: LogEvent): ElementReference | undefined {
+    const missing = referencesOf(event).find((reference) => !isDefined(reference));
     if (!missing) return undefined;
     // When the element itself is gone, the option it was asked for is beside the point.
     const elementExists = missing.expected.some((kind) => ids[kind].includes(missing.id));

@@ -178,7 +178,10 @@ One `design` page per design journal. Every element has a stable string `id` cho
   next band or to a named band, IP to an obstacle, grant an Edge Point (a library id or inline data), start a timer,
   trigger a complication, set a flag, and two reminder-only effects that are shown but never applied: a bonus or penalty
   note ("+1 circumstance to the next obstacle check") and an encounter note.
-- **Results:** up to four degrees, each with `gmText`, optional `playerText`, and effects.
+- **Results:** up to four degrees, each with `gmText`, optional `playerText`, and effects. A critical success with no
+  result of its own uses the success result, and a critical failure the failure result (a rule of this module, not of
+  the book); a success or a failure with none has none, and an empty result written for a critical degree makes it do
+  nothing.
 
 **Awareness**
 
@@ -299,7 +302,8 @@ All of this lives in the reducer and is covered by tests.
   clock go to the visible pool. AP from preparation results goes to the hidden pool.
 - **Bands and thresholds:** the current threshold is the last one whose `from` is at or below the total, and the current
   band is the band that holds it. The DC increase is the current threshold's value, added to obstacle checks, and to
-  complication checks when the design says so.
+  complication checks when the design says so. It applies to DCs and never to the Armor Class a Strike option is made
+  against, which still follows its overrides.
 - **What players see of AP:** there is one band, driven by the total, and player surfaces show that band's name and
   fiction text. Hidden AP can therefore move the band players see, without showing why. The optional AP number shows the
   visible pool only, so turning it on can let players infer hidden AP. It is off by default.

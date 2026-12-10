@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 import { DC_ADJUSTMENTS, type DcAdjustment } from '../dc-table';
-import { checkOptionSchema } from '../schema/checks';
+import { loreName } from '../roll-links';
+import { SKILLS, type checkOptionSchema } from '../schema/checks';
 import { idAllocator } from './ids';
 import { type Notes, note } from './notes';
 import { type SourceSkill, type SourceSkillCheck, inOrder } from './source';
@@ -9,25 +10,13 @@ type OptionInput = z.input<typeof checkOptionSchema>;
 type RollInput = OptionInput['roll'];
 type DcInput = NonNullable<OptionInput['dc']>;
 
-/** The design's own list of what a check option can roll, so a statistic is checked against the one source. */
-const rollSchema = checkOptionSchema.shape.roll;
-
 // The source offers every pf2e skill and Perception (its `extendedSkills`), and names Lores by slug.
 const PERCEPTION = 'perception';
 
-/** A Lore's name from its slug, so that pf2e's slug of the name gives the slug back: `banking-lore` is Banking Lore. */
-function loreName(slug: string): string {
-    return slug
-        .split('-')
-        .filter((word) => word !== '')
-        .map((word) => word[0].toUpperCase() + word.slice(1))
-        .join(' ');
-}
-
 function statisticRoll(statistic: string): RollInput | undefined {
     if (statistic === PERCEPTION) return { kind: 'perception' };
-    const skill = { kind: 'skill', skill: statistic };
-    return rollSchema.safeParse(skill).success ? (skill as RollInput) : undefined;
+    const skill = SKILLS.find((known) => known === statistic);
+    return skill && { kind: 'skill', skill };
 }
 
 function rollOf(skill: SourceSkill, check: SourceSkillCheck, element: string, notes: Notes): RollInput | undefined {

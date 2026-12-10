@@ -1,6 +1,7 @@
 import { type TrackThreshold, thresholdTrack } from '../awareness';
+import { initialFlags } from '../flags';
 import type { ConditionFacts } from '../conditions';
-import { type ElementKind, elementIds } from '../elements';
+import { type ElementKind, type ElementReference, definedIn, elementIds } from '../elements';
 import type { Party } from '../party';
 import type { Design } from '../schema/design';
 import type { EdgePoint } from '../schema/edge-points';
@@ -89,6 +90,8 @@ export interface Held {
 
 /** A complication that has been triggered and waits for the GM. */
 export interface Activation {
+    /** The event that triggered it. None for one that was triggered as the run opened. */
+    by?: string;
     /** The PC it falls on, when that is known. */
     pc?: string;
     /** IP earned on it since it was triggered, for a complication that has IP. */
@@ -102,6 +105,8 @@ export interface Replay {
     design: Design;
     party: Party;
     ids: Record<ElementKind, string[]>;
+    /** Whether the design has what a reference names. */
+    isDefined: (reference: ElementReference) => boolean;
     track: TrackThreshold[];
     /** The design's elements by id, for the kinds a replay looks up. */
     obstacles: Map<string, Obstacle>;
@@ -149,7 +154,7 @@ function openLedger(design: Design): Ledger {
         jumpedThisRound: false,
         ap: { visible: 0, hidden: 0 },
         highestTotalAp: 0,
-        flags: new Map(design.flags.map(({ id, initial }) => [id, initial])),
+        flags: initialFlags(design),
         ip: new Map(),
         successes: new Set(),
         offCard: new Map(),
@@ -183,6 +188,7 @@ export function openReplay(design: Design, party: Party): Omit<Replay, 'facts'> 
         design,
         party,
         ids: elementIds(design),
+        isDefined: definedIn(design),
         track: thresholdTrack(design.awareness),
         obstacles: indexById(design.obstacles),
         objectives: indexById(design.objectives),

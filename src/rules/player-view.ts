@@ -7,6 +7,7 @@
 import { ownDifficulty } from './dc';
 import type { Party } from './party';
 import type { HeldEdgePoint, RunState } from './reducer/state';
+import { resultFor, shownDegree } from './results';
 import type { CheckOption, DifficultyTag } from './schema/checks';
 import type { Degree } from './schema/common';
 import type { Design } from './schema/design';
@@ -119,12 +120,12 @@ export function shownPreparationResult(
 ): ShownPreparationResult | undefined {
     const activity = visibleActivity(design, result.activity);
     if (!activity) return undefined;
-    const degree = activity.results[result.degree]?.fakeAs ?? result.degree;
+    const degree = shownDegree(activity.results, result.degree);
     return {
         activity: activity.id,
         name: activity.name,
         degree,
-        playerText: activity.results[degree]?.playerText ?? '',
+        playerText: resultFor(activity.results, degree)?.playerText ?? '',
     };
 }
 

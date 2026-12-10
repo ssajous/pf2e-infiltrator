@@ -1,3 +1,4 @@
+import { thresholdStart } from '../awareness';
 import { evaluateCondition } from '../conditions';
 import { byKind } from '../kinds';
 import type { Complication, Trigger } from '../schema/complications';
@@ -27,7 +28,7 @@ const fires = byKind<Trigger, [occasion: Occasion, replay: Replay], boolean>({
     thresholdFirstReached: ({ threshold }, { reached }) => reached.includes(threshold),
     // Every time the total comes up to the threshold from below it.
     thresholdEveryTime: ({ threshold }, { totalAp: [before, after] }, { track }) => {
-        const from = track.find(({ id }) => id === threshold)?.from;
+        const from = thresholdStart(track, threshold);
         return from !== undefined && before < from && after >= from;
     },
     criticalFailure: ({ obstacle, option }, { event }) =>

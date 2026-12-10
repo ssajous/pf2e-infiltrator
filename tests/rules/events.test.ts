@@ -142,8 +142,8 @@ describe('event constructors', () => {
         ],
         [
             'complication dismissed',
-            events.complicationDismissedEvent(stamp, 'dog'),
-            { kind: 'complicationDismissed', complication: 'dog' },
+            events.complicationDismissedEvent(stamp, 'dog', 'e4'),
+            { kind: 'complicationDismissed', complication: 'dog', triggeredBy: 'e4' },
         ],
         [
             'complication resolved without a check',
@@ -176,7 +176,11 @@ describe('event constructors', () => {
             events.timerEffectsAppliedEvent(stamp, 'bell'),
             { kind: 'timerEffectsApplied', timer: 'bell' },
         ],
-        ['timer dismissed', events.timerDismissedEvent(stamp, 'bell'), { kind: 'timerDismissed', timer: 'bell' }],
+        [
+            'timer dismissed',
+            events.timerDismissedEvent(stamp, 'bell', 'fired'),
+            { kind: 'timerDismissed', timer: 'bell', was: 'fired' },
+        ],
     ])('builds a %s event that the run schema stores unchanged', (_label, event, fields) => {
         expect(event).toStrictEqual({ ...stamp, undone: false, ...fields });
         expect(parseRun({ schemaVersion: 1, designId: 'journal1', log: { e1: event } })).toStrictEqual({

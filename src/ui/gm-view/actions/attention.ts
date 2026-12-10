@@ -71,7 +71,9 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
     },
     async dismissComplication(_event, target) {
         const complication = dataOf(target, 'complication');
-        await this.append((stamp) => complicationDismissedEvent(stamp, complication));
+        // The dismissal names the trigger the GM saw, so that it never clears a trigger that came after.
+        const triggeredBy = optionalOf(target, 'triggeredBy') ?? null;
+        await this.append((stamp) => complicationDismissedEvent(stamp, complication, triggeredBy));
     },
     async triggerComplication() {
         const complication = chosenTrigger(this.design?.complications ?? [], this.triggerChoice);
@@ -83,7 +85,9 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
     },
     async dismissTimer(_event, target) {
         const timer = dataOf(target, 'timer');
-        await this.append((stamp) => timerDismissedEvent(stamp, timer));
+        // Dismissing a fired timer's effects and cancelling a running timer are different acts; the button says which.
+        const was = dataOf(target, 'was') === 'running' ? 'running' : 'fired';
+        await this.append((stamp) => timerDismissedEvent(stamp, timer, was));
     },
     async toggleHasActed(_event, target) {
         const runPage = this.runPage;

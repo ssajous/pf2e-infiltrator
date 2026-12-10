@@ -1,11 +1,12 @@
-import { CHECKED_KINDS, type ElementReference, isDefined } from '../elements';
+import { definedIn } from '../elements';
+import { references } from '../fields/references';
 import type { Design } from '../schema/design';
-import { pointers } from './pointers';
+import { NO_ELEMENT } from './references';
 import { type DesignWarning, warning } from './warnings';
 
 // Every obstacle offers 2 to 5 ways through: the pattern across published infiltrations recorded in the
 // pf2e-infiltration skill's dc-guide.md, section 2.
-const FEWEST_OPTIONS = 2;
+export const FEWEST_OPTIONS = 2;
 const MOST_OPTIONS = 5;
 
 export function optionCountWarnings(design: Design): DesignWarning[] {
@@ -44,18 +45,13 @@ export function untilSuccessWarnings(design: Design): DesignWarning[] {
  * warning about the missing reference.
  */
 export function dependsOnNamedOptionWarnings(design: Design): DesignWarning[] {
-    return pointers(design).flatMap(({ from, targets, conditions }) => {
-        const named: ElementReference[] = [
-            ...targets.filter(({ option }) => option !== undefined),
-            ...conditions
-                .filter((condition) => condition.kind === 'successOnOption')
-                .map(({ element, option }) => ({ expected: CHECKED_KINDS, id: element, option })),
-        ];
-        const once = new Map(
-            named
-                .filter((reference) => isDefined(design, reference))
-                .map(({ id, option = '' }) => [`${id}:${option}`, { element: id, option }]),
-        );
-        return [...once.values()].map((dependency) => warning('dependsOnNamedOption', from, dependency));
-    });
+    const isDefined = definedIn(design);
+    const once = new Map<string, DesignWarning>();
+    for (const reference of references(design)) {
+        const { from = NO_ELEMENT, id, option } = reference;
+        if (option === undefined || !isDefined(reference)) continue;
+        const dependency = warning('dependsOnNamedOption', from, { element: id, option });
+        once.set(`${from}:${id}:${option}`, once.get(`${from}:${id}:${option}`) ?? dependency);
+    }
+    return [...once.values()];
 }

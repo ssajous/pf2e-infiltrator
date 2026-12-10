@@ -27,6 +27,8 @@ export interface ComplicationAttention {
     options: OptionRow[];
     /** It has no check: resolving it applies its automatic result. */
     automatic: boolean;
+    /** The event that triggered it, as the GM sees it waiting: a dismissal names it. Empty for one waiting from the start. */
+    triggeredBy: string;
     /** For a complication with IP, worked on like an obstacle through results. */
     ip?: { earned: number; need: number };
     /** The names of the unspent Edge Points meant for a check on it. */
@@ -90,6 +92,7 @@ function complicationRow(input: GmViewInput, complication: Complication): Compli
         options: optionRows(complication.options, state.options),
         edgePoints: edgePointNames(input, state.usableEdgePoints),
         automatic: complication.options.length === 0,
+        triggeredBy: state.triggeredBy ?? '',
         ...(state.ip !== undefined && state.need !== undefined && { ip: { earned: state.ip, need: state.need } }),
         ...(isGroupScored(rollers) && {
             group: {

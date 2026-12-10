@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     type RollLinkContext,
     findRollOption,
+    loreName,
     loreStatistic,
     parseRollOption,
     rollLink,
@@ -126,5 +127,14 @@ describe('findRollOption', () => {
             option: 'pick',
         });
         expect(findRollOption(['check:type:skill'])).toBeUndefined();
+    });
+});
+
+describe('loreName', () => {
+    it('names a Lore from its statistic, so that the statistic of that name is the same again', () => {
+        expect(loreName('banking-lore')).toBe('Banking Lore');
+        for (const statistic of ['banking-lore', 'lore-of-the-docks', 'underworld-lore']) {
+            expect(loreStatistic(loreName(statistic), sluggify)).toBe(statistic);
+        }
     });
 });

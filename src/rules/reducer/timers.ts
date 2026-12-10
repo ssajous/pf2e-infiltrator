@@ -1,5 +1,5 @@
 import type { Timer } from '../schema/timers';
-import type { Replay } from './replay';
+import { DECLINED, type Replay } from './replay';
 import type { TimerState } from './state';
 
 /** A fired timer has no rounds left and waits for the GM. */
@@ -32,6 +32,16 @@ export function clearTimer(replay: Replay, timer: string): void {
     if (!ledger.roundsLeft.delete(timer)) return;
     ledger.attention = ledger.attention.filter((item) => !(item.kind === 'timer' && item.id === timer));
     replay.changes.push({ kind: 'timerCleared', timer });
+}
+
+/**
+ * Ends a timer if it is as the GM saw it when dismissing it: fired, or still running. A timer in another state is
+ * not the one that was dismissed, so the dismissal has nothing to do.
+ */
+export function dismissTimer(replay: Replay, timer: string, was: 'running' | 'fired'): typeof DECLINED | void {
+    const definition = replay.timers.get(timer);
+    if (!definition || timerState(replay, definition).status !== was) return DECLINED;
+    clearTimer(replay, timer);
 }
 
 /** Whether a timer has fired and still waits for the GM. */

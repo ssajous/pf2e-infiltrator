@@ -27,7 +27,8 @@ interface NoteData {
     /** Breakpoints have no name. Each band is named by the AP it starts at, until the GM names it. */
     bandsNamedByAp: { bands: string[] };
     /**
-     * The module can reveal a breakpoint's text to players. The design keeps it as these bands' GM text only, and
+     * The module can reveal a breakpoint's text to players (`playerHidden`: by itself once the Awareness Points reach
+     * it, with its setting for that, or when the GM unhides it). The design keeps it as these bands' GM text only, and
      * leaves their player text for the GM to write.
      */
     breakpointTextGmOnly: { bands: string[] };
@@ -41,9 +42,15 @@ interface NoteData {
     obstacleHidden: Record<string, never>;
     /** A check's label, which the design has no field for. */
     labelNotCarried: { option: string; label: string };
-    /** Level-based DCs follow the party's level in the design; the module took the level of its highest-level PC. */
+    /**
+     * Level-based DCs follow the party's level in the design. The module showed the GM the DC for the highest level
+     * among the party's members, and each player the DC for their own character's level (`getSelfDC`).
+     */
     levelDcFromPartyLevel: Record<string, never>;
-    /** The source does not say who rolls against a complication or whom it blocks, so the design's defaults apply. */
+    /**
+     * The source does not say who rolls against a complication or whom it blocks, so the design's defaults apply.
+     * Noted for a complication that has a check; without one nobody rolls.
+     */
     complicationRollersAssumed: { rollers: 'onePc'; blocks: 'rollers' };
     /** The source lets the GM pick the DC adjustment at the table. The design takes the easiest of `choices`. */
     dcAdjustmentChosen: { option: string; chosen: DcAdjustment; choices: DcAdjustment[] };

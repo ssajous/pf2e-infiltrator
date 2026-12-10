@@ -1,5 +1,6 @@
+import { bandStart, hasReached, thresholdStart } from '../awareness';
 import type { ConditionFacts } from '../conditions';
-import { bandStart, hasReached, totalAp } from './awareness';
+import { totalAp } from './awareness';
 import { unspentEdgePoints } from './edge-points';
 import { hasSucceeded } from './preparation';
 import { isComplete, isOvercome } from './progress';
@@ -23,8 +24,8 @@ function factsOf(replay: Replay): ConditionFacts {
         get totalAp() {
             return totalAp(ledger);
         },
-        bandReached: (band) => reached(bandStart(replay, band)),
-        thresholdReached: (threshold) => reached(track.find(({ id }) => id === threshold)?.from),
+        bandReached: (band) => reached(bandStart(track, band)),
+        thresholdReached: (threshold) => reached(thresholdStart(track, threshold)),
         activitySucceeded: (activity) => hasSucceeded(replay, activity),
         get round() {
             return ledger.round;

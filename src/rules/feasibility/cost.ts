@@ -1,6 +1,7 @@
-import { thresholdTrack } from '../awareness';
+import { bandStart, hasReached, thresholdStart, thresholdTrack } from '../awareness';
 import { type ConditionFacts, evaluateCondition } from '../conditions';
 import { resolveDc } from '../dc';
+import { initialFlags } from '../flags';
 import { levelDc } from '../dc-table';
 import type { Party } from '../party';
 import type { CheckOption } from '../schema/checks';
@@ -20,11 +21,11 @@ export interface EstimateContext {
  * nothing overcome or succeeded yet. It decides which of an option's `dcOverrides` the estimate reads.
  */
 export function startOfRunFacts(design: Design, start: StartOption | undefined, edgePoints: number): ConditionFacts {
-    const flags = new Map(design.flags.map(({ id, initial }) => [id, initial]));
+    const flags = initialFlags(design);
     for (const { flag, value } of start?.setFlags ?? []) flags.set(flag, value);
     const startAp = start?.ap ?? 0;
     const track = thresholdTrack(design.awareness);
-    const reached = (from: number | undefined) => from !== undefined && from <= startAp;
+    const reached = (from: number | undefined) => from !== undefined && hasReached({ highestTotalAp: startAp }, from);
     const nothing = () => false;
     return {
         flagValue: (flag) => flags.get(flag) ?? false,
@@ -33,8 +34,8 @@ export function startOfRunFacts(design: Design, start: StartOption | undefined, 
         successOnObstacle: nothing,
         successOnOption: nothing,
         totalAp: startAp,
-        bandReached: (band) => reached(track.find((step) => step.band === band)?.from),
-        thresholdReached: (threshold) => reached(track.find(({ id }) => id === threshold)?.from),
+        bandReached: (band) => reached(bandStart(track, band)),
+        thresholdReached: (threshold) => reached(thresholdStart(track, threshold)),
         activitySucceeded: nothing,
         round: 1,
         unspentEdgePoints: edgePoints,
@@ -57,10 +58,12 @@ export interface CheckCost {
 
 type RollKind = CheckOption['roll']['kind'];
 
-// dc-guide.md section 4 reads a check at the best-fit skill. A Lore sits apart, at Best minus 2, and is one PC's at
-// most (section 2, point 3); a Strike's Armor Class is not a DC of the ladder (section 2, point 4 only lists it as a
-// way in). The estimate's own rules (`loreAndStrikeOnlyWithoutOtherOptions`, `flatChecksLeftOut`): it reads them only
-// when the element offers nothing else, and never a flat check, which no DC table calibrates.
+// dc-guide.md section 4 reads a check at the best-fit skill. Of a Lore the guide says only that a relevant one is
+// usually the cheapest option, 2 below the main skills (section 2, point 3), and it lists a Strike as a way in
+// without giving its Armor Class a place on the DC ladder (section 2, point 4). What follows is the estimate's own
+// reasoning and its own rules (`loreAndStrikeOnlyWithoutOtherOptions`, `flatChecksLeftOut`): a Lore is a skill few
+// PCs have, and an Armor Class is not set by the ladder, so it reads them only when the element offers nothing
+// else, and never a flat check, which no DC table calibrates.
 const BEST_FIT_KINDS: ReadonlySet<RollKind> = new Set(['skill', 'perception', 'save', 'action']);
 const FALLBACK_KINDS: ReadonlySet<RollKind> = new Set(['lore', 'strike']);
 

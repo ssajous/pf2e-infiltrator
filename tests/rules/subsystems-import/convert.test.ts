@@ -343,8 +343,9 @@ describe('convertSubsystemsExport of complications and opportunities', () => {
         expect(design.complications.map(({ rollers, blocks }) => ({ rollers, blocks }))).toEqual(
             Array(3).fill({ rollers: { kind: 'onePc' }, blocks: 'rollers' }),
         );
+        // The Alarm Bell has no check, so nobody rolls and there is nothing assumed to note.
         expect(notesOf(notes, 'complicationRollersAssumed')).toEqual(
-            ['Ks4pW9nBz7Lm2cXv', 'Bq7xT3mHn6Rw9kLd', 'Vy1cN5sPq8Zf3tGm'].map((elementId) => ({
+            ['Ks4pW9nBz7Lm2cXv', 'Bq7xT3mHn6Rw9kLd'].map((elementId) => ({
                 code: 'complicationRollersAssumed',
                 elementId,
                 data: { rollers: 'onePc', blocks: 'rollers' },
@@ -373,6 +374,21 @@ describe('convertSubsystemsExport of complications and opportunities', () => {
         );
         expect(byId(lower.complications, 'Ks4pW9nBz7Lm2cXv').results.success?.effects).toEqual([
             { kind: 'ap', amount: -1, pool: 'visible' },
+        ]);
+    });
+
+    it('keeps a negative AP on a success of a complication with IP, where the core result adds none', () => {
+        const { design: lower, notes: lowerNotes } = convertOne(
+            variant((event) => {
+                event.complications.Bq7xT3mHn6Rw9kLd.results.success.awarenessPoints = -1;
+            }),
+        );
+        expect(byId(lower.complications, 'Bq7xT3mHn6Rw9kLd').results.success?.effects).toEqual([
+            { kind: 'ap', amount: -1, pool: 'visible' },
+        ]);
+        expect(notesOf(lowerNotes, 'apCountedByCoreResult').map(({ data }) => data)).toEqual([
+            expect.objectContaining({ degree: 'failure' }),
+            expect.objectContaining({ degree: 'criticalFailure' }),
         ]);
     });
 

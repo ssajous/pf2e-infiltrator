@@ -1,20 +1,21 @@
 import { z } from 'zod';
 import { kindUnion } from '../kinds';
-import { countSchema, flagValueShape, idSchema, textSchema } from './common';
+import { countSchema, flagValueShape, longTextSchema, optionOf, pointerTo } from './common';
+import { CHECKED_KINDS } from './field-meta';
 
 /** The conditions that state one fact about the run. `evaluateCondition` gives each its meaning. */
 const factConditionKinds = {
     flag: flagValueShape,
-    obstacleOvercome: { obstacle: idSchema },
-    objectiveComplete: { objective: idSchema },
-    successOnObstacle: { obstacle: idSchema },
+    obstacleOvercome: { obstacle: pointerTo('obstacle') },
+    objectiveComplete: { objective: pointerTo('objective') },
+    successOnObstacle: { obstacle: pointerTo('obstacle') },
     /** `element` is whatever owns the option: an obstacle, a complication, an opportunity or an activity. */
-    successOnOption: { element: idSchema, option: idSchema },
+    successOnOption: { element: pointerTo(...CHECKED_KINDS), option: optionOf('element') },
     apAtLeast: { ap: countSchema },
     apBelow: { ap: countSchema },
-    bandReached: { band: idSchema },
-    thresholdReached: { threshold: idSchema },
-    activitySucceeded: { activity: idSchema },
+    bandReached: { band: pointerTo('band') },
+    thresholdReached: { threshold: pointerTo('threshold') },
+    activitySucceeded: { activity: pointerTo('activity') },
     roundAtLeast: { round: countSchema },
     unspentEdgePoints: { equals: countSchema },
 };
@@ -47,5 +48,5 @@ export type Condition = z.infer<typeof conditionSchema>;
 
 /** What must be true before an element can be attempted: text for people, and a condition the module can check. */
 export const requirementsSchema = z
-    .strictObject({ text: textSchema, condition: conditionSchema.optional() })
+    .strictObject({ text: longTextSchema, condition: conditionSchema.optional() })
     .prefault({});

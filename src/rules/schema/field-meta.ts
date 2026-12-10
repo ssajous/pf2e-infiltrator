@@ -1,0 +1,54 @@
+import { z } from 'zod';
+
+/** The kinds of design element that carry an id of their own. Their ids share one namespace across the design. */
+export const ELEMENT_KINDS = [
+    'flag',
+    'startOption',
+    'band',
+    'threshold',
+    'reason',
+    'objective',
+    'obstacle',
+    'complication',
+    'opportunity',
+    'timer',
+    'edgePoint',
+    'extraDay',
+    'activity',
+] as const;
+
+export type ElementKind = (typeof ELEMENT_KINDS)[number];
+
+/** The kinds of element that offer check options. */
+export const CHECKED_KINDS = ['obstacle', 'complication', 'opportunity', 'activity'] as const satisfies ElementKind[];
+
+/** What has an id of its own: an element, or a check option, whose id only has to be unique in its element. */
+export type IdOwner = ElementKind | 'option';
+
+/**
+ * What the schema of a field cannot say by its type, written once where the field is defined. Whatever reads a design
+ * field by field takes it from here: the editor's description of the fields, the checker's search for ids that point
+ * at nothing, and a rename that has to find every pointer.
+ */
+export interface FieldMeta {
+    /** How a string is edited when it is more than one line of plain text. */
+    text?: 'long' | 'rich' | 'image';
+    /** The field is the id of what it sits in. */
+    ownId?: IdOwner;
+    /** The field holds the id of an element of one of these kinds. */
+    pointsAt?: readonly ElementKind[];
+    /** The field holds the id of an option of the element that the named field beside it points at. */
+    optionOf?: string;
+    /** The values of a choice already have their words in the language file, under this key of the module. */
+    choiceLabels?: string;
+    /** Fields that an author fills in the same way share their labels under this name. */
+    labels?: string;
+    /** On a list of pointers: the elements it points at belong to the element the list is in. */
+    groups?: true;
+}
+
+/**
+ * A registry of its own and not Zod's global one (`.meta()`): the global one copies every key into the published
+ * JSON Schema, where these would be keywords no validator knows.
+ */
+export const fieldMeta = z.registry<FieldMeta>();
