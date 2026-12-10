@@ -6,7 +6,8 @@
             "InvalidPage": "This {type} page does not match its schema: {errors}",
             "SchemaError": "The value at {path} is not valid ({code})",
             "ChatCardFailed": "The change was made, but its chat card could not be posted. The browser console has the details.",
-            "ApplyFailed": "The check could not be applied. The browser console has the details."
+            "ApplyFailed": "The check could not be applied. The browser console has the details.",
+            "PickFailed": "The change could not be saved. The browser console has the details."
         },
         "Run": {
             "JournalName": "{design} (run)",

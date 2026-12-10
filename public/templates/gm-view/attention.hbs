@@ -25,7 +25,7 @@
             {{#if automatic}}
                 <button type="button" data-action="resolveComplication" data-complication="{{id}}">{{localize "PF2EInfiltrator.GmView.ApplyAutomatic"}}</button>
             {{else if group}}
-                <select data-choice="successes" data-complication="{{id}}" aria-label="{{localize "PF2EInfiltrator.GmView.Successes"}}">
+                <select data-choice="successes" data-key="{{id}}" aria-label="{{localize "PF2EInfiltrator.GmView.Successes"}}">
                     {{#each group.counts}}<option value="{{this}}" {{#if (eq this ../group.selected)}}selected{{/if}}>{{this}}</option>{{/each}}
                 </select>
                 <span class="gm-label">{{localize "PF2EInfiltrator.GmView.OfRollers" rollers=group.rollers}}</span>

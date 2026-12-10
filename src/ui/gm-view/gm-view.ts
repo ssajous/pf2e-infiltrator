@@ -13,6 +13,7 @@ import { templatePath } from '../templates';
 import { GM_VIEW_ACTIONS } from './actions';
 import type { PlayerUser } from './models/show';
 import { setEdgePointHolder } from './actions/edge-points';
+import { type Picker, isPicker } from './pickers';
 import type { GmViewInput } from './models/input';
 import { PART_CONTEXTS, isPart } from './parts';
 
@@ -211,20 +212,35 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         });
     }
 
-    #choose(select: HTMLSelectElement): void {
-        const { choice, key = '' } = select.dataset;
-        if (choice === 'trigger') this.triggerChoice = select.value;
-        else if (choice === 'successes') this.groupSuccesses.set(key, Number(select.value));
-        else if (choice === 'libraryHolder') this.libraryHolders.set(key, select.value);
-        else if (choice === 'showTo') this.showTargets.set(key, select.value);
-        else if (choice === 'followUp') this.#pickFollowUp(key, select.value);
-        else if (choice === 'holder') void setEdgePointHolder(this, key, select.value);
-    }
+    /** What each picker does with its value. A picker that writes reports a failure, as Apply does. */
+    readonly #pickers: Record<Picker, (key: string, value: string) => void | Promise<unknown>> = {
+        trigger: (_key, value) => {
+            this.triggerChoice = value;
+        },
+        successes: (key, value) => {
+            this.groupSuccesses.set(key, Number(value));
+        },
+        libraryHolder: (key, value) => {
+            this.libraryHolders.set(key, value);
+        },
+        showTo: (key, value) => {
+            this.showTargets.set(key, value);
+        },
+        // The Apply next to the picker sends what the model drew as picked, so the part is drawn again with the pick.
+        followUp: (key, value) => {
+            this.followUpTargets.set(key, value);
+            return this.render({ parts: ['right'] });
+        },
+        holder: (key, value) => setEdgePointHolder(this, key, value),
+    };
 
-    /** The Apply next to the picker sends what the model drew as picked, so the part is drawn again with the pick. */
-    #pickFollowUp(edgePoint: string, target: string): void {
-        this.followUpTargets.set(edgePoint, target);
-        void this.render({ parts: ['right'] });
+    #choose(select: HTMLSelectElement): void {
+        const { choice = '', key = '' } = select.dataset;
+        if (!isPicker(choice)) return;
+        Promise.resolve(this.#pickers[choice](key, select.value)).catch((error: unknown) => {
+            console.error(error);
+            ui.notifications.error(localize('Errors.PickFailed'));
+        });
     }
 
     override _onClose(options: object): void {
