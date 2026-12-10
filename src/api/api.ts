@@ -32,7 +32,8 @@ import {
 } from '../foundry/run-store';
 import { schemaErrorMessage } from '../foundry/schema-messages';
 import { showCardToPlayers } from '../foundry/show-card';
-import { openPreparation, opensInPreparation, startRun as startRunCommand } from '../foundry/start-run';
+import { openPreparation, startRun as startRunCommand } from '../foundry/start-run';
+import { opensInPreparation } from '../rules/phases';
 import { checkDesign as checkRules } from '../rules/checker';
 import { migrateDesign } from '../rules/migrations';
 import type { RunState } from '../rules/reducer/state';
@@ -42,9 +43,14 @@ import { type Design, designJsonSchema, parseDesign } from '../rules/schema/desi
 import type { SchemaError } from '../rules/schema/errors';
 import type { EdgePoint } from '../rules/schema/edge-points';
 import type { ApPool } from '../rules/schema/effects';
-import { type SubsystemsConversion, convertSubsystemsExport } from '../rules/subsystems-import';
+import { type ConversionError, type SubsystemsConversion, convertSubsystemsExport } from '../rules/subsystems-import';
 import type { FeasibilityEstimate } from '../rules/feasibility';
-import { type ImportedEvent, importInfiltrations, readExport } from '../foundry/subsystems-import';
+import {
+    type ImportedEvent,
+    importInfiltrations,
+    readExport,
+    wordedConversionErrors,
+} from '../foundry/subsystems-import';
 import { foundParty, partyOrNone, readParty } from '../foundry/party';
 import { defaultInputs, estimateFor, runInputs } from '../foundry/feasibility-inputs';
 import { EVENT_FOR } from '../ui/chat/apply-model';
@@ -152,8 +158,15 @@ export interface InfiltratorApi {
      * Left out, the active run's design. Resolves to the checker's warnings, or the schema errors when it does not parse.
      */
     checkDesign(design?: string | object, options?: { smallestParty?: number }): Promise<DesignCheck>;
-    /** Converts a PF2e Subsystems export (its parsed JSON) into designs, one per infiltration it holds. */
-    convertSubsystemsExport(raw: unknown): Promise<SubsystemsConversion>;
+    /**
+     * Converts a PF2e Subsystems export (its parsed JSON) into designs, one per infiltration it holds, or says why it
+     * is not one, each error worded as `importSubsystemsExport` words it.
+     */
+    convertSubsystemsExport(
+        raw: unknown,
+    ): Promise<
+        Extract<SubsystemsConversion, { ok: true }> | { ok: false; errors: (ConversionError & { message: string })[] }
+    >;
     /**
      * Imports a PF2e Subsystems export (its parsed JSON, or its text) as the import dialog does: converts it, then
      * creates one design journal for each infiltration event (all of them, or those listed by source id), each with
@@ -293,6 +306,7 @@ async function newDesignJournal(source: unknown, options: unknown) {
     if (created.ok) return { journalId: created.entry.id };
     if (created.problem === 'invalid') return invalid(withMessages(created.errors));
     if (created.problem === 'pageMissing') return fail('designPageMissing');
+    if (created.problem === 'pageRefused') return fail('designPageRefused');
     return created.problem === 'notPermitted' ? fail('gmOnly') : fail('notAppended');
 }
 
@@ -431,7 +445,8 @@ const api: InfiltratorApi = {
 
     async convertSubsystemsExport(raw) {
         asGm();
-        return convertSubsystemsExport(raw);
+        const conversion = convertSubsystemsExport(raw);
+        return conversion.ok ? conversion : { ok: false, errors: wordedConversionErrors(conversion.errors) };
     },
 
     async importSubsystemsExport(raw, options) {

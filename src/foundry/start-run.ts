@@ -1,13 +1,12 @@
 import { beginInfiltration } from './commands';
 import { RUN_SCHEMA_VERSION } from '../rules/migrations';
-import type { Design } from '../rules/schema/design';
 import type { Run } from '../rules/schema/run';
 import { format, localize } from './i18n';
 import { PAGE_TYPES } from './page-types';
 import { mayWrite } from './permissions';
 import { freeName } from './run-names';
 import { runPageOf } from './run-store';
-import { setActiveRun } from './settings';
+import { activeRunId, setActiveRun } from './settings';
 
 type JournalEntry = foundry.documents.JournalEntry;
 
@@ -32,8 +31,8 @@ function newRun(designEntry: JournalEntry): Run {
     };
 }
 
-/** A run of this design opens in the preparation phase: the design has preparation activities (spec section 7). */
-export const opensInPreparation = (design: Design): boolean => design.preparation.activities.length > 0;
+// Read here by the design sheet's Start run and the API; the rule's home is the rules.
+export { opensInPreparation } from '../rules/phases';
 
 /**
  * A run whose infiltration begins at once, with the start option chosen if the design offers any. For a design
@@ -41,10 +40,15 @@ export const opensInPreparation = (design: Design): boolean => design.preparatio
  * grants and posts its cards.
  */
 export async function startRun(designEntry: JournalEntry, startOption?: string): Promise<JournalEntry | undefined> {
+    const previous = activeRunId();
     const entry = await createRun(designEntry);
     const runPage = entry && runPageOf(entry);
-    if (runPage) await beginInfiltration(runPage, startOption);
-    return entry;
+    if (!entry || !runPage) return undefined;
+    if (await beginInfiltration(runPage, startOption)) return entry;
+    // A run whose start did not land is no run: it goes, and the active run is what it was.
+    await entry.delete();
+    await setActiveRun(previous);
+    return undefined;
 }
 
 /**
@@ -58,7 +62,19 @@ export const openPreparation = (designEntry: JournalEntry): Promise<JournalEntry
  * each card page joins it hidden until the GM shows it. The new run becomes the active run.
  */
 async function createRun(designEntry: JournalEntry): Promise<JournalEntry | undefined> {
-    if (!mayWrite()) return undefined;
+    if (!mayWrite() || starting.has(designEntry.id)) return undefined;
+    starting.add(designEntry.id);
+    try {
+        return await createRunNow(designEntry);
+    } finally {
+        starting.delete(designEntry.id);
+    }
+}
+
+/** Designs whose run is being created: a second Start run on one of them (a double click) does nothing. */
+const starting = new Set<string>();
+
+async function createRunNow(designEntry: JournalEntry): Promise<JournalEntry | undefined> {
     const entry = await foundry.documents.JournalEntry.implementation.create({
         name: runJournalName(designEntry),
         folder: designEntry.folder?.id ?? null,

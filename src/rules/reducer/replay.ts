@@ -1,3 +1,4 @@
+import { opensInPreparation } from '../phases';
 import { type TrackThreshold, thresholdTrack } from '../awareness';
 import { initialFlags } from '../flags';
 import type { ConditionFacts } from '../conditions';
@@ -140,9 +141,8 @@ export type RecordedGrant = NonNullable<LogEvent['granted']>[number];
 
 const FIRST_ROUND = 1;
 
-// A run with preparation activities starts by preparing; without any, the infiltration is already under way.
 function openingPhase(design: Design): Phase {
-    return design.preparation.activities.length > 0 ? 'preparation' : 'infiltration';
+    return opensInPreparation(design) ? 'preparation' : 'infiltration';
 }
 
 function openLedger(design: Design): Ledger {

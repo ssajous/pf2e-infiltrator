@@ -1516,7 +1516,8 @@
                 "notJson": "The export is not JSON.",
                 "unknownInfiltration": "The export has no infiltration event {id}.",
                 "noCheck": "{id} has no check: leave the degree out to apply its automatic result.",
-                "designPageMissing": "Foundry imported the journal but kept no design page: the source has no page of the design type."
+                "designPageMissing": "Foundry imported the journal but kept no design page: the source has no page of the design type.",
+                "designPageRefused": "Foundry refused the design page while importing it: the browser console says why."
             },
             "DesignPageName": "Design"
         },
@@ -1685,7 +1686,8 @@
                 "notPermitted": "Only a GM can import designs.",
                 "notCreated": "Foundry did not create the journal.",
                 "pageMissing": "Foundry imported the journal but kept no design page.",
-                "thrown": "Foundry could not import it: {message}"
+                "thrown": "Foundry could not import it: {message}",
+                "pageRefused": "Foundry refused the design page while importing it: the browser console says why."
             }
         }
     },

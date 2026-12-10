@@ -7,6 +7,7 @@ import {
     notesBySection,
     noteText,
     readExport,
+    wordedConversionErrors,
 } from '../../src/foundry/subsystems-import';
 import { convertSubsystemsExport } from '../../src/rules/subsystems-import';
 import { NOTE_CODES, NOTE_WORD_KEYS, noteGroups, parsedExport } from '../../src/foundry/subsystems-notes';
@@ -106,6 +107,12 @@ describe('the journal an import creates, and its errors', () => {
             { code: 'resultsWithoutCheck', elementId: 'nowhere', data: { degrees: ['success', 'criticalFailure'] } },
         ]);
         expect(noteText(group.lines[0])).toContain('Success, Critical failure');
+    });
+
+    it('gives every converter error its message, for the API as for the dialog', () => {
+        const notExport = convertSubsystemsExport({ hello: 1 });
+        if (notExport.ok) expect.fail();
+        expect(wordedConversionErrors(notExport.errors).every(({ message }) => message.length > 0)).toBe(true);
     });
 
     it('words a file that is not an export, and one with no infiltration', () => {

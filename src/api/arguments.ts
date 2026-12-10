@@ -30,6 +30,7 @@ export const API_PROBLEMS = [
     'unknownDesign',
     'designInvalid',
     'designPageMissing',
+    'designPageRefused',
     'startOptionNeeded',
     'unknownStartOption',
     'startOptionAtPrepDone',
