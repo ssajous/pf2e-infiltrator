@@ -1,16 +1,9 @@
+import { hasReached } from '../awareness';
 import { evaluateCondition } from '../conditions';
 import type { Trigger } from '../schema/complications';
 import type { Objective } from '../schema/objectives';
 import type { Obstacle } from '../schema/obstacles';
-import {
-    apFloor,
-    currentStep,
-    dcIncreaseInForce,
-    hasReached,
-    highestBandStep,
-    nextBandStep,
-    totalAp,
-} from './awareness';
+import { apFloor, currentStep, dcIncreaseInForce, highestBandStep, nextBandStep, totalAp } from './awareness';
 import { clockAmount } from './clock';
 import { complicationState } from './complications';
 import { heldEdgePointState, usableEdgePoints } from './edge-points';

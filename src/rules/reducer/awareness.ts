@@ -1,6 +1,4 @@
 import { type TrackThreshold, bandStart, hasReached, thresholdAt } from '../awareness';
-
-export { hasReached };
 import type { ApPool } from '../schema/effects';
 import type { Ledger, Replay } from './replay';
 

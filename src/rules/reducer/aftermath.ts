@@ -1,4 +1,5 @@
-import { hasReached, totalAp } from './awareness';
+import { hasReached } from '../awareness';
+import { totalAp } from './awareness';
 import { isComplete, isOvercome } from './progress';
 import type { Replay } from './replay';
 import { settle } from './settle';

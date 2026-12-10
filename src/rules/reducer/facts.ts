@@ -1,6 +1,6 @@
-import { bandStart, thresholdStart } from '../awareness';
+import { bandStart, hasReached, thresholdStart } from '../awareness';
 import type { ConditionFacts } from '../conditions';
-import { hasReached, totalAp } from './awareness';
+import { totalAp } from './awareness';
 import { unspentEdgePoints } from './edge-points';
 import { hasSucceeded } from './preparation';
 import { isComplete, isOvercome } from './progress';
