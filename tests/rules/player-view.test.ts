@@ -15,23 +15,11 @@ import {
     start,
     timerStart,
 } from './reducer/helpers';
-import {
-    SECRET,
-    SECRET_DC,
-    SECRET_HIDDEN_AP,
-    everyone,
-    example,
-    nobody,
-    notShown,
-    party,
-    journal,
-    play,
-    shown,
-    underway,
-} from './planted-secrets';
+import { everyone, example, journal, nobody, notShown, party, play, shown, underway } from './example-run';
 
-// Everything a player surface shows goes through these three projections. The tests below try to get a secret
-// through them: GM text, an Edge Point's truth, hidden Awareness Points, DCs, true degrees and hidden activities.
+// Everything a player surface shows goes through these three projections. What may come out of them is the table in
+// `secrecy/players-may-see.ts`, which `secrecy/players-may-see.test.ts` holds them to; the tests here are of what
+// each one is made of and of how it behaves.
 
 const everyProjection = (design: Design, steps: Step[], viewer = everyone, options = shown) => {
     const state = play(design, ...steps);
@@ -45,54 +33,6 @@ const everyProjection = (design: Design, steps: Step[], viewer = everyone, optio
         ),
     };
 };
-
-describe('no secret passes through a projection', () => {
-    const output = JSON.stringify(everyProjection(example, underway));
-
-    it('plays a run that holds every kind of secret', () => {
-        const state = play(example, ...underway);
-        expect(state.ap.hidden).toBeGreaterThan(SECRET_HIDDEN_AP);
-        expect(state.edgePoints.map(({ edgePoint }) => edgePoint.kind).sort()).toEqual([
-            'cursed',
-            'dud',
-            'dud',
-            'good',
-            'leaky',
-        ]);
-        expect(state.timers['watch-sergeant'].status).toBe('running');
-        expect(JSON.stringify(state)).toContain(SECRET);
-    });
-
-    it('carries no GM text, no Edge Point truth and no hidden activity', () => {
-        expect(output).not.toContain(SECRET);
-        expect(output.toLowerCase()).not.toContain('zzsecret');
-    });
-
-    it('carries no DC', () => {
-        expect(output).not.toContain(String(SECRET_DC));
-        expect(output).not.toMatch(/"dc"|beforeIncrease/);
-    });
-
-    it('carries no hidden Awareness Points: not the amount of an effect, not the pool, not the total', () => {
-        const state = play(example, ...underway);
-        expect(output).not.toContain(String(SECRET_HIDDEN_AP));
-        expect(output).not.toContain(String(state.ap.hidden));
-        expect(output).not.toContain(String(state.ap.total));
-        expect(output).not.toMatch(/hidden|total/i);
-    });
-
-    it('carries nothing that tells a poisoned Edge Point from a good one', () => {
-        expect(output).not.toMatch(/"dud"|"cursed"|"leaky"|poison|suggests|libraryId|grantedBy|"kind":"good"/);
-    });
-
-    it('carries no true degree, no attempts and no availability', () => {
-        expect(output).not.toMatch(/fakeAs|attempt|available|succeeded|"results"|"shown"/);
-    });
-
-    it('carries no effect, no target id and no state of the run beyond what a card shows', () => {
-        expect(output).not.toMatch(/"effects"|"targets"|"spent"|"status"|"orphans"|"log"/);
-    });
-});
 
 describe('the shape of each projection', () => {
     const { strip, card, told } = everyProjection(example, underway);

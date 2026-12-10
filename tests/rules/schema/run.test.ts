@@ -51,6 +51,7 @@ describe('parseRun', () => {
         [{ kind: 'start', startOption: 'quiet' }],
         [{ kind: 'result', target: 'gate', degree: 'criticalFailure' }, { source: 'button' }],
         [{ kind: 'result', target: 'gate', degree: 'success', option: 'pick', pc: 'pc1', source: 'chat' }],
+        [{ kind: 'result', target: 'gate', degree: 'success', pc: 'pc1', source: 'chat', message: 'aB3dE6gH9jK2mN5p' }],
         [{ kind: 'adjustIp', obstacle: 'gate', amount: -1 }],
         [{ kind: 'adjustIp', obstacle: 'gate', amount: 1, pc: 'pc1' }],
         [{ kind: 'adjustAp', pool: 'hidden', amount: 2 }],
@@ -63,6 +64,7 @@ describe('parseRun', () => {
         [{ kind: 'apReason', reason: 'fight' }],
         [{ kind: 'jump', band: 'roused' }],
         [{ kind: 'flagChange', flag: 'warned', value: true }],
+        [{ kind: 'objectiveHidden', objective: 'in', hidden: true }],
         [
             { kind: 'edgePointGrant', edgePoint: { name: 'Pass' }, libraryId: 'pass', holder: 'pc1' },
             { edgePoint: { name: 'Pass', playerText: '', gmTruth: '', kind: 'good' } },
