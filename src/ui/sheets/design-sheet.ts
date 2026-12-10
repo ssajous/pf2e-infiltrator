@@ -1,7 +1,7 @@
 import { MODULE_ID } from '../../constants';
 import { readDesignPage } from '../../foundry/design';
 import { type PartyReading, readParty } from '../../foundry/party';
-import { type FeasibilityInputs, defaultInputs } from '../feasibility/model';
+import { type FeasibilityInputs, defaultInputs } from '../../foundry/feasibility-inputs';
 import { mountFeasibilityPanel } from '../feasibility/panel';
 import { schemaErrorMessage } from '../../foundry/schema-messages';
 import { openPreparation, opensInPreparation, startRun } from '../../foundry/start-run';

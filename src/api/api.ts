@@ -47,8 +47,8 @@ import { type SubsystemsConversion, convertSubsystemsExport } from '../rules/sub
 import type { FeasibilityEstimate } from '../rules/feasibility';
 import { type ImportedEvent, conversionErrorMessages, importInfiltrations } from '../foundry/subsystems-import';
 import { readParty } from '../foundry/party';
-import { defaultInputs, estimateFor, runInputs } from '../ui/feasibility/model';
-import { parsedExport } from '../ui/subsystems-import/notes';
+import { defaultInputs, estimateFor, runInputs } from '../foundry/feasibility-inputs';
+import { parsedExport } from '../foundry/subsystems-notes';
 import { EVENT_FOR } from '../ui/chat/apply-model';
 import { warningMessage } from '../ui/design-messages';
 import { openGmView as openGmViewWindow } from '../ui/gm-view/gm-view';

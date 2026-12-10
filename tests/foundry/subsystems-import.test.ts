@@ -1,15 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { conversionErrorMessages, journalOf, noteText } from '../../../src/foundry/subsystems-import';
-import { convertSubsystemsExport } from '../../../src/rules/subsystems-import';
-import { NOTE_CODES, escapeHtml, noteGroups, parsedExport } from '../../../src/ui/subsystems-import/notes';
-import { language, stubLanguage } from '../language-stub';
+import { conversionErrorMessages, journalOf, noteText } from '../../src/foundry/subsystems-import';
+import { convertSubsystemsExport } from '../../src/rules/subsystems-import';
+import { NOTE_CODES, noteGroups, parsedExport } from '../../src/foundry/subsystems-notes';
+import { language, stubLanguage } from '../ui/language-stub';
 
 // The journal import needs Foundry; the parts tested here do not.
-vi.mock('../../../src/foundry/design', () => ({ createDesignJournal: vi.fn() }));
+vi.mock('../../src/foundry/design', () => ({ createDesignJournal: vi.fn() }));
 
 const fixture = JSON.parse(
-    readFileSync(new URL('../../rules/fixtures/pf2e-subsystems-export.json', import.meta.url), 'utf8'),
+    readFileSync(new URL('../rules/fixtures/pf2e-subsystems-export.json', import.meta.url), 'utf8'),
 );
 const conversion = convertSubsystemsExport(fixture);
 if (!conversion.ok) throw new Error('the fixture converts');
@@ -54,8 +54,17 @@ describe('the import strings', () => {
     });
 });
 
+/** Foundry's `escapeHTML` (`common/utils/helpers.mjs:1620`) handles the same five characters. */
+const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#x27;' };
+function stubFoundry(): void {
+    stubLanguage();
+    vi.stubGlobal('foundry', {
+        utils: { escapeHTML: (value: unknown) => String(value).replace(/[&<>"']/g, (c) => ENTITIES[c]) },
+    });
+}
+
 describe('the journal an import creates, and its errors', () => {
-    beforeEach(stubLanguage);
+    beforeEach(stubFoundry);
     afterEach(() => vi.unstubAllGlobals());
 
     it('has the design page and an escaped notes page, with every placeholder filled', () => {
@@ -84,9 +93,5 @@ describe('reading pasted text', () => {
     it('reads JSON and refuses what is not', () => {
         expect(parsedExport('{"a":1}')).toEqual({ ok: true, raw: { a: 1 } });
         expect(parsedExport('not json')).toEqual({ ok: false });
-    });
-
-    it('escapes source text for HTML', () => {
-        expect(escapeHtml(`<b>"Tom" & 'Jerry'</b>`)).toBe('&#60;b&#62;&#34;Tom&#34; &#38; &#39;Jerry&#39;&#60;/b&#62;');
     });
 });

@@ -3,7 +3,8 @@
 // choices survive the host's own re-renders.
 import type { Design } from '../../rules/schema/design';
 import { templatePath } from '../templates';
-import { type FeasibilityInputs, INPUT_BOUNDS, boundedInput, feasibilityPanelModel } from './model';
+import { type FeasibilityInputs, INPUT_BOUNDS, boundedInput } from '../../foundry/feasibility-inputs';
+import { feasibilityPanelModel } from './model';
 
 export interface FeasibilitySource {
     design: Design;

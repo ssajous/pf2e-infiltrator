@@ -3,7 +3,7 @@ import { localize, format } from '../../foundry/i18n';
 import { conversionErrorMessages, importInfiltrations, noteText } from '../../foundry/subsystems-import';
 import { type ConvertedInfiltration, convertSubsystemsExport } from '../../rules/subsystems-import';
 import { templatePath } from '../templates';
-import { noteGroups, parsedExport } from './notes';
+import { noteGroups, parsedExport } from '../../foundry/subsystems-notes';
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 

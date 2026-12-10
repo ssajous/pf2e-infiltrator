@@ -14,7 +14,7 @@ import { templatePath } from '../templates';
 import { GM_VIEW_ACTIONS } from './actions';
 import type { PlayerUser } from './models/show';
 import { setEdgePointHolder } from './actions/edge-points';
-import { type FeasibilityInputs, runInputs } from '../feasibility/model';
+import { type FeasibilityInputs, runInputs } from '../../foundry/feasibility-inputs';
 import { mountFeasibilityPanel } from '../feasibility/panel';
 import { PART_PARTIALS } from './part-partials';
 import { gmViewSize, windowTitle } from './window-size';

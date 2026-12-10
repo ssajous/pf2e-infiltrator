@@ -1,8 +1,8 @@
 // What the import dialog and the notes page say about a converted PF2e Subsystems event: the converter's notes,
 // grouped by kind, the ones that change play at the table first, each as a language key and the values that fill it.
-// Pure: the Foundry layer words them.
-import type { ConversionNote } from '../../rules/subsystems-import';
-import type { Design } from '../../rules/schema/design';
+// Pure, and here so that both the API and the interface may read it; the wording itself is done with Foundry's i18n.
+import type { ConversionNote } from '../rules/subsystems-import';
+import type { Design } from '../rules/schema/design';
 
 type NoteCode = ConversionNote['code'];
 
@@ -162,7 +162,3 @@ export function parsedExport(text: string): { ok: true; raw: unknown } | { ok: f
         return { ok: false };
     }
 }
-
-/** Text made safe to put in HTML: source text comes from another module's file. */
-export const escapeHtml = (value: string): string =>
-    value.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);

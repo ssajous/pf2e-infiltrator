@@ -3,7 +3,7 @@
 // the converter's notes kept on a plain text page beside the design page. Nothing is read from or written to the other
 // module's settings.
 import type { ConversionError, ConvertedInfiltration } from '../rules/subsystems-import';
-import { type NoteLine, type Word, escapeHtml, noteGroups } from '../ui/subsystems-import/notes';
+import { type NoteLine, type Word, noteGroups } from './subsystems-notes';
 import { createDesignJournal } from './design';
 import { format, localize } from './i18n';
 import { PAGE_TYPES } from './page-types';
@@ -11,6 +11,9 @@ import { schemaErrorMessage } from './schema-messages';
 
 /** `common/constants.mjs` `JOURNAL_ENTRY_PAGE_FORMATS.HTML`: a text page whose content is HTML. */
 const HTML_FORMAT = 1;
+
+/** Source text comes from another module's file: Foundry's own escape makes it safe in the notes page. */
+const escapeHTML = (value: string): string => foundry.utils.escapeHTML(value);
 
 const wordOf = (word: Word): string => ('key' in word ? localize(word.key) : String(word.text));
 
@@ -28,12 +31,12 @@ function notesHtml(infiltration: ConvertedInfiltration): string {
     const groups = noteGroups(infiltration.design, infiltration.notes);
     const sections = groups.map(
         ({ code, lines }) =>
-            `<h2>${escapeHtml(localize(`Import.NoteTitle.${code}`))}</h2><ul>${lines
-                .map((line) => `<li>${escapeHtml(noteText(line))}</li>`)
+            `<h2>${escapeHTML(localize(`Import.NoteTitle.${code}`))}</h2><ul>${lines
+                .map((line) => `<li>${escapeHTML(noteText(line))}</li>`)
                 .join('')}</ul>`,
     );
-    const body = sections.length > 0 ? sections.join('') : `<p>${escapeHtml(localize('Import.NoNotes'))}</p>`;
-    return `<p>${escapeHtml(localize('Import.NotesIntro'))}</p>${body}`;
+    const body = sections.length > 0 ? sections.join('') : `<p>${escapeHTML(localize('Import.NoNotes'))}</p>`;
+    return `<p>${escapeHTML(localize('Import.NotesIntro'))}</p>${body}`;
 }
 
 /** The journal Foundry imports for one event: its design page, and its notes beside it. Exported for its test. */

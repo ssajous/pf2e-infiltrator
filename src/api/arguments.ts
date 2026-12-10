@@ -2,7 +2,7 @@
 // answers a problem (a code from the language file's `Api.Error` and its data) or nothing. The API never appends an
 // event that names something the design or the run lacks.
 import { z } from 'zod';
-import { INPUT_BOUNDS } from '../ui/feasibility/model';
+import { INPUT_BOUNDS } from '../foundry/feasibility-inputs';
 import type { DesignJournalExport } from '../foundry/journal-export';
 import type { Party, PartyMember } from '../rules/party';
 import { playerCard } from '../rules/player-cards';

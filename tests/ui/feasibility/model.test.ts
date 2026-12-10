@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { estimateFeasibility } from '../../../src/rules/feasibility';
-import {
-    boundedInput,
-    defaultInputs,
-    estimateFor,
-    feasibilityPanelModel,
-    previewParty,
-} from '../../../src/ui/feasibility/model';
+import { boundedInput, defaultInputs, estimateFor, previewParty } from '../../../src/foundry/feasibility-inputs';
+import { feasibilityPanelModel } from '../../../src/ui/feasibility/model';
 import { partyOf } from '../../rules/reducer/helpers';
 import { example } from '../gm-view/helpers';
 
