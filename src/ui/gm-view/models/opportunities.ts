@@ -4,7 +4,7 @@ import type { GmViewInput } from './input';
 import { type OptionRow, optionRows } from './options';
 import { type ShowControl, showControl } from './show';
 import { nameLookup } from './names';
-import { type ResultLine, authoredResults, resultTips } from './results';
+import { type ResultLine, authoredResults, automaticTip, resultTips, withAutomaticTip } from './results';
 import type { Degree } from '../../../rules/schema/common';
 
 interface OpportunityRow {
@@ -25,7 +25,9 @@ interface OpportunityRow {
     show: ShowControl;
     /** Its authored results, for the GM to read before pressing one, and what each degree button applies. */
     authored: ResultLine[];
-    tips: Partial<Record<Degree, string>>;
+    tips: Partial<Record<Degree, ResultLine>>;
+    /** The automatic result, for its button's tooltip. */
+    automaticTip?: ResultLine;
 }
 
 /** Opportunities in the design's order, with whether each can be used now and why not. */
@@ -48,7 +50,8 @@ export function opportunitiesModel(input: GmViewInput): OpportunityRow[] {
             automatic: opportunity.options.length === 0,
             show: showControl(input, { kind: 'opportunity', id: opportunity.id }),
             authored: authoredResults(opportunity, name),
-            tips: resultTips(opportunity),
+            tips: resultTips(opportunity, name),
+            ...withAutomaticTip(automaticTip(opportunity, name)),
         };
     });
 }

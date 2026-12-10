@@ -63,6 +63,20 @@ describe('Start run', () => {
         expect(second).toBeUndefined();
     });
 
+    it('makes one run for a second click that comes after the journal exists but before the start lands', async () => {
+        // The start lands late; the second click is fired once the first journal has been made.
+        let landStart: (id: string) => void = () => undefined;
+        begin.mockImplementation(() => new Promise<string>((resolve) => (landStart = resolve)));
+        const first = startRun(design);
+        // The journal exists and its start has been sent, not landed.
+        await vi.waitFor(() => expect(begin).toHaveBeenCalled());
+        const second = await startRun(design);
+        landStart('e1');
+        expect(await first).toBe(created[0]);
+        expect(second).toBeUndefined();
+        expect(created).toHaveLength(1);
+    });
+
     it('removes a run whose start did not land, and keeps the active run it had', async () => {
         begin.mockResolvedValue(undefined);
         expect(await startRun(design)).toBeUndefined();

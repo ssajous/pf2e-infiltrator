@@ -36,7 +36,10 @@ function newRun(designEntry: JournalEntry): Run {
  * with no preparation activities. The start goes through the store like every other event, so it records what it
  * grants and posts its cards.
  */
-export async function startRun(designEntry: JournalEntry, startOption?: string): Promise<JournalEntry | undefined> {
+export const startRun = (designEntry: JournalEntry, startOption?: string): Promise<JournalEntry | undefined> =>
+    whileStarting(designEntry, () => createAndBegin(designEntry, startOption));
+
+async function createAndBegin(designEntry: JournalEntry, startOption?: string): Promise<JournalEntry | undefined> {
     const previous = activeRunId();
     const entry = await createRun(designEntry);
     const runPage = entry && runPageOf(entry);
@@ -52,26 +55,34 @@ export async function startRun(designEntry: JournalEntry, startOption?: string):
  * A run that opens in the preparation phase (spec section 7): the start option is chosen when the GM locks
  * preparation, since preparation can change it.
  */
-export const openPreparation = (designEntry: JournalEntry): Promise<JournalEntry | undefined> => createRun(designEntry);
+export const openPreparation = (designEntry: JournalEntry): Promise<JournalEntry | undefined> =>
+    whileStarting(designEntry, () => createRun(designEntry));
+
+/** Designs whose run is being started: a second Start run on one of them (a double click) does nothing. */
+const starting = new Set<string>();
+
+/**
+ * Runs a start of a design, held for the whole of it (the journal made, and for a run without preparation the start
+ * landed), so a second click anywhere in that time makes no second run.
+ */
+async function whileStarting(
+    designEntry: JournalEntry,
+    start: () => Promise<JournalEntry | undefined>,
+): Promise<JournalEntry | undefined> {
+    if (!mayWrite() || starting.has(designEntry.id)) return undefined;
+    starting.add(designEntry.id);
+    try {
+        return await start();
+    } finally {
+        starting.delete(designEntry.id);
+    }
+}
 
 /**
  * Creates the run journal (spec section 5): the entry is visible to players, the run page inside it is not, and
  * each card page joins it hidden until the GM shows it. The new run becomes the active run.
  */
 async function createRun(designEntry: JournalEntry): Promise<JournalEntry | undefined> {
-    if (!mayWrite() || starting.has(designEntry.id)) return undefined;
-    starting.add(designEntry.id);
-    try {
-        return await createRunNow(designEntry);
-    } finally {
-        starting.delete(designEntry.id);
-    }
-}
-
-/** Designs whose run is being created: a second Start run on one of them (a double click) does nothing. */
-const starting = new Set<string>();
-
-async function createRunNow(designEntry: JournalEntry): Promise<JournalEntry | undefined> {
     const entry = await foundry.documents.JournalEntry.implementation.create({
         name: runJournalName(designEntry),
         folder: designEntry.folder?.id ?? null,

@@ -40,8 +40,8 @@
                         <button type="button" class="gm-pc {{ifThen picked "is-picked" ""}}" data-action="pickPc" data-element="{{../id}}" data-pc="{{id}}" data-part="preparation" aria-pressed="{{picked}}">{{name}}</button>
                     {{/each}}
                     {{> "modules/pf2e-infiltrator/templates/gm-view/degrees.hbs" action="preparationResult" idKey="activity" id=id disabled=needsPc subdued=subdued tips=tips}}
-                    {{> "modules/pf2e-infiltrator/templates/gm-view/results.hbs"}}
                 </div>
+                {{> "modules/pf2e-infiltrator/templates/gm-view/results.hbs"}}
                 {{#if results.length}}
                     <ul class="gm-results">
                         {{#each results}}

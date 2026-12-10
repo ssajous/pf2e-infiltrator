@@ -1,4 +1,4 @@
-import { type ResultLine, authoredResults, resultTips } from './results';
+import { type ResultLine, authoredResults, automaticTip, resultTips, withAutomaticTip } from './results';
 import type { ActivityState } from '../../../rules/reducer/state';
 import type { Degree } from '../../../rules/schema/common';
 import type { Activity } from '../../../rules/schema/preparation';
@@ -47,7 +47,9 @@ interface ActivityRow {
     results: ActivityResultRow[];
     /** Its authored results, for the GM to read before pressing one, and what each degree button applies. */
     authored: ResultLine[];
-    tips: Partial<Record<Degree, string>>;
+    tips: Partial<Record<Degree, ResultLine>>;
+    /** The automatic result, for its button's tooltip. */
+    automaticTip?: ResultLine;
 }
 
 interface PreparationModel {
@@ -92,7 +94,8 @@ function activityRow(input: GmViewInput, activity: Activity, name: NameOf): Acti
             faked: degree !== shown,
         })),
         authored: authoredResults(activity, name),
-        tips: resultTips(activity),
+        tips: resultTips(activity, name),
+        ...withAutomaticTip(automaticTip(activity, name)),
     };
 }
 

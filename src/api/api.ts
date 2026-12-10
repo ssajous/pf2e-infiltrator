@@ -1,9 +1,10 @@
 // The macro API on `game.modules.get('pf2e-infiltrator').api` (spec section 13). This file is the one place its calls,
 // their arguments and what they return are documented. Every call is for GMs only, acts on the active run unless it is
 // given a run journal's id, checks every id against the design and the run before it writes, and then calls the same
-// function the interface calls for it: the GM view's button, or for `applyResult` chat Apply's (`EVENT_FOR`). A call rejects with an `InfiltratorApiError` whose `code` says why. Every option
-// of every call is checked: a call given an unknown option, or a run id instead of `{ run }`, is refused rather than
-// acting on the active run.
+// function the interface calls for it: the GM view's button, or for `applyResult` chat Apply's (`EVENT_FOR`). A call
+// rejects with an `InfiltratorApiError` whose `code` says why, never with Foundry's own error. Every option of every
+// call is checked: a call given an unknown option, or a run id instead of `{ run }`, is refused rather than acting on
+// the active run.
 import type { z } from 'zod';
 import starterDesign from '../../designs/starter-design.json';
 import { cardPageName } from '../foundry/card-names';
@@ -114,11 +115,17 @@ export interface InfiltratorApi {
      * begins at once with `startOption`, which is required when the design offers start options.
      */
     startRun(designJournal: string, options?: { startOption?: string }): Promise<{ runId: string; preparing: boolean }>;
-    /** Prep done: the infiltration begins with the start option chosen, and preparation is locked. Resolves to the event's id. */
+    /**
+     * Prep done: the infiltration begins with the start option chosen, and preparation is locked. Resolves to the
+     * event's id.
+     */
     beginInfiltration(options?: RunOption & { startOption?: string }): Promise<string>;
     /** End round: the clock's AP, the round's timers and triggers, and who has acted is cleared. */
     endRound(options?: RunOption): Promise<string>;
-    /** Adds AP by hand to one pool (a negative amount takes some away), or applies one of the design's Awareness reasons. */
+    /**
+     * Adds AP by hand to one pool (a negative amount takes some away), or applies one of the design's Awareness
+     * reasons.
+     */
     addAp(change: { pool: ApPool; amount: number } | { reason: string }, options?: RunOption): Promise<string>;
     /** Jumps to a band by its id, as the GM view's Jump does. It does not ask about one jump per encounter. */
     jump(band: string, options?: RunOption): Promise<string>;
@@ -159,7 +166,8 @@ export interface InfiltratorApi {
     state(options?: RunOption): Promise<RunState>;
     /**
      * Checks a design: a design journal's id, a design object (a design page's `system`) or a whole exported journal.
-     * Left out, the active run's design. Resolves to the checker's warnings, or the schema errors when it does not parse.
+     * Left out, the active run's design. Resolves to the checker's warnings, or the schema errors when it does not
+     * parse.
      */
     checkDesign(design?: string | object, options?: { smallestParty?: number }): Promise<DesignCheck>;
     /**
@@ -261,13 +269,16 @@ function runAt(run: string | undefined): RunAt {
 }
 
 /** The appended event's id, or a rejection when nothing was appended. */
-async function appended(write: Promise<string | undefined>): Promise<string> {
-    // Any error on the way is a write that did not happen: the call still rejects with its own error, not Foundry's.
-    const id = await write.catch((error: unknown) => {
+/** A write through Foundry, whose own error (if any) is logged and becomes a write that did not happen. */
+const written = <Result>(write: Promise<Result>): Promise<Result | undefined> =>
+    write.catch((error: unknown) => {
         console.error(error);
         return undefined;
     });
-    return id ?? fail('notAppended');
+
+async function appended(write: Promise<string | undefined>): Promise<string> {
+    // The call still rejects, with its own error rather than Foundry's.
+    return (await written(write)) ?? fail('notAppended');
 }
 
 const partyOf = ({ party }: RunView) => partyOrNone(party);
@@ -338,9 +349,9 @@ const api: InfiltratorApi = {
         const preparing = opensInPreparation(reading.design);
         if (preparing && startOption !== undefined) fail('startOptionAtPrepDone');
         if (!preparing) refuseIf(startOptionProblem(reading.design, startOption));
-        const run = preparing
-            ? await openPreparation(reading.entry)
-            : await startRunCommand(reading.entry, startOption);
+        const run = await written(
+            preparing ? openPreparation(reading.entry) : startRunCommand(reading.entry, startOption),
+        );
         return { runId: run?.id ?? fail('notAppended'), preparing };
     },
 
@@ -417,9 +428,11 @@ const api: InfiltratorApi = {
         const subject = checked(parsed(cardArgumentSchema, card)) as CardSubject;
         refuseIf(cardProblem(view.design, view.state, partyOf(view), subject), usersProblem(playerIds(), users));
         const name = cardPageName(view.design, view.state, subject) ?? fail('noCard', { kind: subject.kind });
-        const outcome = await showCardToPlayers(entry, view.design, subject, name, users.length ? users : 'everyone');
-        if (!outcome.shown) fail('showFailed');
-        return { reached: (outcome.shown && outcome.reached) || null };
+        const outcome = await written(
+            showCardToPlayers(entry, view.design, subject, name, users.length ? users : 'everyone'),
+        );
+        if (!outcome?.shown) return fail('showFailed');
+        return { reached: outcome.reached ?? null };
     },
 
     async undo(eventId, options) {
