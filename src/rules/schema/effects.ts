@@ -2,9 +2,10 @@ import { z } from 'zod';
 import { kindUnion } from '../kinds';
 import { flagValueShape, pointerTo, requiredTextSchema } from './common';
 import { edgePointSchema } from './edge-points';
+import { fieldMeta } from './field-meta';
 
 /** The two Awareness Point pools. Players may be shown the visible one; bands follow the two together. */
-export const apPoolSchema = z.enum(['visible', 'hidden']);
+export const apPoolSchema = z.enum(['visible', 'hidden']).register(fieldMeta, { choiceLabels: 'GmView.Pool' });
 export type ApPool = z.infer<typeof apPoolSchema>;
 
 const effectKinds = {

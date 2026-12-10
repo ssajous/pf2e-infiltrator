@@ -18,7 +18,8 @@ export interface ResolvedDc {
     value: number;
 }
 
-const dcForParty = byKind<Dc, [party: Party], number>({
+/** What a DC is for this party, before any override or DC increase. */
+export const dcForParty = byKind<Dc, [party: Party], number>({
     fixed: ({ value }) => value,
     level: ({ adjustment }, party) => levelDc(party.level) + DC_ADJUSTMENTS[adjustment],
 });
