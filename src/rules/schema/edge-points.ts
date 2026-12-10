@@ -42,7 +42,10 @@ function edgePointOfAnyKind<Extra extends z.ZodRawShape>(extra: Extra) {
             ...extra,
             ...edgePointShape,
             kind: z.literal('leaky').register(fieldMeta, KIND_WORDS),
-            hiddenAp: z.strictObject({ amount: z.int(), when: z.enum(['gained', 'spent']) }),
+            hiddenAp: z.strictObject({
+                amount: z.int(),
+                when: z.enum(['gained', 'spent']).register(fieldMeta, { choiceLabels: 'GmView.EdgePoints.When' }),
+            }),
         }),
     ]);
 }

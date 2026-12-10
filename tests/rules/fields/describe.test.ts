@@ -142,6 +142,14 @@ describe('describeDesignFields', () => {
         expect(blocks.control === 'choice' && blocks.choices[2].label).toBe('GmView.Rollers.everyPc');
     });
 
+    it('takes the words for when a leaky Edge Point leaks from where the GM view has them', () => {
+        const when = at('<leaky>.hiddenAp.when', definitions.EdgePoint);
+        expect(when.control === 'choice' && when.choices.map(({ label }) => label)).toEqual([
+            'GmView.EdgePoints.When.gained',
+            'GmView.EdgePoints.When.spent',
+        ]);
+    });
+
     it('marks the list of pointers whose elements belong to the element it is in', () => {
         expect(at('objectives.obstacles')).toMatchObject({ control: 'list', groups: true });
         expect('groups' in at('startOptions.skipObjectives')).toBe(false);
