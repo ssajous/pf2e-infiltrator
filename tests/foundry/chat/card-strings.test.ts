@@ -1,0 +1,17 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { CHAT_CARD_KINDS } from '../../../src/foundry/chat/cards-model';
+
+const language = JSON.parse(readFileSync(new URL('../../../public/lang/en.json', import.meta.url), 'utf8'));
+const chat = language.PF2EInfiltrator.Chat;
+
+describe('chat card words', () => {
+    it('has a GM heading for every kind of card', () => {
+        expect(CHAT_CARD_KINDS.filter((kind) => typeof chat[kind]?.gm !== 'string')).toEqual([]);
+    });
+
+    it('has a public heading for every kind of card except the threshold, which players never see', () => {
+        const withPublic = CHAT_CARD_KINDS.filter((kind) => typeof chat[kind]?.public === 'string');
+        expect(withPublic).toEqual(CHAT_CARD_KINDS.filter((kind) => kind !== 'thresholdCrossed'));
+    });
+});

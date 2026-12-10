@@ -1,0 +1,155 @@
+import { describe, expect, it } from 'vitest';
+import { type ChatCard, chatCardsFor } from '../../../src/foundry/chat/cards-model';
+import { reduce } from '../../../src/rules/reducer';
+import type { Design } from '../../../src/rules/schema/design';
+import {
+    type Step,
+    adjustAp,
+    endRound,
+    logOf,
+    markObjectiveComplete,
+    partyOf,
+    start,
+    undo,
+} from '../../rules/reducer/helpers';
+import { example } from '../../ui/gm-view/helpers';
+
+const party = partyOf(4, 5);
+
+/** The cards the last step posts, after the steps before it. */
+function cardsOf(steps: Step[], design: Design = example): ChatCard[] {
+    const before = reduce(design, party, logOf(...steps.slice(0, -1)));
+    const after = reduce(design, party, logOf(...steps));
+    return chatCardsFor({ design, before, after, entry: after.log.at(-1)! });
+}
+
+const publicCards = (cards: ChatCard[]) => cards.filter(({ audience }) => audience === 'public');
+
+/** Every GM-only text of the design, which no public card may carry. */
+function gmTexts(design: Design): string[] {
+    const texts: string[] = [];
+    const walk = (node: unknown): void => {
+        if (Array.isArray(node)) node.forEach(walk);
+        else if (node && typeof node === 'object') {
+            for (const [key, value] of Object.entries(node)) {
+                if ((key === 'gmText' || key === 'gmTruth' || key === 'payoff') && typeof value === 'string' && value) {
+                    texts.push(value);
+                }
+                walk(value);
+            }
+        }
+    };
+    walk(design);
+    return texts;
+}
+
+describe('chatCardsFor', () => {
+    it('announces a new band to everyone with its player text, and its details to the GM', () => {
+        const cards = cardsOf([start('quiet-night'), adjustAp('hidden', 4)]);
+        expect(cards).toEqual([
+            {
+                audience: 'public',
+                kind: 'bandChanged',
+                data: { band: 'Uneasy' },
+                text: example.awareness.bands[1].playerText,
+            },
+            {
+                audience: 'gm',
+                kind: 'bandChanged',
+                data: { band: 'Uneasy', total: 4, hidden: 4 },
+                text: example.awareness.bands[1].gmText,
+            },
+        ]);
+    });
+
+    it('tells only the GM of a threshold crossed inside a band', () => {
+        const cards = cardsOf([start('quiet-night'), adjustAp('visible', 4), adjustAp('visible', 3)]);
+        expect(cards).toEqual([
+            {
+                audience: 'gm',
+                kind: 'thresholdCrossed',
+                data: { band: 'Uneasy', from: 7, dcIncrease: 1 },
+                text: 'Lamps are relit on every floor.',
+            },
+        ]);
+    });
+
+    it('announces the round that begins, and a timer with player text starting', () => {
+        const roused = cardsOf([start('quiet-night'), adjustAp('visible', 10)]);
+        expect(publicCards(roused).map(({ kind, data }) => [kind, data])).toEqual([
+            ['bandChanged', { band: 'Roused' }],
+            ['timerStarted', { timer: 'The Watch Sergeant Arrives' }],
+        ]);
+        expect(
+            roused.filter(({ kind }) => kind === 'timerStarted').map(({ audience, data }) => [audience, data.timer]),
+        ).toEqual([
+            ['public', 'The Watch Sergeant Arrives'],
+            ['gm', 'The Watch Sergeant Arrives'],
+            ['gm', 'The Ledger Is Moved'],
+        ]);
+        expect(publicCards(cardsOf([start('quiet-night'), endRound()]))).toEqual([
+            { audience: 'public', kind: 'roundEnded', data: { round: 2 }, text: '' },
+        ]);
+    });
+
+    it('announces a timer with player text firing', () => {
+        const steps = [start('quiet-night'), adjustAp('visible', 10), endRound(), endRound(), endRound()];
+        expect(publicCards(cardsOf(steps)).map(({ kind }) => kind)).toContain('timerFired');
+    });
+
+    it('announces failure and success with their player text, once', () => {
+        const failed = cardsOf([start('quiet-night'), adjustAp('visible', 16)]);
+        expect(publicCards(failed).find(({ kind }) => kind === 'failed')).toEqual({
+            audience: 'public',
+            kind: 'failed',
+            data: {},
+            text: example.awareness.failure.playerText,
+        });
+        expect(
+            cardsOf([start('quiet-night'), adjustAp('visible', 16), adjustAp('visible', 1)]).map(({ kind }) => kind),
+        ).not.toContain('failed');
+        const succeeded = cardsOf([
+            start('quiet-night'),
+            markObjectiveComplete('get-inside'),
+            markObjectiveComplete('reach-the-ledger'),
+        ]);
+        expect(publicCards(succeeded)).toEqual([
+            { audience: 'public', kind: 'succeeded', data: {}, text: example.success.playerText },
+        ]);
+    });
+
+    it('posts no public card for failure or success the design gives no player text', () => {
+        const quiet = { ...example, success: { gmText: 'GM only', playerText: '' } };
+        const cards = cardsOf(
+            [start('quiet-night'), markObjectiveComplete('get-inside'), markObjectiveComplete('reach-the-ledger')],
+            quiet,
+        );
+        expect(cards).toEqual([{ audience: 'gm', kind: 'succeeded', data: {}, text: 'GM only' }]);
+    });
+
+    it('posts nothing for an undone event', () => {
+        const before = reduce(example, party, logOf(start('quiet-night')));
+        const after = reduce(example, party, undo(logOf(start('quiet-night'), adjustAp('visible', 4)), 'e2'));
+        expect(chatCardsFor({ design: example, before, after, entry: after.log.at(-1)! })).toEqual([]);
+    });
+
+    it('never puts GM text, hidden or total AP, a DC or a threshold on a public card', () => {
+        const runs: Step[][] = [
+            [start('quiet-night'), adjustAp('hidden', 4)],
+            [start('quiet-night'), adjustAp('visible', 4), adjustAp('visible', 3)],
+            [start('quiet-night'), adjustAp('visible', 10)],
+            [start('quiet-night'), adjustAp('visible', 13), endRound(), endRound(), endRound()],
+            [start('quiet-night'), adjustAp('visible', 16)],
+            [start('quiet-night'), markObjectiveComplete('get-inside'), markObjectiveComplete('reach-the-ledger')],
+        ];
+        const secrets = gmTexts(example);
+        for (const steps of runs) {
+            for (const { data, text } of publicCards(cardsOf(steps))) {
+                expect(Object.keys(data).every((key) => key === 'band' || key === 'round' || key === 'timer')).toBe(
+                    true,
+                );
+                expect(secrets).not.toContain(text);
+            }
+        }
+    });
+});

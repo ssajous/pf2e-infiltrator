@@ -6,6 +6,8 @@ import type { Design } from '../rules/schema/design';
 import type { SchemaError } from '../rules/schema/errors';
 import type { EventStamp, LogEvent } from '../rules/schema/events';
 import type { Log, Run } from '../rules/schema/run';
+import { type ChatCard, chatCardsFor } from './chat/cards-model';
+import { postChatCards } from './chat/post';
 import { RunPageModel } from './data-models';
 import { type DesignProblem, readDesign } from './design';
 import { PAGE_TYPES } from './page-types';
@@ -67,7 +69,8 @@ export function stampFor(log: Log): EventStamp {
 const writes = keyedQueue();
 
 /**
- * Appends one event to the run's log in one update. `alongside` holds other stored fields of the run that change with
+ * Appends one event to the run's log in one update, then posts the chat cards it calls for. Only this client, the one
+ * that appended it, posts them. `alongside` holds other stored fields of the run that change with
  * it in the same update, such as End round clearing who has acted.
  */
 export async function appendEvent(
@@ -76,15 +79,26 @@ export async function appendEvent(
     alongside: Partial<Pick<Run, 'hasActed'>> = {},
 ): Promise<void> {
     if (!mayWrite()) return;
-    await writes(runPage.uuid, async () => {
+    const cards = await writes(runPage.uuid, async () => {
         const stored = storedRun(runPage);
-        if (!stored.ok) return;
+        if (!stored.ok) return [];
+        const before = currentState(runPage);
         const event = build(stampFor(stored.run.log));
         const fields = Object.fromEntries(
             Object.entries(alongside).map(([field, value]) => [`system.${field}`, value]),
         );
         await runPage.update({ [`system.log.${event.id}`]: event, ...fields });
+        return cardsAfter(before, currentState(runPage), event.id);
     });
+    await postChatCards(cards);
+}
+
+/** The chat cards an appended event posts: what changed between the run before it and after it. */
+function cardsAfter(before: RunReading, after: RunReading, eventId: string): ChatCard[] {
+    if (!before.ok || !after.ok) return [];
+    const entry = after.view.state.log.find(({ event }) => event.id === eventId);
+    if (!entry) return [];
+    return chatCardsFor({ design: after.view.design, before: before.view.state, after: after.view.state, entry });
 }
 
 /** Who has acted this round. It is not a log event (ruling of Task 2): End round clears it. */

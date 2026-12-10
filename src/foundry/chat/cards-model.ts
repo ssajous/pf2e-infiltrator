@@ -1,0 +1,113 @@
+// Which chat cards an event posts (spec section 11), worked out without Foundry so that it can be tested. Each kind of
+// card is one entry of `CARD_KINDS`; the Foundry layer only renders and creates the messages.
+import type { LogEntry, RunState } from '../../rules/reducer/state';
+import type { Design } from '../../rules/schema/design';
+
+/** Public cards go to everyone; GM cards are whispered to the GMs. */
+export type Audience = 'public' | 'gm';
+
+/**
+ * One chat card. `data` fills the card's heading from the language file; `text` is the design's own text for that
+ * audience (a `playerText` on a public card, a `gmText` on a GM card), empty when the design has none.
+ */
+export interface ChatCard {
+    audience: Audience;
+    kind: ChatCardKind;
+    data: Record<string, string | number>;
+    text: string;
+}
+
+/** What a card rule reads: the run before and after the event, the event's own entry, and the design. */
+export interface CardContext {
+    design: Design;
+    before: RunState;
+    after: RunState;
+    entry: LogEntry;
+}
+
+type CardRule = (context: CardContext) => ChatCard[];
+
+const card = (audience: Audience, kind: ChatCardKind, data: ChatCard['data'], text: string): ChatCard => ({
+    audience,
+    kind,
+    data,
+    text,
+});
+
+/** Players see a band by its name and its player text: the band is what they are told (spec section 8). */
+function bandChanged({ design, before, after }: CardContext): ChatCard[] {
+    const band = design.awareness.bands.find(({ id }) => id === after.awareness.band);
+    if (!band || before.awareness.band === after.awareness.band) return [];
+    return [
+        card('public', 'bandChanged', { band: band.name }, band.playerText),
+        card('gm', 'bandChanged', { band: band.name, total: after.ap.total, hidden: after.ap.hidden }, band.gmText),
+    ];
+}
+
+/** A threshold inside the same band changes nothing players are told, so only the GM hears of it. */
+function thresholdCrossed({ design, before, after }: CardContext): ChatCard[] {
+    const { threshold, band, dcIncrease } = after.awareness;
+    if (threshold === undefined || threshold === before.awareness.threshold) return [];
+    if (band !== before.awareness.band) return [];
+    const step = after.awareness.track.find(({ id }) => id === threshold);
+    const gmText = design.awareness.bands
+        .flatMap(({ thresholds }) => thresholds)
+        .find(({ id }) => id === threshold)?.gmText;
+    const bandName = design.awareness.bands.find(({ id }) => id === band)?.name ?? '';
+    return [card('gm', 'thresholdCrossed', { band: bandName, from: step?.from ?? 0, dcIncrease }, gmText ?? '')];
+}
+
+function roundEnded({ before, after }: CardContext): ChatCard[] {
+    if (after.round <= before.round) return [];
+    return [
+        card('public', 'roundEnded', { round: after.round }, ''),
+        card('gm', 'roundEnded', { round: after.round, total: after.ap.total, hidden: after.ap.hidden }, ''),
+    ];
+}
+
+/** A timer is announced to players only when the design gives it player text. */
+function timerCards(change: 'timerStarted' | 'timerFired'): CardRule {
+    return ({ design, entry }) =>
+        entry.changes.flatMap((item) => {
+            if (item.kind !== change) return [];
+            const timer = design.timers.find(({ id }) => id === item.timer);
+            if (!timer) return [];
+            const gm = card('gm', change, { timer: timer.name, rounds: timer.rounds }, timer.gmText);
+            return timer.playerText ? [card('public', change, { timer: timer.name }, timer.playerText), gm] : [gm];
+        });
+}
+
+/** Failure and success are announced to players only with the design's player text for them. */
+function outcomeCards(outcome: 'failed' | 'succeeded'): CardRule {
+    return ({ design, before, after }) => {
+        if (before[outcome] || !after[outcome]) return [];
+        const texts = outcome === 'failed' ? design.awareness.failure : design.success;
+        const gm = card('gm', outcome, {}, texts.gmText);
+        return texts.playerText ? [card('public', outcome, {}, texts.playerText), gm] : [gm];
+    };
+}
+
+/**
+ * Every kind of card, and what posts it. Complications shown to players, Edge Point spends and preparation results
+ * join here in their own tasks.
+ */
+const CARD_KINDS = {
+    bandChanged,
+    thresholdCrossed,
+    roundEnded,
+    timerStarted: timerCards('timerStarted'),
+    timerFired: timerCards('timerFired'),
+    failed: outcomeCards('failed'),
+    succeeded: outcomeCards('succeeded'),
+} satisfies Record<string, CardRule>;
+
+export type ChatCardKind = keyof typeof CARD_KINDS;
+
+/** The cards one event posts, in the order of `CARD_KINDS`. An undone or orphaned event changed nothing and posts none. */
+export function chatCardsFor(context: CardContext): ChatCard[] {
+    if (context.entry.event.undone || context.entry.missing) return [];
+    return Object.values(CARD_KINDS).flatMap((rule) => rule(context));
+}
+
+/** Every kind of card, for checking that each is worded. */
+export const CHAT_CARD_KINDS = Object.keys(CARD_KINDS) as ChatCardKind[];

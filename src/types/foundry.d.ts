@@ -111,6 +111,11 @@ interface HookEvents {
     deleteJournalEntry: (entry: foundry.documents.JournalEntry) => void;
     createSetting: (setting: foundry.documents.Setting) => void;
     updateSetting: (setting: foundry.documents.Setting) => void;
+    /**
+     * `client/documents/chat-message.mjs:407` and `:449`: on every client, for every render of a message. pf2e's own
+     * `renderHTML` calls it too (`src/module/chat-message/document.ts` in pf2e 8.7.0).
+     */
+    renderChatMessageHTML: (message: foundry.documents.ChatMessage, html: HTMLElement) => void;
     /** `client/applications/api/application.mjs:760`, called once per class in the chain. */
     getHeaderControlsJournalEntrySheet: (
         app: foundry.applications.sheets.journal.JournalEntrySheet,
@@ -141,6 +146,8 @@ declare const ui: {
     notifications: {
         warn(message: string): void;
     };
+    /** `client/applications/sidebar/tabs/chat.mjs:1180`: re-renders one message in the log (and its popout). */
+    chat: { updateMessage(message: foundry.documents.ChatMessage): Promise<void> };
 };
 
 declare const game: {
@@ -155,6 +162,8 @@ declare const game: {
         set(namespace: string, key: string, value: unknown): Promise<unknown>;
     };
     journal: foundry.utils.Collection<foundry.documents.JournalEntry>;
+    users: foundry.utils.Collection<foundry.documents.User>;
+    messages: foundry.utils.Collection<foundry.documents.ChatMessage>;
     /** `client/helpers/interaction/client-keybindings.mjs:155`. Register during `init` only. */
     keybindings: {
         register(namespace: string, action: string, config: KeybindingConfig): void;
@@ -249,6 +258,19 @@ declare namespace foundry {
             isOfType(type: 'party'): this is Pf2ePartyActor;
         }
 
+        /** `client/documents/chat-message.mjs`. */
+        class ChatMessage extends ClientDocument {
+            static get implementation(): typeof ChatMessage;
+            /** `messageMode` is a key of `CONFIG.ChatMessage.modes` (`client/config.mjs:244`). */
+            static create(
+                data: FoundryData,
+                options?: { messageMode?: 'public' | 'gm' },
+            ): Promise<ChatMessage | undefined>;
+            readonly speaker: { actor?: string | null; alias?: string };
+            /** pf2e keeps a check's context under `flags.pf2e.context`. */
+            readonly flags: Record<string, unknown>;
+        }
+
         class Setting extends ClientDocument {
             readonly key: string;
         }
@@ -324,6 +346,11 @@ declare namespace foundry {
                     options: { types: string[]; makeDefault: boolean; label: string },
                 ): void;
             }
+        }
+
+        namespace handlebars {
+            /** `client/applications/handlebars.mjs:102`. */
+            function renderTemplate(path: string, data: object): Promise<string>;
         }
 
         namespace ux {

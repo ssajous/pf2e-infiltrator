@@ -15,6 +15,10 @@
             "activeRun": {
                 "Name": "Active run",
                 "Hint": "The run journal the GM view acts on by default."
+            },
+            "chatCards": {
+                "Name": "Chat cards",
+                "Hint": "Post chat cards for band changes, round ends, timers, failure and success. GM details are whispered to the GMs."
             }
         },
         "Degree": {
@@ -285,6 +289,45 @@
             "OpenGmView": {
                 "Name": "Open the GM view",
                 "Hint": "Opens the GM view of the active run."
+            }
+        },
+        "Chat": {
+            "Speaker": "Infiltration",
+            "bandChanged": {
+                "public": "The mood shifts: {band}",
+                "gm": "Band: {band} (total {total} AP, {hidden} hidden)"
+            },
+            "thresholdCrossed": {
+                "gm": "Threshold reached inside {band}: {from} AP, DC increase +{dcIncrease}"
+            },
+            "roundEnded": {
+                "public": "Round {round} begins",
+                "gm": "Round {round} begins (total {total} AP, {hidden} hidden)"
+            },
+            "timerStarted": {
+                "public": "{timer}",
+                "gm": "Timer started: {timer} ({rounds} rounds)"
+            },
+            "timerFired": {
+                "public": "{timer}",
+                "gm": "Timer fired: {timer}. Its effects wait in the GM view."
+            },
+            "failed": {
+                "public": "The infiltration has failed",
+                "gm": "The infiltration has failed"
+            },
+            "succeeded": {
+                "public": "The infiltration has succeeded",
+                "gm": "The infiltration has succeeded"
+            },
+            "Apply": {
+                "Button": "Apply: {label}",
+                "Applied": "Applied: {label}",
+                "NeedsPc": "{label}: whoever rolled is not in the party, so apply it from the GM view.",
+                "WithEffect": "{degree}: {effect}, {name} ({option})",
+                "Plain": "{degree}: {name} ({option})",
+                "Ip": "+{ip} IP",
+                "Ap": "+{ap} AP"
             }
         }
     },

@@ -6,6 +6,8 @@ import { mayWrite } from './permissions';
 const SETTINGS = {
     /** The run journal the GM view, the API and the keybinding act on by default. Empty when there is none. */
     activeRun: { scope: 'world', config: false, type: String, default: '' },
+    /** Chat cards for band changes, round ends, timers, failure and success (spec section 11). */
+    chatCards: { scope: 'world', config: true, type: Boolean, default: true },
 } satisfies Record<string, Omit<SettingConfig, 'name' | 'hint'>>;
 
 export function registerSettings(): void {
@@ -22,6 +24,11 @@ export function registerSettings(): void {
 export function activeRunId(): string {
     const value = game.settings.get(MODULE_ID, 'activeRun' satisfies keyof typeof SETTINGS);
     return typeof value === 'string' ? value : '';
+}
+
+/** Whether the module posts chat cards. */
+export function chatCardsOn(): boolean {
+    return game.settings.get(MODULE_ID, 'chatCards' satisfies keyof typeof SETTINGS) !== false;
 }
 
 export async function setActiveRun(runJournalId: string): Promise<void> {
