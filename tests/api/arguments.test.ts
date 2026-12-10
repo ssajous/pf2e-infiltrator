@@ -1,0 +1,125 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import {
+    API_PROBLEMS,
+    addApSchema,
+    bandProblem,
+    cardProblem,
+    eventProblem,
+    grantSchema,
+    isProblem,
+    libraryProblem,
+    memberProblem,
+    parsed,
+    reasonProblem,
+    resultChoice,
+    startOptionProblem,
+    usersProblem,
+} from '../../src/api/arguments';
+import { design as designOf } from '../rules/helpers';
+import { adjustAp, complicationResolved, endRound, start } from '../rules/reducer/helpers';
+import { example, party, run } from '../ui/gm-view/helpers';
+
+const language = JSON.parse(readFileSync(new URL('../../public/lang/en.json', import.meta.url), 'utf8'));
+const state = run(start('quiet-night'));
+const members = party.members;
+
+describe('the arguments of the macro API', () => {
+    it('words every problem in the language file', () => {
+        expect(API_PROBLEMS.filter((code) => typeof language.PF2EInfiltrator.Api.Error[code] !== 'string')).toEqual([]);
+    });
+
+    it('takes AP by pool and amount, or by reason, and says where other arguments go wrong', () => {
+        expect(parsed(addApSchema, { pool: 'hidden', amount: -1 })).toEqual({ pool: 'hidden', amount: -1 });
+        expect(parsed(addApSchema, { reason: 'fight' })).toEqual({ reason: 'fight' });
+        const wrong = parsed(addApSchema, { pool: 'secret', amount: 1 });
+        expect(isProblem(wrong) && wrong.code).toBe('badArguments');
+        expect(isProblem(parsed(grantSchema, { edgePoint: { name: 'A Key' } }))).toBe(false);
+        expect(isProblem(parsed(grantSchema, { libraryId: 'dock-pass', extra: 1 }))).toBe(true);
+    });
+
+    it('asks for a start option where the design offers some, and only one it offers', () => {
+        expect(startOptionProblem(example, undefined)).toMatchObject({
+            code: 'startOptionNeeded',
+            data: { options: 'quiet-night, house-on-edge' },
+        });
+        expect(startOptionProblem(example, 'quiet-night')).toBeUndefined();
+        expect(startOptionProblem(example, 'loud-night')).toMatchObject({ code: 'unknownStartOption' });
+        expect(startOptionProblem(designOf(), undefined)).toBeUndefined();
+    });
+
+    it('refuses ids the design or the run lacks', () => {
+        expect(reasonProblem(example, 'fight')).toBeUndefined();
+        expect(reasonProblem(example, 'nap')).toMatchObject({ code: 'unknownReason', data: { id: 'nap' } });
+        expect(bandProblem(example, 'roused')).toBeUndefined();
+        expect(bandProblem(example, 'panic')).toMatchObject({ code: 'unknownBand' });
+        expect(libraryProblem(example, 'dock-pass')).toBeUndefined();
+        expect(libraryProblem(example, 'gone')).toMatchObject({ code: 'unknownLibraryEntry' });
+        expect(eventProblem(state, 'e1')).toBeUndefined();
+        expect(eventProblem(state, 'e99')).toMatchObject({ code: 'unknownEvent' });
+        expect(memberProblem(members, 'pc1')).toBeUndefined();
+        expect(memberProblem(members, undefined)).toBeUndefined();
+        expect(memberProblem(members, 'stranger')).toMatchObject({ code: 'notInParty' });
+        expect(usersProblem(['u1', 'u2'], ['u2'])).toBeUndefined();
+        expect(usersProblem(['u1'], ['gm'])).toMatchObject({ code: 'unknownUser', data: { id: 'gm' } });
+    });
+
+    it('shows only a card the run has', () => {
+        expect(cardProblem(example, state, party, { kind: 'obstacle', id: 'wharf-door' })).toBeUndefined();
+        expect(cardProblem(example, state, party, { kind: 'howItWorks' })).toBeUndefined();
+        expect(cardProblem(example, state, party, { kind: 'objective', id: 'reach-the-ledger' })).toMatchObject({
+            code: 'noCard',
+        });
+        expect(cardProblem(example, state, party, { kind: 'obstacle', id: 'gone' })).toMatchObject({ code: 'noCard' });
+    });
+});
+
+describe('a result applied through the API', () => {
+    it('appends what chat Apply would, for the named PC, with or without an option', () => {
+        const group = resultChoice(example, state, members, { target: 'night-clerks', degree: 'success' });
+        expect(group).toMatchObject({ kind: 'result', element: 'night-clerks', core: { ip: 1, ap: 0 } });
+        const individual = resultChoice(example, state, members, {
+            target: 'wharf-door',
+            degree: 'success',
+            option: 'talk-past',
+            pc: 'pc2',
+        });
+        expect(individual).toMatchObject({ kind: 'result', pc: 'pc2', option: 'talk-past' });
+    });
+
+    it('refuses an unknown element or option, a PC outside the party, and a result that needs a PC', () => {
+        expect(resultChoice(example, state, members, { target: 'gone', degree: 'success' })).toMatchObject({
+            code: 'unknownElement',
+        });
+        expect(
+            resultChoice(example, state, members, { target: 'wharf-door', degree: 'success', option: 'gone' }),
+        ).toMatchObject({ code: 'unknownElement' });
+        expect(
+            resultChoice(example, state, members, { target: 'wharf-door', degree: 'success', pc: 'stranger' }),
+        ).toMatchObject({ code: 'notInParty' });
+        expect(resultChoice(example, state, members, { target: 'wharf-door', degree: 'success' })).toMatchObject({
+            code: 'needsPc',
+        });
+    });
+
+    it('sends a group-scored complication to the GM view, and refuses a PC who has faced one already', () => {
+        const roused = run(start('quiet-night'), adjustAp('visible', 10));
+        expect(
+            resultChoice(example, roused, members, { target: 'roll-call', degree: 'success', pc: 'pc1' }),
+        ).toMatchObject({
+            code: 'groupScored',
+        });
+        const faced = run(
+            start('quiet-night'),
+            endRound(),
+            endRound(),
+            endRound(),
+            complicationResolved({ complication: 'watch-patrol', degree: 'success', pc: 'pc1' }),
+        );
+        expect(
+            resultChoice(example, faced, members, { target: 'watch-patrol', degree: 'success', pc: 'pc1' }),
+        ).toMatchObject({
+            code: 'faced',
+        });
+    });
+});

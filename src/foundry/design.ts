@@ -62,6 +62,35 @@ export async function saveEdgePointToLibrary(entry: JournalEntry, edgePoint: Edg
 
 const libraryWrites = keyedQueue();
 
+/** A design journal as Foundry exports one: a name and pages, one of them the design page (spec section 12). */
+export interface DesignJournalSource {
+    name: string;
+    pages: FoundryData[];
+}
+
+/**
+ * A new design journal made from an exported one with Foundry's own import, onto a stub entry, as a GM does it from
+ * the sidebar. The stub is removed when the import fails. Undefined for a non-GM or a failed import.
+ */
+export async function createDesignJournal(
+    source: DesignJournalSource,
+    folder?: string,
+): Promise<JournalEntry | undefined> {
+    if (!mayWrite()) return undefined;
+    const stub = await foundry.documents.JournalEntry.implementation.create({
+        name: source.name,
+        folder: folder ?? null,
+    });
+    if (!stub) return undefined;
+    try {
+        await stub.importFromJSON(JSON.stringify(source));
+    } catch (error) {
+        await stub.delete();
+        throw error;
+    }
+    return game.journal.get(stub.id);
+}
+
 /** The design a run plays, read from the design journal by its id. */
 export function readDesign(designId: string): DesignReading {
     const entry = game.journal.get(designId);

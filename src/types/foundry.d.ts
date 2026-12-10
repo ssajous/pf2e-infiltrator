@@ -134,6 +134,8 @@ interface HookEvents {
      */
     renderChatMessageHTML: (message: foundry.documents.ChatMessage, html: HTMLElement) => void;
     /** `client/applications/api/application.mjs:760`, called once per class in the chain. */
+    /** `client/applications/api/application.mjs`, the render hook of each class in the chain: the Journal sidebar. */
+    renderJournalDirectory: (app: foundry.applications.api.ApplicationV2, element: HTMLElement) => void;
     getHeaderControlsJournalEntrySheet: (
         app: foundry.applications.sheets.journal.JournalEntrySheet,
         controls: ApplicationHeaderControl[],
@@ -193,6 +195,8 @@ declare const game: {
     };
     /** The pf2e system's API (`src/scripts/set-game-pf2e.ts` in pf2e 8.7.0). */
     pf2e: Pf2eGame;
+    /** `client/packages/module.mjs`: a module may set its own `api` for macros. */
+    modules: { get(id: string): { api?: unknown } | undefined };
 };
 
 declare namespace foundry {
@@ -244,6 +248,9 @@ declare namespace foundry {
             readonly name: string;
             ownership: Record<string, OwnershipLevel>;
             update(data: FoundryData): Promise<this | undefined>;
+            delete(): Promise<this | undefined>;
+            /** `client/documents/abstract/client-document.mjs:1117`: replaces this document with an exported one. */
+            importFromJSON(json: string): Promise<this>;
         }
 
         class JournalEntry extends ClientDocument {

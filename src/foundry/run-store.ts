@@ -18,7 +18,7 @@ import { mayWrite } from './permissions';
 import { withActed } from './has-acted';
 import { keyedQueue } from './write-queue';
 import { localize } from './i18n';
-import { chatCardsOn } from './settings';
+import { activeRunId, chatCardsOn } from './settings';
 
 type JournalEntry = foundry.documents.JournalEntry;
 type JournalEntryPage = foundry.documents.JournalEntryPage;
@@ -43,6 +43,15 @@ export function runPageOf(entry: JournalEntry): JournalEntryPage | undefined {
 
 export function isRunJournal(entry: JournalEntry): boolean {
     return runPageOf(entry) !== undefined;
+}
+
+/**
+ * The run journal a call acts on: the one named, else the active run (the world setting). The keybinding and the macro
+ * API both ask this. Undefined when there is no such run journal.
+ */
+export function runEntryOf(runId: string = activeRunId()): JournalEntry | undefined {
+    const entry = game.journal.get(runId);
+    return entry && isRunJournal(entry) ? entry : undefined;
 }
 
 function storedRun(runPage: JournalEntryPage): { ok: true; run: Run } | { ok: false; errors: SchemaError[] } {

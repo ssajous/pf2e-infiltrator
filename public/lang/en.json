@@ -484,6 +484,37 @@
             "complicationShown": {
                 "public": "Complication: {complication}"
             }
+        },
+        "Starter": {
+            "Button": "Starter Design",
+            "Failed": "The starter design could not be created. The browser console has the details."
+        },
+        "Api": {
+            "NewDesignName": "New infiltration design",
+            "Error": {
+                "gmOnly": "Only a GM can use the infiltration API.",
+                "noRun": "There is no run journal {id}. Pass a run journal's id, or set the active run.",
+                "runUnreadable": "The run {id} cannot be read. Open its GM view to see why.",
+                "notAppended": "Nothing was written. The browser console may have the details.",
+                "badArguments": "The arguments do not fit at {path}: {message}",
+                "unknownDesign": "There is no design journal {id}, or it cannot be read.",
+                "designInvalid": "The design does not match the schema: {errors}",
+                "startOptionNeeded": "This design needs a start option: {options}.",
+                "unknownStartOption": "The design has no start option {id}.",
+                "startOptionAtPrepDone": "This design opens in preparation. Give the start option to beginInfiltration.",
+                "notPreparing": "This run is not in its preparation phase.",
+                "unknownReason": "The design has no Awareness reason {id}.",
+                "unknownBand": "The design has no band {id}.",
+                "unknownElement": "The design has no obstacle, complication, opportunity or activity {id} with the option {option}.",
+                "unknownLibraryEntry": "The design's library has no entry {id}.",
+                "notInParty": "{id} is not a member of the party.",
+                "needsPc": "A result on {id} is one PC's: name a party member as pc.",
+                "groupScored": "{id} is scored for the whole party: resolve it from the GM view.",
+                "faced": "That PC has already faced {id} this time.",
+                "unknownEvent": "The run's log has no event {id}.",
+                "noCard": "There is no {kind} card {id} to show.",
+                "unknownUser": "{id} is not a player of this world."
+            }
         }
     },
     "TYPES": {
