@@ -143,6 +143,29 @@ describe('fieldView', () => {
     });
 });
 
+describe('fieldView of the other controls', () => {
+    it('draws a toggle checked as it is set', () => {
+        expect(viewAt('awareness.jump.offered')).toMatchObject({ partial: 'toggle', checked: true, span: 1 });
+    });
+
+    it('shows a constant and an id as they are, the id to be renamed rather than typed', () => {
+        expect(viewAt('schemaVersion')).toMatchObject({ partial: 'constant', value: '1' });
+        expect(viewAt('obstacles.wharf-door.id')).toMatchObject({ partial: 'id', value: 'wharf-door' });
+    });
+
+    it('offers to add an optional field that is left out, and draws results by degree with each degree', () => {
+        const results = viewAt('obstacles.wharf-door.results');
+        if (results.partial !== 'by-key') expect.fail(results.partial);
+        expect(results.entries.map(({ label, partial }) => [label, partial])).toEqual([
+            ['Critical success', 'absent'],
+            ['Success', 'absent'],
+            ['Failure', 'absent'],
+            ['Critical failure', 'absent'],
+        ]);
+        expect(results.span).toBe(4);
+    });
+});
+
 describe('idsInside', () => {
     it('finds every id inside a form node', () => {
         expect(idsInside(nodeAt('awareness.bands.uneasy'))).toEqual(['uneasy', 'uneasy-1', 'uneasy-2']);

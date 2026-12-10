@@ -35,7 +35,7 @@ export type FormNode = FormBase &
         | { control: 'list'; min: number; keyed?: IdOwner; items: FormNode[]; kinds?: Choice[] }
         | { control: 'group'; fields: Record<string, FormNode> }
         | { control: 'kindSwitch'; kind: string; kinds: Choice[]; fields: Record<string, FormNode> }
-        | { control: 'byKey'; entries: Record<string, FormNode> }
+        | { control: 'byKey'; keys: Choice[]; entries: Record<string, FormNode> }
     );
 
 const SAID_BY_EVERY_FIELD = ['label', 'hint', 'optional', 'default'];
@@ -80,7 +80,7 @@ class Former {
                     key,
                     this.node(shape.value, (value as Plain)[key], inside(key)),
                 ]);
-                return { ...base, control: 'byKey', entries: Object.fromEntries(entries) };
+                return { ...base, control: 'byKey', keys: shape.keys, entries: Object.fromEntries(entries) };
             }
             case 'group':
             case 'kindSwitch': {

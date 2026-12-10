@@ -153,6 +153,12 @@ describe('formAt', () => {
             ['obstacles.door.results.failure', 'absent'],
             ['obstacles.door.results.criticalFailure', 'absent'],
         ]);
+        expect(results?.control === 'byKey' && results.keys.map(({ value, label }) => [value, label])).toEqual([
+            ['criticalSuccess', 'Degree.criticalSuccess'],
+            ['success', 'Degree.success'],
+            ['failure', 'Degree.failure'],
+            ['criticalFailure', 'Degree.criticalFailure'],
+        ]);
     });
 
     it('gives the whole design with no path, and nothing for a place the design does not have', () => {

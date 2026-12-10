@@ -222,13 +222,18 @@ class FormViews {
             case 'kindSwitch':
                 return this.kindSwitch(node, special);
             case 'byKey':
-                return {
-                    partial: 'by-key' as const,
-                    entries: Object.values(node.entries).map((entry) => this.field(entry)),
-                };
+                return { partial: 'by-key' as const, entries: this.entries(node) };
             default:
                 return this.leaf(node);
         }
+    }
+
+    /** Each entry of a field keyed by a fixed set of keys, labelled by its key. */
+    private entries(node: Node<'byKey'>): FieldView[] {
+        return node.keys.map(({ value, label }) => ({
+            ...this.field(node.entries[value]),
+            label: this.context.words.text(label),
+        }));
     }
 
     private fields(fields: Record<string, FormNode>): FieldView[] {
