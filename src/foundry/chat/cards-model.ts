@@ -45,17 +45,24 @@ function bandChanged({ design, before, after }: CardContext): ChatCard[] {
     ];
 }
 
-/** A threshold inside the same band changes nothing players are told, so only the GM hears of it. */
+const trackIndex = ({ awareness }: RunState): number =>
+    awareness.threshold === undefined ? -1 : awareness.track.findIndex(({ id }) => id === awareness.threshold);
+
+/**
+ * A threshold reached on the way up changes nothing players are told, so only the GM hears of it, with its DC
+ * increase and its text. Falling back to a lower one is no news. When the band changes too, the band's card says what
+ * its first threshold would, unless that threshold has text of its own.
+ */
 function thresholdCrossed({ design, before, after }: CardContext): ChatCard[] {
     const { threshold, band, dcIncrease } = after.awareness;
-    if (threshold === undefined || threshold === before.awareness.threshold) return [];
-    if (band !== before.awareness.band) return [];
+    if (threshold === undefined || trackIndex(after) <= trackIndex(before)) return [];
+    const designBand = design.awareness.bands.find(({ id }) => id === band);
+    const reached = designBand?.thresholds.find(({ id }) => id === threshold);
+    const newBand = band !== before.awareness.band;
+    if (newBand && designBand?.thresholds[0]?.id === threshold && !reached?.gmText) return [];
     const step = after.awareness.track.find(({ id }) => id === threshold);
-    const gmText = design.awareness.bands
-        .flatMap(({ thresholds }) => thresholds)
-        .find(({ id }) => id === threshold)?.gmText;
-    const bandName = design.awareness.bands.find(({ id }) => id === band)?.name ?? '';
-    return [card('gm', 'thresholdCrossed', { band: bandName, from: step?.from ?? 0, dcIncrease }, gmText ?? '')];
+    const data = { band: designBand?.name ?? '', from: step?.from ?? 0, dcIncrease };
+    return [card('gm', 'thresholdCrossed', data, reached?.gmText ?? '')];
 }
 
 function roundEnded({ before, after }: CardContext): ChatCard[] {

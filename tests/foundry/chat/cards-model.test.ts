@@ -82,6 +82,22 @@ describe('chatCardsFor', () => {
         ]);
     });
 
+    it('tells the GM of a threshold a band change lands past, and of none when AP falls back', () => {
+        const pastFirst = cardsOf([start('quiet-night'), adjustAp('visible', 8)]);
+        expect(pastFirst.filter(({ kind }) => kind === 'thresholdCrossed')).toEqual([
+            {
+                audience: 'gm',
+                kind: 'thresholdCrossed',
+                data: { band: 'Uneasy', from: 7, dcIncrease: 1 },
+                text: 'Lamps are relit on every floor.',
+            },
+        ]);
+        const onFirst = cardsOf([start('quiet-night'), adjustAp('visible', 4)]);
+        expect(onFirst.map(({ kind }) => kind)).not.toContain('thresholdCrossed');
+        const fallsBack = cardsOf([start('quiet-night'), adjustAp('visible', 8), adjustAp('visible', -2)]);
+        expect(fallsBack.map(({ kind }) => kind)).not.toContain('thresholdCrossed');
+    });
+
     it('announces the round that begins, and a timer with player text starting by that text alone', () => {
         const roused = cardsOf([start('quiet-night'), adjustAp('visible', 10)]);
         const sergeant = example.timers.find(({ name }) => name === 'The Watch Sergeant Arrives')!;
