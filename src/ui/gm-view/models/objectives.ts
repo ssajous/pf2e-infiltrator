@@ -5,7 +5,7 @@ import type { Obstacle } from '../../../rules/schema/obstacles';
 import { type GmViewInput, type PcChip, namedOptionOf, pickedMember } from './input';
 import { type Worded, worded } from './details';
 import { type NameOf, nameLookup } from './names';
-import { type ResultLine, authoredResults, resultTips } from './results';
+import { type ResultLine, authoredResults, automaticTip, resultTips, withAutomaticTip } from './results';
 import type { Degree } from '../../../rules/schema/common';
 import { type OptionRow, optionRows } from './options';
 import { type ShowControl, showControl } from './show';
@@ -32,7 +32,9 @@ interface ObstacleRow {
     name: string;
     /** The results its author wrote beyond the core result, and what each degree button applies with them. */
     authored: ResultLine[];
-    tips: Partial<Record<Degree, string>>;
+    tips: Partial<Record<Degree, ResultLine>>;
+    /** The automatic result, for its button's tooltip. */
+    automaticTip?: ResultLine;
     status: 'locked' | 'open' | 'overcome' | 'closed';
     /** Locked or closed: its result buttons stay live but look subdued, so a misclick is visible (spec section 2). */
     subdued: boolean;
@@ -183,7 +185,8 @@ function obstacleRow(input: GmViewInput, obstacle: Obstacle, name: NameOf, block
         gates: flagsRead(input, [obstacle.requirements.condition, obstacle.closedWhen, obstacle.autoComplete?.when]),
         edgePoints: edgePointNames(input, state.usableEdgePoints),
         authored: authoredResults(obstacle, name),
-        tips: resultTips(obstacle),
+        tips: resultTips(obstacle, name),
+        ...withAutomaticTip(automaticTip(obstacle, name)),
     };
 }
 

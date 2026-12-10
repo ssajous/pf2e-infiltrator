@@ -45,18 +45,28 @@ export function authoredResults({ results, automaticResult }: WithResults, name:
     return automaticResult ? [...byDegree, lineOf(automaticResult, name)] : byDegree;
 }
 
-/** The text that pressing each degree applies, the plain degree's when a critical one has none (`resultFor`). */
-export function resultTips({ results }: WithResults): Partial<Record<Degree, string>> {
+/**
+ * The result that pressing each degree applies, the plain degree's when a critical one has none (`resultFor`): what
+ * each degree button's tooltip says, the same lines the list under the element shows.
+ */
+export function resultTips({ results }: WithResults, name: NameOf): Partial<Record<Degree, ResultLine>> {
     return Object.fromEntries(
         degreeSchema.options.flatMap((degree) => {
-            const text = plain(resultFor(results, degree)?.gmText ?? '');
-            return text ? [[degree, text]] : [];
+            const result = resultFor(results, degree);
+            return result ? [[degree, lineOf(result, name, degree)]] : [];
         }),
     );
 }
 
+/** The automatic result's line, for the tooltip of the button that applies it. */
+export const automaticTip = ({ automaticResult }: WithResults, name: NameOf): ResultLine | undefined =>
+    automaticResult && lineOf(automaticResult, name);
+
+/** The automatic tip as a row field, left off when there is none. */
+export const withAutomaticTip = (tip: ResultLine | undefined) => (tip ? { automaticTip: tip } : {});
+
 /** Text without its markup, for a tooltip. */
-const plain = (html: string): string => html.replace(/<[^>]+>/g, '').trim();
+export const plain = (html: string): string => html.replace(/<[^>]+>/g, '').trim();
 
 /** The element an event's result was applied to, if it has authored results. */
 function elementOf(design: Design, event: LogEntry['event']): WithResults | undefined {

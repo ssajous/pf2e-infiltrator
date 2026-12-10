@@ -32,13 +32,16 @@ describe('what each authored result says, for the GM', () => {
         expect(automatic).not.toHaveProperty('degree');
     });
 
-    it('tips each degree button with what pressing it applies, a critical success taking the success text', () => {
-        expect(resultTips(porter)).toEqual({
-            criticalSuccess: 'The porter shrugs and moves on.',
-            success: 'The porter shrugs and moves on.',
-            failure: 'The porter mentions it to the next person he meets.',
-            criticalFailure: 'The porter goes straight to the steward.',
-        });
+    it('tips each degree button with what pressing it applies, a critical success taking the success result', () => {
+        const name = nameLookup(inputOf(run(start('quiet-night'))));
+        const tips = resultTips(porter, name);
+        expect(Object.entries(tips).map(([degree, line]) => [degree, line?.gmText])).toEqual([
+            ['criticalSuccess', 'The porter shrugs and moves on.'],
+            ['success', 'The porter shrugs and moves on.'],
+            ['failure', 'The porter mentions it to the next person he meets.'],
+            ['criticalFailure', 'The porter goes straight to the steward.'],
+        ]);
+        expect(tips.failure?.effects).toEqual([{ kind: 'ap', details: { amount: 1, pool: 'visible' } }]);
     });
 });
 

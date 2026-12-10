@@ -18,7 +18,8 @@ import { hasActedModel } from './models/party';
 import { preparationModel } from './models/preparation';
 import { shownCardsModel } from './models/show';
 import { stripModel } from './models/strip';
-import type { ResultLine } from './models/results';
+import { type ResultLine, plain } from './models/results';
+import type { Degree } from '../../rules/schema/common';
 import { logLine, word, wordAll } from './wording';
 
 /** The four result buttons. Each degree has its own icon as well as its words, so that colour is never the only cue. */
@@ -39,6 +40,29 @@ const authoredText = (lines: ResultLine[]) =>
         label: line.degree ? localize(`Degree.${line.degree}`) : localize('GmView.Results.Automatic'),
         effectsText: wordAll('Effect', line.effects),
     }));
+
+/** One result as a tooltip: what the list says of it, on one line. */
+function tipText({ gmText, playerText, effects }: ResultLine): string {
+    const effectsText = wordAll('Effect', effects);
+    return [
+        plain(gmText),
+        playerText && `${localize('GmView.Results.Players')} ${plain(playerText)}`,
+        effectsText && `${localize('GmView.Results.Effects')} ${effectsText}`,
+    ]
+        .filter(Boolean)
+        .join(' ');
+}
+
+/** An element row's result lists and tooltips, worded: the list, each degree button's tip, the automatic one's. */
+const withResultWords = <
+    Row extends { authored: ResultLine[]; tips: Partial<Record<Degree, ResultLine>>; automaticTip?: ResultLine },
+>(
+    row: Row,
+) => ({
+    authored: authoredText(row.authored),
+    tips: Object.fromEntries(Object.entries(row.tips).map(([degree, line]) => [degree, tipText(line)])),
+    ...(row.automaticTip && { automaticTip: tipText(row.automaticTip) }),
+});
 
 const withRolled = (options: OptionRow[]) =>
     options.map((option) => ({ ...option, rolled: rollLabel(option.roll), dcLabel: targetLabel(option.roll) }));
@@ -65,7 +89,7 @@ async function leftContext(input: GmViewInput): Promise<ApplicationRenderContext
                 objective.obstacles.map(async (obstacle) => ({
                     ...obstacle,
                     options: withRolled(obstacle.options),
-                    authored: authoredText(obstacle.authored),
+                    ...withResultWords(obstacle),
                     pending: obstacle.pending.map((owed) => ({
                         ...owed,
                         effectsText: wordAll('Effect', owed.effects),
@@ -78,7 +102,7 @@ async function leftContext(input: GmViewInput): Promise<ApplicationRenderContext
     const opportunities = opportunitiesModel(input).map((opportunity) => ({
         ...opportunity,
         options: withRolled(opportunity.options),
-        authored: authoredText(opportunity.authored),
+        ...withResultWords(opportunity),
     }));
     return { objectives, flags: flagsModel(input), opportunities, degrees: degrees() };
 }
@@ -90,7 +114,7 @@ async function rightContext(input: GmViewInput): Promise<ApplicationRenderContex
                 ...row,
                 isComplication: true,
                 options: withRolled(row.options),
-                authored: authoredText(row.authored),
+                ...withResultWords(row),
             };
         if (row.kind === 'timer') return { ...row, isTimer: true, effectsText: wordAll('Effect', row.effects) };
         return { ...row, isOrphan: true, eventText: word('Event', row.event) };
@@ -130,7 +154,7 @@ async function preparationContext(input: GmViewInput): Promise<ApplicationRender
             ...activity,
             link: await compendiumLink(activity.uuid, activity.name),
             options: withRolled(activity.options),
-            authored: authoredText(activity.authored),
+            ...withResultWords(activity),
         })),
     );
     return { preparation: { ...preparation, activities }, degrees: degrees(), shownCards: shownCardsModel(input) };

@@ -11,7 +11,7 @@ import {
     takesResultsLikeObstacle,
 } from '../../../rules/complication-rollers';
 import { edgePointNames } from './objectives';
-import { type ResultLine, authoredResults, resultTips } from './results';
+import { type ResultLine, authoredResults, automaticTip, resultTips, withAutomaticTip } from './results';
 import type { Degree } from '../../../rules/schema/common';
 import { type ShowControl, showControl } from './show';
 import { type OptionRow, optionRows } from './options';
@@ -43,7 +43,9 @@ interface ComplicationAttention {
     takesResults: boolean;
     /** Its authored results, for the GM to read before pressing one, and what each degree button applies. */
     authored: ResultLine[];
-    tips: Partial<Record<Degree, string>>;
+    tips: Partial<Record<Degree, ResultLine>>;
+    /** The automatic result, for its button's tooltip. */
+    automaticTip?: ResultLine;
     /** The names of the unspent Edge Points meant for a check on it. */
     edgePoints: string[];
     /** For a group-scored complication: how many PCs roll, each count of successes, and the one picked. */
@@ -112,7 +114,8 @@ function complicationRow(input: GmViewInput, complication: Complication, name: N
         ...(state.ip !== undefined && state.need !== undefined && { ip: { earned: state.ip, need: state.need } }),
         takesResults: takesResultsLikeObstacle(complication),
         authored: authoredResults(complication, name),
-        tips: resultTips(complication),
+        tips: resultTips(complication, name),
+        ...withAutomaticTip(automaticTip(complication, name)),
         ...(isGroupScored(rollers) && {
             group: {
                 rollers: input.members.length,
