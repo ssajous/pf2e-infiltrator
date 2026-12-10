@@ -237,6 +237,13 @@ describe('chat cards for Edge Points and preparation', () => {
             data: { degree: 'failure', shown: 'success' },
         });
     });
+    it("gives the GM the success result's text for a critical success with no result of its own", () => {
+        const cards = cardsOf([preparationResult({ activity: 'gain-contact', degree: 'criticalSuccess', pc: 'pc1' })]);
+        expect(cards.find(({ audience }) => audience === 'gm')).toMatchObject({
+            data: { degree: 'criticalSuccess' },
+            text: 'A scullery hand agrees to help.',
+        });
+    });
 });
 
 describe("the order of an event's cards", () => {

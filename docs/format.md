@@ -162,6 +162,11 @@ Edge Point, a timer, a complication, a flag, and notes that are only shown). Loc
 read the run through conditions (a flag, an obstacle overcome, a band reached, and so on, combined with `all`, `any` and
 `not`).
 
+**Results by degree.** Obstacles, complications, opportunities and preparation activities write results by degree. A
+critical success with no result of its own uses the success result, and a critical failure with none uses the failure
+result, so write a critical result only when it differs. A success or a failure with no result has none, and an empty
+result written for a critical degree makes that degree do nothing.
+
 **Edge Points.** The library holds the Edge Points a design can grant. A `good` one works as the rules say. A `dud` does
 nothing, a `cursed` one turns the check into a critical failure, and a `leaky` one works but costs hidden AP. All of
 them look alike to players until the GM reveals one.
