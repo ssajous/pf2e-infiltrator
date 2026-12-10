@@ -56,6 +56,11 @@ export function followThrough(replay: Replay, before: Standing): Standing {
         })),
         ...reached.map((threshold): Change => ({ kind: 'thresholdReached', threshold })),
     );
-    fireTriggers(replay, { reached });
+    fireTriggers(replay, {
+        ...(replay.event && { event: replay.event }),
+        reached,
+        totalAp: [before.totalAp, after.totalAp],
+        round: [before.round, after.round],
+    });
     return after;
 }

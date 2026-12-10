@@ -1,0 +1,83 @@
+import { CORE_RESULTS, isSuccess } from '../core-results';
+import { groupDegree } from '../group-scoring';
+import type { CheckOption, Result, Results } from '../schema/checks';
+import type { Degree } from '../schema/common';
+import type { Complication } from '../schema/complications';
+import type { EventOf } from '../schema/events';
+import { changeAp } from './awareness';
+import { earnComplicationIp, hasEveryPcFaced, resolveComplication } from './complications';
+import { applyEffects } from './effects';
+import { type Replay, pairKey } from './replay';
+
+/** A complication or an opportunity, as far as its check goes. */
+interface SideEvent {
+    id: string;
+    options: CheckOption[];
+    results: Results;
+    automaticResult?: Result;
+}
+
+/** How a check on a side event came out. With no degree there was no check, and the automatic result applies. */
+interface Outcome {
+    degree?: Degree;
+    option?: string;
+    pc?: string;
+}
+
+/**
+ * Applies what the design gives for the outcome, in the same log entry, because here the context is known: the
+ * result's effects, and on a success the effects of the option the result named.
+ */
+export function applyOutcome(replay: Replay, element: SideEvent, { degree, option, pc }: Outcome): void {
+    const result = degree === undefined ? element.automaticResult : element.results[degree];
+    applyEffects(replay, result?.effects ?? [], { pc });
+    if (degree === undefined || !isSuccess(degree)) return;
+    const named = element.options.find(({ id }) => id === option);
+    if (!named) return;
+    replay.ledger.successes.add(pairKey(element.id, named.id));
+    applyEffects(replay, named.onSuccess, { pc });
+}
+
+const complicationOf = ({ design }: Replay, id: string): Complication | undefined =>
+    design.complications.find((complication) => complication.id === id);
+
+/**
+ * A complication is resolved before its result applies, so that a result can trigger the same complication again.
+ * One that every PC must face stays until each party member has a result, unless the result names no PC, which
+ * resolves it for everyone.
+ */
+export function complicationResolved(event: EventOf<'complicationResolved'>, replay: Replay): void {
+    const complication = complicationOf(replay, event.complication);
+    if (!complication) return;
+    const othersToCome =
+        complication.rollers.kind === 'everyPc' &&
+        event.pc !== undefined &&
+        !hasEveryPcFaced(replay, complication.id, event.pc);
+    if (!othersToCome) resolveComplication(replay, complication.id);
+    applyOutcome(replay, complication, event);
+}
+
+/** Every PC rolled and the party is judged as one. A share the design has no rule for resolves with no result. */
+export function complicationGroupResolved(event: EventOf<'complicationGroupResolved'>, replay: Replay): void {
+    const complication = complicationOf(replay, event.complication);
+    if (!complication) return;
+    const rules = complication.rollers.kind === 'groupScored' ? complication.rollers.rules : [];
+    const degree = groupDegree(rules, event.successes, event.rollers);
+    resolveComplication(replay, complication.id);
+    if (degree !== undefined) applyOutcome(replay, complication, { degree });
+}
+
+/**
+ * A complication with IP is worked on like an obstacle: a result on it earns IP and Awareness Points by the core
+ * rule, and it resolves when its IP is met. A complication without IP is resolved, not worked on, so a result on it
+ * means nothing.
+ */
+export function resultOnComplication(event: EventOf<'result'>, replay: Replay): void {
+    const complication = complicationOf(replay, event.target);
+    if (!complication || complication.ip === undefined) return;
+    const { ip, ap } = CORE_RESULTS[event.degree];
+    const met = earnComplicationIp(replay, complication, ip);
+    changeAp(replay, 'visible', ap);
+    if (met) resolveComplication(replay, complication.id);
+    applyOutcome(replay, complication, event);
+}

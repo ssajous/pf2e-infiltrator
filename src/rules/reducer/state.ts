@@ -29,6 +29,19 @@ export interface TrackStep extends TrackThreshold {
     reached: boolean;
     /** It is the threshold in force: the last one at or below the total. */
     current: boolean;
+    /** The complications that trigger the first time this threshold is reached. */
+    firstTime: string[];
+}
+
+/** A band on the Awareness track. */
+export interface BandState {
+    id: string;
+    /** Where it starts: its first threshold. Absent for a band with no threshold. */
+    from?: number;
+    reached: boolean;
+    current: boolean;
+    /** The complications that trigger the first time any of its thresholds is reached. */
+    firstTime: string[];
 }
 
 export interface JumpState {
@@ -43,6 +56,7 @@ export interface JumpState {
 
 export interface AwarenessState {
     track: TrackStep[];
+    bands: BandState[];
     /** The threshold in force and its band. Absent while the total is below the first threshold. */
     threshold?: string;
     band?: string;
@@ -122,8 +136,29 @@ export interface TimerState {
     roundsLeft?: number;
 }
 
-/** Something waiting for the GM, in the order it came up. A fired timer lists the effects the GM can apply. */
-export type AttentionItem = { kind: 'timer'; timer: string; effects: Effect[] };
+export interface ComplicationState {
+    /** It has been triggered and waits for the GM to resolve or dismiss it. */
+    active: boolean;
+    timesTriggered: number;
+    timesResolved: number;
+    /** The PC it falls on, when that is known. */
+    pc?: string;
+    /** The PCs who cannot work on obstacles while it waits. */
+    blocked: string[];
+    /** For a complication every PC must face: the PCs who have had their result since it was triggered. */
+    resolvedPcs: string[];
+    /** For a complication with IP: what has been earned on it since it was triggered, and what it needs. */
+    ip?: number;
+    need?: number;
+    options: Record<string, OptionState>;
+}
+
+/**
+ * Something waiting for the GM, in the order it came up. A triggered complication is not shown to players until the
+ * GM chooses. A fired timer lists the effects the GM can apply.
+ */
+export type AttentionItem =
+    { kind: 'complication'; complication: string } | { kind: 'timer'; timer: string; effects: Effect[] };
 
 /** An Edge Point the party holds. Its id is stable across replays of the same log. */
 export interface HeldEdgePoint {
@@ -158,6 +193,10 @@ export type Change =
     | { kind: 'timerStarted'; timer: string }
     | { kind: 'timerFired'; timer: string }
     | { kind: 'timerCleared'; timer: string }
+    | { kind: 'complicationTriggered'; complication: string; pc?: string }
+    | { kind: 'complicationDismissed'; complication: string }
+    | { kind: 'complicationResolved'; complication: string }
+    | { kind: 'complicationIp'; complication: string; amount: number }
     | Reminder;
 
 export interface LogEntry {
@@ -193,6 +232,7 @@ export interface RunState {
     /** By id. The design gives the order. */
     objectives: Record<string, ObjectiveState>;
     obstacles: Record<string, ObstacleState>;
+    complications: Record<string, ComplicationState>;
     opportunities: Record<string, OpportunityState>;
     timers: Record<string, TimerState>;
     /** The Edge Points the party holds, in the order they were granted. */

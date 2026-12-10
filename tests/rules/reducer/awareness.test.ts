@@ -37,13 +37,19 @@ const to = (total: number) => adjustAp('visible', total);
 
 describe('Awareness Point pools, thresholds and bands', () => {
     it('starts in the first band with nothing reached beyond it', () => {
+        const ahead = { reached: false, current: false, firstTime: [] };
         expect(play({ awareness: awareness() }, []).awareness).toEqual({
             track: [
-                { id: 'calm-0', band: 'calm', from: 0, dcIncrease: 0, reached: true, current: true },
-                { id: 'uneasy-1', band: 'uneasy', from: 6, dcIncrease: 0, reached: false, current: false },
-                { id: 'uneasy-2', band: 'uneasy', from: 9, dcIncrease: 1, reached: false, current: false },
-                { id: 'roused-1', band: 'roused', from: 12, dcIncrease: 1, reached: false, current: false },
-                { id: 'roused-2', band: 'roused', from: 15, dcIncrease: 2, reached: false, current: false },
+                { id: 'calm-0', band: 'calm', from: 0, dcIncrease: 0, reached: true, current: true, firstTime: [] },
+                { id: 'uneasy-1', band: 'uneasy', from: 6, dcIncrease: 0, ...ahead },
+                { id: 'uneasy-2', band: 'uneasy', from: 9, dcIncrease: 1, ...ahead },
+                { id: 'roused-1', band: 'roused', from: 12, dcIncrease: 1, ...ahead },
+                { id: 'roused-2', band: 'roused', from: 15, dcIncrease: 2, ...ahead },
+            ],
+            bands: [
+                { id: 'calm', from: 0, reached: true, current: true, firstTime: [] },
+                { id: 'uneasy', from: 6, ...ahead },
+                { id: 'roused', from: 12, ...ahead },
             ],
             threshold: 'calm-0',
             band: 'calm',
@@ -103,9 +109,11 @@ describe('Awareness Point pools, thresholds and bands', () => {
             failAt: 9,
             bands: [{ id: 'uneasy', name: 'Uneasy', thresholds: [{ id: 'uneasy-1', from: 3 }] }],
         };
+        const ahead = { reached: false, current: false, firstTime: [] };
         const state = play({ awareness: late }, []);
         expect(state.awareness).toEqual({
-            track: [{ id: 'uneasy-1', band: 'uneasy', from: 3, dcIncrease: 0, reached: false, current: false }],
+            track: [{ id: 'uneasy-1', band: 'uneasy', from: 3, dcIncrease: 0, ...ahead }],
+            bands: [{ id: 'uneasy', from: 3, ...ahead }],
             dcIncrease: 0,
             failAt: 9,
             jump: { target: { band: 'uneasy', ap: 3 }, needsConfirmation: false },

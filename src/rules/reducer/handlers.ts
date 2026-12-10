@@ -3,11 +3,13 @@ import { byKind } from '../kinds';
 import type { EventOf, LogEvent, Phase } from '../schema/events';
 import { adjustApByHand, changeAp, jumpToBand } from './awareness';
 import { clockAmount } from './clock';
+import { dismissComplication, triggerComplication } from './complications';
 import { applyEffects } from './effects';
 import { grantByEvent } from './edge-points';
 import { setFlag } from './flags';
 import { earnIp } from './progress';
 import { type Replay, pairKey } from './replay';
+import { complicationGroupResolved, complicationResolved, resultOnComplication } from './side-events';
 import type { Change } from './state';
 import { clearTimer, startTimer, tickTimers } from './timers';
 
@@ -33,10 +35,9 @@ function start({ startOption }: EventOf<'start'>, replay: Replay): void {
     for (const objective of option.skipObjectives) ledger.skippedObjectives.add(objective);
 }
 
-// A result on a complication that has IP reaches this handler too. It is not replayed yet, so only obstacles count.
 function result(event: EventOf<'result'>, replay: Replay): void {
     const obstacle = replay.obstacles.get(event.target);
-    if (!obstacle) return;
+    if (!obstacle) return resultOnComplication(event, replay);
     const { ip, ap } = CORE_RESULTS[event.degree];
     const context = { pc: event.pc };
     earnIp(replay, obstacle, ip, event.pc);
@@ -157,10 +158,10 @@ export const applyEvent = byKind<LogEvent, [replay: Replay], void>({
     edgePointGrant: (event, replay) => grantByEvent(replay, event),
     edgePointSpend: notReplayedYet,
     edgePointReveal: notReplayedYet,
-    complicationTriggered: notReplayedYet,
-    complicationDismissed: notReplayedYet,
-    complicationResolved: notReplayedYet,
-    complicationGroupResolved: notReplayedYet,
+    complicationTriggered: ({ complication, pc }, replay) => triggerComplication(replay, complication, pc),
+    complicationDismissed: ({ complication }, replay) => dismissComplication(replay, complication),
+    complicationResolved,
+    complicationGroupResolved,
     opportunityResult,
     preparationResult: notReplayedYet,
     timerStart: ({ timer }, replay) => startTimer(replay, timer),

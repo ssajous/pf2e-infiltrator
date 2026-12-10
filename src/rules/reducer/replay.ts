@@ -40,10 +40,24 @@ export interface Ledger {
     edgePoints: HeldEdgePoint[];
     /** Rounds left by timer. A timer that is not in the map is idle; one with no rounds left has fired. */
     timers: Map<string, number>;
+    /** The complications that wait for the GM, and how often each has been triggered and resolved. */
+    complications: Map<string, Activation>;
+    timesTriggered: Map<string, number>;
+    timesResolved: Map<string, number>;
     /** What waits for the GM, oldest first. */
-    attention: { kind: 'timer'; id: string }[];
+    attention: { kind: 'timer' | 'complication'; id: string }[];
     /** Obstacles whose last result was a success that named no option. */
     unnamedSuccess: Set<string>;
+}
+
+/** A complication that has been triggered and waits for the GM. */
+export interface Activation {
+    /** The PC it falls on, when that is known. */
+    pc?: string;
+    /** IP earned on it since it was triggered, for a complication that has IP. */
+    ip: number;
+    /** The PCs who have had their result, for a complication every PC must face. */
+    resolvedPcs: string[];
 }
 
 /** A replay in progress: the design and party it runs against, the ledger, and what the current event changed. */
@@ -96,6 +110,9 @@ function openLedger(design: Design): Ledger {
         fightSinceLastUse: new Map(design.opportunities.map(({ id }) => [id, false])),
         edgePoints: [],
         timers: new Map(),
+        complications: new Map(),
+        timesTriggered: new Map(),
+        timesResolved: new Map(),
         attention: [],
         unnamedSuccess: new Set(),
     };

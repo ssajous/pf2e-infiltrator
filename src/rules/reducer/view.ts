@@ -1,6 +1,5 @@
 import { evaluateCondition } from '../conditions';
-import { resolveDc, resolveDifficulty } from '../dc';
-import type { Condition } from '../schema/conditions';
+import type { Trigger } from '../schema/complications';
 import type { Objective } from '../schema/objectives';
 import type { Obstacle } from '../schema/obstacles';
 import {
@@ -13,6 +12,8 @@ import {
     totalAp,
 } from './awareness';
 import { clockAmount } from './clock';
+import { complicationState } from './complications';
+import { holds, optionStates } from './options';
 import {
     ipNeeded,
     isClosed,
@@ -29,25 +30,48 @@ import type { Replay } from './replay';
 import { timerState } from './timers';
 import type {
     ApState,
+    AttentionItem,
     AwarenessState,
+    BandState,
     Change,
     LogEntry,
     ObjectiveState,
     ObstacleState,
-    OptionState,
     RunState,
+    TrackStep,
 } from './state';
 
 /** A record of what `state` gives for each element, keyed by the element's id. */
 const recordById = <Element extends { id: string }, State>(elements: Element[], state: (element: Element) => State) =>
     Object.fromEntries(elements.map((element) => [element.id, state(element)]));
 
-const holds = (replay: Replay, condition: Condition | undefined): boolean =>
-    condition !== undefined && evaluateCondition(condition, replay.facts);
-
 function apState(replay: Replay): ApState {
     const { ledger } = replay;
     return { ...ledger.ap, total: totalAp(ledger), floor: apFloor(replay) };
+}
+
+/** The complications that trigger the first time one of the thresholds is reached, in the design's order. */
+function firstTimeAt({ design }: Replay, thresholds: string[]): string[] {
+    const waitsThere = (trigger: Trigger) =>
+        trigger.kind === 'thresholdFirstReached' && thresholds.includes(trigger.threshold);
+    return design.complications.filter(({ triggers }) => triggers.some(waitsThere)).map(({ id }) => id);
+}
+
+function bandStates(replay: Replay, steps: TrackStep[]): BandState[] {
+    return replay.design.awareness.bands.map(({ id }) => {
+        const own = steps.filter(({ band }) => band === id);
+        const first = own.at(0);
+        return {
+            id,
+            ...(first && { from: first.from }),
+            reached: first?.reached ?? false,
+            current: own.some(({ current }) => current),
+            firstTime: firstTimeAt(
+                replay,
+                own.map((step) => step.id),
+            ),
+        };
+    });
 }
 
 function awarenessState(replay: Replay): AwarenessState {
@@ -55,12 +79,15 @@ function awarenessState(replay: Replay): AwarenessState {
     const current = currentStep(replay);
     const highest = highestBandStep(replay);
     const next = nextBandStep(replay);
+    const steps = track.map((step) => ({
+        ...step,
+        reached: hasReached(ledger, step.from),
+        current: step.id === current?.id,
+        firstTime: firstTimeAt(replay, [step.id]),
+    }));
     return {
-        track: track.map((step) => ({
-            ...step,
-            reached: hasReached(ledger, step.from),
-            current: step.id === current?.id,
-        })),
+        track: steps,
+        bands: bandStates(replay, steps),
         ...(current && { threshold: current.id, band: current.band }),
         ...(highest && { highestBand: highest.band }),
         dcIncrease: dcIncreaseInForce(replay),
@@ -70,16 +97,6 @@ function awarenessState(replay: Replay): AwarenessState {
             needsConfirmation: design.awareness.jump.oncePerEncounter && ledger.jumpedThisRound,
         },
     };
-}
-
-function optionStates(replay: Replay, obstacle: Obstacle): Record<string, OptionState> {
-    const { facts } = replay;
-    const dcIncrease = dcIncreaseInForce(replay);
-    return recordById(obstacle.options, (option) => ({
-        dc: resolveDc(option, replay.party, { facts, dcIncrease }),
-        difficulty: resolveDifficulty(option, replay.party, facts),
-        closed: holds(replay, option.closedWhen),
-    }));
 }
 
 /** The first earlier obstacle of a strictly ordered objective still to be overcome. A closed one is stepped over. */
@@ -120,7 +137,7 @@ function obstacleState(replay: Replay, obstacle: Obstacle): ObstacleState {
         need: ipNeeded(replay, obstacle),
         ...(obstacle.scope === 'group' && { ip: pooledIp(replay, obstacle) }),
         pcs: recordById(tracked, ({ id }) => pcProgress(replay, obstacle, id)),
-        options: optionStates(replay, obstacle),
+        options: optionStates(replay, obstacle.options, dcIncreaseInForce(replay)),
         pendingOptionEffects: pendingOptionEffects(replay, obstacle),
     };
 }
@@ -146,6 +163,13 @@ function hasSucceeded(replay: Replay): boolean {
     return counted.length > 0 && counted.every((objective) => isComplete(replay, objective));
 }
 
+function attentionItems({ design, ledger }: Replay): AttentionItem[] {
+    return ledger.attention.map(({ kind, id }) => {
+        if (kind === 'complication') return { kind, complication: id };
+        return { kind, timer: id, effects: design.timers.find((timer) => timer.id === id)?.effects ?? [] };
+    });
+}
+
 export function runState(replay: Replay, opening: Change[], log: LogEntry[]): RunState {
     const { design, ledger } = replay;
     return {
@@ -161,16 +185,13 @@ export function runState(replay: Replay, opening: Change[], log: LogEntry[]): Ru
         flags: Object.fromEntries(ledger.flags),
         objectives: recordById(design.objectives, (objective) => objectiveState(replay, objective)),
         obstacles: recordById(design.obstacles, (obstacle) => obstacleState(replay, obstacle)),
+        complications: recordById(design.complications, (complication) => complicationState(replay, complication)),
         opportunities: recordById(design.opportunities, ({ id }) => ({
             fightSinceLastUse: ledger.fightSinceLastUse.get(id) ?? false,
         })),
         timers: recordById(design.timers, (timer) => timerState(replay, timer)),
         edgePoints: ledger.edgePoints,
-        attention: ledger.attention.map(({ id }) => ({
-            kind: 'timer',
-            timer: id,
-            effects: design.timers.find((timer) => timer.id === id)?.effects ?? [],
-        })),
+        attention: attentionItems(replay),
         opening,
         log,
         orphans: log.filter(({ missing }) => missing !== undefined),

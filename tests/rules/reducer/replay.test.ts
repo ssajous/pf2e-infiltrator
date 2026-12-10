@@ -267,13 +267,7 @@ describe('events whose handling comes later', () => {
     it.each<[string, Record<string, unknown>]>([
         ['an Edge Point spend', { kind: 'edgePointSpend', edgePoint: 'e9' }],
         ['an Edge Point reveal', { kind: 'edgePointReveal', edgePoint: 'e9', to: 'everyone' }],
-        ['a complication triggered', { kind: 'complicationTriggered', complication: 'dog' }],
         ['a complication dismissed', { kind: 'complicationDismissed', complication: 'dog' }],
-        ['a complication resolved', { kind: 'complicationResolved', complication: 'dog', degree: 'failure' }],
-        [
-            'a result on a complication with IP',
-            { kind: 'result', target: 'dog', degree: 'criticalFailure', source: 'button' },
-        ],
         ['an opportunity result', { kind: 'opportunityResult', opportunity: 'hide', degree: 'success' }],
         ['a preparation result', { kind: 'preparationResult', activity: 'scout', degree: 'criticalFailure' }],
     ])('keeps %s in the log and changes nothing', (_label, fields) => {

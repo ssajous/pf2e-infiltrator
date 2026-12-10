@@ -1,6 +1,7 @@
 import { byKind } from '../kinds';
 import type { Effect } from '../schema/effects';
 import { changeAp, jumpToBand, jumpToNextBand } from './awareness';
+import { triggerComplication } from './complications';
 import { grantByEffect } from './edge-points';
 import { setFlag } from './flags';
 import { earnIp } from './progress';
@@ -19,9 +20,6 @@ const remind = (reminder: Reminder, replay: Replay): void => {
     replay.changes.push(reminder);
 };
 
-/** An effect kind the replay does not apply yet. */
-const notAppliedYet = (): void => {};
-
 const applyEffect = byKind<Effect, [replay: Replay, context: EffectContext], void>({
     ap: ({ pool, amount }, replay) => changeAp(replay, pool, amount),
     jumpToNextBand: (_effect, replay) => jumpToNextBand(replay),
@@ -33,7 +31,7 @@ const applyEffect = byKind<Effect, [replay: Replay, context: EffectContext], voi
     setFlag: ({ flag, value }, replay) => setFlag(replay, flag, value),
     grantEdgePoint: ({ edgePoint }, replay) => grantByEffect(replay, edgePoint),
     startTimer: ({ timer }, replay) => startTimer(replay, timer),
-    triggerComplication: notAppliedYet,
+    triggerComplication: ({ complication }, replay) => triggerComplication(replay, complication),
     bonusNote: remind,
     encounterNote: remind,
 });

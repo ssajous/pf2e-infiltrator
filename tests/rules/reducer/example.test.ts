@@ -168,6 +168,9 @@ describe('the example design played to failure', () => {
             { kind: 'thresholdReached', threshold: 'roused-1' },
             { kind: 'timerStarted', timer: 'watch-sergeant' },
             { kind: 'timerStarted', timer: 'ledger-moved' },
+            { kind: 'complicationTriggered', complication: 'curious-porter' },
+            { kind: 'complicationTriggered', complication: 'lamps-relit' },
+            { kind: 'complicationTriggered', complication: 'roll-call' },
         ]);
     });
 
