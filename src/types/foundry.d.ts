@@ -319,6 +319,8 @@ declare namespace foundry {
                 _onClose(options: object): void;
                 /** After each render; the element is in place. */
                 _onRender(context: ApplicationRenderContext, options: ApplicationRenderOptions): Promise<void>;
+                /** `application.mjs:1778`: once, after the window element exists. */
+                _onFirstRender(context: ApplicationRenderContext, options: ApplicationRenderOptions): Promise<void>;
             }
 
             /** `client/applications/api/handlebars-application.mjs`. */

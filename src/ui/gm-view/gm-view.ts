@@ -182,13 +182,15 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
 
     /**
      * The pickers keep their choice in the view, as the PC chips do, so that a re-render (any change to the run)
-     * does not reset them before the GM presses the button next to them.
+     * does not reset them before the GM presses the button next to them. One listener on the window, bound once,
+     * serves every picker a render draws: a partial render that leaves a part alone adds nothing to it.
      */
-    override async _onRender(context: ApplicationRenderContext, options: ApplicationRenderOptions): Promise<void> {
-        await super._onRender(context, options);
-        for (const select of this.element.querySelectorAll<HTMLSelectElement>('select[data-choice]')) {
-            select.addEventListener('change', () => this.#choose(select));
-        }
+    override async _onFirstRender(context: ApplicationRenderContext, options: ApplicationRenderOptions): Promise<void> {
+        await super._onFirstRender(context, options);
+        this.element.addEventListener('change', (event) => {
+            const select = event.target;
+            if (select instanceof HTMLSelectElement && select.dataset.choice) this.#choose(select);
+        });
     }
 
     #choose(select: HTMLSelectElement): void {
