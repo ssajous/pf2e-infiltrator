@@ -85,7 +85,8 @@ export const OPTIONS = {
     run: z.strictObject(runKey).optional(),
     startRun: z.strictObject({ startOption: z.string().min(1).optional() }).optional(),
     begin: z.strictObject({ ...runKey, startOption: z.string().min(1).optional() }).optional(),
-    show: z.strictObject({ ...runKey, users: z.array(z.string().min(1)).optional() }).optional(),
+    // Left out, every player; a list must name someone, since an empty one would also mean everyone.
+    show: z.strictObject({ ...runKey, users: z.array(z.string().min(1)).min(1).optional() }).optional(),
     undo: z.strictObject({ ...runKey, undone: z.boolean().optional() }).optional(),
     check: z.strictObject({ smallestParty: z.int().positive().optional() }).optional(),
     /** Left out, each comes from the party (or the active run): the panel's own defaults. */

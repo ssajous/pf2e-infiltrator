@@ -166,6 +166,8 @@ describe('a design given to the API', () => {
 describe('the options of showCard and undo, and the card they name', () => {
     it('take only what they document', () => {
         expect(isProblem(parsed(OPTIONS.show, { users: 'u1' }))).toBe(true);
+        // An empty list would show the card to everyone: it is refused, and leaving users out means everyone.
+        expect(isProblem(parsed(OPTIONS.show, { users: [] }))).toBe(true);
         expect(parsed(OPTIONS.show, { users: ['u1'] })).toEqual({ users: ['u1'] });
         expect(isProblem(parsed(OPTIONS.undo, { undone: 'yes' }))).toBe(true);
         expect(parsed(OPTIONS.undo, undefined)).toBeUndefined();
