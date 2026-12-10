@@ -61,7 +61,7 @@ export interface ApplyInput {
  * Which event Apply appends: a result on an obstacle (or on a complication with IP, worked on like one), the
  * resolution of a complication, an opportunity's result, or a preparation activity's result.
  */
-export type ApplyKind = 'result' | 'complication' | 'opportunity' | 'preparation';
+type ApplyKind = 'result' | 'complication' | 'opportunity' | 'preparation';
 
 export interface ApplyChoice {
     kind: ApplyKind;
@@ -147,10 +147,10 @@ export function findElement({
     return undefined;
 }
 
-export type AppliedOutcome = 'tookEffect' | 'declined' | 'orphaned';
+type AppliedOutcome = 'tookEffect' | 'declined' | 'orphaned';
 
 /** Where an applied result came from: a chat message, or nothing (the macro API). */
-export interface AppliedFrom {
+interface AppliedFrom {
     message?: string;
 }
 

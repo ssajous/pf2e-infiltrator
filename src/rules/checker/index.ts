@@ -10,7 +10,7 @@ import type { DesignWarning } from './warnings';
 
 export type { DesignWarning } from './warnings';
 
-export interface CheckOptions {
+interface CheckOptions {
     /**
      * The fewest PCs the design should work for. It decides what scaled numbers come to and how often an individual
      * obstacle counts toward an IP target. The default is a lone PC, the only size no design can rule out.

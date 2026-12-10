@@ -58,4 +58,3 @@ export type EdgePoint = z.infer<typeof edgePointSchema>;
 export const libraryEdgePointSchema = edgePointOfAnyKind({ id: ownIdSchema('edgePoint') }).register(fieldMeta, {
     labels: EDGE_POINT,
 });
-export type LibraryEdgePoint = z.infer<typeof libraryEdgePointSchema>;

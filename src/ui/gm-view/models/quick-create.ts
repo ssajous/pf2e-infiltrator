@@ -1,7 +1,7 @@
 import { type EdgePoint, edgePointSchema } from '../../../rules/schema/edge-points';
 
 /** What the quick-create form sends: FormDataExtended's object, so text, numbers and booleans. */
-export type QuickCreateForm = Record<string, unknown>;
+type QuickCreateForm = Record<string, unknown>;
 
 export interface QuickCreated {
     edgePoint: EdgePoint;

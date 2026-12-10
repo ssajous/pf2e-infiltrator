@@ -16,7 +16,7 @@ const MAX_EXPORT_BYTES = 5 * BYTES_PER_MEGABYTE;
  * infiltration event and its notes, those that change play first), picks the events, and only then are journals
  * created. A file that is not an export shows why and creates nothing.
  */
-export class SubsystemsImportDialog extends HandlebarsApplicationMixin(ApplicationV2) {
+class SubsystemsImportDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     static override DEFAULT_OPTIONS: ApplicationOptions<SubsystemsImportDialog> = {
         id: `${MODULE_ID}-subsystems-import`,
         classes: [MODULE_ID],

@@ -1,5 +1,5 @@
 /** Stored data of any schema version, before validation. */
-export type VersionedData = Record<string, unknown>;
+type VersionedData = Record<string, unknown>;
 
 /** Rewrites data of one schema version into the shape of the next. The runner stamps the new version. */
 export type Migration = (older: VersionedData) => VersionedData;

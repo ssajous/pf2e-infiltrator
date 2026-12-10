@@ -30,13 +30,13 @@ export interface WayThrough {
 }
 
 /** The objective an obstacle belongs to, as a heading. Absent when the objective is hidden. */
-export interface PlayerHeading {
+interface PlayerHeading {
     name: string;
     playerText: string;
 }
 
 /** An obstacle as a card or as one route of an objective card. */
-export interface PlayerRoute {
+interface PlayerRoute {
     element: string;
     name: string;
     art: string;
@@ -49,12 +49,12 @@ export interface PlayerRoute {
     ways: WayThrough[];
 }
 
-export interface PlayerObstacleCard extends PlayerRoute {
+interface PlayerObstacleCard extends PlayerRoute {
     kind: 'obstacle';
     heading?: PlayerHeading;
 }
 
-export interface PlayerComplicationCard {
+interface PlayerComplicationCard {
     kind: 'complication';
     element: string;
     name: string;
@@ -67,7 +67,7 @@ export interface PlayerComplicationCard {
     ways: WayThrough[];
 }
 
-export interface PlayerOpportunityCard {
+interface PlayerOpportunityCard {
     kind: 'opportunity';
     element: string;
     name: string;
@@ -78,7 +78,7 @@ export interface PlayerOpportunityCard {
     ways: WayThrough[];
 }
 
-export interface PlayerObjectiveCard {
+interface PlayerObjectiveCard {
     kind: 'objective';
     element: string;
     heading?: PlayerHeading;
@@ -88,12 +88,12 @@ export interface PlayerObjectiveCard {
     routes: PlayerRoute[];
 }
 
-export interface PlayerPreparationCard {
+interface PlayerPreparationCard {
     kind: 'preparation';
     activities: PreparationCardActivity[];
 }
 
-export interface PlayerHowItWorksCard {
+interface PlayerHowItWorksCard {
     kind: 'howItWorks';
     /** The design's own words, empty when it has none (the module then shows its own). */
     text: string;
@@ -292,7 +292,7 @@ function findOption(design: Design, state: RunState, element: string, optionId: 
     return undefined;
 }
 
-export interface WayLinkContext {
+interface WayLinkContext {
     runId: string;
     label: string;
     sluggify: (text: string) => string;
@@ -321,7 +321,7 @@ export function wayLink(
 }
 
 /** One line of the GM-only footer. */
-export interface CardDc {
+interface CardDc {
     element: string;
     option: string;
     roll: Roll;

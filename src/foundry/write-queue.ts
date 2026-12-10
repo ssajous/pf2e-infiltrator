@@ -1,5 +1,5 @@
 /** Runs a task once every earlier task with the same key has settled, and resolves to its result. */
-export type KeyedQueue = <Result>(key: string, task: () => Promise<Result>) => Promise<Result>;
+type KeyedQueue = <Result>(key: string, task: () => Promise<Result>) => Promise<Result>;
 
 /**
  * A queue per key. ApplicationV2 runs click handlers concurrently, so without it two quick clicks would each read the

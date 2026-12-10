@@ -24,7 +24,7 @@ interface FieldBase {
 }
 
 /** One line of text, text of several lines, text that Foundry enriches, and the path of an image. */
-export type TextForm = 'line' | 'long' | 'rich' | 'image';
+type TextForm = 'line' | 'long' | 'rich' | 'image';
 
 interface Controls {
     /** `required` asks for at least one character. */

@@ -4,13 +4,13 @@ import { idSchema } from './common';
 import { type SchemaError, schemaErrors } from './errors';
 
 /** Cards that show one element of the design, named by its id (spec section 9). */
-export const ELEMENT_CARD_KINDS = ['obstacle', 'complication', 'opportunity', 'objective'] as const;
+const ELEMENT_CARD_KINDS = ['obstacle', 'complication', 'opportunity', 'objective'] as const;
 /** Cards that show the run as a whole, of which a run has one each. */
-export const RUN_CARD_KINDS = ['preparation', 'howItWorks'] as const;
+const RUN_CARD_KINDS = ['preparation', 'howItWorks'] as const;
 export const CARD_KINDS = [...ELEMENT_CARD_KINDS, ...RUN_CARD_KINDS] as const;
 
-export type ElementCardKind = (typeof ELEMENT_CARD_KINDS)[number];
-export type RunCardKind = (typeof RUN_CARD_KINDS)[number];
+type ElementCardKind = (typeof ELEMENT_CARD_KINDS)[number];
+type RunCardKind = (typeof RUN_CARD_KINDS)[number];
 export type CardKind = (typeof CARD_KINDS)[number];
 
 export const isElementKind = (kind: string): kind is ElementCardKind =>

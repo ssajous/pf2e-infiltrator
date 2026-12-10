@@ -47,7 +47,7 @@ export function showControl({ shown, players, showTargets }: GmViewInput, subjec
 }
 
 /** A card players can see now, for the list of what they are looking at, with its Hide control. */
-export interface ShownCardRow {
+interface ShownCardRow {
     kind: CardSubject['kind'];
     id?: string;
     /** The element's name, for an element card. A card of the run is named by its kind. */

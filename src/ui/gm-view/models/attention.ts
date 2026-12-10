@@ -8,7 +8,7 @@ import { edgePointNames } from './objectives';
 import { type ShowControl, showControl } from './show';
 import { type OptionRow, optionRows } from './options';
 
-export interface ComplicationAttention {
+interface ComplicationAttention {
     kind: 'complication';
     id: string;
     show: ShowControl;
@@ -37,7 +37,7 @@ export interface ComplicationAttention {
     group?: { rollers: number; counts: number[]; selected: number };
 }
 
-export interface TimerAttention {
+interface TimerAttention {
     kind: 'timer';
     id: string;
     /** What its Apply and Dismiss name (`actions/seen.ts`): its status and the event that started it, '' for none. */
@@ -49,7 +49,7 @@ export interface TimerAttention {
     effects: Worded[];
 }
 
-export interface OrphanAttention {
+interface OrphanAttention {
     kind: 'orphan';
     /** The event's id, so that it can be undone from here. */
     id: string;
@@ -59,7 +59,7 @@ export interface OrphanAttention {
     missing: string;
 }
 
-export type AttentionRow = ComplicationAttention | TimerAttention | OrphanAttention;
+type AttentionRow = ComplicationAttention | TimerAttention | OrphanAttention;
 
 function complicationPcs(input: GmViewInput, complication: Complication): ComplicationAttention['pcs'] {
     const state = input.state.complications[complication.id];
@@ -142,7 +142,7 @@ export function attentionModel(input: GmViewInput): AttentionRow[] {
     return [...waiting, ...orphans];
 }
 
-export interface TriggerChoice {
+interface TriggerChoice {
     id: string;
     name: string;
     /** The one the GM picked, or the first when none is. */
@@ -162,7 +162,7 @@ export function triggerChoices({ design, state, triggerChoice }: GmViewInput): T
     }));
 }
 
-export interface ActiveTimer {
+interface ActiveTimer {
     id: string;
     name: string;
     roundsLeft: number;

@@ -11,7 +11,7 @@ export interface MainModel {
     unplaced: string[];
 }
 
-export interface MainInput {
+interface MainInput {
     selected: FieldPath;
     /** The forms to draw: those of the overview's fields, or that of the selected part or element. */
     nodes: FormNode[];

@@ -1,7 +1,7 @@
 import type { Edit, FieldPath } from '../../../rules/editing';
 import { OVERVIEW } from './navigation';
 
-export interface AfterEdit {
+interface AfterEdit {
     selected: FieldPath;
     edit: Pick<Edit, 'kind'>;
     /** Where the subject of the edit is now: the new item, the copy, the renamed element. */

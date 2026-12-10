@@ -60,7 +60,7 @@ const sharedShape = {
 };
 
 /** What a timer is doing: nothing, counting rounds, or waiting for the GM after its last round. */
-export const TIMER_STATUSES = ['idle', 'running', 'fired'] as const;
+const TIMER_STATUSES = ['idle', 'running', 'fired'] as const;
 
 const phaseSchema = z.enum(['preparation', 'infiltration', 'ended']);
 export type Phase = z.infer<typeof phaseSchema>;

@@ -36,7 +36,7 @@ export const toImport = <Event extends { sourceId: string }>(found: Event[], cho
     found.filter(({ sourceId }) => choice.chosen.has(sourceId) && !choice.imported.has(sourceId));
 
 /** How one event's import went. */
-export interface ImportResult {
+interface ImportResult {
     sourceId: string;
     name: string;
     ok: boolean;

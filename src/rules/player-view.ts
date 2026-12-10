@@ -21,13 +21,13 @@ export interface Viewer {
     pcs: string[];
 }
 
-export interface StatusStripOptions {
+interface StatusStripOptions {
     /** The world setting that shows players the visible Awareness Points as a number. Off by default. */
     showVisibleAp: boolean;
 }
 
 /** An Edge Point as a player sees it. A poisoned one is told from a good one only by `truth`. */
-export interface PlayerEdgePoint {
+interface PlayerEdgePoint {
     id: string;
     name: string;
     playerText: string;
@@ -38,12 +38,12 @@ export interface PlayerEdgePoint {
     truth?: { kind: EdgePoint['kind']; gmTruth: string };
 }
 
-export interface PlayerBand {
+interface PlayerBand {
     name: string;
     playerText: string;
 }
 
-export interface PlayerTimer {
+interface PlayerTimer {
     playerText: string;
     roundsLeft: number;
 }
@@ -101,7 +101,7 @@ export function statusStrip(design: Design, state: RunState, viewer: Viewer, opt
 const visibleActivity = (design: Design, id: string): Activity | undefined =>
     design.preparation.activities.find((activity) => activity.id === id && !activity.hidden);
 
-export interface ShownPreparationResult {
+interface ShownPreparationResult {
     activity: string;
     name: string;
     /** The degree the players are shown, which a design can make differ from what was rolled. */
@@ -129,7 +129,7 @@ export function shownPreparationResult(
     };
 }
 
-export interface PreparationCardOption {
+interface PreparationCardOption {
     id: string;
     roll: CheckOption['roll'];
     approach: string;

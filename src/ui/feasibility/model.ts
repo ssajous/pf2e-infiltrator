@@ -8,14 +8,14 @@ import type { Design } from '../../rules/schema/design';
 const oneDecimal = (value: number): number => Math.round(value * 10) / 10;
 const twoDecimals = (value: number): number => Math.round(value * 100) / 100;
 
-export interface FinishRow {
+interface FinishRow {
     band: string;
     from: number;
     /** The threshold's AP over the expected AP, or null when no AP is expected. */
     ratio: number | null;
 }
 
-export interface FinishModel {
+interface FinishModel {
     edgePoints: number;
     expectedAp: number;
     /** The band the run is expected to finish in, or null while the expected AP is below the first threshold. */
@@ -25,7 +25,7 @@ export interface FinishModel {
     reachesFailAt: boolean;
 }
 
-export interface FeasibilityPanel {
+interface FeasibilityPanel {
     inputs: FeasibilityInputs;
     bounds: typeof INPUT_BOUNDS;
     /** The design's start options, with the one chosen marked; none is always offered. */

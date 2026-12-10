@@ -9,7 +9,7 @@ export interface WarningLink {
 }
 
 /** A warning as the checker gives it, with its words. */
-export interface WordedWarning {
+interface WordedWarning {
     elementId: string;
     message: string;
 }

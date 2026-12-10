@@ -44,7 +44,7 @@ export interface FormContext {
 }
 
 /** How much of a row a field takes: a short value, a line of text, or the whole row. */
-export type Span = 1 | 2 | 4;
+type Span = 1 | 2 | 4;
 
 interface ViewBase {
     path: FieldPath;
@@ -63,7 +63,7 @@ interface ViewBase {
     bare?: boolean;
 }
 
-export interface TextView extends ViewBase {
+interface TextView extends ViewBase {
     partial: 'text';
     value: string;
     form: 'line' | 'long' | 'rich' | 'image';
@@ -72,7 +72,7 @@ export interface TextView extends ViewBase {
     enriched?: string;
 }
 
-export interface ItemView {
+interface ItemView {
     path: FieldPath;
     /** Where the ids of the item's buttons start, so that focus comes back to one after the form is drawn again. */
     domId: string;
@@ -91,7 +91,7 @@ export interface ItemView {
     field: FieldView;
 }
 
-export interface LinkView {
+interface LinkView {
     path: FieldPath;
     title: string;
     warned: boolean;

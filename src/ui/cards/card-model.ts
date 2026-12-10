@@ -50,7 +50,7 @@ export function wayRows(
     }));
 }
 
-export interface StripEdgePoint {
+interface StripEdgePoint {
     name: string;
     playerText: string;
     restriction?: string;
@@ -60,7 +60,7 @@ export interface StripEdgePoint {
 }
 
 /** The status strip as the world settings let it show. Undefined when it would show nothing. */
-export interface StripView {
+interface StripView {
     band?: { name: string; playerText: string };
     visibleAp?: number;
     edgePoints: StripEdgePoint[];

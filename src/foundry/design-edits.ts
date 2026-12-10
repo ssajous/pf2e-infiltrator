@@ -11,7 +11,7 @@ let kinds: Record<string, StoredFieldKind> | undefined;
 const designFieldKinds = (): Record<string, StoredFieldKind> => (kinds ??= storedFieldKinds(designJsonSchema()));
 
 /** An edit the rules made, before it is written. */
-export type AppliedEdit = Extract<EditResult, { ok: true }>;
+type AppliedEdit = Extract<EditResult, { ok: true }>;
 
 /**
  * Makes one edit to the design on a page and writes it, GM only. `onApplied` hears of an edit the rules made before

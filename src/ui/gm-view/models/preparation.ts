@@ -7,7 +7,7 @@ import { type NameOf, nameLookup } from './names';
 import { type OptionRow, optionRows } from './options';
 import { type ShowControl, showControl } from './show';
 
-export interface ActivityResultRow {
+interface ActivityResultRow {
     pcName?: string;
     /** What was really rolled. */
     degree: Degree;
@@ -16,7 +16,7 @@ export interface ActivityResultRow {
     faked: boolean;
 }
 
-export interface ActivityRow {
+interface ActivityRow {
     id: string;
     name: string;
     /** The compendium entry that holds the rules text. */
@@ -46,7 +46,7 @@ export interface ActivityRow {
     results: ActivityResultRow[];
 }
 
-export interface PreparationModel {
+interface PreparationModel {
     /** The two cards of the run as a whole. */
     cards: { preparation: ShowControl; howItWorks: ShowControl };
     /** Preparation is over; the tab stays readable. */

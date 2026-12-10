@@ -6,7 +6,7 @@ import { resultFor } from '../../rules/results';
 import type { Design } from '../../rules/schema/design';
 
 /** Public cards go to everyone; GM cards are whispered to the GMs. */
-export type Audience = 'public' | 'gm';
+type Audience = 'public' | 'gm';
 
 /**
  * One chat card. `data` fills the card's heading from the language file; `text` is the design's own text for that
@@ -26,7 +26,7 @@ export interface ChatCard {
 }
 
 /** What a card rule reads: the run before and after the event, the event's own entry, and the design. */
-export interface CardContext {
+interface CardContext {
     design: Design;
     before: RunState;
     after: RunState;
@@ -205,7 +205,7 @@ const CARD_KINDS = {
     succeeded: outcomeCards('succeeded'),
 } satisfies Record<string, CardRule>;
 
-export type ChatCardKind = keyof typeof CARD_KINDS;
+type ChatCardKind = keyof typeof CARD_KINDS;
 
 /**
  * The cards one event posts, in the order of `CARD_KINDS`. An undone, orphaned or declined event changed nothing and
@@ -222,7 +222,7 @@ export const CHAT_CARD_KINDS = Object.keys(CARD_KINDS) as ChatCardKind[];
 
 /** Cards posted when the GM shows a player card, not by an event. They have a public heading only. */
 export const SHOWN_CARD_KINDS = ['complicationShown'] as const;
-export type ShownCardKind = (typeof SHOWN_CARD_KINDS)[number];
+type ShownCardKind = (typeof SHOWN_CARD_KINDS)[number];
 
 /**
  * A complication's card has just been shown: its name and player text go to the players it was shown to, as the card

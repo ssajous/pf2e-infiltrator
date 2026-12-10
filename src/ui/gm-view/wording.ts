@@ -2,7 +2,7 @@ import { format, langKey, localize, wordedValue } from '../../foundry/i18n';
 import type { Detail, Worded } from './models/details';
 
 /** What is worded: a log event, what an event changed, or an effect a fired timer would apply. */
-export type WordedSection = 'Event' | 'Change' | 'Effect';
+type WordedSection = 'Event' | 'Change' | 'Effect';
 
 /**
  * Fields a record may leave out. When the line for its kind has no place for one that is present, it is added after

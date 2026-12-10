@@ -1,7 +1,7 @@
 import { type DesignWarning, checkDesign } from '../../../rules/checker';
 import type { GmViewInput } from './input';
 
-export interface DesignCheckModel {
+interface DesignCheckModel {
     noParty: boolean;
     warnings: DesignWarning[];
 }

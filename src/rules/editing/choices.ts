@@ -16,7 +16,7 @@ export interface PointerChoice {
 }
 
 /** The pointer a field is, behind a definition or as one of the alternatives it offers. */
-export function pointerIn(description: FieldDescription, field: Field): Field | undefined {
+function pointerIn(description: FieldDescription, field: Field): Field | undefined {
     if (field.control === 'definition') return pointerIn(description, description.definitions[field.name]);
     if (field.control !== 'oneOf') return field;
     return field.alternatives.map((alternative) => pointerIn(description, alternative.field)).find(isPointer);

@@ -12,7 +12,7 @@ type JournalEntry = foundry.documents.JournalEntry;
 
 export type DesignProblem = 'journalMissing' | 'pageMissing' | 'invalid';
 
-export type DesignReading =
+type DesignReading =
     { ok: true; design: Design; entry: JournalEntry } | { ok: false; problem: DesignProblem; errors?: SchemaError[] };
 
 /** The design page of a journal. Found by type every time: a re-import replaces the pages with new ones. */
@@ -33,7 +33,7 @@ function readModel(model: DesignPageModel | undefined, entry: JournalEntry): Des
         : { ok: false, problem: 'invalid', errors: parsed.errors };
 }
 
-export function readDesignOf(entry: JournalEntry): DesignReading {
+function readDesignOf(entry: JournalEntry): DesignReading {
     return readModel(designModelOf(entry), entry);
 }
 

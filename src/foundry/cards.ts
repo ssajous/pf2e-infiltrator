@@ -40,7 +40,7 @@ const ownershipContext = (): OwnershipContext => ({
 });
 
 /** Whom a card page is shown to, or undefined when no player can see it. */
-export const shownTo = (page: JournalEntryPage): ShownTo | undefined => shownToOf(page.ownership, ownershipContext());
+const shownTo = (page: JournalEntryPage): ShownTo | undefined => shownToOf(page.ownership, ownershipContext());
 
 /** The cards of a run journal that players can see now, and whom to. */
 export function shownCards(runEntry: JournalEntry): ShownCard[] {

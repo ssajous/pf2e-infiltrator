@@ -5,7 +5,7 @@ import type { Complication, Trigger } from '../schema/complications';
 import { type CheckCost, type EstimateContext, checkCost, withinNeed } from './cost';
 
 /** How far the estimate expects the run to get before complications: its AP and its rounds. */
-export interface Reach {
+interface Reach {
     ap: number;
     rounds: number;
     track: TrackThreshold[];

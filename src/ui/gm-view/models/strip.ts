@@ -2,7 +2,7 @@ import type { ApPool } from '../../../rules/schema/effects';
 import type { GmViewInput } from './input';
 import { nameLookup } from './names';
 
-export interface TrackThresholdRow {
+interface TrackThresholdRow {
     id: string;
     from: number;
     dcIncrease: number;
@@ -12,7 +12,7 @@ export interface TrackThresholdRow {
     firstTime: string[];
 }
 
-export interface TrackBandRow {
+interface TrackBandRow {
     id: string;
     name: string;
     reached: boolean;
@@ -20,7 +20,7 @@ export interface TrackBandRow {
     thresholds: TrackThresholdRow[];
 }
 
-export interface JumpButton {
+interface JumpButton {
     band: string;
     name: string;
     /** The visible AP the jump adds. */
@@ -35,7 +35,7 @@ export interface Outcome {
     succeeded?: { gmText: string; bandText: string };
 }
 
-export interface StripModel {
+interface StripModel {
     round: number;
     paused: boolean;
     /** The AP the next End round adds. */

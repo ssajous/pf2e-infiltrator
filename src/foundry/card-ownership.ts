@@ -4,10 +4,10 @@
 /** Whom a card is shown to: every player, or the players chosen by user id. */
 export type ShownTo = 'everyone' | string[];
 
-export type Ownership = Record<string, number>;
+type Ownership = Record<string, number>;
 
 /** Foundry's ownership levels this module uses (`CONST.DOCUMENT_OWNERSHIP_LEVELS`). */
-export interface OwnershipLevels {
+interface OwnershipLevels {
     none: number;
     observer: number;
 }

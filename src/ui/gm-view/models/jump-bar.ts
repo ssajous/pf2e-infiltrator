@@ -1,5 +1,5 @@
 /** One stop of the right column's jump bar: the section's class, its label key, and how many items it holds. */
-export interface JumpStop {
+interface JumpStop {
     section: string;
     label: string;
     count?: number;

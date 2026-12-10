@@ -37,7 +37,7 @@ import { UI } from './models/words';
 type JournalEntryPage = foundry.documents.JournalEntryPage;
 
 /** The sheet the editor draws in: its page, its element, its element ids, and how to draw it again. */
-export interface EditorSheet {
+interface EditorSheet {
     readonly page: JournalEntryPage;
     readonly id: string;
     readonly element: HTMLElement;
@@ -45,12 +45,12 @@ export interface EditorSheet {
 }
 
 /** What edit mode draws: the design's form, or why there is none. */
-export type EditorModel =
+type EditorModel =
     | { state: 'invalid'; errors: string[] }
     | { state: 'ready'; navigation: NavigationModel; main: MainModel; warnings: WarningLink[] };
 
 /** How a commit is made: from the navigation, whose subject the selection then follows, and what to show again. */
-export interface CommitOptions {
+interface CommitOptions {
     follow?: boolean;
     /** The raw value the GM entered, shown again in the field if the edit is refused. */
     attempt?: unknown;

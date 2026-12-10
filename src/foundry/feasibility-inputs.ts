@@ -16,9 +16,9 @@ export interface FeasibilityInputs {
 }
 
 /** The size the panel previews when no party is found: the size the planning guide's examples use. */
-export const DEFAULT_PARTY_SIZE = 4;
+const DEFAULT_PARTY_SIZE = 4;
 /** The level the panel previews when no party is found; the author sets the real one on the panel. */
-export const DEFAULT_LEVEL = 1;
+const DEFAULT_LEVEL = 1;
 /** The bounds of the panel's controls: a party of one to eight, levels the DC table covers, a few Edge Points. */
 export const INPUT_BOUNDS = {
     partySize: { min: 1, max: 8 },

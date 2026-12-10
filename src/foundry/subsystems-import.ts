@@ -46,7 +46,7 @@ function notesHtml(infiltration: ConvertedInfiltration): string {
 }
 
 /** A section of notes, as the dialog and the notes page show them: a heading, then each kind's title and lines. */
-export interface NoteSection {
+interface NoteSection {
     heading: string;
     changesPlay: boolean;
     groups: { title: string; lines: string[] }[];
@@ -71,7 +71,7 @@ export function notesBySection({ design, notes }: Pick<ConvertedInfiltration, 'd
 }
 
 /** An export read and converted: its events, or why it is not one, each problem worded. */
-export type ExportReading =
+type ExportReading =
     { ok: true; infiltrations: ConvertedInfiltration[] } | { ok: false; errors: { code: string; message: string }[] };
 
 /**

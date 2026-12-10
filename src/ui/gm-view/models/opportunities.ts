@@ -4,7 +4,7 @@ import type { GmViewInput } from './input';
 import { type OptionRow, optionRows } from './options';
 import { type ShowControl, showControl } from './show';
 
-export interface OpportunityRow {
+interface OpportunityRow {
     id: string;
     name: string;
     gmText: string;

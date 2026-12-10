@@ -10,7 +10,7 @@ import type { GrantOrigin, LogEvent, Phase } from '../schema/events';
 // Everything here is plain data that survives JSON: no maps, no sets, and no key that is present but undefined. A
 // field that does not apply is left out.
 
-export interface ClockState {
+interface ClockState {
     paused: boolean;
     /** The Awareness Points the next End round adds: 0 while the clock is paused or switched off. */
     nextAmount: number;
@@ -45,7 +45,7 @@ export interface BandState {
     firstTime: string[];
 }
 
-export interface JumpState {
+interface JumpState {
     /** Where the jump button goes and the visible AP it adds. Absent in the last band. */
     target?: { band: string; ap: number };
     /**
@@ -77,7 +77,7 @@ export interface OptionState {
 }
 
 /** Why an obstacle is locked: its own requirements, or an earlier obstacle of a strictly ordered objective. */
-export type ObstacleLock = { by: 'requirements' } | { by: 'order'; after: string };
+type ObstacleLock = { by: 'requirements' } | { by: 'order'; after: string };
 
 export interface PcProgress {
     ip: number;
@@ -152,7 +152,7 @@ export interface OpportunityState {
 }
 
 /** A timer that counts no rounds: never started, or dealt with. */
-export interface IdleTimer {
+interface IdleTimer {
     status: 'idle';
 }
 
@@ -161,13 +161,13 @@ interface StartedTimer {
     startedBy: string | null;
 }
 
-export interface RunningTimer extends StartedTimer {
+interface RunningTimer extends StartedTimer {
     status: 'running';
     roundsLeft: number;
 }
 
 /** A timer whose last round is over. It waits for the GM to apply its effects or dismiss it. */
-export interface FiredTimer extends StartedTimer {
+interface FiredTimer extends StartedTimer {
     status: 'fired';
 }
 
@@ -199,12 +199,12 @@ interface ComplicationCommon {
  * that triggered it, or null when it was triggered as the run opened. A dismissal is built from this entry, and
  * clears only this trigger.
  */
-export interface WaitingComplication extends ComplicationCommon {
+interface WaitingComplication extends ComplicationCommon {
     active: true;
     triggeredBy: string | null;
 }
 
-export interface IdleComplication extends ComplicationCommon {
+interface IdleComplication extends ComplicationCommon {
     active: false;
 }
 
@@ -218,7 +218,7 @@ export type AttentionItem =
     { kind: 'complication'; complication: string } | { kind: 'timer'; timer: string; effects: Effect[] };
 
 /** One result on a preparation activity. */
-export interface ActivityResultState {
+interface ActivityResultState {
     /** The id of the result's event. */
     event: string;
     pc?: string;

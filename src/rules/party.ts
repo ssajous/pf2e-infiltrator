@@ -10,7 +10,7 @@ export interface Party {
 }
 
 /** A PC as the party reader sees one: who they are and their level. */
-export interface Character extends PartyMember {
+interface Character extends PartyMember {
     level: number;
 }
 

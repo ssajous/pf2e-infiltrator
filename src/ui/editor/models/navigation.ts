@@ -22,7 +22,7 @@ export interface NavItem {
     grouped: NavItem[];
 }
 
-export interface NavList {
+interface NavList {
     path: FieldPath;
     domId: string;
     label: string;
@@ -31,7 +31,7 @@ export interface NavList {
     items: NavItem[];
 }
 
-export interface NavPart {
+interface NavPart {
     path: FieldPath;
     label: string;
     selected: boolean;
@@ -91,7 +91,7 @@ export function namedOwners(description: FieldDescription): Set<IdOwner> {
     return new Set(named.map(({ keyed }) => keyed));
 }
 
-export interface NavigationInput {
+interface NavigationInput {
     /** The outline of the design, as the rules give it. */
     outline: OutlineNode[];
     selected: FieldPath;

@@ -2,7 +2,7 @@ import type { RunImpact } from '../../../rules/editing';
 import { type EditorWords, UI } from './words';
 
 /** One run of the design, and what it would lose by the edit. */
-export interface RunLoss {
+interface RunLoss {
     name: string;
     impact: RunImpact;
 }

@@ -6,7 +6,7 @@ import { templatePath } from '../templates';
 import { type FeasibilityInputs, INPUT_BOUNDS, boundedInput } from '../../foundry/feasibility-inputs';
 import { feasibilityPanelModel } from './model';
 
-export interface FeasibilitySource {
+interface FeasibilitySource {
     design: Design;
     /** Whether the inputs' defaults came from a real party; without one the panel says the size and level are guesses. */
     partyFound: boolean;
@@ -21,7 +21,7 @@ const mounted = new WeakMap<
 >();
 
 /** Told of each input the GM changes on the panel, after the change: a host that keeps only those uses it. */
-export type InputListener = <Key extends keyof FeasibilityInputs>(key: Key, value: FeasibilityInputs[Key]) => void;
+type InputListener = <Key extends keyof FeasibilityInputs>(key: Key, value: FeasibilityInputs[Key]) => void;
 
 const isBounded = (key: string): key is keyof typeof INPUT_BOUNDS => key in INPUT_BOUNDS;
 

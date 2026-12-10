@@ -8,15 +8,15 @@ import { type NameOf, nameLookup } from './names';
 import { type OptionRow, optionRows } from './options';
 import { type ShowControl, showControl } from './show';
 
-export interface FlagToggle {
+interface FlagToggle {
     id: string;
     label: string;
     value: boolean;
 }
 
-export type LockRow = { by: 'requirements'; text: string } | { by: 'order'; after: string };
+type LockRow = { by: 'requirements'; text: string } | { by: 'order'; after: string };
 
-export interface ObstaclePcChip extends PcChip {
+interface ObstaclePcChip extends PcChip {
     ip: number;
     done: boolean;
     /** A waiting complication keeps this PC from working on obstacles. */
@@ -25,7 +25,7 @@ export interface ObstaclePcChip extends PcChip {
     blockedBy?: string;
 }
 
-export interface ObstacleRow {
+interface ObstacleRow {
     id: string;
     name: string;
     status: 'locked' | 'open' | 'overcome' | 'closed';
@@ -61,7 +61,7 @@ export interface ObstacleRow {
     edgePoints: string[];
 }
 
-export interface ObjectiveRow {
+interface ObjectiveRow {
     id: string;
     /** For an `eachPcAnyOne` objective, which has a card of its own. */
     show?: ShowControl;
@@ -86,7 +86,7 @@ export interface ObjectiveRow {
 }
 
 /** The flags a set of conditions reads, each once, in the order they are first read. */
-export function flagsRead(input: GmViewInput, conditions: (Condition | undefined)[]): FlagToggle[] {
+function flagsRead(input: GmViewInput, conditions: (Condition | undefined)[]): FlagToggle[] {
     const ids = new Set(
         conditions.flatMap((condition) =>
             condition ? conditionParts(condition).flatMap((part) => (part.kind === 'flag' ? [part.flag] : [])) : [],

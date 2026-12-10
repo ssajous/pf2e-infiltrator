@@ -31,7 +31,7 @@ const shownAs = (value: unknown): string => (value === undefined || value === nu
 export const mayRetry = (stored: unknown, shown: string): boolean => shownAs(stored) === shown;
 
 /** What a change event from a field asks of the editor. */
-export type ChangeAction = 'commit' | 'carry' | 'ignore';
+type ChangeAction = 'commit' | 'carry' | 'ignore';
 
 /**
  * What to do with a change event. A control that commits nothing (a select that only picks what to add, a rich text

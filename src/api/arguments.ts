@@ -128,9 +128,9 @@ export const resultSchema = z.union([
     }),
     z.strictObject({ target: z.string().min(1), successes: z.int().min(0), rollers: z.int().min(1).optional() }),
 ]);
-export type ResultArgument = z.infer<typeof resultSchema>;
-export type GroupResult = Extract<ResultArgument, { successes: number }>;
-export type DegreeResult = Exclude<ResultArgument, GroupResult>;
+type ResultArgument = z.infer<typeof resultSchema>;
+type GroupResult = Extract<ResultArgument, { successes: number }>;
+type DegreeResult = Exclude<ResultArgument, GroupResult>;
 
 /** `grantEdgePoint`: a library entry by id, or a new Edge Point as an author writes one. */
 export const grantSchema = z.union([
@@ -138,7 +138,7 @@ export const grantSchema = z.union([
     z.strictObject({ edgePoint: edgePointSchema, holder: z.string().min(1).optional() }),
 ]);
 
-export const cardSubjectSchema = z.strictObject({ kind: z.enum(CARD_KINDS), id: z.string().min(1).optional() });
+const cardSubjectSchema = z.strictObject({ kind: z.enum(CARD_KINDS), id: z.string().min(1).optional() });
 
 /** A start option the design offers. Required when it offers any, as the Start run dialog asks for one. */
 export function startOptionProblem(design: Design, startOption: string | undefined): ApiProblem | undefined {
@@ -247,7 +247,7 @@ export function groupProblem(
 }
 
 /** The names a design journal gets when its source gives none. Foundry refuses a blank page name. */
-export interface DefaultNames {
+interface DefaultNames {
     journal: string;
     page: string;
     designPageType: string;

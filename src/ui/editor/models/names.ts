@@ -3,7 +3,7 @@ import type { IdOwner } from '../../../rules/schema/field-meta';
 import { type EditorWords, UI } from './words';
 
 /** An element or check option as the rules name it. */
-export interface Named {
+interface Named {
     id: string;
     name: string;
     owner: IdOwner;

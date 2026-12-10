@@ -4,7 +4,7 @@ import { type Worded, worded } from './details';
 import type { GmViewInput } from './input';
 import { nameLookup } from './names';
 
-export interface LogRow {
+interface LogRow {
     id: string;
     kind: EventKind;
     round: number;
@@ -20,7 +20,7 @@ export interface LogRow {
     changes: Worded[];
 }
 
-export interface LogModel {
+interface LogModel {
     /** Every event, newest first, undone ones included, so that each can be undone or taken back. */
     entries: LogRow[];
     /** What already held when the run opened. No event caused it, so nothing undoes it. */
@@ -45,7 +45,7 @@ export function logModel(input: GmViewInput): LogModel {
     return { entries, opening: input.state.opening.map((change) => worded(change, name)) };
 }
 
-export interface ReminderRow {
+interface ReminderRow {
     text: string;
     /** The round of the event that carried it. Absent for one that held when the run opened. */
     round?: number;

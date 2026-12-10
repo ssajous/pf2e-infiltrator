@@ -62,7 +62,7 @@ export interface NoteLine {
     words: Record<string, Word>;
 }
 
-export interface NoteGroup {
+interface NoteGroup {
     code: NoteCode;
     changesPlay: boolean;
     lines: NoteLine[];

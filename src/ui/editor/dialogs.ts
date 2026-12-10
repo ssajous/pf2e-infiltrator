@@ -6,7 +6,7 @@ const renderTemplate = (name: string, data: object): Promise<string> =>
     foundry.applications.handlebars.renderTemplate(templatePath(name), data);
 
 /** What a one-line text dialog asks for. */
-export interface TextRequest {
+interface TextRequest {
     title: string;
     label: string;
     hint?: string;
@@ -31,7 +31,7 @@ export async function askText({ title, label, hint, value = '' }: TextRequest): 
 }
 
 /** What a confirmation says: the question, and what runs of the design would lose. */
-export interface ConfirmRequest {
+interface ConfirmRequest {
     title: string;
     question?: string;
     impact?: ImpactModel;

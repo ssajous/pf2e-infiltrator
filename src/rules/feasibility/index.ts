@@ -76,7 +76,7 @@ const OWN_RULES = [
     'edgePointsEraseOnlyFailures',
 ] as const;
 
-export interface FeasibilityOptions {
+interface FeasibilityOptions {
     /** The start option the run begins with: its starting AP is added and the objectives it skips cost nothing. */
     startOption?: string;
     /** Edge Points the party is expected to bring. Default: none. */
@@ -92,7 +92,7 @@ export interface ExpectedAp {
     total: number;
 }
 
-export interface FeasibilityAssumptions {
+interface FeasibilityAssumptions {
     /** The party's level-based DC, which every DC offset is measured from. */
     levelDc: number;
     ratesAtLevelDc: CheckRates;

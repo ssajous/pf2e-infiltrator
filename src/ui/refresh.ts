@@ -22,7 +22,7 @@ function rerender(app: foundry.applications.api.ApplicationV2): void {
  * Whether a page update can change what a card page is named: a change to a design, or to a run page's log (an
  * append or an undo). Not a card page's own rename, a has-acted toggle or a show's ownership write.
  */
-export function namesMayChange(page: JournalEntryPage, changed: object): boolean {
+function namesMayChange(page: JournalEntryPage, changed: object): boolean {
     if (page.parent && isDesignJournal(page.parent)) return true;
     if (page.type !== PAGE_TYPES.run || !('system' in changed)) return false;
     const { system } = changed;

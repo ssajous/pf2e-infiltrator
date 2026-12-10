@@ -4,7 +4,7 @@ import type { GmView } from '../gm-view';
 export type GmViewAction = ApplicationClickAction<GmView>;
 
 /** The parts a picker can redraw. */
-export type GmViewPart = 'left' | 'right' | 'preparation';
+type GmViewPart = 'left' | 'right' | 'preparation';
 
 /** A data attribute of the clicked control. A missing one reads as an empty string. */
 export const dataOf = (target: HTMLElement, key: string): string => target.dataset[key] ?? '';

@@ -85,7 +85,7 @@ export function currentState(runPage: JournalEntryPage): RunReading {
 }
 
 /** What every new event carries: a fresh id, the next place in the log, the time and the user. */
-export function stampFor(log: Log): EventStamp {
+function stampFor(log: Log): EventStamp {
     return { id: foundry.utils.randomID(), seq: nextSequence(log), time: Date.now(), user: game.user.id };
 }
 

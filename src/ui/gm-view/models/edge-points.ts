@@ -8,7 +8,7 @@ import type { GmViewInput, PcChip } from './input';
 import { type NameOf, nameLookup } from './names';
 
 /** Where a spent Edge Point's follow-up result can go: an obstacle, or a complication that is waiting. */
-export interface FollowUpTarget {
+interface FollowUpTarget {
     kind: 'obstacle' | 'complication';
     id: string;
     name: string;
@@ -40,7 +40,7 @@ function obstacleTarget({ id, name, scope }: Obstacle, holder?: string): Target[
 }
 
 /** An Edge Point as the GM sees it: everything players see, and the truth. */
-export interface EdgePointRow {
+interface EdgePointRow {
     id: string;
     name: string;
     playerText: string;
@@ -147,7 +147,7 @@ export function edgePointsModel(input: GmViewInput): EdgePointRow[] {
     return input.state.edgePoints.map((held) => edgePointRow(input, held, name));
 }
 
-export interface LibraryRow {
+interface LibraryRow {
     id: string;
     name: string;
     kind: EdgePoint['kind'];

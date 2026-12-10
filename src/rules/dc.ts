@@ -4,7 +4,7 @@ import { byKind } from './kinds';
 import type { Party } from './party';
 import type { CheckOption, Dc, DifficultyTag } from './schema/checks';
 
-export interface DcContext {
+interface DcContext {
     /** Answers the conditions of the option's `dcOverrides`. */
     facts: ConditionFacts;
     /** The DC increase in force for this check: the current threshold's, or 0 where the design does not apply it. */
