@@ -237,3 +237,15 @@ describe('chat cards for Edge Points and preparation', () => {
         });
     });
 });
+
+describe("the order of an event's cards", () => {
+    it('posts a spent Edge Point before the band change its leak sets off', () => {
+        const cards = cardsOf([
+            start('quiet-night'),
+            adjustAp('hidden', 3),
+            edgePointGrant(library('chatty-contact'), 'chatty-contact'),
+            edgePointSpend('e3'),
+        ]);
+        expect(publicCards(cards).map(({ kind }) => kind)).toEqual(['edgePointSpent', 'bandChanged']);
+    });
+});

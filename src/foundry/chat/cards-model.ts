@@ -135,9 +135,12 @@ function preparationResult({ design, entry }: CardContext): ChatCard[] {
 }
 
 /**
- * Every kind of card, and what posts it. A complication shown to players joins here in its own task.
+ * Every kind of card, and what posts it, in the order an event's cards are posted: what the GM did comes before what
+ * it set off. A complication shown to players joins here in its own task.
  */
 const CARD_KINDS = {
+    edgePointSpent,
+    preparationResult,
     bandChanged,
     thresholdCrossed,
     roundEnded,
@@ -145,8 +148,6 @@ const CARD_KINDS = {
     timerFired: timerCards('timerFired'),
     failed: outcomeCards('failed'),
     succeeded: outcomeCards('succeeded'),
-    edgePointSpent,
-    preparationResult,
 } satisfies Record<string, CardRule>;
 
 export type ChatCardKind = keyof typeof CARD_KINDS;
