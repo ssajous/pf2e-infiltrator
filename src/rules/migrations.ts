@@ -43,8 +43,11 @@ export function migrateDesign(raw: unknown): unknown {
 
 /** In version order. Appending a migration is what bumps the run's schema version. */
 const RUN_MIGRATIONS: readonly Migration[] = [
-    // Version 2 adds the improvised check events. Nothing stored changes shape; the bump is what stops an earlier
-    // version of the module from reading a run that holds them, which it could not replay.
+    // Version 2 adds the improvised check events. Nothing stored changes shape, so this only raises the version, and
+    // only in memory: appending an event writes its `system.log.<id>` and at most `system.hasActed` (`appendEvent`),
+    // so a run stored at version 1 keeps that version. An earlier module refuses a run started at version 2 by its
+    // version, and one started earlier only once it holds an improvised event, whose kind its event schema does not
+    // know.
     (run) => run,
 ];
 

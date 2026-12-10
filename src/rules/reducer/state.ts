@@ -357,7 +357,6 @@ export interface LogEntry {
 
 export type RecordedWhile = 'locked' | 'closed' | 'unavailable' | 'requirementsUnmet' | 'overLimit' | 'notWaiting';
 
-/** Everything about a run that is derived from its log. Never stored. */
 /** A check the GM made up, as the log defines it now, with how often each degree has been rolled on it. */
 export interface ImprovisedState {
     id: string;
@@ -368,6 +367,7 @@ export interface ImprovisedState {
     tally: Record<Degree, number>;
 }
 
+/** Everything about a run that is derived from its log. Never stored. */
 export interface RunState {
     phase: Phase;
     /** Every objective that was not skipped is complete. Shown to the GM; it stops nothing. */
