@@ -30,7 +30,7 @@
             {{#if followUp}}
                 <div class="gm-row gm-follow-up">
                     <span class="gm-label">{{localize "PF2EInfiltrator.GmView.EdgePoints.FollowUp" degree=(localize (concat "PF2EInfiltrator.Degree." followUp.degree))}}</span>
-                    <select data-choice="followUp" data-key="{{id}}">
+                    <select data-choice="followUp" data-key="{{id}}" aria-label="{{localize "PF2EInfiltrator.GmView.EdgePoints.PickTarget"}}">
                         {{#unless followUp.selectedKey}}<option value="" selected disabled>{{localize "PF2EInfiltrator.GmView.EdgePoints.PickTarget"}}</option>{{/unless}}
                         {{#each followUp.targets}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
                     </select>

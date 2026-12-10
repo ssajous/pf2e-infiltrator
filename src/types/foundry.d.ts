@@ -73,6 +73,16 @@ interface HandlebarsApplication extends foundry.applications.api.ApplicationV2 {
         context: ApplicationRenderContext,
         options: ApplicationRenderOptions,
     ): Promise<ApplicationRenderContext>;
+    /**
+     * `client/applications/api/handlebars-application.mjs:236`: reads a part's state (its focused control, by id or
+     * name) before the new part replaces it.
+     */
+    _preSyncPartState(
+        partId: string,
+        newElement: HTMLElement,
+        priorElement: HTMLElement,
+        state: Record<string, unknown>,
+    ): void;
 }
 
 interface HandlebarsApplicationClass {
