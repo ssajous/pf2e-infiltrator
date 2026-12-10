@@ -14,7 +14,7 @@ import type { Obstacle } from '../schema/obstacles';
 import type { Opportunity } from '../schema/opportunities';
 import type { Activity } from '../schema/preparation';
 import type { Timer } from '../schema/timers';
-import type { Change } from './state';
+import type { Change, ImprovisedState } from './state';
 
 type Reason = Design['awareness']['reasons'][number];
 type ExtraDay = Design['preparation']['extraDays'][number];
@@ -74,6 +74,8 @@ export interface Ledger {
     hiddenObjectives: Map<string, boolean>;
     /** The chat messages a live event has carried, each claimed by the first such event. */
     claimedMessages: Set<string>;
+    /** The improvised checks by id, in the order they were first defined. */
+    improvised: Map<string, ImprovisedState>;
 }
 
 /** An Edge Point the party holds, as the replay keeps it. */
@@ -180,6 +182,7 @@ function openLedger(design: Design): Ledger {
         unnamedSuccess: new Set(),
         hiddenObjectives: new Map(),
         claimedMessages: new Set(),
+        improvised: new Map(),
     };
 }
 

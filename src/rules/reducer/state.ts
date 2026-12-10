@@ -6,6 +6,7 @@ import type { Degree } from '../schema/common';
 import type { EdgePoint } from '../schema/edge-points';
 import type { ApPool, Effect } from '../schema/effects';
 import type { GrantOrigin, LogEvent, Phase } from '../schema/events';
+import type { ImprovisedEffects } from '../schema/improvised';
 
 // Everything here is plain data that survives JSON: no maps, no sets, and no key that is present but undefined. A
 // field that does not apply is left out.
@@ -357,6 +358,16 @@ export interface LogEntry {
 export type RecordedWhile = 'locked' | 'closed' | 'unavailable' | 'requirementsUnmet' | 'overLimit' | 'notWaiting';
 
 /** Everything about a run that is derived from its log. Never stored. */
+/** A check the GM made up, as the log defines it now, with how often each degree has been rolled on it. */
+export interface ImprovisedState {
+    id: string;
+    name: string;
+    objective?: string;
+    effects: ImprovisedEffects;
+    removed: boolean;
+    tally: Record<Degree, number>;
+}
+
 export interface RunState {
     phase: Phase;
     /** Every objective that was not skipped is complete. Shown to the GM; it stops nothing. */
@@ -382,6 +393,8 @@ export interface RunState {
     preparation: PreparationState;
     /** The Edge Points the party holds, in the order they were granted. */
     edgePoints: HeldEdgePoint[];
+    /** The improvised checks in the order they were first defined, removed ones included. */
+    improvised: ImprovisedState[];
     /** What waits for the GM, oldest first. Orphaned events are in `orphans`. */
     attention: AttentionItem[];
     /**

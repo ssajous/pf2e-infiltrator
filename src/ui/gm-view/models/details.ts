@@ -60,6 +60,9 @@ const FIELD_ROLES: Record<FieldOf<LogEvent | Change | Effect>, FieldRole> = {
     triggeredBy: 'skip',
     startedBy: 'skip',
     was: 'plain',
+    check: 'skip',
+    name: 'plain',
+    effects: 'skip',
 };
 
 const roleOf = (field: string): FieldRole => FIELD_ROLES[field as keyof typeof FIELD_ROLES] ?? 'plain';

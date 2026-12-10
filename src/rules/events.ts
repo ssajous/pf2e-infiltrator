@@ -29,7 +29,7 @@ export interface WaitingComplicationSeen {
 const startOf = (seen: { startedBy?: string | null }): string | null => seen.startedBy ?? null;
 
 /** The fields of an event that belong to its kind. */
-type Fields<Kind extends EventKind> = Omit<EventOf<Kind>, keyof EventStamp | 'undone' | 'granted' | 'kind'>;
+export type Fields<Kind extends EventKind> = Omit<EventOf<Kind>, keyof EventStamp | 'undone' | 'granted' | 'kind'>;
 
 // A field left out and a field set to `undefined` would be stored differently, so only the first form is built.
 function withoutUndefined<Value extends object>(value: Value): Value {
@@ -106,6 +106,15 @@ export const edgePointRevealEvent = (stamp: EventStamp, edgePoint: string, to: F
 
 export const preparationResultEvent = (stamp: EventStamp, result: Fields<'preparationResult'>) =>
     event('preparationResult', stamp, result);
+
+export const improvisedCheckEvent = (stamp: EventStamp, fields: Fields<'improvisedCheck'>) =>
+    event('improvisedCheck', stamp, fields);
+
+export const improvisedResultEvent = (stamp: EventStamp, fields: Fields<'improvisedResult'>) =>
+    event('improvisedResult', stamp, fields);
+
+export const improvisedCheckRemovedEvent = (stamp: EventStamp, check: string) =>
+    event('improvisedCheckRemoved', stamp, { check });
 
 export const extraDayEvent = (stamp: EventStamp, extraDay: string) => event('extraDay', stamp, { extraDay });
 

@@ -175,7 +175,10 @@
                 "objectiveHidden": "{objective} hidden from the cards: {hidden}",
                 "edgePointHolder": "Holder of Edge Point {edgePoint} changed",
                 "extraDay": "Extra day of preparation taken",
-                "complicationPc": "{complication} falls on {pc}"
+                "complicationPc": "{complication} falls on {pc}",
+                "improvisedCheck": "Improvised check {name} set",
+                "improvisedResult": "{degree} on an improvised check",
+                "improvisedCheckRemoved": "Improvised check removed"
             },
             "With": {
                 "startOption": "({startOption})",

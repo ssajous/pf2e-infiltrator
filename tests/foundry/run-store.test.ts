@@ -23,7 +23,7 @@ describe('withActed', () => {
 
 /** The stored `system` of a run page whose updates take `ms` to come back, as a remote server's would. */
 function slowRunPage(ms: number) {
-    const source: Record<string, unknown> = { schemaVersion: 1, designId: 'design1', hasActed: [], log: {} };
+    const source: Record<string, unknown> = { schemaVersion: 2, designId: 'design1', hasActed: [], log: {} };
     return {
         source,
         async apply(changes: Record<string, unknown>) {

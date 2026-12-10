@@ -9,7 +9,8 @@ import { applyEffects } from './effects';
 import { grantByEvent, reveal, setHolder, spend } from './edge-points';
 import { setFlag } from './flags';
 import { setObjectiveHidden } from './objective-visibility';
-import { earnIp } from './progress';
+import { defineImprovised, improvisedResult, removeImprovised } from './improvised';
+import { addOffCard, earnIp } from './progress';
 import { DECLINED, type Replay, pairKey } from './replay';
 import {
     adjustComplicationIp,
@@ -83,15 +84,6 @@ function adjustIp(event: EventOf<'adjustIp'>, replay: Replay): void {
     earnIp(replay, obstacle, event.amount, event.pc);
 }
 
-function adjustProgress({ objective, amount }: EventOf<'adjustProgress'>, replay: Replay): void {
-    const { offCard } = replay.ledger;
-    const before = offCard.get(objective) ?? 0;
-    const after = Math.max(0, before + amount);
-    if (after === before) return;
-    offCard.set(objective, after);
-    replay.changes.push({ kind: 'offCard', objective, amount: after - before });
-}
-
 // The clock's points are for the round that ends, so they are added before the round advances. A timer that those
 // points start by reaching its threshold starts once the event has settled, and so keeps its full length.
 function endRound(_event: EventOf<'endRound'>, replay: Replay): void {
@@ -144,7 +136,7 @@ export const applyEvent = byKind<LogEvent, [replay: Replay], typeof DECLINED | v
     result,
     adjustIp,
     adjustAp: ({ pool, amount }, replay) => adjustApByHand(replay, pool, amount),
-    adjustProgress,
+    adjustProgress: ({ objective, amount }, replay) => addOffCard(replay, objective, amount),
     markPcDone: ({ objective, pc, marked }, replay) =>
         mark(replay, replay.ledger.markedPcs, pairKey(objective, pc), marked, {
             kind: 'pcMarked',
@@ -178,4 +170,7 @@ export const applyEvent = byKind<LogEvent, [replay: Replay], typeof DECLINED | v
     timerStart: ({ timer }, replay) => startTimer(replay, timer),
     timerEffectsApplied,
     timerDismissed: ({ timer, was, startedBy }, replay) => dismissTimer(replay, timer, was, startedBy),
+    improvisedCheck: defineImprovised,
+    improvisedResult,
+    improvisedCheckRemoved: removeImprovised,
 });

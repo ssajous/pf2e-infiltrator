@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { kindUnionWith } from '../kinds';
-import { countSchema, degreeSchema, foundryIdSchema, idSchema, positiveCountSchema } from './common';
+import { countSchema, degreeSchema, foundryIdSchema, idSchema, nameSchema, positiveCountSchema } from './common';
 import { edgePointSchema } from './edge-points';
 import { apPoolSchema } from './effects';
+import { improvisedEffectsSchema } from './improvised';
 
 /**
  * An event's id is letters and digits only, which is what Foundry's `randomID` gives (common/utils/helpers.mjs,
@@ -170,6 +171,20 @@ const eventKinds = {
      * dismissed nothing, and never does anything.
      */
     timerDismissed: { timer: idSchema, was: z.enum(TIMER_STATUSES), startedBy: eventIdSchema.nullable() },
+    /**
+     * A check the GM makes up at the table, or the same check defined again: an id the log gives it, which is not a
+     * design id. Results already rolled keep what the definition gave when they were rolled. `objective` is where the
+     * IP of its results go, as off-card progress; without one the check only keeps a tally.
+     */
+    improvisedCheck: {
+        check: foundryIdSchema,
+        name: nameSchema,
+        objective: idSchema.optional(),
+        effects: improvisedEffectsSchema,
+    },
+    improvisedResult: { check: foundryIdSchema, degree: degreeSchema, pc: foundryIdSchema.optional() },
+    /** Retires an improvised check. Results already rolled stand, and later ones are declined. */
+    improvisedCheckRemoved: { check: foundryIdSchema },
 };
 
 // No more PCs can succeed than rolled. A field of one kind cannot be checked against another in the registry, so

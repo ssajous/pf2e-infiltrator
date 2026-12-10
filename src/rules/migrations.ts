@@ -42,7 +42,11 @@ export function migrateDesign(raw: unknown): unknown {
 }
 
 /** In version order. Appending a migration is what bumps the run's schema version. */
-const RUN_MIGRATIONS: readonly Migration[] = [];
+const RUN_MIGRATIONS: readonly Migration[] = [
+    // Version 2 adds the improvised check events. Nothing stored changes shape; the bump is what stops an earlier
+    // version of the module from reading a run that holds them, which it could not replay.
+    (run) => run,
+];
 
 export const RUN_SCHEMA_VERSION = currentSchemaVersion(RUN_MIGRATIONS);
 

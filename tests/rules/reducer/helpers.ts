@@ -76,6 +76,9 @@ export const complicationDismissed = (complication: string, triggeredBy: string 
 export const complicationResolved = step(events.complicationResolvedEvent);
 export const complicationGroupResolved = step(events.complicationGroupResolvedEvent);
 export const opportunityResult = step(events.opportunityResultEvent);
+export const improvisedCheck = step(events.improvisedCheckEvent);
+export const improvisedResult = step(events.improvisedResultEvent);
+export const improvisedCheckRemoved = step(events.improvisedCheckRemovedEvent);
 export const timerStart = step(events.timerStartEvent);
 /** An Apply on the timer as it had fired after `startedBy` started it. */
 export const timerEffectsApplied = (timer: string, startedBy: string | null = 'e1'): Step =>

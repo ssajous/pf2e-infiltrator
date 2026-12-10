@@ -42,6 +42,10 @@ export const referencesOf = byKind<LogEvent, [], ElementReference[]>({
     timerStart: ({ timer }) => one('timer', timer),
     timerEffectsApplied: ({ timer }) => one('timer', timer),
     timerDismissed: ({ timer }) => one('timer', timer),
+    // An improvised check belongs to the log, not the design, so it cannot be lost by importing a design again.
+    improvisedCheck: nothing,
+    improvisedResult: nothing,
+    improvisedCheckRemoved: nothing,
 });
 
 /** What makes an event an orphan: the first id it points at that the design no longer has. */
