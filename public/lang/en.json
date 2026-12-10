@@ -13,7 +13,8 @@
         "Run": {
             "JournalName": "{design} (run)",
             "PageName": "Run",
-            "Explanation": "This page holds the run's log. Players never see it."
+            "Explanation": "This page holds the run's log. Players never see it.",
+            "JournalNameNumbered": "{design} (run {number})"
         },
         "Settings": {
             "activeRun": {
@@ -154,7 +155,7 @@
                 "apReason": "{reason}",
                 "jump": "Band jump",
                 "flagChange": "{flag}: {value}",
-                "edgePointGrant": "Edge Point granted",
+                "edgePointGrant": "Edge Point {edgePoint} granted",
                 "edgePointSpend": "Edge Point {edgePoint} spent",
                 "edgePointReveal": {
                     "everyone": "Edge Point {edgePoint} revealed to everyone",
@@ -416,7 +417,7 @@
                 "howItWorks": "How Infiltration Works"
             },
             "VisibleAp": "{ap} Awareness Points",
-            "RoundsLeft": "({count} rounds left)",
+            "RoundsLeft": "(rounds left: {count})",
             "Resolved": "This has been dealt with.",
             "Rollers": {
                 "onePc": "One of you rolls; the others can help.",
@@ -459,7 +460,7 @@
             },
             "timerStarted": {
                 "public": "Something is set in motion",
-                "gm": "Timer started: {timer} ({rounds} rounds)"
+                "gm": "Timer started: {timer}, rounds to go: {rounds}"
             },
             "timerFired": {
                 "public": "Time has run out",

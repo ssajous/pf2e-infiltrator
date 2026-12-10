@@ -28,6 +28,12 @@ describe('word', () => {
         ).toBe('Porter resolved (Failure)');
     });
 
+    it('leaves out a change the event line already says, such as a grant', () => {
+        const event = { kind: 'edgePointGrant', details: { edgePoint: 'Leaky Lantern', holder: 'Asha' } };
+        const change = { kind: 'edgePointGranted', details: { edgePoint: 'Leaky Lantern' } };
+        expect(logLine(event, [change])).toEqual({ text: 'Edge Point Leaky Lantern granted to Asha', changesText: '' });
+    });
+
     it('says the degree a group-scored complication was judged to have', () => {
         expect(
             word('Change', { kind: 'complicationResolved', details: { complication: 'Roll Call', degree: 'failure' } }),

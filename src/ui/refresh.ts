@@ -1,6 +1,5 @@
 import { isDesignJournal } from '../foundry/design';
-import { RunPageModel } from '../foundry/data-models';
-import { currentState, isRunJournal, reportRenameFailure, runPageOf } from '../foundry/run-store';
+import { currentState, designIdOfRun, isRunJournal, reportRenameFailure, runPageOf } from '../foundry/run-store';
 import { syncCardNames } from '../foundry/card-names';
 import { changesParty } from '../foundry/party-changes';
 import { STRIP_SETTING_KEYS } from '../foundry/settings';
@@ -9,17 +8,9 @@ import { openGmViews } from './gm-view/gm-view';
 
 type JournalEntry = foundry.documents.JournalEntry;
 
-/** The design journal a run journal plays, if its run can be read. */
-function designIdOf(runEntry: JournalEntry): string | undefined {
-    const system = runPageOf(runEntry)?.system;
-    if (!(system instanceof RunPageModel)) return undefined;
-    const parsed = system.parsed;
-    return parsed.ok ? parsed.run.designId : undefined;
-}
-
 /** Run journals whose players' cards and GM views draw on this design. */
 const runsOf = (designEntry: JournalEntry): JournalEntry[] =>
-    game.journal.filter((entry) => isRunJournal(entry) && designIdOf(entry) === designEntry.id);
+    game.journal.filter((entry) => isRunJournal(entry) && designIdOfRun(entry) === designEntry.id);
 
 function rerender(app: foundry.applications.api.ApplicationV2): void {
     if (app.rendered) void app.render();

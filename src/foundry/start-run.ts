@@ -5,12 +5,23 @@ import type { Run } from '../rules/schema/run';
 import { format, localize } from './i18n';
 import { PAGE_TYPES } from './page-types';
 import { mayWrite } from './permissions';
-import { runPageOf } from './run-store';
+import { designIdOfRun, runPageOf } from './run-store';
 import { setActiveRun } from './settings';
 
 type JournalEntry = foundry.documents.JournalEntry;
 
 const { NONE, OBSERVER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+
+/**
+ * The new run journal's name: the design's, and the run's number when the design already has runs, so that two runs
+ * of one design read apart in the sidebar.
+ */
+function runJournalName(designEntry: JournalEntry): string {
+    const earlier = game.journal.filter((entry) => designIdOfRun(entry) === designEntry.id).length;
+    return earlier === 0
+        ? format('Run.JournalName', { design: designEntry.name })
+        : format('Run.JournalNameNumbered', { design: designEntry.name, number: earlier + 1 });
+}
 
 /** A new run of the design, with an empty log. */
 function newRun(designEntry: JournalEntry): Run {
@@ -51,7 +62,7 @@ export const openPreparation = (designEntry: JournalEntry): Promise<JournalEntry
 async function createRun(designEntry: JournalEntry): Promise<JournalEntry | undefined> {
     if (!mayWrite()) return undefined;
     const entry = await foundry.documents.JournalEntry.implementation.create({
-        name: format('Run.JournalName', { design: designEntry.name }),
+        name: runJournalName(designEntry),
         folder: designEntry.folder?.id ?? null,
         ownership: { default: OBSERVER },
         pages: [

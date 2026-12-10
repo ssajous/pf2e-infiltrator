@@ -47,14 +47,14 @@ export const wordAll = (section: WordedSection, items: Worded[]): string =>
     items.map((item) => word(section, item)).join('; ');
 
 /**
- * An event and what it changed, as two strings. A change worded exactly as its event (a manual mark, a dismissal)
- * says nothing new and is left out.
+ * An event and what it changed, as two strings. A change whose words the event's line already holds (a manual mark,
+ * a dismissal, a grant) says nothing new and is left out.
  */
 export function logLine(event: Worded, changes: Worded[]): { text: string; changesText: string } {
     const text = word('Event', event);
     const changesText = changes
         .map((change) => word('Change', change))
-        .filter((line) => line !== text)
+        .filter((line) => !text.startsWith(line))
         .join('; ');
     return { text, changesText };
 }

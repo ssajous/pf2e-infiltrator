@@ -14,7 +14,7 @@ import { GM_VIEW_ACTIONS } from './actions';
 import type { PlayerUser } from './models/show';
 import { setEdgePointHolder } from './actions/edge-points';
 import { PART_PARTIALS } from './part-partials';
-import { gmViewSize } from './window-size';
+import { gmViewSize, windowTitle } from './window-size';
 import { type Picker, isPicker } from './pickers';
 import type { GmViewInput } from './models/input';
 import { PART_CONTEXTS, isPart } from './parts';
@@ -113,7 +113,7 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
     }
 
     override get title(): string {
-        return format('GmView.Title', { run: this.runEntry?.name ?? '' });
+        return windowTitle(this.runEntry?.name ?? '', format('GmView.Title', { run: '' }));
     }
 
     /** The stored run, without replaying it. */

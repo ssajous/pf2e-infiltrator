@@ -45,6 +45,14 @@ export function isRunJournal(entry: JournalEntry): boolean {
     return runPageOf(entry) !== undefined;
 }
 
+/** The design journal a run journal plays, if its run can be read. */
+export function designIdOfRun(runEntry: JournalEntry): string | undefined {
+    const system = runPageOf(runEntry)?.system;
+    if (!(system instanceof RunPageModel)) return undefined;
+    const parsed = system.parsed;
+    return parsed.ok ? parsed.run.designId : undefined;
+}
+
 /**
  * The run journal a call acts on: the one named, else the active run (the world setting). The keybinding and the macro
  * API both ask this. Undefined when there is no such run journal.
