@@ -159,7 +159,7 @@ describe('chatCardsFor', () => {
 
 describe('chat cards for Edge Points and preparation', () => {
     const library = (id: string) => {
-        const { id: _id, ...edgePoint } = example.edgeLibrary.find((entry) => entry.id === id)!;
+        const { id: libraryId, ...edgePoint } = example.edgeLibrary.find((entry) => entry.id === id)!;
         return edgePoint;
     };
 

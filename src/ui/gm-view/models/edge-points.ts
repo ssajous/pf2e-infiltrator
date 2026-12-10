@@ -113,6 +113,6 @@ export function libraryModel({ design }: GmViewInput): LibraryRow[] {
 export function libraryEdgePoint(input: Pick<GmViewInput, 'design'>, id: string): EdgePoint | undefined {
     const entry = input.design.edgeLibrary.find((candidate) => candidate.id === id);
     if (!entry) return undefined;
-    const { id: _libraryId, ...edgePoint } = entry;
+    const { id: libraryId, ...edgePoint } = entry;
     return edgePoint;
 }
