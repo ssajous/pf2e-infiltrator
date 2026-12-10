@@ -175,8 +175,9 @@ describe('quickCreated', () => {
         expect(quickCreated({ name: '  ' }, false)).toBeUndefined();
         expect(quickCreated({ name: 'A Key', kind: 'leaky', hiddenAp: null }, true)).toBeUndefined();
         expect(quickCreated({ name: 'A Key', kind: 'leaky', hiddenAp: '' }, true)).toBeUndefined();
-        expect(quickCreated({ name: 'A Key', kind: 'leaky', hiddenAp: 0 }, true)?.edgePoint).toMatchObject({
-            hiddenAp: { amount: 0 },
+        expect(quickCreated({ name: 'A Key', kind: 'leaky', hiddenAp: 0 }, true)).toBeUndefined();
+        expect(quickCreated({ name: 'A Key', kind: 'leaky', hiddenAp: 1 }, true)?.edgePoint).toMatchObject({
+            hiddenAp: { amount: 1 },
         });
     });
 });

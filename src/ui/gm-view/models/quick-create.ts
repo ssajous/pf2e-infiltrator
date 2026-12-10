@@ -41,7 +41,8 @@ export function quickCreated(form: QuickCreateForm, poisoned: boolean): QuickCre
         ...(kind === 'leaky' && { hiddenAp: { amount, when: text(form.when) === 'gained' ? 'gained' : 'spent' } }),
     };
     const parsed = edgePointSchema.safeParse(raw);
-    if (!parsed.success) return undefined;
+    // A leaky Edge Point that costs nothing is not leaky.
+    if (!parsed.success || (parsed.data.kind === 'leaky' && parsed.data.hiddenAp.amount < 1)) return undefined;
     const holder = text(form.holder);
     return { edgePoint: parsed.data, ...(holder && { holder }), save: form.save === true };
 }
