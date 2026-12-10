@@ -133,6 +133,8 @@ interface HookEvents {
      * `renderHTML` calls it too (`src/module/chat-message/document.ts` in pf2e 8.7.0).
      */
     renderChatMessageHTML: (message: foundry.documents.ChatMessage, html: HTMLElement) => void;
+    /** `client/applications/api/application.mjs:590`: after every render, once per class in the chain. */
+    renderJournalDirectory: (app: foundry.applications.api.ApplicationV2, element: HTMLElement) => void;
     /** `client/applications/api/application.mjs:760`, called once per class in the chain. */
     getHeaderControlsJournalEntrySheet: (
         app: foundry.applications.sheets.journal.JournalEntrySheet,
@@ -173,6 +175,8 @@ declare const game: {
     i18n: {
         localize(key: string): string;
         format(key: string, data: Record<string, string | number>): string;
+        /** `client/helpers/localization.mjs:390`: whether the language file (or its fallback) has the key. */
+        has(key: string): boolean;
     };
     settings: {
         register(namespace: string, key: string, config: SettingConfig): void;
@@ -256,6 +260,8 @@ declare namespace foundry {
 
         class JournalEntryPage extends ClientDocument {
             readonly type: string;
+            /** The page's own sheet, in edit mode (`client/documents/abstract/client-document.mjs:213`). */
+            readonly sheet: foundry.applications.api.ApplicationV2;
             /** A data model instance for module sub-types. Narrow with `instanceof`. */
             readonly system: unknown;
             readonly parent: JournalEntry | null;
@@ -322,6 +328,8 @@ declare namespace foundry {
                 close(): Promise<this>;
                 _prepareContext(options: ApplicationRenderOptions): Promise<ApplicationRenderContext>;
                 _onClose(options: object): void;
+                /** `application.mjs:2188`: a change event inside the application's form. */
+                _onChangeForm(formConfig: object, event: Event): void;
                 /** After each render; the element is in place. */
                 _onRender(context: ApplicationRenderContext, options: ApplicationRenderOptions): Promise<void>;
                 /** `application.mjs:1778`: once, after the window element exists. */
@@ -362,6 +370,8 @@ declare namespace foundry {
                 static EDIT_PARTS: Record<string, HandlebarsTemplatePart>;
                 static VIEW_PARTS: Record<string, HandlebarsTemplatePart>;
                 readonly page: foundry.documents.JournalEntryPage;
+                /** `journal-entry-page-sheet.mjs:72`: shown inside its journal, not as its own edit window. */
+                readonly isView: boolean;
                 _prepareContentContext(
                     context: ApplicationRenderContext,
                     options: ApplicationRenderOptions,

@@ -1,0 +1,8 @@
+<div class="editor-dc">
+    <select class="editor-kind" data-commit="switch" data-path="{{path}}" {{#if token}}data-token="{{token}}"{{/if}}
+            aria-label="{{localize "PF2EInfiltrator.Editor.Ui.Kind"}}">
+        {{#each kinds}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+    {{#each fields}}{{> "modules/pf2e-infiltrator/templates/editor/field.hbs"}}{{/each}}
+    <span class="editor-dc-resolved">{{resolved}}</span>
+</div>

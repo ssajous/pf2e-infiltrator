@@ -5,6 +5,10 @@ import { openPreparation, startRun } from '../../foundry/start-run';
 import { checkDesign } from '../../rules/checker';
 import type { Design } from '../../rules/schema/design';
 import { warningMessage } from '../design-messages';
+import { EDITOR_ACTIONS } from '../editor/actions';
+import { listenToRichText, takeChange } from '../editor/changes';
+import { DesignEditor } from '../editor/design-editor';
+import { EDITOR_PARTS, EDITOR_POSITION } from '../editor/parts';
 import { openGmView } from '../gm-view/gm-view';
 import { CANCELLED, chooseStartOption } from '../start-option-dialog';
 import { templatePath } from '../templates';
@@ -21,17 +25,44 @@ function summary(design: Design) {
     };
 }
 
-/** The design page, which only the GM sees: what the design holds, what the checker found, and Start run. */
-export class DesignPageSheet extends foundry.applications.sheets.journal.JournalEntryPageHandlebarsSheet {
+const { JournalEntryPageHandlebarsSheet } = foundry.applications.sheets.journal;
+
+/**
+ * The design page, which only the GM sees. View mode shows what the design holds, what the checker found, and Start
+ * run; edit mode is the editor (spec section 19), with core's page header and without its Save button, since every
+ * change is written as it is made.
+ */
+export class DesignPageSheet extends JournalEntryPageHandlebarsSheet {
     static override DEFAULT_OPTIONS: ApplicationOptions<DesignPageSheet> = {
-        classes: [MODULE_ID],
+        classes: [MODULE_ID, 'design-editor'],
         viewClasses: [`${MODULE_ID}-design`],
         // Only owners, in practice GMs, see a design: a journal shared by mistake still shows players nothing.
         viewPermission: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER,
-        actions: { pf2eInfiltratorStartRun: DesignPageSheet.#startRun },
+        position: EDITOR_POSITION,
+        actions: { pf2eInfiltratorStartRun: DesignPageSheet.#startRun, ...EDITOR_ACTIONS },
     };
 
     static override VIEW_PARTS = { content: { template: templatePath('sheets/design.hbs'), root: true } };
+
+    static override EDIT_PARTS = { header: JournalEntryPageHandlebarsSheet.EDIT_PARTS.header, ...EDITOR_PARTS };
+
+    readonly editor = new DesignEditor(this);
+
+    override async _prepareContext(options: ApplicationRenderOptions): Promise<ApplicationRenderContext> {
+        const context = await super._prepareContext(options);
+        if (!this.isView) context.editor = await this.editor.model();
+        return context;
+    }
+
+    override _onChangeForm(formConfig: object, event: Event): void {
+        if (!this.isView && takeChange(this.editor, event)) return;
+        super._onChangeForm(formConfig, event);
+    }
+
+    override async _onRender(context: ApplicationRenderContext, options: ApplicationRenderOptions): Promise<void> {
+        await super._onRender(context, options);
+        if (!this.isView) listenToRichText(this.element, this.editor);
+    }
 
     override async _prepareContentContext(context: ApplicationRenderContext): Promise<void> {
         const reading = readDesignPage(this.page);

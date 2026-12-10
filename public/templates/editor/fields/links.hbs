@@ -1,0 +1,21 @@
+<ul class="editor-links">
+    {{#each links}}
+        <li>
+            <a data-action="pf2eInfiltratorEditorSelect" data-path="{{path}}" class="{{#if warned}}is-warned{{/if}}">
+                {{#if warned}}<i class="fa-solid fa-triangle-exclamation" inert></i>{{/if}}
+                {{title}}
+            </a>
+        </li>
+    {{/each}}
+</ul>
+<div class="editor-add">
+    {{#if addKinds}}
+        <select data-add-kind aria-label="{{localize "PF2EInfiltrator.Editor.Ui.Kind"}}">
+            {{#each addKinds}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+    {{/if}}
+    <button type="button" data-action="pf2eInfiltratorEditorAdd" data-path="{{path}}" data-label="{{label}}"
+            data-named="{{named}}" data-follow="true" {{#if token}}data-token="{{token}}"{{/if}}>
+        <i class="fa-solid fa-plus" inert></i> {{label}}
+    </button>
+</div>

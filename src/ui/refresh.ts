@@ -17,7 +17,7 @@ function designIdOf(runEntry: JournalEntry): string | undefined {
 }
 
 /** Run journals whose players' cards and GM views draw on this design. */
-const runsOf = (designEntry: JournalEntry): JournalEntry[] =>
+export const runsOf = (designEntry: JournalEntry): JournalEntry[] =>
     game.journal.filter((entry) => isRunJournal(entry) && designIdOf(entry) === designEntry.id);
 
 function rerender(app: foundry.applications.api.ApplicationV2): void {

@@ -1,0 +1,23 @@
+<div class="editor-field span-{{span}} widget-{{partial}}{{#if errors.length}} has-errors{{/if}}{{#if bare}} is-bare{{/if}}">
+    {{#unless bare}}
+        <div class="editor-field-head">
+            <label for="{{domId}}">{{label}}</label>
+            {{#if hint}}<i class="fa-solid fa-circle-info editor-hint" data-tooltip-text="{{hint}}" aria-label="{{hint}}"></i>{{/if}}
+            {{#if alternatives}}
+                <select class="editor-alternative" data-commit="switch" data-path="{{path}}"
+                        {{#if token}}data-token="{{token}}"{{/if}}
+                        aria-label="{{localize "PF2EInfiltrator.Editor.Ui.Form"}}">
+                    {{#each alternatives}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+                </select>
+            {{/if}}
+            {{#if removable}}
+                <button type="button" class="icon fa-solid fa-xmark editor-clear" data-action="pf2eInfiltratorEditorRemove"
+                        data-path="{{path}}" {{#if token}}data-token="{{token}}"{{/if}}
+                        data-tooltip="PF2EInfiltrator.Editor.Ui.Clear"
+                        aria-label="{{localize "PF2EInfiltrator.Editor.Ui.Clear"}}"></button>
+            {{/if}}
+        </div>
+    {{/unless}}
+    {{> (concat "modules/pf2e-infiltrator/templates/editor/fields/" partial ".hbs")}}
+    {{#each errors}}<p class="editor-error"><i class="fa-solid fa-circle-exclamation" inert></i> {{this}}</p>{{/each}}
+</div>

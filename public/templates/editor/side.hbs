@@ -1,0 +1,26 @@
+<aside class="editor-side">
+    {{#if (eq editor.state "ready")}}
+        <section class="editor-checker{{#if editor.warnings.length}} has-warnings{{/if}}">
+            <h3>
+                {{localize "PF2EInfiltrator.Design.Warnings"}}
+                {{#if editor.warnings.length}}<span class="editor-count">{{editor.warnings.length}}</span>{{/if}}
+            </h3>
+            {{#if editor.warnings.length}}
+                <ul>
+                    {{#each editor.warnings}}
+                        <li>
+                            {{#if path}}
+                                <a data-action="pf2eInfiltratorEditorSelect" data-path="{{path}}">{{message}}</a>
+                            {{else}}
+                                {{message}}
+                            {{/if}}
+                        </li>
+                    {{/each}}
+                </ul>
+            {{else}}
+                <p>{{localize "PF2EInfiltrator.Design.NoWarnings"}}</p>
+            {{/if}}
+        </section>
+        {{> "modules/pf2e-infiltrator/templates/editor/feasibility.hbs"}}
+    {{/if}}
+</aside>

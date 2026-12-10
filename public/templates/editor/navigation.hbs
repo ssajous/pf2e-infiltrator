@@ -1,0 +1,65 @@
+<nav class="editor-nav">
+    {{#if (eq editor.state "ready")}}
+        {{#each editor.navigation.parts}}
+            <section class="editor-part{{#if selected}} is-selected{{/if}}">
+                <a class="editor-part-title{{#if warned}} is-warned{{/if}}" data-action="pf2eInfiltratorEditorSelect"
+                   data-path="{{path}}">
+                    {{#if warned}}<i class="fa-solid fa-triangle-exclamation" inert></i>{{/if}}
+                    {{label}}
+                </a>
+                {{#each lists}}
+                    <div class="editor-nav-list">
+                        {{#if (gt ../lists.length 1)}}<h4>{{label}}</h4>{{/if}}
+                        <ol>
+                            {{#each items}}
+                                <li class="editor-nav-item{{#if selected}} is-selected{{/if}}{{#if warned}} is-warned{{/if}}">
+                                    <a data-action="pf2eInfiltratorEditorSelect" data-path="{{path}}">
+                                        {{#if warned}}<i class="fa-solid fa-triangle-exclamation" inert></i>{{/if}}
+                                        {{title}}
+                                    </a>
+                                    <span class="editor-controls">
+                                        <button type="button" class="icon fa-solid fa-arrow-up" {{disabled first}}
+                                                data-action="pf2eInfiltratorEditorMove" data-path="{{path}}"
+                                                data-position="{{position}}" data-step="-1"
+                                                {{#if token}}data-token="{{token}}"{{/if}}
+                                                data-tooltip="PF2EInfiltrator.Editor.Ui.MoveUp"
+                                                aria-label="{{localize "PF2EInfiltrator.Editor.Ui.MoveUp"}}"></button>
+                                        <button type="button" class="icon fa-solid fa-arrow-down" {{disabled last}}
+                                                data-action="pf2eInfiltratorEditorMove" data-path="{{path}}"
+                                                data-position="{{position}}" data-step="1"
+                                                {{#if token}}data-token="{{token}}"{{/if}}
+                                                data-tooltip="PF2EInfiltrator.Editor.Ui.MoveDown"
+                                                aria-label="{{localize "PF2EInfiltrator.Editor.Ui.MoveDown"}}"></button>
+                                        <button type="button" class="icon fa-solid fa-clone"
+                                                data-action="pf2eInfiltratorEditorDuplicate" data-path="{{path}}"
+                                                data-follow="true" {{#if token}}data-token="{{token}}"{{/if}}
+                                                data-tooltip="PF2EInfiltrator.Editor.Ui.Duplicate"
+                                                aria-label="{{localize "PF2EInfiltrator.Editor.Ui.Duplicate"}}"></button>
+                                        <button type="button" class="icon fa-solid fa-trash"
+                                                data-action="pf2eInfiltratorEditorRemove" data-path="{{path}}"
+                                                data-keyed="true" data-title="{{title}}"
+                                                {{#if token}}data-token="{{token}}"{{/if}}
+                                                data-tooltip="PF2EInfiltrator.Editor.Ui.Delete"
+                                                aria-label="{{localize "PF2EInfiltrator.Editor.Ui.Delete"}}"></button>
+                                    </span>
+                                </li>
+                            {{/each}}
+                        </ol>
+                        <div class="editor-add">
+                            {{#if addKinds}}
+                                <select data-add-kind aria-label="{{localize "PF2EInfiltrator.Editor.Ui.Kind"}}">
+                                    {{#each addKinds}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+                                </select>
+                            {{/if}}
+                            <button type="button" data-action="pf2eInfiltratorEditorAdd" data-path="{{path}}"
+                                    data-label="{{label}}" data-named="{{named}}" data-follow="true"
+                                    {{#if token}}data-token="{{token}}"{{/if}}>
+                                <i class="fa-solid fa-plus" inert></i> {{label}}
+                            </button>
+                        </div>
+                    </div>
+                {{/each}}
+            </section>
+        {{/each}}
+    {{/if}}
+</nav>

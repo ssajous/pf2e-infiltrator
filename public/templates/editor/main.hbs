@@ -1,0 +1,35 @@
+<section class="editor-main">
+    {{#if (eq editor.state "ready")}}
+        {{#with editor.main}}
+            <header class="editor-main-head{{#if element.warned}} is-warned{{/if}}">
+                <h2>
+                    {{#if element.warned}}<i class="fa-solid fa-triangle-exclamation" inert
+                       data-tooltip="PF2EInfiltrator.Editor.Ui.Warned"></i>{{/if}}
+                    {{title}}
+                </h2>
+                {{#if element}}
+                    <span class="editor-controls">
+                        <button type="button" data-action="pf2eInfiltratorEditorDuplicate" data-path="{{element.path}}"
+                                data-follow="true" {{#if element.token}}data-token="{{element.token}}"{{/if}}>
+                            <i class="fa-solid fa-clone" inert></i> {{localize "PF2EInfiltrator.Editor.Ui.Duplicate"}}
+                        </button>
+                        <button type="button" data-action="pf2eInfiltratorEditorRemove" data-path="{{element.path}}"
+                                data-keyed="true" data-title="{{title}}"
+                                {{#if element.token}}data-token="{{element.token}}"{{/if}}>
+                            <i class="fa-solid fa-trash" inert></i> {{localize "PF2EInfiltrator.Editor.Ui.Delete"}}
+                        </button>
+                    </span>
+                {{/if}}
+            </header>
+            {{#if unplaced.length}}
+                <div class="editor-refused">
+                    <p>{{localize "PF2EInfiltrator.Editor.Ui.NotMade"}}</p>
+                    <ul>{{#each unplaced}}<li>{{this}}</li>{{/each}}</ul>
+                </div>
+            {{/if}}
+            <div class="editor-fields">
+                {{#each fields}}{{> "modules/pf2e-infiltrator/templates/editor/field.hbs"}}{{/each}}
+            </div>
+        {{/with}}
+    {{/if}}
+</section>
