@@ -1,0 +1,204 @@
+import { describe, expect, it } from 'vitest';
+import {
+    type FocusKey,
+    focusAfterResolve,
+    focusGroups,
+    focusKeyText,
+    initialFocus,
+    parseFocusKey,
+    resolveFocus,
+} from '../../../src/ui/gm-view/models/focus';
+import { CORE_RESULTS } from '../../../src/rules/core-results';
+import {
+    adjustAp,
+    complicationTriggered,
+    improvisedCheck,
+    improvisedCheckRemoved,
+    markObjectiveComplete,
+    result,
+    start,
+} from '../../rules/reducer/helpers';
+import { example, inputOf, run } from './helpers';
+
+const none = new Set<string>();
+const log: FocusKey = { kind: 'log' };
+const idsOf = (state: ReturnType<typeof run>, toggles = none) =>
+    focusGroups(inputOf(state), log, toggles).map(({ id }) => id);
+
+describe('focusGroups', () => {
+    it('orders the groups, leaving out an empty Needs you', () => {
+        const quiet = run(start('quiet-night'));
+        expect(idsOf(quiet)).toEqual([
+            ...example.objectives.map(({ id }) => `objective:${id}`),
+            'opportunities',
+            'complications',
+            'improvised',
+            'run',
+        ]);
+    });
+
+    it('puts Needs you first when a complication waits, attention items before orphans', () => {
+        const state = run(start('quiet-night'), adjustAp('visible', 7));
+        const groups = focusGroups(inputOf(state), log, none);
+        expect(groups[0]).toMatchObject({ id: 'needs', count: 2 });
+        expect(groups[0].rows.map(({ key }) => key)).toEqual([
+            'complication:curious-porter',
+            'complication:lamps-relit',
+        ]);
+    });
+
+    it('lists a waiting complication in Needs you and in Complications', () => {
+        const state = run(start('quiet-night'), complicationTriggered('curious-porter', 'pc2'));
+        const groups = focusGroups(inputOf(state), log, none);
+        const complications = groups.find(({ id }) => id === 'complications')!;
+        expect(complications.rows).toHaveLength(example.complications.length);
+        expect(complications.rows.find(({ id }) => id === 'curious-porter')?.status).toBe('waiting');
+        expect(groups[0].rows[0].key).toBe('complication:curious-porter');
+    });
+
+    it('heads each objective in design order with its obstacles in order', () => {
+        const groups = focusGroups(inputOf(run(start('quiet-night'))), log, none).filter(({ heading }) => heading);
+        expect(groups.map(({ heading }) => heading?.id)).toEqual(example.objectives.map(({ id }) => id));
+        expect(groups[0].rows.map(({ id }) => id)).toEqual(example.objectives[0].obstacles);
+    });
+
+    it('collapses a complete objective until a toggle expands it', () => {
+        const first = example.objectives[0].id;
+        const state = run(start('quiet-night'), markObjectiveComplete(first));
+        const find = (toggles: Set<string>) =>
+            focusGroups(inputOf(state), log, toggles).find(({ id }) => id === `objective:${first}`)!;
+        expect(find(none)).toMatchObject({ collapsed: true, rows: [] });
+        expect(find(new Set([`objective:${first}`]))).toMatchObject({ collapsed: false });
+        expect(find(new Set([`objective:${first}`])).rows).not.toHaveLength(0);
+    });
+
+    it('lets a toggle collapse an open objective', () => {
+        const first = example.objectives[0].id;
+        const group = focusGroups(inputOf(run(start('quiet-night'))), log, new Set([`objective:${first}`])).find(
+            ({ id }) => id === `objective:${first}`,
+        )!;
+        expect(group).toMatchObject({ collapsed: true, rows: [] });
+        expect(group.heading?.name).toBe(example.objectives[0].name);
+    });
+
+    it('lists improvised checks that are not removed, with the add button', () => {
+        const check = (id: string) => improvisedCheck({ check: id, name: id, effects: structuredClone(CORE_RESULTS) });
+        const state = run(start('quiet-night'), check('a'), check('b'), improvisedCheckRemoved('a'));
+        const group = focusGroups(inputOf(state), log, none).find(({ id }) => id === 'improvised')!;
+        expect(group.adds).toBe('newImprovisedCheck');
+        expect(group.rows.map(({ key }) => key)).toEqual(['improvised:b']);
+    });
+
+    it('ends with the run rows and marks the focused one', () => {
+        const groups = focusGroups(inputOf(run(start('quiet-night'))), log, none);
+        const rows = groups.at(-1)!.rows;
+        expect(rows.map(({ kind }) => kind)).toEqual([
+            'awareness',
+            'edgePoints',
+            'timers',
+            'flags',
+            'shown',
+            'designCheck',
+            'log',
+        ]);
+        expect(rows.filter(({ current }) => current).map(({ key }) => key)).toEqual(['log']);
+    });
+});
+
+describe('initialFocus and resolveFocus', () => {
+    it('starts on the waiting complication', () => {
+        const state = run(start('quiet-night'), complicationTriggered('curious-porter', 'pc2'));
+        expect(initialFocus(inputOf(state))).toEqual({ kind: 'complication', id: 'curious-porter' });
+    });
+
+    it('without a waiting item starts on the first open obstacle of the first incomplete objective', () => {
+        const state = run(start('quiet-night'));
+        const [first] = example.objectives;
+        const open = focusGroups(inputOf(state), log, none).find(({ id }) => id === `objective:${first.id}`)!.rows[0];
+        expect(open.status).toBe('open');
+        expect(initialFocus(inputOf(state))).toEqual({ kind: 'obstacle', id: open.id });
+    });
+
+    it('skips a complete objective', () => {
+        const [first, second] = example.objectives;
+        const state = run(start('quiet-night'), markObjectiveComplete(first.id));
+        const key = initialFocus(inputOf(state));
+        expect(key.kind).toBe('obstacle');
+        expect(second.obstacles).toContain(key.id);
+    });
+
+    it('falls back to the log when every objective is complete', () => {
+        const state = run(start('quiet-night'), ...example.objectives.map(({ id }) => markObjectiveComplete(id)));
+        expect(initialFocus(inputOf(state))).toEqual(log);
+    });
+
+    it('reports a focused obstacle the design lost as lost', () => {
+        const input = inputOf(run(start('quiet-night')));
+        const resolved = resolveFocus(input, { kind: 'obstacle', id: 'gone' });
+        expect(resolved).toEqual({ key: initialFocus(input), lost: true });
+    });
+
+    it('does not report lost when nothing was wanted', () => {
+        const input = inputOf(run(start('quiet-night')));
+        expect(resolveFocus(input, undefined)).toEqual({ key: initialFocus(input), lost: false });
+    });
+
+    it('keeps a focused obstacle when a complication starts waiting', () => {
+        const wanted: FocusKey = { kind: 'obstacle', id: 'wharf-door' };
+        const state = run(start('quiet-night'), adjustAp('visible', 7), result('wharf-door', 'success'));
+        expect(resolveFocus(inputOf(state), wanted)).toEqual({ key: wanted, lost: false });
+    });
+
+    it('keeps an objective heading and a run pane', () => {
+        const input = inputOf(run(start('quiet-night')));
+        for (const key of [{ kind: 'objective', id: example.objectives[0].id }, log] as FocusKey[]) {
+            expect(resolveFocus(input, key)).toEqual({ key, lost: false });
+        }
+    });
+});
+
+describe('focusAfterResolve', () => {
+    it('moves to the next waiting item', () => {
+        const state = run(start('quiet-night'), adjustAp('visible', 7));
+        expect(focusAfterResolve(inputOf(state), { kind: 'obstacle', id: 'wharf-door' })).toEqual({
+            kind: 'complication',
+            id: 'curious-porter',
+        });
+    });
+
+    it('returns to the previous focus when nothing waits', () => {
+        const previous: FocusKey = { kind: 'obstacle', id: 'roof-skylight' };
+        expect(focusAfterResolve(inputOf(run(start('quiet-night'))), previous)).toEqual(previous);
+    });
+
+    it('starts over when nothing waits and the previous item is gone or unknown', () => {
+        const input = inputOf(run(start('quiet-night')));
+        expect(focusAfterResolve(input, { kind: 'obstacle', id: 'gone' })).toEqual(initialFocus(input));
+        expect(focusAfterResolve(input, undefined)).toEqual(initialFocus(input));
+    });
+});
+
+describe('parseFocusKey', () => {
+    const keys: FocusKey[] = [
+        { kind: 'complication', id: 'a' },
+        { kind: 'timer', id: 'a' },
+        { kind: 'orphan', id: 'e1' },
+        { kind: 'objective', id: 'a' },
+        { kind: 'obstacle', id: 'a' },
+        { kind: 'opportunity', id: 'a' },
+        { kind: 'improvised', id: 'a' },
+        ...(['awareness', 'edgePoints', 'timers', 'flags', 'shown', 'designCheck', 'log'] as const).map(
+            (kind): FocusKey => ({ kind }),
+        ),
+    ];
+
+    it.each(keys)('round trips %o', (key) => {
+        expect(parseFocusKey(focusKeyText(key))).toEqual(key);
+    });
+
+    it('rejects an unknown kind, a missing or surplus id', () => {
+        for (const text of ['', 'nonsense', 'nonsense:a', 'obstacle', 'obstacle:', 'log:a']) {
+            expect(parseFocusKey(text)).toBeUndefined();
+        }
+    });
+});
