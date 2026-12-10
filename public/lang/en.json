@@ -140,7 +140,8 @@
                     "timerEffectsApplied": "{timer} effects applied",
                     "timerDismissed": "{timer} dismissed",
                     "edgePointHolder": "Edge Point holder changed",
-                    "extraDay": "Extra day of preparation"
+                    "extraDay": "Extra day of preparation",
+                    "complicationPc": "{complication} falls on a PC"
                 }
             }
         },

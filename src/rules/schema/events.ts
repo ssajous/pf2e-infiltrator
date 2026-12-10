@@ -98,6 +98,11 @@ const eventKinds = {
     edgePointReveal: { edgePoint: heldEdgePointSchema, to: z.enum(['everyone', 'holder']) },
     /** The GM triggers a complication by hand. `pc` is the PC it falls on, when it falls on one. */
     complicationTriggered: { complication: idSchema, pc: foundryIdSchema.optional() },
+    /**
+     * The GM names the PC a waiting complication falls on. It is its own event, and does nothing to a complication
+     * that is not waiting, so that undoing what triggered the complication cannot turn the naming into a trigger.
+     */
+    complicationPc: { complication: idSchema, pc: foundryIdSchema },
     complicationDismissed: { complication: idSchema },
     /** Without a degree it applies the automatic result of a complication that has no check. */
     complicationResolved: { complication: idSchema, degree: degreeSchema.optional(), ...rollShape },

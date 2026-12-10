@@ -205,6 +205,7 @@ export type Change =
     | { kind: 'timerFired'; timer: string }
     | { kind: 'timerCleared'; timer: string }
     | { kind: 'complicationTriggered'; complication: string; pc?: string }
+    | { kind: 'complicationPc'; complication: string; pc: string }
     | { kind: 'complicationDismissed'; complication: string }
     | { kind: 'complicationResolved'; complication: string }
     | { kind: 'complicationIp'; complication: string; amount: number }

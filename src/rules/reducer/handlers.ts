@@ -3,7 +3,7 @@ import { byKind } from '../kinds';
 import type { EventOf, LogEvent, Phase } from '../schema/events';
 import { adjustApByHand, changeAp, jumpToBand } from './awareness';
 import { clockAmount } from './clock';
-import { dismissComplication, triggerByHand } from './complications';
+import { dismissComplication, nameComplicationPc, triggerComplication } from './complications';
 import { applyEffects } from './effects';
 import { grantByEvent } from './edge-points';
 import { setFlag } from './flags';
@@ -161,7 +161,8 @@ export const applyEvent = byKind<LogEvent, [replay: Replay], void>({
     edgePointHolder: notReplayedYet,
     edgePointSpend: notReplayedYet,
     edgePointReveal: notReplayedYet,
-    complicationTriggered: ({ complication, pc }, replay) => triggerByHand(replay, complication, pc),
+    complicationTriggered: ({ complication, pc }, replay) => triggerComplication(replay, complication, pc),
+    complicationPc: ({ complication, pc }, replay) => nameComplicationPc(replay, complication, pc),
     complicationDismissed: ({ complication }, replay) => dismissComplication(replay, complication),
     complicationResolved,
     complicationGroupResolved,

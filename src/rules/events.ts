@@ -86,6 +86,10 @@ export const extraDayEvent = (stamp: EventStamp, extraDay: string) => event('ext
 export const complicationTriggeredEvent = (stamp: EventStamp, complication: string, pc?: string) =>
     event('complicationTriggered', stamp, { complication, pc });
 
+/** Names the PC a waiting complication falls on. */
+export const complicationPcEvent = (stamp: EventStamp, complication: string, pc: string) =>
+    event('complicationPc', stamp, { complication, pc });
+
 export const complicationDismissedEvent = (stamp: EventStamp, complication: string) =>
     event('complicationDismissed', stamp, { complication });
 

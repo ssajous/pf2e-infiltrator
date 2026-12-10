@@ -131,6 +131,11 @@ describe('event constructors', () => {
             { kind: 'complicationTriggered', complication: 'dog', pc: 'pc1' },
         ],
         [
+            'complication PC',
+            events.complicationPcEvent(stamp, 'dog', 'pc2'),
+            { kind: 'complicationPc', complication: 'dog', pc: 'pc2' },
+        ],
+        [
             'complication dismissed',
             events.complicationDismissedEvent(stamp, 'dog'),
             { kind: 'complicationDismissed', complication: 'dog' },

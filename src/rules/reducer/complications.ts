@@ -27,16 +27,12 @@ export function triggerComplication(replay: Replay, id: string, pc?: string): vo
     replay.changes.push({ kind: 'complicationTriggered', complication: id, ...whose });
 }
 
-/**
- * The GM triggers a complication by hand. On one that is already waiting, the only news can be which PC it falls
- * on, and only the GM can say that: it is how a complication a threshold triggered gets its PC.
- */
-export function triggerByHand(replay: Replay, id: string, pc?: string): void {
+/** Names the PC a waiting complication falls on. A complication that is not waiting has no PC to name. */
+export function nameComplicationPc(replay: Replay, id: string, pc: string): void {
     const waiting = replay.ledger.complications.get(id);
-    if (!waiting) return triggerComplication(replay, id, pc);
-    if (pc === undefined || waiting.pc === pc) return;
+    if (!waiting || waiting.pc === pc) return;
     waiting.pc = pc;
-    replay.changes.push({ kind: 'complicationTriggered', complication: id, pc });
+    replay.changes.push({ kind: 'complicationPc', complication: id, pc });
 }
 
 function standDown({ ledger }: Replay, id: string): boolean {

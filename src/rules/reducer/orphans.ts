@@ -32,6 +32,7 @@ const referencesOf = byKind<LogEvent, [], ElementReference[]>({
     edgePointSpend: nothing,
     edgePointReveal: nothing,
     complicationTriggered: ({ complication }) => one('complication', complication),
+    complicationPc: ({ complication }) => one('complication', complication),
     complicationDismissed: ({ complication }) => one('complication', complication),
     complicationResolved: ({ complication }) => one('complication', complication),
     complicationGroupResolved: ({ complication }) => one('complication', complication),

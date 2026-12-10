@@ -7,6 +7,7 @@ import {
     apReason,
     complicationDismissed,
     complicationGroupResolved,
+    complicationPc,
     complicationResolved,
     complicationTriggered,
     endRound,
@@ -212,10 +213,32 @@ describe('triggers', () => {
         expect(state.log[0].changes).toEqual([{ kind: 'complicationTriggered', complication: 'porter', pc: 'pc3' }]);
     });
 
-    it('lets the GM name the PC of a complication that is already waiting', () => {
-        const state = play(design, [to(3), complicationTriggered('porter', 'pc1')]);
+    it('lets the GM name the PC a waiting complication falls on, and name another', () => {
+        const state = play(design, [to(3), complicationPc('porter', 'pc1')]);
         expect(state.complications.porter).toMatchObject({ timesTriggered: 1, pc: 'pc1', blocked: ['pc1'] });
-        expect(state.log[1].changes).toEqual([{ kind: 'complicationTriggered', complication: 'porter', pc: 'pc1' }]);
+        expect(state.log[1].changes).toEqual([{ kind: 'complicationPc', complication: 'porter', pc: 'pc1' }]);
+        const moved = play(design, [to(3), complicationPc('porter', 'pc1'), complicationPc('porter', 'pc4')]);
+        expect(moved.complications.porter).toMatchObject({ pc: 'pc4', blocked: ['pc4'] });
+    });
+
+    it('names no PC for a complication that is not waiting, and records nothing', () => {
+        const state = play(design, [complicationPc('porter', 'pc1')]);
+        expect(state.complications.porter).toMatchObject({ active: false, timesTriggered: 0 });
+        expect(state.attention).toEqual([]);
+        expect(state.log[0].changes).toEqual([]);
+    });
+
+    it('does not turn the naming of a PC into a trigger when the crossing that triggered it is undone', () => {
+        const log = logOf(to(3), complicationPc('porter', 'pc1'));
+        const undone = reduce(designOf(design), party, undo(log, 'e1'));
+        expect(undone.complications.porter).toMatchObject({ active: false, timesTriggered: 0, blocked: [] });
+        expect(undone.attention).toEqual([]);
+    });
+
+    it('leaves a waiting complication as it is when the GM triggers it again, even for another PC', () => {
+        const state = play(design, [complicationTriggered('porter', 'pc3'), complicationTriggered('porter', 'pc1')]);
+        expect(state.complications.porter).toMatchObject({ timesTriggered: 1, pc: 'pc3' });
+        expect(state.log[1].changes).toEqual([]);
     });
 
     it('leaves a waiting complication with the PC it fell on when another PC sets off its trigger', () => {

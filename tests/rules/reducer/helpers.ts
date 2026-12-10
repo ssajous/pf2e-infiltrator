@@ -65,6 +65,7 @@ export const flagChange = step(events.flagChangeEvent);
 export const applyOptionEffect = step(events.applyOptionEffectEvent);
 export const edgePointGrant = step(events.edgePointGrantEvent);
 export const complicationTriggered = step(events.complicationTriggeredEvent);
+export const complicationPc = step(events.complicationPcEvent);
 export const complicationDismissed = step(events.complicationDismissedEvent);
 export const complicationResolved = step(events.complicationResolvedEvent);
 export const complicationGroupResolved = step(events.complicationGroupResolvedEvent);
