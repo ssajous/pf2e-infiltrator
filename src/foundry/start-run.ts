@@ -31,9 +31,6 @@ function newRun(designEntry: JournalEntry): Run {
     };
 }
 
-// Read here by the design sheet's Start run and the API; the rule's home is the rules.
-export { opensInPreparation } from '../rules/phases';
-
 /**
  * A run whose infiltration begins at once, with the start option chosen if the design offers any. For a design
  * with no preparation activities. The start goes through the store like every other event, so it records what it
