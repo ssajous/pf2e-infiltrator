@@ -169,6 +169,23 @@ describe('the effects of an option when the result did not name it', () => {
         expect(state.obstacles.door.ip).toBe(0);
     });
 
+    it('gives IP that an option effect grants on an individual obstacle to the PC the event names', () => {
+        const helps = { onSuccess: [{ kind: 'ip', obstacle: 'climb', amount: 1 }] };
+        const climb = { id: 'climb', name: 'Climb', scope: 'individual' as const, ip: 2, options: twoOptions() };
+        const rope = {
+            id: 'rope',
+            name: 'Rope',
+            scope: 'group' as const,
+            ip: 2,
+            options: [optionInput('throw', helps)],
+        };
+        const parts = { obstacles: [rope, climb] };
+        const named = play(parts, [applyOptionEffect('rope', 'throw', 'pc2')]);
+        expect(named.obstacles.climb.pcs.pc2).toEqual({ ip: 1, done: false });
+        expect(named.log[0].changes).toEqual([{ kind: 'ip', obstacle: 'climb', amount: 1, pc: 'pc2' }]);
+        expect(play(parts, [applyOptionEffect('rope', 'throw')]).log[0].changes).toEqual([]);
+    });
+
     it('does not offer an option that is closed', () => {
         expect(pending([flagChange('jammed', true), result('door', 'success')])).toEqual(['force']);
     });

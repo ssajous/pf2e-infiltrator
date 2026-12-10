@@ -64,11 +64,11 @@ function result(event: EventOf<'result'>, replay: Replay): void {
 }
 
 // The effects of one option on their own. It is no result: it earns nothing and records no success.
-function applyOptionEffect({ target, option: id }: EventOf<'applyOptionEffect'>, replay: Replay): void {
+function applyOptionEffect({ target, option: id, pc }: EventOf<'applyOptionEffect'>, replay: Replay): void {
     const option = replay.obstacles.get(target)?.options.find((candidate) => candidate.id === id);
     if (!option) return;
     replay.ledger.unnamedSuccess.delete(target);
-    applyEffects(replay, option.onSuccess);
+    applyEffects(replay, option.onSuccess, { pc });
 }
 
 function adjustIp({ obstacle: id, amount, pc }: EventOf<'adjustIp'>, replay: Replay): void {

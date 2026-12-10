@@ -83,9 +83,10 @@ const eventKinds = {
     flagChange: { flag: idSchema, value: z.boolean() },
     /**
      * Applies the `onSuccess` effects of one option of an obstacle on their own, for a success whose result did not
-     * name the option.
+     * name the option. `pc` is the PC whose success it was, who receives IP the effects give on an individual
+     * obstacle.
      */
-    applyOptionEffect: { target: idSchema, option: idSchema },
+    applyOptionEffect: { target: idSchema, option: idSchema, pc: foundryIdSchema.optional() },
     /**
      * The whole Edge Point is stored, so a held one never changes when the design is imported again. `libraryId` only
      * records where it came from.

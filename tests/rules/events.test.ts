@@ -71,6 +71,11 @@ describe('event constructors', () => {
             { kind: 'applyOptionEffect', target: 'gate', option: 'force' },
         ],
         [
+            'option effect for a PC',
+            events.applyOptionEffectEvent(stamp, 'gate', 'force', 'pc1'),
+            { kind: 'applyOptionEffect', target: 'gate', option: 'force', pc: 'pc1' },
+        ],
+        [
             'Edge Point grant',
             events.edgePointGrantEvent(stamp, { name: 'Pass', playerText: '', gmTruth: '', kind: 'good' }),
             { kind: 'edgePointGrant', edgePoint: { name: 'Pass', playerText: '', gmTruth: '', kind: 'good' } },

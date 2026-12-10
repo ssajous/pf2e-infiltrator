@@ -61,8 +61,8 @@ export const jumpEvent = (stamp: EventStamp, band: string) => event('jump', stam
 export const flagChangeEvent = (stamp: EventStamp, flag: string, value: boolean) =>
     event('flagChange', stamp, { flag, value });
 
-export const applyOptionEffectEvent = (stamp: EventStamp, target: string, option: string) =>
-    event('applyOptionEffect', stamp, { target, option });
+export const applyOptionEffectEvent = (stamp: EventStamp, target: string, option: string, pc?: string) =>
+    event('applyOptionEffect', stamp, { target, option, pc });
 
 /** A grant stores the whole Edge Point. `libraryId` only notes which library entry it was copied from. */
 export const edgePointGrantEvent = (stamp: EventStamp, edgePoint: EdgePoint, libraryId?: string, holder?: string) =>

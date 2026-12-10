@@ -72,6 +72,7 @@ describe('parseRun', () => {
         [{ kind: 'edgePointSpend', edgePoint: 'e7' }],
         [{ kind: 'edgePointReveal', edgePoint: 'e7', to: 'holder' }],
         [{ kind: 'applyOptionEffect', target: 'gate', option: 'force' }],
+        [{ kind: 'applyOptionEffect', target: 'gate', option: 'force', pc: 'pc1' }],
         [{ kind: 'complicationTriggered', complication: 'dog' }],
         [{ kind: 'complicationTriggered', complication: 'dog', pc: 'pc1' }],
         [{ kind: 'complicationPc', complication: 'dog', pc: 'pc2' }],
