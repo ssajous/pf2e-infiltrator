@@ -465,3 +465,54 @@ Each phase is several PRs, one concern each.
 - How the log is stored for efficient updates (an id-keyed object is suggested).
 - Visual styling within Foundry's own theme variables.
 - The wording of user-facing strings.
+
+## 19. The editor (phase 3)
+
+Added when phases 1 and 2 were built, so it is written against the code that exists. Section 17 asks for "an edit mode
+covering every design field, with the design checker live".
+
+**Where it lives.** The editor is the edit mode of the `design` page's own sheet. Foundry already gives every journal
+page a view mode and an edit mode and a control to switch between them, so the module adds no second window and no
+separate "editor" concept. A GM who can edit the design journal can edit the design. Players never can.
+
+**What it writes.** The design page's `system`, and nothing else. There is no draft copy: each committed field change is
+one document update, so every open GM view replays the run against the new design at once, exactly as it does after a
+re-import. An edit is refused, with the reason shown at the field, when the result would not parse. Section 10's warning
+about "save to library" applies to every edit: a re-import replaces the design, so changes last only if they are also
+made in the source file, and the editor says so once, at the top. Foundry's own Export Data gets the edited design back
+out.
+
+**One schema source still holds.** The form is not written field by field. It is generated from the same schema that
+gives the types, the validation and the JSON Schema: a pure description of the design's fields (kind of control, whether
+it is optional, its choices, what kind of element an id field points at) that the interface renders. A new design field
+therefore appears in the editor without interface work, and a test fails when a field has no label in the language file.
+
+**Layout.** A navigation column lists the design's parts (overview and clock, awareness, flags, start options,
+objectives with their obstacles, complications, opportunities, timers, the Edge Point library, preparation) and the
+elements in each, with add, duplicate, delete and reorder. The main column edits the selected part or element:
+
+- text, numbers, toggles and choices as ordinary inputs; GM and player text side by side; rich text where the card shows
+  rich text; an image picker for card art;
+- lists (check options, thresholds, effects, results by degree) with add, remove and reorder;
+- a pointer to another element (an obstacle in an objective, a threshold in a trigger, a library entry in a grant) as a
+  choice of the elements that exist, never a typed id;
+- a condition as a small builder: pick a kind, fill its fields, and nest `all`, `any` and `not`;
+- an effect as a kind plus its fields, in the same way;
+- a DC as fixed or level-based with its adjustment, showing the number it resolves to for the current party.
+
+**Ids.** A new element gets an id derived from its name, made unique. Renaming an id is one action that also updates
+every reference to it, so a rename can never orphan a pointer. Deleting an element that others point at is allowed and
+the checker then says what points at nothing. A running run refers to elements by id, so the editor warns before a
+rename or a delete when a run of this design exists.
+
+**The checker is live.** Its warnings are listed in a panel that is always visible in edit mode, each one a link to the
+element it is about, and marked at that element. The feasibility estimate from phase 2 sits beside it and is recomputed
+on every change, so an author sees where the thresholds fall as they move them.
+
+**Rules and interface split.** Everything that changes a design is a pure function in the rules core (set a field, add,
+duplicate, delete and reorder an element, rename an id with its references, the field description itself), with tests.
+The interface only renders the description and calls those functions.
+
+**Not in the editor.** Authoring a run's live state (that is the GM view), editing more than one design at a time, and
+undo beyond what the fields themselves give. A blank design is created with a "New design" action next to the starter
+design.
