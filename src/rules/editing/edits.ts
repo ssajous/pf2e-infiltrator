@@ -142,7 +142,8 @@ function rename(draft: Draft, place: Place, id: string): PropertyKey[] {
             const meant = option === before && pointed === element && expected.includes(elementKind as never);
             if (meant && optionPath && !stillDefined({ expected, id: pointed, option })) setAt(design, optionPath, id);
         } else if (pointed === before && expected.includes(field.owner as never)) {
-            if (!stillDefined({ expected, id: pointed })) setAt(design, path, id);
+            // A pointer narrowed to an option means the element that has that option, so it is asked with it.
+            if (!stillDefined({ expected, id: pointed, option })) setAt(design, path, id);
         }
     }
     return steps;

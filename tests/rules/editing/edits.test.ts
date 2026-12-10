@@ -175,6 +175,32 @@ describe('a design in which two elements of a list have the same id', () => {
         expect(checkDesign(obstacle).filter(({ code }) => code.startsWith('unknown'))).toEqual([]);
     });
 
+    it('takes a pointer narrowed to an option along with the element that has that option', () => {
+        const waits = (option: string) => ({ kind: 'successOnOption' as const, element: 'x', option });
+        const both = (option: string) =>
+            designOf({
+                objectives: [{ id: 'in', name: 'In', obstacles: [], autoComplete: waits(option) }],
+                obstacles: [{ ...gate('X'), id: 'x', options: [optionInput('a'), optionInput('b')] }],
+                complications: [{ id: 'x', name: 'X', options: [optionInput('c')] }],
+            });
+        const unknown = (design: Design) => checkDesign(design).filter(({ code }) => code.startsWith('unknown'));
+        // Only the obstacle has option `a`, so the pointer meant the obstacle and follows it.
+        const obstacle = edited(both('a'), { kind: 'rename', path: 'obstacles.x', id: 'y' });
+        expect(obstacle.objectives[0].autoComplete).toEqual({ ...waits('a'), element: 'y' });
+        expect(unknown(obstacle)).toEqual([]);
+        // Only the complication has option `c`, so that pointer follows the complication.
+        const complication = edited(both('c'), { kind: 'rename', path: 'complications.x', id: 'y' });
+        expect(complication.objectives[0].autoComplete).toEqual({ ...waits('c'), element: 'y' });
+        expect(unknown(complication)).toEqual([]);
+        // And each stays put when it is the other element that is renamed.
+        expect(
+            edited(both('a'), { kind: 'rename', path: 'complications.x', id: 'y' }).objectives[0].autoComplete,
+        ).toEqual(waits('a'));
+        expect(edited(both('c'), { kind: 'rename', path: 'obstacles.x', id: 'y' }).objectives[0].autoComplete).toEqual(
+            waits('c'),
+        );
+    });
+
     it('gives an item one path only: a position does not name an item that its id names', () => {
         expect(refusal(twice, set('obstacles.#2.name', 'Wall'))).toMatchObject([{ code: 'unknownPath' }]);
         expect(refusal(twice, set('obstacles.#3.name', 'x'))).toMatchObject([{ code: 'unknownPath' }]);
