@@ -1,6 +1,5 @@
 import { MODULE_ID } from '../../constants';
 import { format, localize } from '../i18n';
-import { chatCardsOn } from '../settings';
 import type { ChatCard } from './cards-model';
 
 const CARD_TEMPLATE = `modules/${MODULE_ID}/templates/chat/card.hbs`;
@@ -35,10 +34,9 @@ async function post(card: ChatCard): Promise<void> {
 }
 
 /**
- * Posts an event's cards, in order, unless the world turned chat cards off. Called only by the client that appended
- * the event; undo and replay never post, and undo does not remove a card.
+ * Posts an event's cards, in order. Called only by the client that appended the event, which checks that the world
+ * has chat cards on; undo and replay never post, and undo does not remove a card.
  */
 export async function postChatCards(cards: ChatCard[]): Promise<void> {
-    if (!chatCardsOn()) return;
     for (const card of cards) await post(card);
 }

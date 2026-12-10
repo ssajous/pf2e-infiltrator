@@ -163,6 +163,7 @@ declare const ui: {
     notifications: {
         info(message: string): void;
         warn(message: string): void;
+        error(message: string): void;
     };
     /** `client/applications/sidebar/tabs/chat.mjs:1180`: re-renders one message in the log (and its popout). */
 };

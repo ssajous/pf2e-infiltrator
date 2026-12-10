@@ -43,7 +43,11 @@ function applyControl(choice: ApplyChoice, onApply: () => Promise<void>): HTMLEl
     button.setAttribute('type', 'button');
     button.addEventListener('click', () => {
         button.setAttribute('disabled', '');
-        void onApply();
+        onApply().catch((error: unknown) => {
+            console.error(error);
+            ui.notifications.error(localize('Errors.ApplyFailed'));
+            button.removeAttribute('disabled');
+        });
     });
     return button;
 }

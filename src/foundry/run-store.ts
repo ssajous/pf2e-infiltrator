@@ -16,6 +16,8 @@ import { type PartyReading, partyActorFor, readParty } from './party';
 import { mayWrite } from './permissions';
 import { withActed } from './has-acted';
 import { keyedQueue } from './write-queue';
+import { localize } from './i18n';
+import { chatCardsOn } from './settings';
 
 type JournalEntry = foundry.documents.JournalEntry;
 type JournalEntryPage = foundry.documents.JournalEntryPage;
@@ -71,9 +73,10 @@ export function stampFor(log: Log): EventStamp {
 const writes = keyedQueue();
 
 /**
- * Appends one event to the run's log in one update, then posts the chat cards it calls for. Only this client, the one
- * that appended it, posts them. `alongside` holds other stored fields of the run that change with
- * it in the same update, such as End round clearing who has acted.
+ * Appends one event to the run's log in one update, then posts the chat cards it calls for, unless the world turned
+ * them off. Only this client, the one that appended it, posts them, and only once the update has landed. `alongside`
+ * holds other stored fields of the run that change with it in the same update, such as End round clearing who has
+ * acted.
  */
 export async function appendEvent(
     runPage: JournalEntryPage,
@@ -81,6 +84,7 @@ export async function appendEvent(
     alongside: Partial<Pick<Run, 'hasActed'>> = {},
 ): Promise<void> {
     if (!mayWrite()) return;
+    const posting = chatCardsOn();
     const cards = await writes(runPage.uuid, async () => {
         const stored = storedRun(runPage);
         if (!stored.ok) return [];
@@ -89,10 +93,23 @@ export async function appendEvent(
         const fields = Object.fromEntries(
             Object.entries(alongside).map(([field, value]) => [`system.${field}`, value]),
         );
-        await runPage.update({ [`system.log.${event.id}`]: event, ...fields });
-        return cardsAfter(before, currentState(runPage), event.id);
+        const updated = await runPage.update({ [`system.log.${event.id}`]: event, ...fields });
+        return posting && updated ? cardsAfter(before, currentState(runPage), event.id) : [];
     });
-    await postChatCards(cards);
+    await postReported(cards);
+}
+
+/**
+ * Posts the cards of an event that is already in the log. A card that fails to post is reported, and does not make
+ * the append look as if it failed.
+ */
+async function postReported(cards: ChatCard[]): Promise<void> {
+    try {
+        await postChatCards(cards);
+    } catch (error) {
+        console.error(error);
+        ui.notifications.error(localize('Errors.ChatCardFailed'));
+    }
 }
 
 /**

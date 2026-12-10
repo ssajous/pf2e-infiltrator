@@ -5,6 +5,12 @@ import { reduce } from '../../src/rules/reducer';
 import type { Log } from '../../src/rules/schema/run';
 import { example } from '../ui/gm-view/helpers';
 import { partyOf } from '../rules/reducer/helpers';
+import { readFileSync } from 'node:fs';
+import { migrateDesign } from '../../src/rules/migrations';
+
+const exampleJournal = JSON.parse(
+    readFileSync(new URL('../../examples/example-infiltration.json', import.meta.url), 'utf8'),
+);
 
 describe('withActed', () => {
     it('adds a PC who acted at the end, and takes one back out', () => {
@@ -121,5 +127,83 @@ describe('the run store under quick clicks', () => {
             ['result', true],
         ]);
         expect(state.obstacles['wharf-door'].pcs.pc1.ip).toBe(1);
+    });
+});
+
+describe('the chat cards an append posts', () => {
+    let store: typeof import('../../src/foundry/run-store');
+    let models: typeof import('../../src/foundry/data-models');
+    const create = vi.fn(async () => ({}));
+    const notifyError = vi.fn();
+
+    beforeEach(async () => {
+        create.mockReset().mockImplementation(async () => ({}));
+        notifyError.mockReset();
+        class TypeDataModel {
+            constructor(readonly source: Record<string, unknown>) {}
+            toObject() {
+                return structuredClone(this.source);
+            }
+        }
+        let next = 0;
+        vi.stubGlobal('foundry', {
+            abstract: { TypeDataModel },
+            utils: { randomID: () => `id${++next}` },
+            data: { fields: {} },
+            applications: { handlebars: { renderTemplate: async () => '<p></p>' } },
+            documents: { ChatMessage: { implementation: { create } } },
+        });
+        vi.resetModules();
+        models = await import('../../src/foundry/data-models');
+        const designSource = migrateDesign(exampleJournal.pages[0].system);
+        const DesignModel = models.DesignPageModel as unknown as new (source: object) => object;
+        const designEntry = {
+            id: 'design1',
+            pages: [{ type: 'pf2e-infiltrator.design', system: new DesignModel(designSource as object) }],
+        };
+        vi.stubGlobal('game', {
+            user: { id: 'gm1', isGM: true },
+            users: { filter: () => [] },
+            journal: { get: (id: string) => (id === 'design1' ? designEntry : undefined) },
+            actors: { get: () => undefined, party: null },
+            settings: { get: () => true },
+            i18n: { localize: (key: string) => key, format: (key: string) => key },
+        });
+        vi.stubGlobal('ui', { notifications: { warn: () => undefined, error: notifyError } });
+        store = await import('../../src/foundry/run-store');
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    function pageOf(fake: ReturnType<typeof slowRunPage>, update = fake.apply) {
+        const system = new (models.RunPageModel as unknown as new (source: object) => object)(fake.source);
+        return { uuid: 'JournalEntry.run1.JournalEntryPage.page1', system, update } as never;
+    }
+
+    it('posts each card of the event once, from the client that appended it', async () => {
+        const page = pageOf(slowRunPage(5));
+        await store.appendEvent(page, (stamp) => startEvent(stamp, 'quiet-night'));
+        create.mockClear();
+        await store.appendEvent(page, endRoundEvent);
+        // Round 2 begins: one public card and one for the GMs.
+        expect(create).toHaveBeenCalledTimes(2);
+    });
+
+    it('posts nothing when the update did not land', async () => {
+        const fake = slowRunPage(5);
+        const page = pageOf(fake, async () => undefined as never);
+        await store.appendEvent(page, endRoundEvent);
+        expect(create).not.toHaveBeenCalled();
+    });
+
+    it('reports a card that fails to post without failing the append', async () => {
+        const fake = slowRunPage(5);
+        const page = pageOf(fake);
+        await store.appendEvent(page, (stamp) => startEvent(stamp, 'quiet-night'));
+        create.mockRejectedValue(new Error('chat is down'));
+        const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        await expect(store.appendEvent(page, endRoundEvent)).resolves.toBeUndefined();
+        quiet.mockRestore();
+        expect(Object.values(fake.source.log as object)).toHaveLength(2);
+        expect(notifyError).toHaveBeenCalledWith('PF2EInfiltrator.Errors.ChatCardFailed');
     });
 });
