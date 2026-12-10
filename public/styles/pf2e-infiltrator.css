@@ -558,3 +558,42 @@
 .pf2e-infiltrator details.gm-outcome summary {
     cursor: pointer;
 }
+
+/* The feasibility panel: on the design sheet, in the GM view's Estimate tab, and wherever else a host mounts it. */
+.pf2e-infiltrator-feasibility .feasibility-inputs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+}
+
+.pf2e-infiltrator-feasibility .feasibility-inputs input[type='number'] {
+    width: 4rem;
+}
+
+.pf2e-infiltrator-feasibility .feasibility-label,
+.pf2e-infiltrator-feasibility .feasibility-notice {
+    font-style: italic;
+    color: var(--color-text-secondary);
+}
+
+/* A warning reads in both themes: the theme's emphatic text, marked by the error colour as a border, not as text. */
+.pf2e-infiltrator-feasibility .feasibility-warning {
+    font-weight: bold;
+    color: var(--color-text-emphatic);
+    padding-left: 0.3rem;
+    border-left: 3px solid var(--color-level-error);
+}
+
+.pf2e-infiltrator-feasibility table {
+    margin: 0.25rem 0;
+}
+
+.pf2e-infiltrator-feasibility .is-total,
+.pf2e-infiltrator-feasibility .is-fail {
+    font-weight: bold;
+}
+
+.pf2e-infiltrator .gm-estimate {
+    padding: 0.5rem;
+}

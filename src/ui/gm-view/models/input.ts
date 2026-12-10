@@ -12,6 +12,8 @@ export interface GmViewInput {
     /** The PCs. Empty when there is no party. */
     members: PartyMember[];
     partyFound: boolean;
+    /** The party's level, when the party is found. */
+    partyLevel?: number;
     /** The cards players can see now, and whom to. */
     shown: ShownCard[];
     /** The players who are not GMs, to show a card to. */

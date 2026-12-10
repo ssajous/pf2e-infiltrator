@@ -1,0 +1,83 @@
+<section class="pf2e-infiltrator-feasibility">
+    <h3><i class="fa-solid fa-calculator"></i> {{localize "PF2EInfiltrator.Feasibility.Title"}}</h3>
+    <p class="feasibility-label">{{localize "PF2EInfiltrator.Feasibility.IsEstimate"}}</p>
+    {{#if noParty}}<p class="feasibility-notice">{{localize "PF2EInfiltrator.Feasibility.NoParty"}}</p>{{/if}}
+    <div class="feasibility-inputs">
+        <label>{{localize "PF2EInfiltrator.Feasibility.PartySize"}}
+            <input type="number" data-feasibility-input="partySize" min="{{bounds.partySize.min}}" max="{{bounds.partySize.max}}" value="{{inputs.partySize}}">
+        </label>
+        <label>{{localize "PF2EInfiltrator.Feasibility.Level"}}
+            <input type="number" data-feasibility-input="level" min="{{bounds.level.min}}" max="{{bounds.level.max}}" value="{{inputs.level}}">
+        </label>
+        <label>{{localize "PF2EInfiltrator.Feasibility.EdgePoints"}}
+            <input type="number" data-feasibility-input="edgePoints" min="{{bounds.edgePoints.min}}" max="{{bounds.edgePoints.max}}" value="{{inputs.edgePoints}}">
+        </label>
+        {{#if startOptions.[1]}}
+            <label>{{localize "PF2EInfiltrator.Feasibility.StartOption"}}
+                <select data-feasibility-input="startOption">
+                    {{#each startOptions}}
+                        <option value="{{id}}" {{#if selected}}selected{{/if}}>{{#if id}}{{label}}{{else}}{{localize "PF2EInfiltrator.Feasibility.NoStartOption"}}{{/if}}</option>
+                    {{/each}}
+                </select>
+            </label>
+        {{/if}}
+    </div>
+
+    <p class="feasibility-totals">{{localize "PF2EInfiltrator.Feasibility.Totals" checks=checks rounds=rounds}}</p>
+    <table class="feasibility-objectives">
+        <thead><tr><th>{{localize "PF2EInfiltrator.Feasibility.Objective"}}</th><th>{{localize "PF2EInfiltrator.Feasibility.Checks"}}</th><th>{{localize "PF2EInfiltrator.Feasibility.Through"}}</th></tr></thead>
+        <tbody>
+            {{#each objectives}}
+                <tr>
+                    <td>{{name}}</td>
+                    <td>{{checks}}</td>
+                    <td>{{#if skipped}}{{localize "PF2EInfiltrator.Feasibility.Skipped"}}{{else}}{{obstacles}}{{#unless reachable}} <span class="feasibility-warning">{{localize "PF2EInfiltrator.Feasibility.Unreachable"}}</span>{{/unless}}{{/if}}</td>
+                </tr>
+            {{/each}}
+        </tbody>
+    </table>
+
+    <h4>{{localize "PF2EInfiltrator.Feasibility.ApHeading"}}</h4>
+    <ul class="feasibility-ap">
+        {{#each ap}}<li class="{{ifThen (eq source "total") "is-total" ""}}">{{localize (concat "PF2EInfiltrator.Feasibility.Ap." source)}}: {{value}}</li>{{/each}}
+    </ul>
+    {{#if complications.length}}
+        <p>{{localize "PF2EInfiltrator.Feasibility.ComplicationsExpected"}}</p>
+        <ul class="feasibility-complications">
+            {{#each complications}}<li>{{localize "PF2EInfiltrator.Feasibility.ComplicationLine" name=name checks=checks ap=ap}}</li>{{/each}}
+        </ul>
+    {{/if}}
+
+    {{#each finishes}}
+        <div class="feasibility-finish">
+            <h4>{{#if edgePoints}}{{localize "PF2EInfiltrator.Feasibility.FinishWith" edgePoints=edgePoints ap=expectedAp}}{{else}}{{localize "PF2EInfiltrator.Feasibility.FinishWithout" ap=expectedAp}}{{/if}}</h4>
+            <p>{{#if band}}{{localize "PF2EInfiltrator.Feasibility.FinishBand" band=band}}{{else}}{{localize "PF2EInfiltrator.Feasibility.FinishBelowTrack"}}{{/if}}{{#if reachesFailAt}} <span class="feasibility-warning">{{localize "PF2EInfiltrator.Feasibility.ReachesFailAt"}}</span>{{/if}}</p>
+            <table class="feasibility-track">
+                <thead><tr><th>{{localize "PF2EInfiltrator.Feasibility.Band"}}</th><th>{{localize "PF2EInfiltrator.Feasibility.From"}}</th><th>{{localize "PF2EInfiltrator.Feasibility.Ratio"}}</th></tr></thead>
+                <tbody>
+                    {{#each thresholds}}<tr><td>{{band}}</td><td>{{from}}</td><td>{{#if (eq ratio null)}}{{localize "PF2EInfiltrator.Feasibility.NoRatio"}}{{else}}{{ratio}}{{/if}}</td></tr>{{/each}}
+                    <tr class="is-fail"><td>{{localize "PF2EInfiltrator.Feasibility.FailAt"}}</td><td>{{failAt.ap}}</td><td>{{#if (eq failAt.ratio null)}}{{localize "PF2EInfiltrator.Feasibility.NoRatio"}}{{else}}{{failAt.ratio}}{{/if}}</td></tr>
+                </tbody>
+            </table>
+        </div>
+    {{/each}}
+
+    <h4>{{localize "PF2EInfiltrator.Feasibility.GuideHeading"}}</h4>
+    <ul class="feasibility-guide">
+        <li>{{localize "PF2EInfiltrator.Feasibility.Guide.levelDc" dc=guide.levelDc}}</li>
+        <li>{{localize "PF2EInfiltrator.Feasibility.Guide.rates" ip=guide.ratesAtLevelDc.ip ap=guide.ratesAtLevelDc.ap}}</li>
+        <li>{{localize "PF2EInfiltrator.Feasibility.Guide.shift" shift=guide.rateShiftPerTwoDc}}</li>
+        {{#each guide.ratesByDcOffset}}<li>{{localize "PF2EInfiltrator.Feasibility.Guide.rateAtOffset" offset=dcOffset ip=ip ap=ap}}</li>{{/each}}
+        <li>{{localize "PF2EInfiltrator.Feasibility.Guide.rounds"}}</li>
+        <li>{{localize "PF2EInfiltrator.Feasibility.Guide.edgePoint" ap=guide.apPerEdgePoint}}</li>
+        <li>{{localize "PF2EInfiltrator.Feasibility.Guide.targets" first=guide.thresholdTargets.first second=guide.thresholdTargets.second tense=guide.thresholdTargets.tense standard=guide.thresholdTargets.standard forgiving=guide.thresholdTargets.forgiving}}</li>
+    </ul>
+    <h4>{{localize "PF2EInfiltrator.Feasibility.OwnRulesHeading"}}</h4>
+    <ul class="feasibility-own-rules">
+        {{#each ownRules}}<li>{{localize (concat "PF2EInfiltrator.Feasibility.OwnRule." this)}}</li>{{/each}}
+    </ul>
+    <h4>{{localize "PF2EInfiltrator.Feasibility.NotModelledHeading"}}</h4>
+    <ul class="feasibility-not-modelled">
+        {{#each notModelled}}<li>{{localize (concat "PF2EInfiltrator.Feasibility.NotModelled." this)}}</li>{{/each}}
+    </ul>
+</section>

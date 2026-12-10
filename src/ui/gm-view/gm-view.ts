@@ -14,6 +14,8 @@ import { templatePath } from '../templates';
 import { GM_VIEW_ACTIONS } from './actions';
 import type { PlayerUser } from './models/show';
 import { setEdgePointHolder } from './actions/edge-points';
+import { type FeasibilityInputs, defaultInputs } from '../feasibility/model';
+import { mountFeasibilityPanel } from '../feasibility/panel';
 import { PART_PARTIALS } from './part-partials';
 import { gmViewSize, windowTitle } from './window-size';
 import { type Picker, isPicker } from './pickers';
@@ -31,11 +33,24 @@ const part = (name: keyof typeof PART_PARTIALS): HandlebarsTemplatePart => ({
     scrollable: [''],
 });
 
-/** The render context: what every part is drawn from, or why the run cannot be drawn, and the two tabs. */
+type TabId = 'run' | 'preparation' | 'estimate';
+
+/** The tab each part is drawn in, when it is not the run tab. */
+const TAB_OF_PART: Partial<Record<string, TabId>> = { preparation: 'preparation', estimate: 'estimate' };
+
+/** The panel's opening inputs for a run: its party, its start option and the Edge Points it holds unspent. */
+const runInputs = ({ state, members, partyLevel }: GmViewInput): FeasibilityInputs =>
+    defaultInputs(
+        partyLevel === undefined ? undefined : { members, level: partyLevel },
+        state.startOption ?? '',
+        state.edgePoints.filter(({ spent }) => !spent).length,
+    );
+
+/** The render context: what every part is drawn from, or why the run cannot be drawn, and the tabs. */
 interface GmViewContext extends ApplicationRenderContext {
     input?: GmViewInput;
     problem?: string;
-    tabs?: Record<'run' | 'preparation', ApplicationTab>;
+    tabs?: Record<TabId, ApplicationTab>;
 }
 
 /**
@@ -51,12 +66,16 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         actions: GM_VIEW_ACTIONS,
     };
 
-    /** Two tabs: the run, and preparation. ApplicationV2 switches them (`client/applications/api/application.mjs`). */
+    /**
+     * Three tabs: the run, preparation, and the feasibility estimate. ApplicationV2 switches them
+     * (`client/applications/api/application.mjs`).
+     */
     static override TABS = {
         primary: {
             tabs: [
                 { id: 'run', icon: 'fa-solid fa-person-running', label: 'PF2EInfiltrator.GmView.Tab.run' },
                 { id: 'preparation', icon: 'fa-solid fa-list-check', label: 'PF2EInfiltrator.GmView.Tab.preparation' },
+                { id: 'estimate', icon: 'fa-solid fa-calculator', label: 'PF2EInfiltrator.GmView.Tab.estimate' },
             ],
             initial: 'run',
         },
@@ -69,6 +88,7 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         left: part('left'),
         right: part('right'),
         preparation: part('preparation'),
+        estimate: part('estimate'),
     };
 
     /** The run journal's id. Documents are looked up on every use, since a re-import replaces pages. */
@@ -176,6 +196,7 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
             state: view.state,
             members: party.found ? party.party.members : [],
             partyFound: party.found,
+            ...(party.found && { partyLevel: party.party.level }),
             shown: this.runEntry ? shownCards(this.runEntry) : [],
             players: this.players,
             showTargets: this.showTargets,
@@ -205,7 +226,7 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         options: ApplicationRenderOptions,
     ): Promise<ApplicationRenderContext> {
         const partContext = await super._preparePartContext(partId, context, options);
-        const tab = partId === 'preparation' ? context.tabs?.preparation : context.tabs?.run;
+        const tab = context.tabs?.[TAB_OF_PART[partId] ?? 'run'];
         // Without a run to draw, the strip shows why and the columns stay empty.
         if (!context.input || !isPart(partId)) return { ...partContext, tab, problem: context.problem };
         return { ...partContext, tab, ...(await PART_CONTEXTS[partId](context.input)) };
@@ -253,6 +274,26 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
             console.error(error);
             ui.notifications.error(localize('Errors.PickFailed'));
         });
+    }
+
+    /**
+     * The feasibility panel's choices: the run's party size and level, its start option and its unspent Edge Points
+     * until the GM changes them on the panel. They live as long as the window.
+     */
+    feasibilityInputs: FeasibilityInputs | undefined;
+
+    override async _onRender(context: ApplicationRenderContext, options: ApplicationRenderOptions): Promise<void> {
+        await super._onRender(context, options);
+        const root = this.element.querySelector<HTMLElement>('.gm-estimate .pf2e-infiltrator-feasibility-mount');
+        const input = (context as GmViewContext).input;
+        // A part render that left the estimate alone keeps the panel it drew.
+        if (!root || root.childElementCount > 0 || !input) return;
+        this.feasibilityInputs ??= runInputs(input);
+        await mountFeasibilityPanel(
+            root,
+            { design: input.design, partyFound: input.partyFound },
+            this.feasibilityInputs,
+        );
     }
 
     override _onClose(options: object): void {

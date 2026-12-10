@@ -117,6 +117,8 @@ export const PART_CONTEXTS = {
     left: leftContext,
     right: rightContext,
     preparation: preparationContext,
+    // The estimate tab holds only the feasibility panel, which the view mounts after rendering (`gm-view.ts`).
+    estimate: async () => ({}),
 } satisfies Record<string, (input: GmViewInput) => Promise<ApplicationRenderContext>>;
 
 export const isPart = (partId: string): partId is keyof typeof PART_CONTEXTS => partId in PART_CONTEXTS;

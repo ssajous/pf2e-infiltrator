@@ -7,4 +7,5 @@ export const PART_PARTIALS = {
     left: ['objective', 'obstacle', 'options', 'degrees', 'opportunity', 'show'],
     right: ['attention', 'options', 'degrees', 'edge-points', 'log', 'show'],
     preparation: ['options', 'degrees', 'show', 'shown-cards'],
+    estimate: [],
 } as const;

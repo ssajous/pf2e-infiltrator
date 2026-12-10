@@ -308,7 +308,8 @@
             },
             "Tab": {
                 "run": "Run",
-                "preparation": "Preparation"
+                "preparation": "Preparation",
+                "estimate": "Estimate"
             },
             "EdgePoints": {
                 "Title": "Edge Points",
@@ -552,6 +553,76 @@
                 "showFailed": "The card could not be shown: Foundry did not save the page or its ownership."
             },
             "DesignPageName": "Design"
+        },
+        "Feasibility": {
+            "Title": "Feasibility estimate",
+            "IsEstimate": "An estimate from the planning guide's arithmetic and a few simplifications of this module's own, not a prediction. Real runs vary.",
+            "NoParty": "No party was found: the size and level below are defaults. Set them to the party you expect.",
+            "PartySize": "Party size",
+            "Level": "Party level",
+            "EdgePoints": "Edge Points",
+            "StartOption": "Start option",
+            "NoStartOption": "None",
+            "Totals": "Expected checks: {checks}. Expected rounds: {rounds}.",
+            "Objective": "Objective",
+            "Checks": "Checks",
+            "Through": "Through",
+            "Skipped": "Skipped by the start option",
+            "Unreachable": "Cannot be completed with the obstacles offered",
+            "ApHeading": "Expected AP at the finish",
+            "Ap": {
+                "fromChecks": "From checks",
+                "fromClock": "From the clock",
+                "fromStart": "From the start option",
+                "complications": "From complication checks",
+                "total": "Total"
+            },
+            "ComplicationsExpected": "Complications the estimate expects the run to reach:",
+            "ComplicationLine": "{name}: {checks} checks, {ap} AP",
+            "FinishWithout": "Without Edge Points: {ap} AP expected",
+            "FinishWith": "With {edgePoints} Edge Points: {ap} AP expected",
+            "FinishBand": "Expected to finish in {band}.",
+            "FinishBelowTrack": "Expected to finish below the first threshold.",
+            "ReachesFailAt": "The expected AP reaches the failure point.",
+            "Band": "Band",
+            "From": "Threshold at AP",
+            "Ratio": "Share of the expected AP",
+            "FailAt": "Failure",
+            "NoRatio": "No AP expected",
+            "GuideHeading": "From the planning guide",
+            "Guide": {
+                "levelDc": "Level DC for this party: {dc}.",
+                "rates": "At the level DC a check earns about {ip} IP and adds about {ap} AP.",
+                "shift": "The rates shift by about {shift} for every 2 points of DC away from the level DC.",
+                "rateAtOffset": "At {offset} from the level DC: {ip} IP and {ap} AP a check.",
+                "rounds": "Rounds are the checks shared out among the PCs, one check each a round, and the clock adds its AP each round.",
+                "edgePoint": "Each Edge Point takes about {ap} AP off, since it erases a failure.",
+                "targets": "Targets as shares of the expected AP: a first threshold at {first}, a second at {second}, and the failure point at {tense} (tense), {standard} (standard) or {forgiving} (forgiving)."
+            },
+            "OwnRulesHeading": "This module's own simplifications",
+            "OwnRule": {
+                "flatChecksLeftOut": "Flat checks count for no DC: no DC table calibrates them.",
+                "loreAndStrikeOnlyWithoutOtherOptions": "A Lore or a Strike is counted only where nothing else can be rolled.",
+                "closedOptionsLeftOut": "Options closed when the run begins are not counted.",
+                "dcOffsetWithinAdjustmentTable": "No DC is read further from the level DC than the widest DC adjustment, and no rate goes below 0.",
+                "noMoreIpThanNeeded": "A check never earns more IP than the obstacle still needs.",
+                "cheapestObstaclesFirst": "Where an objective asks for some of its obstacles, the cheapest are counted.",
+                "fastestIpTowardTarget": "Toward an IP target, the obstacles that earn the most IP a check are counted first.",
+                "obstaclesCountedInPart": "The last obstacle toward an IP target counts only for the IP still needed.",
+                "changedClockRoundByRound": "A changed clock counts round by round at the amount in force, a part round in part.",
+                "complicationsAtReachedTriggers": "A complication counts in full when the expected AP or rounds reach one of its triggers, otherwise not at all.",
+                "complicationChecksByRollers": "A complication takes its IP's checks, or one check, or one a PC, as its rollers say.",
+                "edgePointsEraseOnlyFailures": "Edge Points take off no more AP than failed checks are expected to add."
+            },
+            "NotModelledHeading": "Not modelled",
+            "NotModelled": {
+                "aid": "Turns spent preparing to Aid.",
+                "awarenessDcIncrease": "DCs rising as Awareness thresholds are reached.",
+                "authoredEffects": "AP from the design's own effects: results, loud options, reasons, timers and preparation.",
+                "requirements": "Requirements, closed obstacles and strict order, which can keep the party off its cheapest obstacles.",
+                "criticalFailureTriggers": "Complications triggered by a critical failure.",
+                "complicationRounds": "The rounds that complication checks take."
+            }
         }
     },
     "TYPES": {
