@@ -1,0 +1,60 @@
+{{#if isComplication}}
+    <div class="gm-attention-item gm-complication">
+        <div class="gm-row">
+            <i class="fa-solid fa-bolt"></i>
+            <span class="gm-name">{{name}}</span>
+            <span class="gm-tag">{{localize (concat "PF2EInfiltrator.GmView.Rollers." rollers)}}</span>
+            {{#if ip}}<span class="gm-count">{{localize "PF2EInfiltrator.GmView.Ip"}} {{ip.earned}} / {{ip.need}}</span>{{/if}}
+            <button type="button" data-action="dismissComplication" data-complication="{{id}}">{{localize "PF2EInfiltrator.GmView.Dismiss"}}</button>
+        </div>
+        {{#if gmText}}<p class="gm-gm-text">{{gmText}}</p>{{/if}}
+        {{#if pcs.length}}
+            <div class="gm-row gm-pcs">
+                {{#each pcs}}
+                    <button type="button" class="gm-pc {{ifThen picked "is-picked" ""}} {{ifThen resolved "is-done" ""}}" data-action="setComplicationPc" data-complication="{{../id}}" data-pc="{{id}}" data-rollers="{{../rollers}}" aria-pressed="{{picked}}">
+                        {{#if resolved}}<i class="fa-solid fa-check"></i> {{/if}}{{name}}
+                    </button>
+                {{/each}}
+                {{#if needsPc}}<span class="gm-label">{{localize "PF2EInfiltrator.GmView.PickPcFirst"}}</span>{{/if}}
+            </div>
+        {{/if}}
+        {{> "modules/pf2e-infiltrator/templates/gm-view/options.hbs"}}
+        <div class="gm-row">
+            {{#if automatic}}
+                <button type="button" data-action="resolveComplication" data-complication="{{id}}">{{localize "PF2EInfiltrator.GmView.ApplyAutomatic"}}</button>
+            {{else if group}}
+                <select aria-label="{{localize "PF2EInfiltrator.GmView.Successes"}}">
+                    {{#each group.counts}}<option value="{{this}}">{{this}}</option>{{/each}}
+                </select>
+                <span class="gm-label">{{localize "PF2EInfiltrator.GmView.OfRollers" rollers=group.rollers}}</span>
+                <button type="button" data-action="resolveGroup" data-complication="{{id}}" data-rollers="{{group.rollers}}">{{localize "PF2EInfiltrator.GmView.Resolve"}}</button>
+            {{else if ip}}
+                {{> "modules/pf2e-infiltrator/templates/gm-view/degrees.hbs" action="complicationResult" idKey="complication" id=id pc=pc}}
+            {{else}}
+                {{> "modules/pf2e-infiltrator/templates/gm-view/degrees.hbs" action="resolveComplication" idKey="complication" id=id pc=pc disabled=needsPc needsPc=needsPc}}
+            {{/if}}
+        </div>
+    </div>
+{{/if}}
+{{#if isTimer}}
+    <div class="gm-attention-item gm-timer-fired">
+        <div class="gm-row">
+            <i class="fa-solid fa-hourglass-end"></i>
+            <span class="gm-name">{{name}}</span>
+            <span class="gm-tag">{{localize "PF2EInfiltrator.GmView.Fired"}}</span>
+            <button type="button" data-action="applyTimer" data-timer="{{id}}">{{localize "PF2EInfiltrator.GmView.Apply"}}</button>
+            <button type="button" data-action="dismissTimer" data-timer="{{id}}">{{localize "PF2EInfiltrator.GmView.Dismiss"}}</button>
+        </div>
+        {{#if gmText}}<p class="gm-gm-text">{{gmText}}</p>{{/if}}
+        {{#if effectsText}}<p>{{effectsText}}</p>{{/if}}
+    </div>
+{{/if}}
+{{#if isOrphan}}
+    <div class="gm-attention-item gm-orphan gm-row">
+        <i class="fa-solid fa-link-slash"></i>
+        <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Log.Round"}} {{round}}</span>
+        <span>{{eventText}}</span>
+        <span class="gm-tag">{{localize "PF2EInfiltrator.GmView.Missing" id=missing}}</span>
+        <button type="button" data-action="setUndone" data-event="{{id}}" data-undone="true">{{localize "PF2EInfiltrator.GmView.Log.Undo"}}</button>
+    </div>
+{{/if}}

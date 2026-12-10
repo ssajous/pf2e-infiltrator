@@ -8,11 +8,14 @@ type FoundryData = Record<string, unknown>;
 /** `common/constants.mjs`, DOCUMENT_OWNERSHIP_LEVELS. */
 type OwnershipLevel = -1 | 0 | 1 | 2 | 3;
 
-/** `client/applications/_types.mjs`, ApplicationClickAction. `this` is the application. */
-type ApplicationClickAction = (this: never, event: PointerEvent, target: HTMLElement) => unknown;
+/**
+ * `client/applications/_types.mjs`, ApplicationClickAction. `this` is the application, so a class types its actions
+ * with itself and a handler written for another class does not compile.
+ */
+type ApplicationClickAction<App> = (this: App, event: PointerEvent, target: HTMLElement) => unknown;
 
 /** `client/applications/_types.mjs`, ApplicationConfiguration, every field optional as subclasses give it. */
-interface ApplicationOptions {
+interface ApplicationOptions<App = never> {
     id?: string;
     classes?: string[];
     tag?: string;
@@ -25,7 +28,7 @@ interface ApplicationOptions {
         resizable?: boolean;
         contentClasses?: string[];
     };
-    actions?: Record<string, ApplicationClickAction>;
+    actions?: Record<string, ApplicationClickAction<App>>;
     position?: { width?: number | 'auto'; height?: number | 'auto'; top?: number; left?: number };
     form?: { submitOnChange?: boolean; closeOnSubmit?: boolean };
     /** Page sheets only: classes added to the page's element inside the journal (`journal-entry-page-sheet.mjs`). */
@@ -96,6 +99,16 @@ interface SettingConfig {
     onChange?: (value: unknown) => void;
 }
 
+/** `client/_types.mjs`, KeybindingActionConfig, as far as this module sets it. */
+interface KeybindingConfig {
+    name: string;
+    hint?: string;
+    editable: { key: string; modifiers?: string[] }[];
+    /** GM only. */
+    restricted: boolean;
+    onDown: () => boolean | void;
+}
+
 /** What `Hooks` passes to the handlers this module registers, by hook name. */
 interface HookEvents {
     init: () => void;
@@ -149,9 +162,14 @@ declare const game: {
     };
     settings: {
         register(namespace: string, key: string, config: SettingConfig): void;
+        get(namespace: string, key: string): unknown;
         set(namespace: string, key: string, value: unknown): Promise<unknown>;
     };
     journal: foundry.utils.Collection<foundry.documents.JournalEntry>;
+    /** `client/helpers/interaction/client-keybindings.mjs:155`. Register during `init` only. */
+    keybindings: {
+        register(namespace: string, action: string, config: KeybindingConfig): void;
+    };
     actors: foundry.utils.Collection<foundry.documents.Actor> & {
         /** pf2e 8.7.0, `src/module/collection/actors.ts`: the active party, else the first party, else null. */
         party: Pf2ePartyActor | null;
@@ -288,6 +306,8 @@ declare namespace foundry {
                     content?: string;
                     buttons: DialogButton[];
                 }): Promise<string | null>;
+                /** Resolves to true for Yes, false for No, or null if the dialog was closed. */
+                static confirm(config: { window: { title: string }; content: string }): Promise<boolean | null>;
             }
         }
 

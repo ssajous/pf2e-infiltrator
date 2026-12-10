@@ -66,15 +66,31 @@ export function stampFor(log: Log): EventStamp {
 /** Writes to one run page happen one at a time, so each stamp reads the log the write before it left. */
 const writes = keyedQueue();
 
-/** Appends one event to the run's log, in one update of one key. */
-export async function appendEvent(runPage: JournalEntryPage, build: (stamp: EventStamp) => LogEvent): Promise<void> {
+/**
+ * Appends one event to the run's log in one update. `alongside` holds other stored fields of the run that change with
+ * it in the same update, such as End round clearing who has acted.
+ */
+export async function appendEvent(
+    runPage: JournalEntryPage,
+    build: (stamp: EventStamp) => LogEvent,
+    alongside: Partial<Pick<Run, 'hasActed'>> = {},
+): Promise<void> {
     if (!mayWrite()) return;
     await writes(runPage.uuid, async () => {
         const stored = storedRun(runPage);
         if (!stored.ok) return;
         const event = build(stampFor(stored.run.log));
-        await runPage.update({ [`system.log.${event.id}`]: event });
+        const fields = Object.fromEntries(
+            Object.entries(alongside).map(([field, value]) => [`system.${field}`, value]),
+        );
+        await runPage.update({ [`system.log.${event.id}`]: event, ...fields });
     });
+}
+
+/** Who has acted this round. It is not a log event (ruling of Task 2): End round clears it. */
+export async function setHasActed(runPage: JournalEntryPage, hasActed: string[]): Promise<void> {
+    if (!mayWrite()) return;
+    await writes(runPage.uuid, () => runPage.update({ 'system.hasActed': hasActed }));
 }
 
 /** Undoes an event, or takes the undo back. The event stays in the log either way. */

@@ -1,0 +1,35 @@
+<article class="gm-objective {{ifThen hidden "is-hidden" ""}} {{ifThen complete "is-complete" ""}}">
+    <header class="gm-row">
+        <h3>{{name}}</h3>
+        <span class="gm-count">{{progress}} / {{target}} {{localize (concat "PF2EInfiltrator.GmView.Unit." completion)}}</span>
+        {{#if complete}}<span class="gm-tag is-good"><i class="fa-solid fa-check"></i> {{localize "PF2EInfiltrator.GmView.Complete"}}</span>{{/if}}
+        {{#if skipped}}<span class="gm-tag">{{localize "PF2EInfiltrator.GmView.Skipped"}}</span>{{/if}}
+        {{#if hidden}}
+            <span class="gm-tag"><i class="fa-solid fa-eye-slash"></i> {{localize "PF2EInfiltrator.GmView.Hidden"}}</span>
+            <button type="button" data-action="setObjectiveHidden" data-objective="{{id}}" data-hidden="false">{{localize "PF2EInfiltrator.GmView.Unhide"}}</button>
+        {{else}}
+            <button type="button" data-action="setObjectiveHidden" data-objective="{{id}}" data-hidden="true">{{localize "PF2EInfiltrator.GmView.HideHeading"}}</button>
+        {{/if}}
+        <button type="button" data-action="markObjectiveComplete" data-objective="{{id}}" data-marked="{{ifThen complete "false" "true"}}">
+            {{#if complete}}{{localize "PF2EInfiltrator.GmView.ClearComplete"}}{{else}}{{localize "PF2EInfiltrator.GmView.MarkComplete"}}{{/if}}
+        </button>
+    </header>
+    <div class="gm-row">
+        <span class="gm-label">{{localize "PF2EInfiltrator.GmView.OffCard"}}</span>
+        <button type="button" class="gm-step" data-action="adjustProgress" data-objective="{{id}}" data-amount="-1" aria-label="-1">&minus;</button>
+        <span class="gm-count">{{offCard}}</span>
+        <button type="button" class="gm-step" data-action="adjustProgress" data-objective="{{id}}" data-amount="1" aria-label="+1">+</button>
+        {{#if pcs.length}}
+            <span class="gm-label">{{localize "PF2EInfiltrator.GmView.MarkDone"}}</span>
+            {{#each pcs}}
+                <button type="button" class="gm-pc {{ifThen done "is-done" ""}}" data-action="markPcDone" data-objective="{{../id}}" data-pc="{{id}}" data-marked="{{ifThen done "false" "true"}}" aria-pressed="{{done}}">
+                    {{#if done}}<i class="fa-solid fa-check"></i> {{/if}}{{name}}
+                </button>
+            {{/each}}
+        {{/if}}
+    </div>
+    {{#if gmText}}<p class="gm-gm-text">{{gmText}}</p>{{/if}}
+    {{#each obstacles}}
+        {{> "modules/pf2e-infiltrator/templates/gm-view/obstacle.hbs"}}
+    {{/each}}
+</article>

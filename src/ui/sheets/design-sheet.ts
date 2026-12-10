@@ -23,7 +23,7 @@ function summary(design: Design) {
 
 /** The design page, which only the GM sees: what the design holds, what the checker found, and Start run. */
 export class DesignPageSheet extends foundry.applications.sheets.journal.JournalEntryPageHandlebarsSheet {
-    static override DEFAULT_OPTIONS: ApplicationOptions = {
+    static override DEFAULT_OPTIONS: ApplicationOptions<DesignPageSheet> = {
         classes: [MODULE_ID],
         viewClasses: [`${MODULE_ID}-design`],
         // Only owners, in practice GMs, see a design: a journal shared by mistake still shows players nothing.

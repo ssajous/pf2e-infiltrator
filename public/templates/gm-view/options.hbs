@@ -1,0 +1,16 @@
+<ul class="gm-options">
+    {{#each options}}
+        <li class="gm-option {{ifThen closed "is-closed" ""}}">
+            {{#if ../nameable}}
+                <button type="button" class="gm-chip {{ifThen (eq id ../namedOption) "is-named" ""}}" data-action="nameOption" data-obstacle="{{../obstacleId}}" data-option="{{id}}" aria-pressed="{{eq id ../namedOption}}" title="{{localize "PF2EInfiltrator.GmView.NameOption"}}">
+                    {{#if twist}}<i class="fa-solid fa-wand-sparkles" title="{{localize "PF2EInfiltrator.GmView.Twist"}}"></i> {{/if}}{{rolled}}
+                </button>
+            {{else}}
+                <span class="gm-chip">{{rolled}}</span>
+            {{/if}}
+            <span class="gm-dc">{{localize "PF2EInfiltrator.Card.Dc"}} {{dc}}</span>
+            <span class="gm-approach">{{approach}}</span>
+            {{#if closed}}<span class="gm-tag">{{localize "PF2EInfiltrator.GmView.Closed"}}</span>{{/if}}
+        </li>
+    {{/each}}
+</ul>

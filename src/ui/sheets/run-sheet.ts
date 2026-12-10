@@ -4,7 +4,7 @@ import { templatePath } from '../templates';
 
 /** The run page, which only the GM sees: a way into the GM view. */
 export class RunPageSheet extends foundry.applications.sheets.journal.JournalEntryPageHandlebarsSheet {
-    static override DEFAULT_OPTIONS: ApplicationOptions = {
+    static override DEFAULT_OPTIONS: ApplicationOptions<RunPageSheet> = {
         classes: [MODULE_ID],
         viewClasses: [`${MODULE_ID}-run`],
         // Only owners, in practice GMs, see the run page: players never see the log.

@@ -1,39 +1,67 @@
 /* Only Foundry's semantic theme variables, which switch between the light and dark themes (public/css/foundry2.css). */
 
-/* GM view */
+/* GM view: a strip across the top, and two columns that scroll on their own. Dense on purpose: the GM glances at it
+   mid-session. Colour is never the only cue: every state also has an icon or words. */
 .pf2e-infiltrator.gm-view .window-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0.5rem;
+    padding: 0.5rem;
+    overflow: hidden;
+    font-size: var(--font-size-13);
+}
+
+.pf2e-infiltrator .gm-strip {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.pf2e-infiltrator .gm-column {
+    min-height: 0;
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-}
-
-/* The counts stay in view; the objectives and the log scroll on their own. */
-.pf2e-infiltrator .gm-objectives {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-}
-
-.pf2e-infiltrator .gm-log {
-    flex: 0 0 auto;
-    max-height: 30%;
-    overflow-y: auto;
+    padding-right: 0.25rem;
 }
 
 .pf2e-infiltrator .gm-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.3rem;
 }
 
-.pf2e-infiltrator .gm-row > button {
+.pf2e-infiltrator .gm-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding-right: 0.5rem;
+    border-right: 1px solid var(--color-border);
+}
+
+.pf2e-infiltrator .gm-row button,
+.pf2e-infiltrator .gm-group button,
+.pf2e-infiltrator .gm-degrees button {
     flex: 0 0 auto;
     width: auto;
+    min-height: 0;
+    height: auto;
+    padding: 0.1rem 0.4rem;
+    line-height: 1.4;
+    font-size: var(--font-size-12);
+}
+
+.pf2e-infiltrator .gm-row select {
+    width: auto;
+    max-width: 14rem;
 }
 
 .pf2e-infiltrator .gm-step {
-    min-width: 1.75rem;
+    min-width: 1.6rem;
 }
 
 .pf2e-infiltrator .gm-label {
@@ -45,11 +73,20 @@
     color: var(--color-text-emphatic);
 }
 
+.pf2e-infiltrator .gm-name {
+    font-weight: bold;
+}
+
 .pf2e-infiltrator .gm-tag {
-    padding: 0 0.35rem;
+    padding: 0 0.3rem;
     border: 1px solid var(--color-border);
     border-radius: 4px;
     color: var(--color-text-secondary);
+    white-space: nowrap;
+}
+
+.pf2e-infiltrator .gm-tag.is-good {
+    border-color: var(--color-level-success);
 }
 
 .pf2e-infiltrator .gm-tag.is-shown {
@@ -57,32 +94,138 @@
     border-color: var(--color-text-accent);
 }
 
+.pf2e-infiltrator .gm-notice {
+    margin: 0;
+    color: var(--color-text-accent);
+}
+
+.pf2e-infiltrator .gm-quiet {
+    margin: 0;
+    color: var(--color-text-subtle);
+}
+
+.pf2e-infiltrator .gm-gm-text,
+.pf2e-infiltrator .gm-twists,
+.pf2e-infiltrator .gm-payoff {
+    margin: 0.15rem 0;
+    color: var(--color-text-secondary);
+    font-style: italic;
+}
+
+.pf2e-infiltrator .gm-panel,
 .pf2e-infiltrator .gm-objective {
     padding: 0.35rem;
     border: 1px solid var(--color-fieldset-border);
     border-radius: 4px;
-    margin-bottom: 0.5rem;
 }
 
-.pf2e-infiltrator .gm-objective.is-hidden {
-    opacity: 0.65;
-}
-
+.pf2e-infiltrator .gm-panel h3,
 .pf2e-infiltrator .gm-objective h3 {
     margin: 0;
     border: none;
+    font-size: var(--font-size-14);
+}
+
+/* The band is what the GM reads first. */
+.pf2e-infiltrator .gm-band {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    padding: 0.1rem 0.5rem;
+    border: 2px solid var(--color-text-accent);
+    border-radius: 4px;
+}
+
+.pf2e-infiltrator .gm-band-name {
+    font-size: var(--font-size-18);
+    color: var(--color-text-emphatic);
+}
+
+.pf2e-infiltrator .gm-outcome {
+    padding: 0.3rem 0.5rem;
+    border-left: 4px solid;
+    border-radius: 4px;
+    color: var(--color-text-primary);
+}
+
+.pf2e-infiltrator .gm-outcome.is-failed {
+    border-color: var(--color-level-error);
+}
+
+.pf2e-infiltrator .gm-outcome.is-succeeded {
+    border-color: var(--color-level-success);
+}
+
+/* The track: bands left to right, their thresholds under them, the failure point at the end. */
+.pf2e-infiltrator .gm-track {
+    display: flex;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pf2e-infiltrator .gm-track-band {
+    flex: 1;
+    padding: 0.2rem 0.3rem;
+    border: 1px solid var(--color-border);
+    border-top-width: 3px;
+    border-radius: 4px;
+    color: var(--color-text-subtle);
+}
+
+.pf2e-infiltrator .gm-track-band.is-reached {
+    color: var(--color-text-primary);
+}
+
+.pf2e-infiltrator .gm-track-band.is-current {
+    border-color: var(--color-text-accent);
+}
+
+.pf2e-infiltrator .gm-track-fail {
+    flex: 0 0 auto;
+    border-top-color: var(--color-level-error);
+}
+
+.pf2e-infiltrator .gm-track-name {
+    font-weight: bold;
+}
+
+.pf2e-infiltrator .gm-track-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pf2e-infiltrator .gm-track-step.is-current {
+    font-weight: bold;
+    color: var(--color-text-accent);
+}
+
+.pf2e-infiltrator .gm-track-first {
+    margin-left: 0.2rem;
+    font-size: var(--font-size-11);
+}
+
+/* "Needs attention" cannot be missed when something waits. */
+.pf2e-infiltrator .gm-attention.has-items {
+    border: 2px solid var(--color-level-warning);
+}
+
+.pf2e-infiltrator .gm-attention-item {
+    padding: 0.3rem 0;
+    border-top: 1px solid var(--color-border);
 }
 
 .pf2e-infiltrator .gm-obstacle {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
-    padding: 0.35rem 0;
+    gap: 0.2rem;
+    padding: 0.3rem 0;
     border-top: 1px solid var(--color-border);
-}
-
-.pf2e-infiltrator .gm-name {
-    font-weight: bold;
 }
 
 .pf2e-infiltrator .gm-obstacle.status-overcome .gm-name,
@@ -90,31 +233,127 @@
     text-decoration: line-through;
 }
 
+.pf2e-infiltrator .gm-objective.is-hidden > header {
+    opacity: 0.6;
+}
+
+.pf2e-infiltrator .gm-lock {
+    color: var(--color-text-secondary);
+}
+
+.pf2e-infiltrator .gm-options {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pf2e-infiltrator .gm-option {
+    display: flex;
+    align-items: baseline;
+    gap: 0.35rem;
+}
+
+.pf2e-infiltrator .gm-option.is-closed {
+    color: var(--color-text-subtle);
+    text-decoration: line-through;
+}
+
+.pf2e-infiltrator .gm-chip {
+    flex: 0 0 auto;
+    width: auto;
+    padding: 0 0.35rem;
+    font-size: var(--font-size-12);
+}
+
+.pf2e-infiltrator .gm-chip.is-named,
 .pf2e-infiltrator .gm-pc.is-picked {
     outline: 2px solid var(--color-text-accent);
+}
+
+.pf2e-infiltrator .gm-dc {
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.pf2e-infiltrator .gm-approach {
+    color: var(--color-text-secondary);
 }
 
 .pf2e-infiltrator .gm-pc.is-done {
     color: var(--color-text-subtle);
 }
 
-.pf2e-infiltrator .gm-log ol {
-    list-style: none;
-    margin: 0;
-    padding: 0;
+.pf2e-infiltrator .gm-flag.is-on {
+    border-color: var(--color-text-accent);
 }
 
-.pf2e-infiltrator .gm-log li.is-undone .gm-log-text {
-    text-decoration: line-through;
+.pf2e-infiltrator .gm-degrees {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.pf2e-infiltrator .gm-degree {
+    border-left-width: 4px;
+}
+
+.pf2e-infiltrator .gm-degree.degree-criticalSuccess,
+.pf2e-infiltrator .gm-degree.degree-success {
+    border-left-color: var(--color-level-success);
+}
+
+.pf2e-infiltrator .gm-degree.degree-criticalSuccess,
+.pf2e-infiltrator .gm-degree.degree-criticalFailure {
+    font-weight: bold;
+}
+
+.pf2e-infiltrator .gm-degree.degree-failure,
+.pf2e-infiltrator .gm-degree.degree-criticalFailure {
+    border-left-color: var(--color-level-error);
+}
+
+.pf2e-infiltrator .gm-opportunity {
+    padding: 0.3rem 0;
+    border-top: 1px solid var(--color-border);
+}
+
+.pf2e-infiltrator .gm-opportunity.is-unavailable .gm-name {
     color: var(--color-text-subtle);
+}
+
+.pf2e-infiltrator .gm-log ol,
+.pf2e-infiltrator .gm-reminders ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pf2e-infiltrator .gm-log-entry {
+    display: flex;
+    align-items: baseline;
+    gap: 0.3rem;
+    padding: 0.1rem 0;
+    border-top: 1px solid var(--color-border);
 }
 
 .pf2e-infiltrator .gm-log-text {
     flex: 1;
 }
 
-.pf2e-infiltrator .notice {
-    color: var(--color-text-accent);
+.pf2e-infiltrator .gm-changes {
+    color: var(--color-text-secondary);
+}
+
+.pf2e-infiltrator .gm-log-entry.is-undone .gm-log-text {
+    text-decoration: line-through;
+    color: var(--color-text-subtle);
+}
+
+.pf2e-infiltrator .gm-log-entry button {
+    flex: 0 0 auto;
+    width: auto;
+    padding: 0 0.35rem;
+    font-size: var(--font-size-11);
 }
 
 /* Cards, inside the journal. The page view loses its sheet classes there, so it is styled by its view class. */

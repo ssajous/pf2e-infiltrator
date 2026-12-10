@@ -18,6 +18,12 @@ export function registerSettings(): void {
     }
 }
 
+/** The id of the active run journal, or an empty string when there is none. */
+export function activeRunId(): string {
+    const value = game.settings.get(MODULE_ID, 'activeRun' satisfies keyof typeof SETTINGS);
+    return typeof value === 'string' ? value : '';
+}
+
 export async function setActiveRun(runJournalId: string): Promise<void> {
     if (!mayWrite()) return;
     await game.settings.set(MODULE_ID, 'activeRun' satisfies keyof typeof SETTINGS, runJournalId);

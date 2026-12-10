@@ -1,0 +1,48 @@
+<section class="gm-column gm-right">
+    <section class="gm-panel gm-attention {{ifThen attention.length "has-items" ""}}">
+        <h3><i class="fa-solid fa-bell"></i> {{localize "PF2EInfiltrator.GmView.Attention"}} {{#if attention.length}}<span class="gm-count">{{attention.length}}</span>{{/if}}</h3>
+        {{#each attention}}
+            {{> "modules/pf2e-infiltrator/templates/gm-view/attention.hbs"}}
+        {{else}}
+            <p class="gm-quiet">{{localize "PF2EInfiltrator.GmView.NothingWaits"}}</p>
+        {{/each}}
+    </section>
+    <section class="gm-panel gm-trigger gm-row">
+        <span class="gm-label">{{localize "PF2EInfiltrator.GmView.TriggerByHand"}}</span>
+        <select aria-label="{{localize "PF2EInfiltrator.GmView.TriggerByHand"}}">
+            {{#each triggerChoices}}<option value="{{id}}">{{name}}{{#if active}} ({{localize "PF2EInfiltrator.GmView.Waiting"}}){{/if}}</option>{{/each}}
+        </select>
+        <button type="button" data-action="triggerComplication">{{localize "PF2EInfiltrator.GmView.Trigger"}}</button>
+    </section>
+    {{#if activeTimers.length}}
+        <section class="gm-panel gm-timers">
+            <h3><i class="fa-solid fa-hourglass-half"></i> {{localize "PF2EInfiltrator.GmView.Timers"}}</h3>
+            {{#each activeTimers}}
+                <div class="gm-row"><span class="gm-name">{{name}}</span> <span class="gm-count">{{localize "PF2EInfiltrator.GmView.RoundsLeft" rounds=roundsLeft}}</span></div>
+            {{/each}}
+        </section>
+    {{/if}}
+    {{!-- Edge Points (with their truth, holder, Spend and Reveal, and quick create) join here in a later task. --}}
+    <section class="gm-panel gm-has-acted gm-row">
+        <span class="gm-label">{{localize "PF2EInfiltrator.GmView.HasActed"}}</span>
+        {{#each hasActed}}
+            <button type="button" class="gm-pc {{ifThen acted "is-done" ""}}" data-action="toggleHasActed" data-pc="{{id}}" aria-pressed="{{acted}}">
+                {{#if acted}}<i class="fa-solid fa-check"></i> {{/if}}{{name}}
+            </button>
+        {{/each}}
+    </section>
+    {{#if reminders.length}}
+        <section class="gm-panel gm-reminders">
+            <h3><i class="fa-solid fa-note-sticky"></i> {{localize "PF2EInfiltrator.GmView.Reminders"}}</h3>
+            <ul>
+                {{#each reminders}}<li>{{#if round}}<span class="gm-label">{{localize "PF2EInfiltrator.GmView.Log.Round"}} {{round}}</span> {{/if}}{{text}}</li>{{/each}}
+            </ul>
+        </section>
+    {{/if}}
+    <section class="gm-panel gm-design-check">
+        <h3>{{localize "PF2EInfiltrator.Design.Warnings"}}</h3>
+        {{#if designCheck.noParty}}<p class="gm-notice">{{localize "PF2EInfiltrator.GmView.NoParty"}}</p>{{/if}}
+        {{#each designCheck.warnings}}<p class="gm-notice">{{this}}</p>{{else}}<p class="gm-quiet">{{localize "PF2EInfiltrator.Design.NoWarnings"}}</p>{{/each}}
+    </section>
+    {{> "modules/pf2e-infiltrator/templates/gm-view/log.hbs"}}
+</section>
