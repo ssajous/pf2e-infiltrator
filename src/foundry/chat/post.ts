@@ -25,7 +25,6 @@ async function post(card: ChatCard): Promise<void> {
             content,
             speaker: { alias: localize('Chat.Speaker') },
             whisper: whisper ?? [],
-            flags: { [MODULE_ID]: { card: card.kind } },
         },
         { messageMode: whisper ? 'gm' : 'public' },
     );
