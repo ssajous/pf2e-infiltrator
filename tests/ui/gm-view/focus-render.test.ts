@@ -276,4 +276,13 @@ describe('the layout part', () => {
             expect(pressed[0]).toContain(`data-layout="${layout}"`);
         }
     });
+
+    // The layout changes only the Run tab, so the toggle belongs to that tab and Foundry hides it with the tab.
+    it('is part of the Run tab', async () => {
+        const html = await renderPart('layout', inputOf(quiet()));
+        const root = html.trim().split('>')[0];
+        expect(root).toMatch(/class="[^"]*\btab\b[^"]*\bactive\b/);
+        expect(root).toContain('data-group="primary"');
+        expect(root).toContain('data-tab="run"');
+    });
 });

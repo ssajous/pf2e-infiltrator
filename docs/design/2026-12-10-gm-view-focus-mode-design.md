@@ -187,10 +187,11 @@ colour is never the only cue. A locked, closed or unavailable item's results loo
 
 ### 5.7 Full view
 
-Today's Run tab behind the Layout toggle in the title row. Focus is the default for a user who has not chosen. Full view
-changes only so that nothing new is focus-only: it gains an Improvised section in the right column (each check with its
-tally, PC chips, result buttons, edit and remove) and a New improvised check button beside New Good EP and New Poisoned
-EP. Marking a PC as having acted (5.9) applies in both layouts.
+Today's Run tab behind the Layout toggle in the title row. The toggle shows on the Run tab only, since the layout
+changes nothing on Preparation or Estimate. Focus is the default for a user who has not chosen. Full view changes only
+so that nothing new is focus-only: it gains an Improvised section in the right column (each check with its tally, PC
+chips, result buttons, edit and remove) and a New improvised check button beside New Good EP and New Poisoned EP.
+Marking a PC as having acted (5.9) applies in both layouts.
 
 ### 5.8 Improvised checks
 
