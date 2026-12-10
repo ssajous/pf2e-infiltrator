@@ -1,4 +1,4 @@
-import { resolveScaled } from '../scaled';
+import { ipEarners, ipPerEarner as ipNeededOfEach } from '../obstacle-ip';
 import type { Obstacle } from '../schema/obstacles';
 import { type CheckCost, type EstimateContext, checkCost, withinNeed } from './cost';
 
@@ -18,8 +18,8 @@ export interface ObstacleEstimate extends CheckCost {
 
 export function obstacleEstimate(obstacle: Obstacle, context: EstimateContext): ObstacleEstimate {
     const partySize = context.party.members.length;
-    const earners = obstacle.scope === 'individual' ? partySize : 1;
-    const ipPerEarner = resolveScaled(obstacle.ip, partySize);
+    const earners = ipEarners(obstacle, partySize);
+    const ipPerEarner = ipNeededOfEach(obstacle, partySize);
     const cost = withinNeed(checkCost(obstacle.options, context), ipPerEarner);
     const checks = (earners * ipPerEarner) / cost.rates.ip;
     return { obstacle: obstacle.id, scope: obstacle.scope, ...cost, earners, ipPerEarner, checks };

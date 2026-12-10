@@ -1,5 +1,6 @@
 import { evaluateCondition } from '../conditions';
 import { byKind } from '../kinds';
+import { ipPerEarner } from '../obstacle-ip';
 import { resolveScaled } from '../scaled';
 import type { Completion, Objective } from '../schema/objectives';
 import type { Obstacle } from '../schema/obstacles';
@@ -10,7 +11,7 @@ import type { PcProgress } from './state';
 const PARTY_POOL = '';
 
 export const ipNeeded = (replay: Replay, obstacle: Obstacle): number =>
-    resolveScaled(obstacle.ip, replay.party.members.length);
+    ipPerEarner(obstacle, replay.party.members.length);
 
 const ipOf = ({ ledger }: Replay, obstacle: Obstacle, earner: string): number =>
     ledger.ip.get(obstacle.id)?.get(earner) ?? 0;
