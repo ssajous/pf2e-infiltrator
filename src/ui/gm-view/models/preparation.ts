@@ -104,10 +104,8 @@ export function preparationModel(input: GmViewInput): PreparationModel {
         days: preparation.days,
         limits: design.preparation.limits,
         attempts: preparation.attempts,
-        ...(preparation.attemptsLeft !== undefined && {
-            attemptsLeft: preparation.attemptsLeft,
-            partyLimit: preparation.attempts + preparation.attemptsLeft,
-        }),
+        ...(preparation.attemptsLeft !== undefined && { attemptsLeft: preparation.attemptsLeft }),
+        ...(preparation.partyLimit !== undefined && { partyLimit: preparation.partyLimit }),
         pcs: members.map(({ id, name: pcName }) => ({
             id,
             name: pcName,

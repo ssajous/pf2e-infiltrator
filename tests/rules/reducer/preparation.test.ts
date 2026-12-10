@@ -71,6 +71,7 @@ describe('preparation before anything is attempted', () => {
             days: 1,
             attempts: 0,
             attemptsLeft: 3,
+            partyLimit: 3,
             pcs: { pc1: { attempts: 0, attemptsLeft: 1 }, pc2: { attempts: 0, attemptsLeft: 1 } },
             activities: {
                 scout: {
@@ -100,6 +101,7 @@ describe('preparation before anything is attempted', () => {
             partyOf(1),
         ).preparation;
         expect('attemptsLeft' in free).toBe(false);
+        expect('partyLimit' in free).toBe(false);
         expect(free.pcs).toEqual({ pc1: { attempts: 0 } });
     });
 });
@@ -284,9 +286,14 @@ describe('an extra day', () => {
     it('gives the party and each PC the limits of one more day', () => {
         const used = [by('gossip', 'pc1', 'success'), by('gossip', 'pc2', 'success'), by('gossip', 'pc3', 'success')];
         const state = prep([...used, extraDay('second-day')]);
-        expect(state).toMatchObject({ days: 2, attempts: 3, attemptsLeft: 3 });
+        expect(state).toMatchObject({ days: 2, attempts: 3, attemptsLeft: 3, partyLimit: 6 });
         expect(state.pcs.pc1).toEqual({ attempts: 1, attemptsLeft: 1 });
         expect(state.activities.gossip.available).toBe(true);
+    });
+
+    it('keeps the limit over the days taken when an attempt goes past it', () => {
+        const over = [1, 2, 3, 4].map((n) => by('gossip', `pc${n}`, 'success'));
+        expect(prep(over)).toMatchObject({ attempts: 4, attemptsLeft: 0, partyLimit: 3 });
     });
 
     it('is taken once', () => {

@@ -26,9 +26,11 @@ const daysSpent = ({ ledger }: Replay): number => 1 + ledger.extraDaysTaken.size
  * How many attempts are left under a limit. The design's limits are for one day of preparation, so each extra day
  * taken allows as many again. This reading is not in the spec; it lives here alone.
  */
+const limitOverDays = (replay: Replay, limitPerDay: number): number => limitPerDay * daysSpent(replay);
+
 function leftUnder(replay: Replay, limitPerDay: number | undefined, used: number): { attemptsLeft?: number } {
     if (limitPerDay === undefined) return {};
-    return { attemptsLeft: Math.max(0, limitPerDay * daysSpent(replay) - used) };
+    return { attemptsLeft: Math.max(0, limitOverDays(replay, limitPerDay) - used) };
 }
 
 // An activity that has run out says so, whatever its requirements: meeting them would not bring it back.
@@ -78,6 +80,7 @@ export function preparationState(replay: Replay): PreparationState {
         days: daysSpent(replay),
         attempts: ledger.preparationResults.length,
         ...leftUnder(replay, limits.perParty, ledger.preparationResults.length),
+        ...(limits.perParty !== undefined && { partyLimit: limitOverDays(replay, limits.perParty) }),
         pcs: Object.fromEntries(
             memberIds(replay).map((pc) => [
                 pc,

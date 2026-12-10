@@ -224,6 +224,8 @@ export interface PreparationState {
     attempts: number;
     /** What is left of the party's limit over the days so far. Absent when the design sets no party limit. */
     attemptsLeft?: number;
+    /** The party's limit over the days so far. Absent when the design sets none. */
+    partyLimit?: number;
     /** Each party member's attempts, and what is left of the limit for one PC when the design sets one. */
     pcs: Record<string, { attempts: number; attemptsLeft?: number }>;
     activities: Record<string, ActivityState>;
