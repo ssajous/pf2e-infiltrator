@@ -303,7 +303,7 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         priorElement: HTMLElement,
         state: Record<string, unknown>,
     ): void {
-        stampControlIds(this.id, newElement);
+        stampControlIds(this.id, newElement, partId);
         super._preSyncPartState(partId, newElement, priorElement, state);
     }
 

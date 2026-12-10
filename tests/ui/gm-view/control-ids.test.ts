@@ -62,3 +62,44 @@ describe('a GM view button whose write fails', () => {
         vi.unstubAllGlobals();
     });
 });
+
+describe('the ids of a rendered window', () => {
+    /** Each action control of rendered HTML, as its dataset: `data-card-kind` read as `cardKind`. */
+    const datasets = (html: string) =>
+        [...html.matchAll(/<(?:button|select|a)\b([^>]*\bdata-action="[^"]*"[^>]*)>/g)].map(([, attributes]) =>
+            Object.fromEntries(
+                [...attributes.matchAll(/\bdata-([a-z-]+)="([^"]*)"/g)].map(([, key, value]) => [
+                    key.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()),
+                    value,
+                ]),
+            ),
+        );
+
+    it('gives no two controls one id, though a card Hide is drawn twice in one part', async () => {
+        const { renderPart } = await import('./render');
+        const { partControlIds } = await import('../../../src/ui/gm-view/control-ids');
+        const { inputOf, run } = await import('./helpers');
+        const { adjustAp, start } = await import('../../rules/reducer/helpers');
+        const state = run(start('quiet-night'), adjustAp('visible', 4));
+        const input = inputOf(state, {
+            shown: [
+                { subject: { kind: 'preparation' }, to: 'everyone' },
+                { subject: { kind: 'howItWorks' }, to: 'everyone' },
+                { subject: { kind: 'complication', id: 'curious-porter' }, to: 'everyone' },
+            ],
+        });
+        const ids: string[] = [];
+        let drawnTwice = false;
+        for (const part of ['strip', 'left', 'right', 'preparation'] as const) {
+            const controls = datasets(await renderPart(part, input));
+            const hides = controls.filter(
+                ({ action, cardKind }) => action === 'hideCard' && cardKind === 'preparation',
+            );
+            drawnTwice ||= hides.length > 1;
+            ids.push(...partControlIds(`gm-${part}`, controls).flatMap((id) => (id ? [id] : [])));
+        }
+        vi.unstubAllGlobals();
+        expect(drawnTwice).toBe(true);
+        expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([]);
+    });
+});
