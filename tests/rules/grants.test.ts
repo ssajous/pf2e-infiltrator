@@ -269,6 +269,14 @@ describe('a record of grants when an earlier event is undone', () => {
         expect(reduce(oneGate, party, redone)).toEqual(reduce(oneGate, party, log));
     });
 
+    it('grants once when two GMs complete the same obstacle, each without seeing the other', () => {
+        const before = logOf(oneGate, set('e1', 1, 'a'));
+        const [first, second] = ['e2', 'e3'].map((id) => withGrantSnapshot(oneGate, party, before, set(id, 2, 'b')));
+        expect(second.granted).toHaveLength(1);
+        const both = { ...before, e2: first, e3: second };
+        expect(heldIn(oneGate, both)).toEqual({ names: [['e2-1', 'Friend']], hiddenAp: 1, complete: 1 });
+    });
+
     const twoGates = keyed([gate('inner', twoKeys, 'pass'), gate('outer', flag('b'), 'friend')]);
 
     it('gives each grant that still fires its own Edge Point, not the first one of the record', () => {

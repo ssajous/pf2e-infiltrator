@@ -33,8 +33,9 @@ export function reduce(design: Design, party: Party, log: Log): RunState {
         replay.unclaimed = [...(event.granted ?? [])];
         const declined = (!missing || appliesWithoutIt(event)) && applyEvent(event, replay) === DECLINED;
         standing = followThrough(replay, standing);
-        // What the event recorded as granted stays held when the design loses the grant, an orphan's included. An
-        // event that the run itself left with nothing to do grants nothing.
+        // What the event recorded as granted, and the design has since lost the grant effect for, stays held. That
+        // holds for an orphan too, whose own element usually took the grant effect with it. An event that the run
+        // itself left with nothing to do grants nothing.
         if (!declined && grantWhatTheDesignLost(replay)) standing = followThrough(replay, standing);
         return entry;
     });
