@@ -8,7 +8,7 @@ import { applyEffects } from './effects';
 import { grantByEvent, reveal, setHolder, spend } from './edge-points';
 import { setFlag } from './flags';
 import { earnIp } from './progress';
-import { type Replay, pairKey } from './replay';
+import { DECLINED, type Replay, pairKey } from './replay';
 import {
     adjustComplicationIp,
     complicationGroupResolved,
@@ -29,9 +29,9 @@ function setPhase(replay: Replay, phase: Phase): void {
 
 // Only the first start counts, so that a start option's Awareness Points are never added twice. To change the start
 // option, the GM undoes the start.
-function start({ startOption }: EventOf<'start'>, replay: Replay): void {
+function start({ startOption }: EventOf<'start'>, replay: Replay): typeof DECLINED | void {
     const { design, ledger } = replay;
-    if (ledger.started) return;
+    if (ledger.started) return DECLINED;
     ledger.started = true;
     setPhase(replay, 'infiltration');
     const option = design.startOptions.find(({ id }) => id === startOption);
@@ -119,9 +119,9 @@ function apReason({ reason: id }: EventOf<'apReason'>, replay: Replay): void {
 // Only a timer that has fired and still waits has effects to apply: a second click, or a click after the End round
 // that fired it was undone, must apply nothing. The timer is cleared before its effects apply, so that an effect can
 // start the same timer again.
-function timerEffectsApplied({ timer: id }: EventOf<'timerEffectsApplied'>, replay: Replay): void {
+function timerEffectsApplied({ timer: id }: EventOf<'timerEffectsApplied'>, replay: Replay): typeof DECLINED | void {
     const timer = replay.timers.get(id);
-    if (!timer || !hasFired(replay, id)) return;
+    if (!timer || !hasFired(replay, id)) return DECLINED;
     clearTimer(replay, id);
     applyEffects(replay, timer.effects);
 }
@@ -134,7 +134,7 @@ function mark(replay: Replay, marks: Set<string>, key: string, marked: boolean, 
     replay.changes.push(change);
 }
 
-export const applyEvent = byKind<LogEvent, [replay: Replay], void>({
+export const applyEvent = byKind<LogEvent, [replay: Replay], typeof DECLINED | void>({
     start,
     phaseChange: ({ phase }, replay) => setPhase(replay, phase),
     result,

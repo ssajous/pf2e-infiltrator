@@ -104,7 +104,10 @@ export interface Replay {
     /** The event being replayed. None while the run is opened, before the first event. */
     event?: LogEvent;
     changes: Change[];
-    /** How many Edge Points the effects of the current event have granted. */
+    /**
+     * How many Edge Points the effects of the current event have granted. For an event that recorded its grants,
+     * how many grant effects have fired, which is how far into the record replay is.
+     */
     grantsByEffect: number;
     /** The objectives whose completion is being worked out right now, to stop a condition from asking in circles. */
     beingCompleted: Set<string>;
@@ -172,6 +175,12 @@ export function openReplay(design: Design, party: Party): Omit<Replay, 'facts'> 
         beingCompleted: new Set(),
     };
 }
+
+/**
+ * What an event handler answers when the run as it stands gives the event nothing to do: a second click, or an event
+ * whose ground an undo took away. Such an event grants nothing it recorded either.
+ */
+export const DECLINED = 'declined';
 
 /** The ids of the party's current members. */
 export const memberIds = ({ party }: Pick<Replay, 'party'>): string[] => party.members.map(({ id }) => id);

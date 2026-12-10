@@ -16,7 +16,7 @@ import {
 import { type EffectContext, applyEffects } from './effects';
 import { noteUse } from './opportunities';
 import { noteResult } from './preparation';
-import { type Replay, pairKey } from './replay';
+import { DECLINED, type Replay, pairKey } from './replay';
 
 /** A complication or an opportunity, as far as its check goes. */
 interface SideEvent {
@@ -60,11 +60,11 @@ function facesItAlone(event: EventOf<'complicationResolved'>, replay: Replay, co
  * A complication is resolved before its result applies, so that a result can trigger the same complication again.
  * A result that names no PC resolves it for everyone, and the GM may resolve one that is not waiting.
  */
-export function complicationResolved(event: EventOf<'complicationResolved'>, replay: Replay): void {
+export function complicationResolved(event: EventOf<'complicationResolved'>, replay: Replay): typeof DECLINED | void {
     const complication = replay.complications.get(event.complication);
     if (!complication) return;
     if (event.pc !== undefined && facesItAlone(event, replay, complication)) {
-        if (hasFaced(replay, complication.id, event.pc)) return;
+        if (hasFaced(replay, complication.id, event.pc)) return DECLINED;
         notePcFaced(replay, complication.id, event.pc);
         if (hasEveryPcFaced(replay, complication.id)) resolveComplication(replay, complication.id);
     } else resolveComplication(replay, complication.id);
@@ -126,9 +126,9 @@ export function preparationResult(event: EventOf<'preparationResult'>, replay: R
 }
 
 /** The party takes an extra day of preparation, once, and pays what the design says it costs. */
-export function extraDay({ extraDay: id }: EventOf<'extraDay'>, replay: Replay): void {
+export function extraDay({ extraDay: id }: EventOf<'extraDay'>, replay: Replay): typeof DECLINED | void {
     const day = replay.design.preparation.extraDays.find((candidate) => candidate.id === id);
-    if (!day || replay.ledger.extraDaysTaken.has(id)) return;
+    if (!day || replay.ledger.extraDaysTaken.has(id)) return DECLINED;
     replay.ledger.extraDaysTaken.add(id);
     replay.changes.push({ kind: 'extraDayTaken', extraDay: id });
     applyEffects(replay, day.effects);

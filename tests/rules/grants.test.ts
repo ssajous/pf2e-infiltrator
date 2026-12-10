@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as events from '../../src/rules/events';
 import { apReasonEvent, edgePointGrantEvent, flagChangeEvent } from '../../src/rules/events';
 import { withGrantSnapshot } from '../../src/rules/grants';
 import { reduce } from '../../src/rules/reducer';
@@ -164,5 +165,121 @@ describe('replaying an event that recorded what it granted', () => {
     it('follows the design for an event that recorded nothing', () => {
         const removed = changed((input) => ({ ...input, edgeLibrary: [] }));
         expect(held(removed, { e1: windfall }).map(({ id }) => id)).toEqual(['e1-1']);
+    });
+});
+
+describe('a record of grants and an event that no longer takes effect', () => {
+    // A record must survive a change of the design. It must not outlive the event losing its effect in the log.
+    const gift = { kind: 'grantEdgePoint' as const, edgePoint: 'pass' as never };
+    const timed = designOf({
+        awareness: {
+            failAt: 20,
+            floor: 'highestBandReached',
+            bands: [
+                { id: 'calm', name: 'Calm', thresholds: [{ id: 'calm-0', from: 0 }] },
+                { id: 'roused', name: 'Roused', thresholds: [{ id: 'roused-1', from: 3 }] },
+            ],
+        },
+        clock: { enabled: false },
+        timers: [{ id: 'bell', name: 'Bell', rounds: 1, effects: [gift] }],
+        complications: [
+            {
+                id: 'patrol',
+                name: 'Patrol',
+                rollers: { kind: 'everyPc' },
+                options: twoOptions(),
+                results: { success: { effects: [gift] } },
+            },
+        ],
+        preparation: { extraDays: [{ id: 'second-day', effects: [gift] }] },
+        edgeLibrary: [
+            { id: 'pass', ...pass },
+            { id: 'friend', ...watched },
+        ],
+    });
+    const append = (log: Parameters<typeof reduce>[2], event: Parameters<typeof withGrantSnapshot>[3]) => ({
+        ...log,
+        [event.id]: withGrantSnapshot(timed, party, log, event),
+    });
+    const heldIds = (log: Parameters<typeof reduce>[2]) => reduce(timed, party, log).edgePoints.map(({ id }) => id);
+
+    it('grants nothing for a timer applied after the End round that fired it was undone', () => {
+        let log = append({}, events.timerStartEvent(stamp('e1', 1), 'bell'));
+        log = append(log, events.endRoundEvent(stamp('e2', 2)));
+        log = append(log, events.timerEffectsAppliedEvent(stamp('e3', 3), 'bell'));
+        expect(log.e3.granted).toHaveLength(1);
+        expect(heldIds(log)).toEqual(['e3-1']);
+        const undone = undo(log, 'e2');
+        expect(heldIds(undone)).toEqual([]);
+        expect(reduce(timed, party, undone).timers.bell).toEqual({ status: 'running', roundsLeft: 1 });
+    });
+
+    it('grants once when two GMs apply the same fired timer, each without seeing the other', () => {
+        let log = append({}, events.timerStartEvent(stamp('e1', 1), 'bell'));
+        log = append(log, events.endRoundEvent(stamp('e2', 2)));
+        const first = withGrantSnapshot(timed, party, log, events.timerEffectsAppliedEvent(stamp('e3', 3), 'bell'));
+        const second = withGrantSnapshot(timed, party, log, events.timerEffectsAppliedEvent(stamp('e4', 3), 'bell'));
+        expect(second.granted).toHaveLength(1);
+        expect(heldIds({ ...log, e3: first, e4: second })).toEqual(['e3-1']);
+    });
+
+    it('grants once for an extra day taken twice, and once for two results of the same PC', () => {
+        const day = (id: string) =>
+            withGrantSnapshot(timed, party, {}, events.extraDayEvent(stamp(id, 1), 'second-day'));
+        expect(heldIds({ e1: day('e1'), e2: day('e2') })).toEqual(['e1-1']);
+
+        const triggered = { e1: events.complicationTriggeredEvent(stamp('e1', 1), 'patrol') };
+        const faced = (id: string) =>
+            withGrantSnapshot(
+                timed,
+                party,
+                triggered,
+                events.complicationResolvedEvent(stamp(id, 2), {
+                    complication: 'patrol',
+                    degree: 'success',
+                    pc: 'pc1',
+                }),
+            );
+        expect(heldIds({ ...triggered, e2: faced('e2'), e3: faced('e3') })).toEqual(['e2-1']);
+    });
+
+    it('still grants from the record when the design no longer gives the event any effect at all', () => {
+        let log = append({}, events.timerStartEvent(stamp('e1', 1), 'bell'));
+        log = append(log, events.endRoundEvent(stamp('e2', 2)));
+        log = append(log, events.timerEffectsAppliedEvent(stamp('e3', 3), 'bell'));
+        const bare = designOf({ timers: [{ id: 'bell', name: 'Bell', rounds: 1 }] });
+        expect(reduce(bare, party, log).edgePoints.map(({ id, edgePoint }) => [id, edgePoint.name])).toEqual([
+            ['e3-1', 'Pass'],
+        ]);
+    });
+
+    it('grants at the same moment as the effect did, so totals at the floor come out the same', () => {
+        const leaky = { kind: 'grantEdgePoint' as const, edgePoint: 'friend' as never };
+        const floored = designOf({
+            awareness: {
+                failAt: 20,
+                floor: 'highestBandReached',
+                bands: [
+                    { id: 'calm', name: 'Calm', thresholds: [{ id: 'calm-0', from: 0 }] },
+                    { id: 'roused', name: 'Roused', thresholds: [{ id: 'roused-1', from: 3 }] },
+                ],
+                reasons: [
+                    {
+                        id: 'trade',
+                        label: 'Trade',
+                        effects: [{ kind: 'ap', amount: -2 }, leaky, { kind: 'ap', amount: -2 }],
+                    },
+                ],
+            },
+            edgeLibrary: [{ id: 'friend', ...watched }],
+        });
+        const before = { e1: events.adjustApEvent(stamp('e1', 1), 'visible', 4) };
+        const plain = events.apReasonEvent(stamp('e2', 2), 'trade');
+        const recorded = withGrantSnapshot(floored, party, before, plain);
+        const fromDesign = reduce(floored, party, { ...before, e2: plain });
+        const fromRecord = reduce(floored, party, { ...before, e2: recorded });
+        expect(fromDesign.ap).toEqual({ visible: 2, hidden: 1, total: 3, floor: 3 });
+        expect(fromRecord.ap).toEqual(fromDesign.ap);
+        expect(fromRecord.log[1].changes).toEqual(fromDesign.log[1].changes);
     });
 });
