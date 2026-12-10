@@ -11,7 +11,16 @@ import {
     takesResultsLikeObstacle,
 } from '../../../rules/complication-rollers';
 import { edgePointNames } from './objectives';
-import { type ResultLine, authoredResults, automaticTip, resultTips, withAutomaticTip } from './results';
+import { coreResultOnComplication } from '../../../rules/core-results';
+import {
+    type DegreeEffect,
+    type ResultLine,
+    authoredResults,
+    automaticTip,
+    degreeEffects,
+    resultTips,
+    withAutomaticTip,
+} from './results';
 import type { Degree } from '../../../rules/schema/common';
 import { type ShowControl, showControl } from './show';
 import { type OptionRow, optionRows } from './options';
@@ -44,6 +53,8 @@ export interface ComplicationAttention {
     /** Its authored results, for the GM to read before pressing one, and what each degree button applies. */
     authored: ResultLine[];
     tips: Partial<Record<Degree, ResultLine>>;
+    /** What each degree button says it does: the core result of one with IP, and the authored effects. */
+    degreeEffects: Record<Degree, DegreeEffect>;
     /** The automatic result, for its button's tooltip. */
     automaticTip?: ResultLine;
     /** The names of the unspent Edge Points meant for a check on it. */
@@ -96,6 +107,8 @@ function complicationRow(input: GmViewInput, complication: Complication, name: N
     const pcs = complicationPcs(input, complication);
     const picked = pcs.find((chip) => chip.picked);
     const rollers = complication.rollers.kind;
+    const tips = resultTips(complication, name);
+    const hasIp = complication.ip !== undefined;
     return {
         kind: 'complication',
         id: complication.id,
@@ -114,7 +127,8 @@ function complicationRow(input: GmViewInput, complication: Complication, name: N
         ...(state.ip !== undefined && state.need !== undefined && { ip: { earned: state.ip, need: state.need } }),
         takesResults: takesResultsLikeObstacle(complication),
         authored: authoredResults(complication, name),
-        tips: resultTips(complication, name),
+        tips,
+        degreeEffects: degreeEffects((degree) => coreResultOnComplication(hasIp, degree), tips),
         ...withAutomaticTip(automaticTip(complication, name)),
         ...(isGroupScored(rollers) && {
             group: {

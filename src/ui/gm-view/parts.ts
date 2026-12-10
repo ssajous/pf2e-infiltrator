@@ -42,7 +42,7 @@ import { partyBarModel } from './models/party-bar';
 import { preparationModel } from './models/preparation';
 import { shownCardsModel } from './models/show';
 import { type StripModel, stripModel } from './models/strip';
-import { type ResultLine, plain } from './models/results';
+import { type DegreeEffect, type ResultLine, plain } from './models/results';
 import type { Degree } from '../../rules/schema/common';
 import { logLine, word, wordAll } from './wording';
 
@@ -77,14 +77,38 @@ function tipText({ gmText, playerText, effects }: ResultLine): string {
         .join(' ');
 }
 
-/** An element row's result lists and tooltips, worded: the list, each degree button's tip, the automatic one's. */
+/** What a degree does, in short, for its button ("+1 IP, effects"); empty when it brings nothing. */
+function degreeEffectText({ ip, ap, authored }: DegreeEffect): string {
+    return [
+        ip > 0 && format('GmView.DegreeEffect.ip', { amount: ip }),
+        ap > 0 && format('GmView.DegreeEffect.ap', { amount: ap }),
+        authored && localize('GmView.DegreeEffect.authored'),
+    ]
+        .filter(Boolean)
+        .join(', ');
+}
+
+/** What each degree button says it does, by degree, for `degrees.hbs`'s `details`. */
+const degreeDetails = (effects: Record<Degree, DegreeEffect>): Record<string, string> =>
+    Object.fromEntries(Object.entries(effects).map(([degree, effect]) => [degree, degreeEffectText(effect)]));
+
+/**
+ * An element row's result lists and buttons, worded: the list, each degree button's tip and what it says it does, and
+ * the automatic one's tip.
+ */
 const withResultWords = <
-    Row extends { authored: ResultLine[]; tips: Partial<Record<Degree, ResultLine>>; automaticTip?: ResultLine },
+    Row extends {
+        authored: ResultLine[];
+        tips: Partial<Record<Degree, ResultLine>>;
+        degreeEffects?: Record<Degree, DegreeEffect>;
+        automaticTip?: ResultLine;
+    },
 >(
     row: Row,
 ) => ({
     authored: authoredText(row.authored),
     tips: Object.fromEntries(Object.entries(row.tips).map(([degree, line]) => [degree, tipText(line)])),
+    ...(row.degreeEffects && { details: degreeDetails(row.degreeEffects) }),
     ...(row.automaticTip && { automaticTip: tipText(row.automaticTip) }),
 });
 
@@ -137,26 +161,9 @@ async function leftContext(input: GmViewInput): Promise<ApplicationRenderContext
     return { objectives, flags: flagsModel(input), opportunities, degrees: degrees() };
 }
 
-/** What one degree of an improvised check does, signed ("+1 IP, +2 AP"), leaving out a zero part. IP counts only toward an objective. */
-function improvisedEffectText({ ip, ap }: { ip: number; ap: number }, countsIp: boolean): string {
-    const parts = [
-        countsIp && ip > 0 && format('GmView.Improvised.EffectIp', { amount: ip }),
-        ap > 0 && format('GmView.Improvised.EffectAp', { amount: ap }),
-    ].filter(Boolean);
-    return parts.length ? parts.join(', ') : localize('GmView.Improvised.NoEffect');
-}
-
 /** Each improvised check with what every degree does, to show on its result button. */
 const improvisedRows = (input: GmViewInput) =>
-    improvisedModel(input).map((row) => ({
-        ...row,
-        details: Object.fromEntries(
-            degreeSchema.options.map((degree) => [
-                degree,
-                improvisedEffectText(row.effects[degree], row.objectiveName !== undefined),
-            ]),
-        ),
-    }));
+    improvisedModel(input).map((row) => ({ ...row, details: degreeDetails(row.degreeEffects) }));
 
 /** A complication as the attention partial and the complication pane draw it. */
 const complicationContext = (row: ComplicationAttention) => ({

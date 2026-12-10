@@ -4,7 +4,15 @@ import type { GmViewInput } from './input';
 import { type OptionRow, optionRows } from './options';
 import { type ShowControl, showControl } from './show';
 import { nameLookup } from './names';
-import { type ResultLine, authoredResults, automaticTip, resultTips, withAutomaticTip } from './results';
+import {
+    type DegreeEffect,
+    type ResultLine,
+    authoredResults,
+    automaticTip,
+    degreeEffects,
+    resultTips,
+    withAutomaticTip,
+} from './results';
 import type { Degree } from '../../../rules/schema/common';
 
 export interface OpportunityRow {
@@ -26,9 +34,14 @@ export interface OpportunityRow {
     /** Its authored results, for the GM to read before pressing one, and what each degree button applies. */
     authored: ResultLine[];
     tips: Partial<Record<Degree, ResultLine>>;
+    /** What each degree button says it does: an opportunity has no core result, so only the authored effects. */
+    degreeEffects: Record<Degree, DegreeEffect>;
     /** The automatic result, for its button's tooltip. */
     automaticTip?: ResultLine;
 }
+
+/** An opportunity gives no IP and has no core result (`opportunityResult`, rules). */
+const noCoreResult = () => undefined;
 
 /** Opportunities in the design's order, with whether each can be used now and why not. */
 export function opportunitiesModel(input: GmViewInput): OpportunityRow[] {
@@ -36,6 +49,7 @@ export function opportunitiesModel(input: GmViewInput): OpportunityRow[] {
     const name = nameLookup(input);
     return design.opportunities.map((opportunity) => {
         const { available, unavailable, timesUsed, options } = state.opportunities[opportunity.id];
+        const tips = resultTips(opportunity, name);
         return {
             id: opportunity.id,
             name: opportunity.name,
@@ -50,7 +64,8 @@ export function opportunitiesModel(input: GmViewInput): OpportunityRow[] {
             automatic: opportunity.options.length === 0,
             show: showControl(input, { kind: 'opportunity', id: opportunity.id }),
             authored: authoredResults(opportunity, name),
-            tips: resultTips(opportunity, name),
+            tips,
+            degreeEffects: degreeEffects(noCoreResult, tips),
             ...withAutomaticTip(automaticTip(opportunity, name)),
         };
     });

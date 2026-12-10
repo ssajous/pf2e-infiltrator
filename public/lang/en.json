@@ -332,9 +332,6 @@
                 "FormHint": "Defaults are the core obstacle results. IP goes only to an objective that counts IP.",
                 "NeedsName": "An improvised check needs a name.",
                 "Tally": "{successes} success, {failures} failure",
-                "EffectIp": "+{amount} IP",
-                "EffectAp": "+{amount} AP",
-                "NoEffect": "no change",
                 "None": "No improvised checks yet.",
                 "EditButton": "Edit",
                 "RemoveButton": "Remove",
@@ -451,6 +448,11 @@
                 "Players": "Players:",
                 "Effects": "Effects:",
                 "Applied": "What this result says"
+            },
+            "DegreeEffect": {
+                "ip": "+{amount} IP",
+                "ap": "+{amount} AP",
+                "authored": "effects"
             },
             "RoundLength": "{length} each",
             "Layout": {

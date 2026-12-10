@@ -38,9 +38,9 @@
                 <span class="gm-label">{{localize "PF2EInfiltrator.GmView.OfRollers" rollers=group.rollers}}</span>
                 <button type="button" data-action="resolveGroup" data-complication="{{id}}" data-rollers="{{group.rollers}}" {{#unless group.rollers}}disabled{{/unless}}>{{localize "PF2EInfiltrator.GmView.Resolve"}}</button>
             {{else if takesResults}}
-                {{> "modules/pf2e-infiltrator/templates/gm-view/degrees.hbs" action="complicationResult" idKey="complication" id=id pc=pc tips=tips}}
+                {{> "modules/pf2e-infiltrator/templates/gm-view/degrees.hbs" action="complicationResult" idKey="complication" id=id pc=pc tips=tips details=details}}
             {{else}}
-                {{> "modules/pf2e-infiltrator/templates/gm-view/degrees.hbs" action="resolveComplication" idKey="complication" id=id pc=pc disabled=needsPc needsPc=needsPc rollers=rollers tips=tips}}
+                {{> "modules/pf2e-infiltrator/templates/gm-view/degrees.hbs" action="resolveComplication" idKey="complication" id=id pc=pc disabled=needsPc needsPc=needsPc rollers=rollers tips=tips details=details}}
             {{/if}}
         </div>
         {{> "modules/pf2e-infiltrator/templates/gm-view/results.hbs"}}

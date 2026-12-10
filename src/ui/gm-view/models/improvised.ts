@@ -1,9 +1,10 @@
 import { isSuccess } from '../../../rules/core-results';
-import { degreeSchema } from '../../../rules/schema/common';
+import { type Degree, degreeSchema } from '../../../rules/schema/common';
 import type { Design } from '../../../rules/schema/design';
 import type { ImprovisedEffects } from '../../../rules/schema/improvised';
 import type { Fields } from '../../../rules/events';
 import { type GmViewInput, type PcChip, pickedMember } from './input';
+import type { DegreeEffect } from './results';
 
 export interface ImprovisedRow {
     id: string;
@@ -11,9 +12,19 @@ export interface ImprovisedRow {
     /** What it counts toward; absent for a tally only. */
     objectiveName?: string;
     tally: { successes: number; failures: number };
-    effects: ImprovisedEffects;
+    /** What each degree button says it does: what the GM set, IP only toward an objective, and no authored effects. */
+    degreeEffects: Record<Degree, DegreeEffect>;
     pcs: PcChip[];
 }
+
+/** IP counts only toward an objective the design still has: a tally only, or a lost objective, earns none. */
+const improvisedDegreeEffects = (effects: ImprovisedEffects, countsIp: boolean): Record<Degree, DegreeEffect> =>
+    Object.fromEntries(
+        degreeSchema.options.map((degree) => {
+            const { ip, ap } = effects[degree];
+            return [degree, { ip: countsIp ? ip : 0, ap, authored: false }];
+        }),
+    ) as Record<Degree, DegreeEffect>;
 
 /** The objectives an improvised check can count toward: those whose completion counts IP. */
 export const ipTargetObjectives = (design: Design) =>
@@ -32,7 +43,7 @@ export function improvisedModel(input: GmViewInput): ImprovisedRow[] {
                 name,
                 ...(objectiveName && { objectiveName }),
                 tally: { successes, failures: degreeSchema.options.reduce((sum, d) => sum + tally[d], 0) - successes },
-                effects,
+                degreeEffects: improvisedDegreeEffects(effects, objectiveName !== undefined),
                 pcs: input.members.map((member) => ({
                     id: member.id,
                     name: member.name,

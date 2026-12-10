@@ -5,7 +5,16 @@ import type { Obstacle } from '../../../rules/schema/obstacles';
 import { type GmViewInput, type PcChip, namedOptionOf, pickedMember } from './input';
 import { type Worded, worded } from './details';
 import { type NameOf, nameLookup } from './names';
-import { type ResultLine, authoredResults, automaticTip, resultTips, withAutomaticTip } from './results';
+import { CORE_RESULTS } from '../../../rules/core-results';
+import {
+    type DegreeEffect,
+    type ResultLine,
+    authoredResults,
+    automaticTip,
+    degreeEffects,
+    resultTips,
+    withAutomaticTip,
+} from './results';
 import type { Degree } from '../../../rules/schema/common';
 import { type OptionRow, optionRows } from './options';
 import { type ShowControl, showControl } from './show';
@@ -33,6 +42,8 @@ export interface ObstacleRow {
     /** The results its author wrote beyond the core result, and what each degree button applies with them. */
     authored: ResultLine[];
     tips: Partial<Record<Degree, ResultLine>>;
+    /** What each degree button says it does: the core result, and the authored effects. */
+    degreeEffects: Record<Degree, DegreeEffect>;
     /** The automatic result, for its button's tooltip. */
     automaticTip?: ResultLine;
     status: 'locked' | 'open' | 'overcome' | 'closed';
@@ -155,6 +166,7 @@ function obstacleRow(input: GmViewInput, obstacle: Obstacle, name: NameOf, block
     const pcs = obstaclePcs(input, obstacle, blocking);
     const lock = lockOf(input, obstacle, name);
     const named = namedOptionOf(obstacle.options, input.namedOptions, obstacle.id);
+    const tips = resultTips(obstacle, name);
     return {
         id: obstacle.id,
         name: obstacle.name,
@@ -185,7 +197,8 @@ function obstacleRow(input: GmViewInput, obstacle: Obstacle, name: NameOf, block
         gates: flagsRead(input, [obstacle.requirements.condition, obstacle.closedWhen, obstacle.autoComplete?.when]),
         edgePoints: edgePointNames(input, state.usableEdgePoints),
         authored: authoredResults(obstacle, name),
-        tips: resultTips(obstacle, name),
+        tips,
+        degreeEffects: degreeEffects((degree) => CORE_RESULTS[degree], tips),
         ...withAutomaticTip(automaticTip(obstacle, name)),
     };
 }
