@@ -8,9 +8,10 @@ import type { EventStamp, LogEvent } from '../rules/schema/events';
 import type { Log, Run } from '../rules/schema/run';
 import { RunPageModel } from './data-models';
 import { type DesignProblem, readDesign } from './design';
-import { localize } from './i18n';
 import { PAGE_TYPES } from './page-types';
 import { type PartyReading, partyActorFor, readParty } from './party';
+import { mayWrite } from './permissions';
+import { keyedQueue } from './write-queue';
 
 type JournalEntry = foundry.documents.JournalEntry;
 type JournalEntryPage = foundry.documents.JournalEntryPage;
@@ -68,24 +69,22 @@ export function stampFor(log: Log): EventStamp {
     return { id: foundry.utils.randomID(), seq: nextSequence(log), time: Date.now(), user: game.user.id };
 }
 
-/** Only GM users write a run (spec section 5). Players never update a document. */
-function mayWrite(): boolean {
-    if (game.user.isGM) return true;
-    ui.notifications.warn(localize('Errors.GmOnly'));
-    return false;
-}
+/** Writes to one run page happen one at a time, so each stamp reads the log the write before it left. */
+const writes = keyedQueue();
 
 /** Appends one event to the run's log, in one update of one key. */
 export async function appendEvent(runPage: JournalEntryPage, build: (stamp: EventStamp) => LogEvent): Promise<void> {
     if (!mayWrite()) return;
-    const stored = storedRun(runPage);
-    if (!stored.ok) return;
-    const event = build(stampFor(stored.run.log));
-    await runPage.update({ [`system.log.${event.id}`]: event });
+    await writes(runPage.uuid, async () => {
+        const stored = storedRun(runPage);
+        if (!stored.ok) return;
+        const event = build(stampFor(stored.run.log));
+        await runPage.update({ [`system.log.${event.id}`]: event });
+    });
 }
 
 /** Undoes an event, or takes the undo back. The event stays in the log either way. */
 export async function setUndone(runPage: JournalEntryPage, eventId: string, undone: boolean): Promise<void> {
     if (!mayWrite()) return;
-    await runPage.update({ [`system.log.${eventId}.undone`]: undone });
+    await writes(runPage.uuid, () => runPage.update({ [`system.log.${eventId}.undone`]: undone }));
 }
