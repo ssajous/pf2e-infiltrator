@@ -55,6 +55,16 @@ describe('what holds when a run opens', () => {
         expect(state.opening).toHaveLength(5);
     });
 
+    it('gives an Edge Point granted at the opening an id with no event in front, and no granting event', () => {
+        const gift = { kind: 'grantEdgePoint' as const, edgePoint: { name: 'Rope' } };
+        const gate = { ...design.obstacles[0], autoComplete: { ...design.obstacles[0].autoComplete, effects: [gift] } };
+        const state = play({ ...design, obstacles: [gate] }, []);
+        expect(state.edgePoints).toEqual([
+            { id: '-1', edgePoint: { name: 'Rope', playerText: '', gmTruth: '', kind: 'good' } },
+        ]);
+        expect(state.opening).toContainEqual({ kind: 'edgePointGranted', edgePoint: '-1' });
+    });
+
     it('notes only the first threshold for a design that asks nothing more of its opening', () => {
         expect(play({ awareness: design.awareness }, []).opening).toEqual([
             { kind: 'thresholdReached', threshold: 'calm-0' },
