@@ -16,7 +16,7 @@ describe('logModel', () => {
         ]);
         expect(entries[1].event).toEqual({
             kind: 'result',
-            details: { target: 'The Night Clerks', degree: 'failure', pc: 'PC 1', source: 'button' },
+            details: { target: 'The Night Clerks', degree: 'failure', pc: 'PC 1' },
         });
         expect(entries[1].changes).toEqual([{ kind: 'ap', details: { pool: 'visible', amount: 1 } }]);
         expect(entries[0].changes).toEqual([
