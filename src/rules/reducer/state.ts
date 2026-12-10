@@ -241,8 +241,8 @@ export interface LogEntry {
     /** Empty for an undone event, an orphaned one, and one that changed nothing. */
     changes: Change[];
     /**
-     * The event points at an id the design no longer has, so it had no effect. The one exception is a start, which
-     * still starts the run without its start option.
+     * The event points at an id the design no longer has, so it had no effect, with two exceptions: a start still
+     * starts the run without its start option, and the Edge Points an event recorded as granted are still held.
      */
     missing?: ElementReference;
 }

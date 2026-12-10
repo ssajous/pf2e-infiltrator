@@ -1,4 +1,6 @@
+import { elementIds } from './elements';
 import type { Degree } from './schema/common';
+import type { Design } from './schema/design';
 import type { EdgePoint } from './schema/edge-points';
 
 type EdgePointKind = EdgePoint['kind'];
@@ -28,4 +30,35 @@ export const isPoisoned = ({ kind }: Pick<EdgePoint, 'kind'>): boolean => kind !
 export function isUsableOn({ restriction }: Pick<EdgePoint, 'restriction'>, element: string): boolean {
     const targets = restriction?.targets ?? [];
     return targets.length === 0 || targets.includes(element);
+}
+
+const FALLBACK_LIBRARY_ID = 'edge-point';
+
+/** An id in the shape design ids take, made from a name: its letters and digits in lower case, joined by hyphens. */
+function idFromName(name: string): string {
+    const words =
+        name
+            .toLowerCase()
+            .replace(/'/g, '')
+            .match(/[a-z0-9]+/g) ?? [];
+    return words.join('-') || FALLBACK_LIBRARY_ID;
+}
+
+// Every element id of a design shares one namespace, so the new entry must not take the id of any element.
+function freeId(design: Design, wanted: string): string {
+    const taken = new Set(Object.values(elementIds(design)).flat());
+    if (!taken.has(wanted)) return wanted;
+    for (let copy = 2; ; copy += 1) {
+        if (!taken.has(`${wanted}-${copy}`)) return `${wanted}-${copy}`;
+    }
+}
+
+/**
+ * The design with an Edge Point added to its library, and the id the new entry got. The design given is not
+ * changed. A design that is imported again replaces the library, so the entry lasts only if the author also adds it
+ * to the source file.
+ */
+export function saveToLibrary(design: Design, edgePoint: EdgePoint): { design: Design; id: string } {
+    const id = freeId(design, idFromName(edgePoint.name));
+    return { design: { ...design, edgeLibrary: [...design.edgeLibrary, { id, ...edgePoint }] }, id };
 }

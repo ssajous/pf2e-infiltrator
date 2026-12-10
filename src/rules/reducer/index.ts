@@ -2,6 +2,7 @@ import { inReplayOrder } from '../events';
 import type { Party } from '../party';
 import type { Design } from '../schema/design';
 import type { Log } from '../schema/run';
+import { grantRecorded } from './edge-points';
 import { withFacts } from './facts';
 import { applyEvent } from './handlers';
 import { appliesWithoutIt, missingReference } from './orphans';
@@ -25,12 +26,14 @@ export function reduce(design: Design, party: Party, log: Log): RunState {
         if (event.undone) return entry;
         const missing = missingReference(replay, event);
         if (missing) entry.missing = missing;
-        if (missing && !appliesWithoutIt(event)) return entry;
 
         replay.event = event;
         replay.changes = entry.changes;
         replay.grantsByEffect = 0;
-        applyEvent(event, replay);
+        // What the event recorded as granted is held even when the event is an orphan: a held Edge Point never
+        // vanishes with a change of the design.
+        grantRecorded(replay);
+        if (!missing || appliesWithoutIt(event)) applyEvent(event, replay);
         standing = followThrough(replay, standing);
         return entry;
     });

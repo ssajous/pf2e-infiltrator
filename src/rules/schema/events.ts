@@ -23,9 +23,15 @@ const eventStampShape = {
 /** What the Foundry layer supplies when it appends an event. */
 export type EventStamp = z.infer<z.ZodObject<typeof eventStampShape>>;
 
-/** An Edge Point as an event's effects granted it, with the library entry it was copied from. */
-const grantedEdgePointSchema = z.strictObject({ edgePoint: edgePointSchema, libraryId: idSchema.optional() });
-export type GrantedEdgePoint = z.infer<typeof grantedEdgePointSchema>;
+/** The id a run gives an Edge Point it holds. */
+const heldEdgePointSchema = z.string().min(1);
+
+/** An Edge Point as an event's effects granted it: the id it is held under, all of it, and where it was copied from. */
+const grantedEdgePointSchema = z.strictObject({
+    id: heldEdgePointSchema,
+    edgePoint: edgePointSchema,
+    libraryId: idSchema.optional(),
+});
 
 // The round an event happened in is not stored: the reducer derives it from the End round events before it.
 const sharedShape = {
@@ -33,9 +39,9 @@ const sharedShape = {
     /** An undone event stays in the log and has no effect. */
     undone: z.boolean().default(false),
     /**
-     * The Edge Points the effects of this event granted, recorded when the event was built. A held Edge Point must
-     * never change or vanish when the design is imported again, so replay grants these and not what the design's
-     * effects say now. Left out, the event grants what the design's effects say.
+     * The Edge Points the effects of this event granted, recorded when the event was built (`withGrantSnapshot`). A
+     * held Edge Point must never change or vanish when the design is imported again, so replay grants exactly these
+     * and not what the design's effects say now. Left out, the event grants what the design's effects say.
      */
     granted: z.array(grantedEdgePointSchema).optional(),
 };
@@ -47,9 +53,6 @@ export type Phase = z.infer<typeof phaseSchema>;
 const rollShape = { option: idSchema.optional(), pc: foundryIdSchema.optional() };
 
 const marked = z.boolean().default(true);
-
-/** The id a run gives an Edge Point it holds. */
-const heldEdgePointSchema = z.string().min(1);
 
 const eventKinds = {
     /** The infiltration begins, with the start option the GM chose if the design offers any. */

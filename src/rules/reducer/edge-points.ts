@@ -43,8 +43,19 @@ function nextEffectGrantId(replay: Replay): string {
     return `${replay.event?.id ?? ''}-${replay.grantsByEffect}`;
 }
 
+/**
+ * Grants what an event recorded that its effects granted, under the ids it recorded. With a record, the event's
+ * grant effects are passed over: the record is what was granted, whatever the design says now.
+ */
+export function grantRecorded(replay: Replay, holder?: string): void {
+    for (const { id, edgePoint, libraryId } of replay.event?.granted ?? []) {
+        hold(replay, { id, edgePoint, libraryId, holder });
+    }
+}
+
 /** Grants the Edge Point an effect names: one written in place, or a copy of a library entry the design still has. */
 export function grantByEffect(replay: Replay, source: string | EdgePoint, holder?: string): void {
+    if (replay.event?.granted !== undefined) return;
     if (typeof source !== 'string') return hold(replay, { id: nextEffectGrantId(replay), edgePoint: source, holder });
     const entry = replay.design.edgeLibrary.find(({ id }) => id === source);
     if (!entry) return;
