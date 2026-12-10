@@ -27,6 +27,8 @@ export interface ComplicationAttention {
     options: OptionRow[];
     /** It has no check: resolving it applies its automatic result. */
     automatic: boolean;
+    /** The event it waits on, '' for the opening of the run: its Dismiss names it (`actions/seen.ts`). */
+    triggeredBy: string;
     /** For a complication with IP, worked on like an obstacle through results. */
     ip?: { earned: number; need: number };
     /** The names of the unspent Edge Points meant for a check on it. */
@@ -38,6 +40,9 @@ export interface ComplicationAttention {
 export interface TimerAttention {
     kind: 'timer';
     id: string;
+    /** What its Apply and Dismiss name (`actions/seen.ts`): its status and the event that started it, '' for none. */
+    status: 'fired';
+    startedBy: string;
     name: string;
     gmText: string;
     /** What Apply does. */
@@ -90,6 +95,7 @@ function complicationRow(input: GmViewInput, complication: Complication): Compli
         options: optionRows(complication.options, state.options),
         edgePoints: edgePointNames(input, state.usableEdgePoints),
         automatic: complication.options.length === 0,
+        triggeredBy: state.active ? (state.triggeredBy ?? '') : '',
         ...(state.ip !== undefined && state.need !== undefined && { ip: { earned: state.ip, need: state.need } }),
         ...(isGroupScored(rollers) && {
             group: {
@@ -103,10 +109,13 @@ function complicationRow(input: GmViewInput, complication: Complication): Compli
 
 function timerRow(input: GmViewInput, timer: string, effects: Effect[], name: NameOf): TimerAttention | undefined {
     const design = input.design.timers.find(({ id }) => id === timer);
-    if (!design) return undefined;
+    const entry = input.state.timers[timer];
+    if (!design || entry?.status !== 'fired') return undefined;
     return {
         kind: 'timer',
         id: timer,
+        status: entry.status,
+        startedBy: entry.startedBy ?? '',
         name: design.name,
         gmText: design.gmText,
         effects: effects.map((effect) => worded(effect, name)),
@@ -157,12 +166,16 @@ export interface ActiveTimer {
     id: string;
     name: string;
     roundsLeft: number;
+    /** The event that started it, '' for the opening of the run: its Cancel names it (`actions/seen.ts`). */
+    startedBy: string;
 }
 
 /** Timers that are counting down. */
 export function activeTimers({ design, state }: GmViewInput): ActiveTimer[] {
     return design.timers.flatMap(({ id, name }) => {
         const timer = state.timers[id];
-        return timer.status === 'running' ? [{ id, name, roundsLeft: timer.roundsLeft }] : [];
+        return timer.status === 'running'
+            ? [{ id, name, roundsLeft: timer.roundsLeft, startedBy: timer.startedBy ?? '' }]
+            : [];
     });
 }

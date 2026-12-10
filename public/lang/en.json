@@ -396,7 +396,8 @@
                 "log": "Log"
             },
             "CancelTimer": "Cancel",
-            "CancelTimerHint": "Stop this timer before it fires"
+            "CancelTimerHint": "Stop this timer before it fires",
+            "StaleControl": "That control was out of date, so nothing was done. The view has been drawn again: try once more."
         },
         "Card": {
             "Roll": "Roll",

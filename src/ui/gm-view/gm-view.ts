@@ -5,7 +5,6 @@ import { format, localize } from '../../foundry/i18n';
 import { partyActorFor, readParty } from '../../foundry/party';
 import { type RunView, appendEvent, currentState, runPageOf } from '../../foundry/run-store';
 import type { PartyMember } from '../../rules/party';
-import type { RunState } from '../../rules/reducer/state';
 import { RunPageModel } from '../../foundry/data-models';
 import type { Design } from '../../rules/schema/design';
 import type { EventStamp, LogEvent } from '../../rules/schema/events';
@@ -129,12 +128,6 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         return windowTitle(this.runEntry?.name ?? '', format('GmView.Title', { run: '' }));
     }
 
-    /**
-     * The run's state as the view last drew it: a dismissal or an Apply names what the GM saw, not what holds by the
-     * time the click lands.
-     */
-    seen?: RunState;
-
     /** The stored run, without replaying it. */
     get run(): Run | undefined {
         const system = this.runPage?.system;
@@ -208,7 +201,6 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         const runPage = this.runPage;
         const reading = runPage && currentState(runPage);
         if (!reading?.ok) return { ...context, problem: localize('GmView.WindowUnavailable') };
-        this.seen = reading.view.state;
         return { ...context, input: this.#inputOf(reading.view) };
     }
 
