@@ -65,7 +65,7 @@ describe('checkDesign on a sound design', () => {
                     ],
                 }),
             ],
-            complications: [{ ...dog, triggers: [{ kind: 'criticalFailure', obstacle: 'gate', option: 'force' }] }],
+            complications: [{ ...dog, triggers: [{ kind: 'criticalFailure', obstacle: 'gate' }] }],
             timers: [{ id: 'bell', name: 'Bell', rounds: 2, startsWhen: { threshold: 'roused-1' } }],
             edgeLibrary: [
                 { id: 'seal', name: 'Seal', restriction: { text: 'Paperwork only', targets: ['gate', 'dog'] } },
@@ -568,7 +568,6 @@ describe('checkDesign on ids', () => {
         expect(warnings).toEqual([
             { code: 'unknownOption', elementId: 'dog', data: { element: 'gate', option: 'nowhere' } },
             { code: 'unknownOption', elementId: 'keys', data: { element: 'gate', option: 'missing' } },
-            { code: 'dependsOnNamedOption', elementId: 'keys', data: { element: 'gate', option: 'missing' } },
         ]);
     });
 
@@ -587,7 +586,6 @@ describe('checkDesign on ids', () => {
                 elementId: 'keys',
                 data: { expected: ['obstacle', 'complication', 'opportunity', 'activity'], id: 'nowhere' },
             },
-            { code: 'dependsOnNamedOption', elementId: 'keys', data: { element: 'nowhere', option: 'a' } },
         ]);
     });
 });
@@ -738,6 +736,14 @@ describe('checkDesign on named options', () => {
             'dog',
         ],
         [
+            'a trigger on a critical failure',
+            {
+                obstacles: [gate],
+                complications: [{ ...dog, triggers: [{ kind: 'criticalFailure', obstacle: 'gate', option: 'force' }] }],
+            },
+            'dog',
+        ],
+        [
             'an opportunity requirement',
             { obstacles: [gate], opportunities: [{ ...keys, requirements: { condition: named as never } }] },
             'keys',
@@ -752,7 +758,7 @@ describe('checkDesign on named options', () => {
             },
             'bribe',
         ],
-    ])('warns when %s waits for a success on a named option', (_label, parts, elementId) => {
+    ])('warns when %s depends on a result that named an option', (_label, parts, elementId) => {
         expect(warningsOf(parts)).toEqual([
             { code: 'dependsOnNamedOption', elementId, data: { element: 'gate', option: 'force' } },
         ]);
@@ -767,6 +773,11 @@ describe('checkDesign on named options', () => {
             { code: 'dependsOnNamedOption', elementId: 'wall', data: { element: 'gate', option: 'force' } },
             { code: 'dependsOnNamedOption', elementId: 'wall', data: { element: 'gate', option: 'pick' } },
         ]);
+    });
+
+    it('accepts a trigger on a critical failure on the obstacle, whichever option was rolled', () => {
+        const triggers = [{ kind: 'criticalFailure' as const, obstacle: 'gate' }];
+        expect(warningsOf({ obstacles: [gate], complications: [{ ...dog, triggers }] })).toEqual([]);
     });
 
     it('accepts a condition that waits for a success on the obstacle, which is always known', () => {

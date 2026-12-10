@@ -1,3 +1,4 @@
+import { CHECKED_KINDS, type ElementReference, isDefined } from '../elements';
 import type { Design } from '../schema/design';
 import { pointers } from './pointers';
 import { type DesignWarning, warning } from './warnings';
@@ -30,14 +31,24 @@ export function resolutionWarnings(design: Design): DesignWarning[] {
 }
 
 /**
- * A plain result button records a success on the obstacle, not on an option, so a condition that waits for a success
- * on a named option may never see it, wherever in the design the condition sits. One warning for each named option an
- * element waits for.
+ * A plain result button records a result on the obstacle, not on an option. So a condition that waits for a success
+ * on a named option, or a trigger that waits for a critical failure on one, may never see it, wherever in the design
+ * it sits. One warning for each named option an element depends on. An option the design lacks is left to the
+ * warning about the missing reference.
  */
 export function dependsOnNamedOptionWarnings(design: Design): DesignWarning[] {
-    return pointers(design).flatMap(({ from, conditions }) => {
-        const named = conditions.filter((condition) => condition.kind === 'successOnOption');
-        const once = new Map(named.map(({ element, option }) => [`${element}:${option}`, { element, option }]));
+    return pointers(design).flatMap(({ from, targets, conditions }) => {
+        const named: ElementReference[] = [
+            ...targets.filter(({ option }) => option !== undefined),
+            ...conditions
+                .filter((condition) => condition.kind === 'successOnOption')
+                .map(({ element, option }) => ({ expected: CHECKED_KINDS, id: element, option })),
+        ];
+        const once = new Map(
+            named
+                .filter((reference) => isDefined(design, reference))
+                .map(({ id, option = '' }) => [`${id}:${option}`, { element: id, option }]),
+        );
         return [...once.values()].map((dependency) => warning('dependsOnNamedOption', from, dependency));
     });
 }
