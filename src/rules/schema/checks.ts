@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEFINITIONS } from './definitions';
 import { DC_ADJUSTMENTS, type DcAdjustment } from '../dc-table';
 import { kindUnion } from '../kinds';
 import {
@@ -11,6 +12,7 @@ import {
     textSchema,
 } from './common';
 import { conditionSchema } from './conditions';
+import { fieldMeta } from './field-meta';
 import { effectsSchema } from './effects';
 
 // Slugs as pf2e 8.7.0 spells them: CORE_SKILL_SLUGS and SAVE_TYPES in src/module/actor/values.ts.
@@ -46,7 +48,10 @@ const rollKinds = {
     /** A Strike. The option's DC is the Armor Class. */
     strike: {},
 };
-const rollSchema = kindUnion(rollKinds);
+// What the module already calls the rolls that are not a pf2e skill or save, on the cards.
+const rollSchema = kindUnion(rollKinds, {
+    choiceWords: { perception: 'Roll.Perception', flat: 'Roll.Flat', strike: 'Roll.Strike' },
+});
 
 export const DC_ADJUSTMENT_NAMES = Object.keys(DC_ADJUSTMENTS) as [DcAdjustment, ...DcAdjustment[]];
 
@@ -55,7 +60,7 @@ const dcKinds = {
     /** The level-based DC for the party's level, with a named adjustment. */
     level: { adjustment: z.enum(DC_ADJUSTMENT_NAMES).default('standard') },
 };
-const dcSchema = kindUnion(dcKinds).meta({ id: 'Dc' });
+export const dcSchema = kindUnion(dcKinds).meta({ id: DEFINITIONS.dc });
 export type Dc = z.infer<typeof dcSchema>;
 
 const DIFFICULTY_TAGS = ['easier', 'harder', 'none'] as const;
@@ -69,7 +74,12 @@ export const checkOptionSchema = z
         dc: dcSchema.prefault({ kind: 'level' }),
         approach: textSchema,
         /** `auto` compares the DC with the party's level-based DC. */
-        difficulty: z.enum([...DIFFICULTY_TAGS, 'auto']).default('auto'),
+        difficulty: z
+            .enum([...DIFFICULTY_TAGS, 'auto'])
+            .register(fieldMeta, {
+                choiceWords: { easier: 'Card.Difficulty.easier', harder: 'Card.Difficulty.harder' },
+            })
+            .default('auto'),
         /** Ask `rollsSecret` whether the check is rolled in secret: an activity's trait can also make it so. */
         secret: z.boolean().default(false),
         onSuccess: effectsSchema,
@@ -77,12 +87,12 @@ export const checkOptionSchema = z
         dcOverrides: z.array(z.strictObject({ when: conditionSchema, dc: dcSchema })).default([]),
         closedWhen: conditionSchema.optional(),
     })
-    .meta({ id: 'CheckOption' });
+    .meta({ id: DEFINITIONS.checkOption });
 export type CheckOption = z.infer<typeof checkOptionSchema>;
 
 const resultShape = { gmText: longTextSchema, playerText: longTextSchema, effects: effectsSchema };
 
-const resultSchema = z.strictObject(resultShape).meta({ id: 'Result' });
+const resultSchema = z.strictObject(resultShape).meta({ id: DEFINITIONS.result });
 export type Result = z.infer<typeof resultSchema>;
 
 /**
