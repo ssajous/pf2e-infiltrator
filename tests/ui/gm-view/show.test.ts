@@ -3,7 +3,7 @@ import { attentionModel } from '../../../src/ui/gm-view/models/attention';
 import { objectivesModel } from '../../../src/ui/gm-view/models/objectives';
 import { opportunitiesModel } from '../../../src/ui/gm-view/models/opportunities';
 import { preparationModel } from '../../../src/ui/gm-view/models/preparation';
-import { showControl } from '../../../src/ui/gm-view/models/show';
+import { showControl, shownCardsModel } from '../../../src/ui/gm-view/models/show';
 import { adjustAp, start } from '../../rules/reducer/helpers';
 import { inputOf, run } from './helpers';
 
@@ -51,5 +51,26 @@ describe('showControl', () => {
         expect(porter?.kind === 'complication' && porter.show.key).toBe('complication:curious-porter');
         const { cards } = preparationModel(input);
         expect([cards.preparation.key, cards.howItWorks.key]).toEqual(['preparation:', 'howItWorks:']);
+    });
+});
+
+describe('shownCardsModel', () => {
+    it('lists every shown card by name and whom it is shown to, whatever its element is doing', () => {
+        const input = inputOf(run(start('quiet-night')), {
+            shown: [
+                { subject: { kind: 'complication', id: 'curious-porter' }, to: ['user2'] },
+                { subject: { kind: 'howItWorks' }, to: 'everyone' },
+            ],
+        });
+        expect(shownCardsModel(input)).toEqual([
+            {
+                kind: 'complication',
+                id: 'curious-porter',
+                name: 'A Curious Porter',
+                everyone: false,
+                names: 'Player Two',
+            },
+            { kind: 'howItWorks', everyone: true, names: '' },
+        ]);
     });
 });

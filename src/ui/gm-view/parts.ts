@@ -15,6 +15,7 @@ import type { OptionRow } from './models/options';
 import { edgePointsModel, libraryModel } from './models/edge-points';
 import { hasActedModel } from './models/party';
 import { preparationModel } from './models/preparation';
+import { shownCardsModel } from './models/show';
 import { stripModel } from './models/strip';
 import { logLine, word, wordAll } from './wording';
 
@@ -42,7 +43,7 @@ async function stripContext(input: GmViewInput): Promise<ApplicationRenderContex
         label: localize(`GmView.Pool.${pool}`),
         value: strip.ap[pool],
     }));
-    return { strip, pools };
+    return { strip, pools, shownCards: shownCardsModel(input) };
 }
 
 async function leftContext(input: GmViewInput): Promise<ApplicationRenderContext> {
@@ -101,7 +102,7 @@ async function preparationContext(input: GmViewInput): Promise<ApplicationRender
             options: withRolled(activity.options),
         })),
     );
-    return { preparation: { ...preparation, activities }, degrees: degrees() };
+    return { preparation: { ...preparation, activities }, degrees: degrees(), shownCards: shownCardsModel(input) };
 }
 
 export const PART_CONTEXTS = {

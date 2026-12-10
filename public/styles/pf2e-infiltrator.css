@@ -495,3 +495,17 @@
 .pf2e-infiltrator-card .card-route {
     margin-top: 0.6rem;
 }
+
+/* What the players see now: each shown card with a small Hide button inside its tag. */
+.pf2e-infiltrator .gm-shown-cards .gm-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.pf2e-infiltrator .gm-shown-cards button.gm-inline {
+    flex: none;
+    width: auto;
+    padding: 0 0.25rem;
+    line-height: 1.2;
+}

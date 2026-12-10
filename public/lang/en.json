@@ -370,7 +370,9 @@
             "ShownToEveryone": "Shown to everyone",
             "ShownTo": "Shown to {players}",
             "ShowTo": "Show to",
-            "Everyone": "Everyone"
+            "Everyone": "Everyone",
+            "PlayersSee": "Players see:",
+            "NothingShown": "No cards shown"
         },
         "Card": {
             "Roll": "Roll",
