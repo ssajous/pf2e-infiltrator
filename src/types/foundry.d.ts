@@ -205,6 +205,8 @@ declare namespace foundry {
         class Collection<Value> extends Map<string, Value> {
             find(predicate: (value: Value) => boolean): Value | undefined;
             filter(predicate: (value: Value) => boolean): Value[];
+            /** `common/utils/collection.mjs:152`. */
+            map<Mapped>(transformer: (value: Value) => Mapped): Mapped[];
         }
         /** `common/utils/helpers.mjs`: a random 16-character alphanumeric id. */
         function randomID(length?: number): string;
