@@ -1,0 +1,34 @@
+<li class="editor-nav-item{{#if selected}} is-selected{{/if}}{{#if warned}} is-warned{{/if}}">
+    <button type="button" class="editor-link" id="{{domId}}-select" data-action="pf2eInfiltratorEditorSelect"
+            data-path="{{path}}">
+        {{#if warned}}<i class="fa-solid fa-triangle-exclamation" inert></i>{{/if}}
+        {{title}}
+    </button>
+    <span class="editor-controls">
+        {{#if movable}}
+            <button type="button" class="icon fa-solid fa-arrow-up" id="{{domId}}-up" {{disabled first}}
+                    data-action="pf2eInfiltratorEditorMove" data-path="{{path}}" data-seen-at="{{list}}"
+                    data-to="{{upTo}}" data-tooltip="PF2EInfiltrator.Editor.Ui.MoveUp"
+                    aria-label="{{localize "PF2EInfiltrator.Editor.Ui.MoveUp"}}"></button>
+            <button type="button" class="icon fa-solid fa-arrow-down" id="{{domId}}-down" {{disabled last}}
+                    data-action="pf2eInfiltratorEditorMove" data-path="{{path}}" data-seen-at="{{list}}"
+                    data-to="{{downTo}}" data-tooltip="PF2EInfiltrator.Editor.Ui.MoveDown"
+                    aria-label="{{localize "PF2EInfiltrator.Editor.Ui.MoveDown"}}"></button>
+        {{/if}}
+        <button type="button" class="icon fa-solid fa-clone" id="{{domId}}-duplicate"
+                data-action="pf2eInfiltratorEditorDuplicate" data-path="{{path}}" data-seen-at="{{path}}"
+                data-follow="true" data-tooltip="PF2EInfiltrator.Editor.Ui.Duplicate"
+                aria-label="{{localize "PF2EInfiltrator.Editor.Ui.Duplicate"}}"></button>
+        <button type="button" class="icon fa-solid fa-trash" id="{{domId}}-delete"
+                data-action="pf2eInfiltratorEditorRemove" data-path="{{path}}" data-seen-at="{{path}}"
+                data-keyed="true" data-tooltip="PF2EInfiltrator.Editor.Ui.Delete"
+                aria-label="{{localize "PF2EInfiltrator.Editor.Ui.Delete"}}"></button>
+    </span>
+    {{#if grouped.length}}
+        <ol class="editor-nav-grouped">
+            {{#each grouped}}
+                {{> "modules/pf2e-infiltrator/templates/editor/nav-item.hbs" movable=false}}
+            {{/each}}
+        </ol>
+    {{/if}}
+</li>

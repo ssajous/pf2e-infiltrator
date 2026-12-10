@@ -1,0 +1,14 @@
+{{#if authored.length}}
+    <details class="gm-authored">
+        <summary>{{localize "PF2EInfiltrator.GmView.Results.Summary"}}</summary>
+        <ul>
+            {{#each authored}}
+                <li>
+                    <strong>{{label}}</strong>{{#if gmText}}: {{gmText}}{{/if}}
+                    {{#if playerText}}<br><span class="gm-label">{{localize "PF2EInfiltrator.GmView.Results.Players"}}</span> {{playerText}}{{/if}}
+                    {{#if effectsText}}<br><span class="gm-label">{{localize "PF2EInfiltrator.GmView.Results.Effects"}}</span> {{effectsText}}{{/if}}
+                </li>
+            {{/each}}
+        </ul>
+    </details>
+{{/if}}

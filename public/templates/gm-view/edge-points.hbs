@@ -1,0 +1,58 @@
+<section class="gm-panel gm-edge-points">
+    <h3><i class="fa-solid fa-ticket"></i> {{localize "PF2EInfiltrator.GmView.EdgePoints.Title"}}</h3>
+    <div class="gm-row">
+        <button type="button" data-action="newEdgePoint" data-poisoned="false"><i class="fa-solid fa-plus"></i> {{localize "PF2EInfiltrator.GmView.EdgePoints.NewGood"}}</button>
+        <button type="button" data-action="newEdgePoint" data-poisoned="true"><i class="fa-solid fa-skull"></i> {{localize "PF2EInfiltrator.GmView.EdgePoints.NewPoisoned"}}</button>
+    </div>
+    {{#each edgePoints}}
+        <div class="gm-edge-point kind-{{kind}} {{ifThen spent "is-spent" ""}}">
+            <div class="gm-row">
+                <span class="gm-name">{{name}}</span>
+                <span class="gm-tag {{ifThen poisoned "is-poisoned" "is-good"}}">{{#if poisoned}}<i class="fa-solid fa-skull"></i> {{else}}<i class="fa-solid fa-check"></i> {{/if}}{{localize (concat "PF2EInfiltrator.GmView.EdgePoints.Kind." kind)}}</span>
+                {{#if spent}}<span class="gm-tag"><i class="fa-solid fa-ban"></i> {{localize "PF2EInfiltrator.GmView.EdgePoints.Spent"}}</span>{{/if}}
+                {{#if revealedTo.everyone}}<span class="gm-tag"><i class="fa-solid fa-eye"></i> {{localize "PF2EInfiltrator.GmView.EdgePoints.RevealedTo.everyone"}}</span>{{/if}}
+                {{#if revealedTo.pcs}}<span class="gm-tag"><i class="fa-solid fa-eye"></i> {{localize "PF2EInfiltrator.GmView.EdgePoints.RevealedTo.pcs" pcs=revealedTo.pcs}}</span>{{/if}}
+            </div>
+            {{#if playerText}}<p>{{playerText}}</p>{{/if}}
+            {{#if restriction}}<p class="gm-label"><i class="fa-solid fa-filter"></i> {{restriction}}</p>{{/if}}
+            <p class="gm-gm-text">{{gmTruth}}{{#if leaks}} {{localize (concat "PF2EInfiltrator.GmView.EdgePoints.Leaks." leaks.when) amount=leaks.amount}}{{/if}}</p>
+            {{#if usableOn.length}}<p class="gm-label">{{localize "PF2EInfiltrator.GmView.EdgePoints.UsableOn"}} {{#each usableOn}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</p>{{/if}}
+            <div class="gm-row">
+                <span class="gm-label">{{localize "PF2EInfiltrator.GmView.EdgePoints.Holder"}}</span>
+                <select data-choice="holder" data-key="{{id}}" aria-label="{{localize "PF2EInfiltrator.GmView.EdgePoints.Holder"}}">
+                    <option value="">{{localize "PF2EInfiltrator.GmView.EdgePoints.Party"}}</option>
+                    {{#each holders}}<option value="{{id}}" {{#if picked}}selected{{/if}}>{{name}}</option>{{/each}}
+                </select>
+                {{#unless spent}}<button type="button" data-action="spendEdgePoint" data-edge-point="{{id}}">{{localize "PF2EInfiltrator.GmView.EdgePoints.Spend"}}</button>{{/unless}}
+                <button type="button" data-action="revealEdgePoint" data-edge-point="{{id}}" data-to="everyone">{{localize "PF2EInfiltrator.GmView.EdgePoints.RevealEveryone"}}</button>
+                <button type="button" data-action="revealEdgePoint" data-edge-point="{{id}}" data-to="holder" {{#unless holder}}disabled title="{{localize "PF2EInfiltrator.GmView.EdgePoints.NoHolder"}}"{{/unless}}>{{localize "PF2EInfiltrator.GmView.EdgePoints.RevealHolder"}}</button>
+            </div>
+            {{#if followUp}}
+                <div class="gm-row gm-follow-up">
+                    <span class="gm-label">{{localize "PF2EInfiltrator.GmView.EdgePoints.FollowUp" degree=(localize (concat "PF2EInfiltrator.Degree." followUp.degree))}}</span>
+                    <select data-choice="followUp" data-key="{{id}}" aria-label="{{localize "PF2EInfiltrator.GmView.EdgePoints.PickTarget"}}">
+                        {{#unless followUp.selectedKey}}<option value="" selected disabled>{{localize "PF2EInfiltrator.GmView.EdgePoints.PickTarget"}}</option>{{/unless}}
+                        {{#each followUp.targets}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+                    </select>
+                    <button type="button" data-action="followUpEdgePoint" data-edge-point="{{id}}" data-degree="{{followUp.degree}}" data-target="{{followUp.selectedKey}}" {{#unless followUp.selectedKey}}disabled{{/unless}}>{{localize "PF2EInfiltrator.GmView.Apply"}}</button>
+                </div>
+            {{/if}}
+        </div>
+    {{else}}
+        <p class="gm-quiet">{{localize "PF2EInfiltrator.GmView.EdgePoints.None"}}</p>
+    {{/each}}
+    <div class="gm-library">
+        <h4>{{localize "PF2EInfiltrator.GmView.EdgePoints.Library"}}</h4>
+        {{#each library}}
+            <div class="gm-row">
+                <span class="gm-name">{{name}}</span>
+                <span class="gm-tag">{{localize (concat "PF2EInfiltrator.GmView.EdgePoints.Kind." kind)}}</span>
+                <select data-choice="libraryHolder" data-key="{{id}}" aria-label="{{localize "PF2EInfiltrator.GmView.EdgePoints.Holder"}}">
+                    <option value="">{{localize "PF2EInfiltrator.GmView.EdgePoints.Party"}}</option>
+                    {{#each holders}}<option value="{{id}}" {{#if picked}}selected{{/if}}>{{name}}</option>{{/each}}
+                </select>
+                <button type="button" data-action="grantFromLibrary" data-library="{{id}}">{{localize "PF2EInfiltrator.GmView.EdgePoints.Grant"}}</button>
+            </div>
+        {{/each}}
+    </div>
+</section>

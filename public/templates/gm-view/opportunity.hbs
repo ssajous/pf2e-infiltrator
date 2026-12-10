@@ -1,0 +1,24 @@
+<div class="gm-opportunity {{ifThen available "" "is-unavailable"}}">
+    <div class="gm-row">
+        <span class="gm-name">{{name}}</span>
+        <span class="gm-tag">{{localize (concat "PF2EInfiltrator.GmView.Availability." availability)}}</span>
+        {{#if available}}
+            <span class="gm-tag is-good"><i class="fa-solid fa-check"></i> {{localize "PF2EInfiltrator.GmView.Available"}}</span>
+        {{else}}
+            <span class="gm-tag"><i class="fa-solid fa-xmark"></i> {{localize (concat "PF2EInfiltrator.GmView.Unavailable." unavailable)}}</span>
+        {{/if}}
+        <span class="gm-label">{{localize "PF2EInfiltrator.GmView.TimesUsed" count=timesUsed}}</span>
+        {{> "modules/pf2e-infiltrator/templates/gm-view/show.hbs"}}
+    </div>
+    {{#if requirementText}}<p class="gm-gm-text">{{requirementText}}</p>{{/if}}
+    {{> "modules/pf2e-infiltrator/templates/gm-view/options.hbs"}}
+    <div class="gm-row">
+        {{#if automatic}}
+            <button type="button" class="{{ifThen subdued "is-subdued" ""}}" data-action="opportunityResult" data-opportunity="{{id}}" {{#if automaticTip}}data-tooltip="{{automaticTip}}"{{/if}}>{{localize "PF2EInfiltrator.GmView.ApplyAutomatic"}}</button>
+        {{else}}
+            {{> "modules/pf2e-infiltrator/templates/gm-view/degrees.hbs" action="opportunityResult" idKey="opportunity" id=id subdued=subdued tips=tips}}
+        {{/if}}
+    </div>
+    {{> "modules/pf2e-infiltrator/templates/gm-view/results.hbs"}}
+    {{#if gmText}}<p class="gm-gm-text">{{gmText}}</p>{{/if}}
+</div>

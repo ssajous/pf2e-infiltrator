@@ -1,0 +1,30 @@
+<nav class="editor-nav" data-drawn="{{editor.drawn}}">
+    {{#if (eq editor.state "ready")}}
+        {{#each editor.navigation.parts}}
+            <section class="editor-part{{#if selected}} is-selected{{/if}}">
+                <button type="button" class="editor-link editor-part-title{{#if warned}} is-warned{{/if}}"
+                        id="{{domId}}-part" data-action="pf2eInfiltratorEditorSelect" data-path="{{path}}">
+                    {{#if warned}}<i class="fa-solid fa-triangle-exclamation" inert></i>{{/if}}
+                    {{label}}
+                </button>
+                {{#each lists}}
+                    <div class="editor-nav-list">
+                        {{#if ../headed}}<h4>{{label}}</h4>{{/if}}
+                        <ol>
+                            {{#each items}}
+                                {{> "modules/pf2e-infiltrator/templates/editor/nav-item.hbs" movable=true}}
+                            {{/each}}
+                        </ol>
+                        <div class="editor-add">
+                            <button type="button" id="{{domId}}-add"
+                                    data-action="pf2eInfiltratorEditorAdd" data-path="{{path}}" data-seen-at="{{path}}"
+                                    data-label="{{label}}" data-named="{{named}}" data-follow="true">
+                                <i class="fa-solid fa-plus" inert></i> {{label}}
+                            </button>
+                        </div>
+                    </div>
+                {{/each}}
+            </section>
+        {{/each}}
+    {{/if}}
+</nav>

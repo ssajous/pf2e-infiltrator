@@ -1,0 +1,25 @@
+<div class="journal-page-content">
+    {{#if gmOnly}}
+        <p>{{localize "PF2EInfiltrator.Editor.Ui.GmOnlyDesign"}}</p>
+    {{else if invalid}}
+        <h2>{{localize "PF2EInfiltrator.Design.Invalid"}}</h2>
+        <ul class="design-errors">
+            {{#each errors}}<li>{{this}}</li>{{/each}}
+        </ul>
+    {{else}}
+        <h2>{{title}}</h2>
+        <ul class="design-summary">
+            {{#each summary}}<li>{{label}}: {{count}}</li>{{/each}}
+        </ul>
+        <h3>{{localize "PF2EInfiltrator.Design.Warnings"}}</h3>
+        {{#if warnings.length}}
+            <ul class="design-warnings">
+                {{#each warnings}}<li>{{this}}</li>{{/each}}
+            </ul>
+        {{else}}
+            <p>{{localize "PF2EInfiltrator.Design.NoWarnings"}}</p>
+        {{/if}}
+        <button type="button" data-action="pf2eInfiltratorStartRun">{{localize "PF2EInfiltrator.Design.StartRun"}}</button>
+        <div class="pf2e-infiltrator-feasibility-mount"></div>
+    {{/if}}
+</div>

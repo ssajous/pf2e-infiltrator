@@ -1,1 +1,1107 @@
-/* Styles for the PF2e Infiltrator module go here. */
+/* Only Foundry's semantic theme variables, which switch between the light and dark themes (public/css/foundry2.css). */
+
+/* GM view: a strip across the top, and two columns that scroll on their own. Dense on purpose: the GM glances at it
+   mid-session. Colour is never the only cue: every state also has an icon or words. */
+.pf2e-infiltrator.gm-view .window-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: 0.5rem;
+    padding: 0.5rem;
+    overflow: hidden;
+    font-size: var(--font-size-13);
+}
+
+/* The tab navigation and the Preparation tab span the window; the run tab is the strip and two columns. */
+.pf2e-infiltrator.gm-view .window-content > nav.tabs {
+    grid-column: 1 / -1;
+}
+
+/* Core hides inactive tabs inside a CSS layer, which these unlayered display rules would override. */
+.pf2e-infiltrator.gm-view .tab[data-tab]:not(.active) {
+    display: none;
+}
+
+.pf2e-infiltrator .gm-preparation {
+    grid-column: 1 / -1;
+    grid-row: 2 / span 2;
+}
+
+.pf2e-infiltrator .gm-strip {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.pf2e-infiltrator .gm-column {
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-right: 0.25rem;
+}
+
+.pf2e-infiltrator .gm-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.pf2e-infiltrator .gm-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding-right: 0.5rem;
+    border-right: 1px solid var(--color-border);
+}
+
+.pf2e-infiltrator .gm-row button,
+.pf2e-infiltrator .gm-group button,
+.pf2e-infiltrator .gm-degrees button {
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 0;
+    height: auto;
+    padding: 0.1rem 0.4rem;
+    line-height: 1.4;
+    font-size: var(--font-size-12);
+}
+
+.pf2e-infiltrator .gm-row select {
+    width: auto;
+    max-width: 14rem;
+}
+
+.pf2e-infiltrator .gm-step {
+    min-width: 1.6rem;
+}
+
+.pf2e-infiltrator .gm-label {
+    color: var(--color-text-secondary);
+}
+
+.pf2e-infiltrator .gm-count {
+    font-weight: bold;
+    color: var(--color-text-emphatic);
+}
+
+.pf2e-infiltrator .gm-name {
+    font-weight: bold;
+}
+
+.pf2e-infiltrator .gm-tag {
+    padding: 0 0.3rem;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+}
+
+.pf2e-infiltrator .gm-tag.is-good {
+    border-color: var(--color-level-success);
+}
+
+.pf2e-infiltrator .gm-tag.is-shown {
+    color: var(--color-text-emphatic);
+    border-color: var(--color-text-accent);
+}
+
+.pf2e-infiltrator .gm-notice {
+    margin: 0;
+    color: var(--color-text-emphatic);
+}
+
+.pf2e-infiltrator .gm-quiet {
+    margin: 0;
+    color: var(--color-text-subtle);
+}
+
+.pf2e-infiltrator .gm-gm-text,
+.pf2e-infiltrator .gm-twists,
+.pf2e-infiltrator .gm-payoff {
+    margin: 0.15rem 0;
+    color: var(--color-text-secondary);
+    font-style: italic;
+}
+
+.pf2e-infiltrator .gm-panel,
+.pf2e-infiltrator .gm-objective {
+    padding: 0.35rem;
+    border: 1px solid var(--color-fieldset-border);
+    border-radius: 4px;
+}
+
+.pf2e-infiltrator .gm-panel h3,
+.pf2e-infiltrator .gm-objective h3 {
+    margin: 0;
+    border: none;
+    font-size: var(--font-size-14);
+}
+
+/* The band is what the GM reads first. */
+.pf2e-infiltrator .gm-band {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    padding: 0.1rem 0.5rem;
+    border: 2px solid var(--color-text-accent);
+    border-radius: 4px;
+}
+
+.pf2e-infiltrator .gm-band-name {
+    font-size: var(--font-size-18);
+    color: var(--color-text-emphatic);
+}
+
+.pf2e-infiltrator .gm-outcome {
+    padding: 0.3rem 0.5rem;
+    border-left: 4px solid;
+    border-radius: 4px;
+    color: var(--color-text-primary);
+}
+
+.pf2e-infiltrator .gm-outcome.is-failed {
+    border-color: var(--color-level-error);
+}
+
+.pf2e-infiltrator .gm-outcome.is-succeeded {
+    border-color: var(--color-level-success);
+}
+
+/* The track: bands left to right, their thresholds under them, the failure point at the end. */
+.pf2e-infiltrator .gm-track {
+    display: flex;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pf2e-infiltrator .gm-track-band {
+    flex: 1;
+    padding: 0.2rem 0.3rem;
+    border: 1px solid var(--color-border);
+    border-top-width: 3px;
+    border-radius: 4px;
+    color: var(--color-text-subtle);
+}
+
+.pf2e-infiltrator .gm-track-band.is-reached {
+    color: var(--color-text-primary);
+}
+
+.pf2e-infiltrator .gm-track-band.is-current {
+    border-color: var(--color-text-accent);
+}
+
+.pf2e-infiltrator .gm-track-fail {
+    flex: 0 0 auto;
+    border-top-color: var(--color-level-error);
+}
+
+.pf2e-infiltrator .gm-track-name {
+    font-weight: bold;
+}
+
+.pf2e-infiltrator .gm-track-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pf2e-infiltrator .gm-track-step.is-current {
+    font-weight: bold;
+    color: var(--color-text-emphatic);
+}
+
+.pf2e-infiltrator .gm-track-first {
+    margin-left: 0.2rem;
+    font-size: var(--font-size-11);
+}
+
+/* "Needs attention" cannot be missed when something waits. */
+.pf2e-infiltrator .gm-attention.has-items {
+    border: 2px solid var(--color-level-warning);
+}
+
+.pf2e-infiltrator .gm-attention-item {
+    padding: 0.3rem 0;
+    border-top: 1px solid var(--color-border);
+}
+
+.pf2e-infiltrator .gm-obstacle {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.3rem 0;
+    border-top: 1px solid var(--color-border);
+}
+
+.pf2e-infiltrator .gm-obstacle.status-overcome .gm-name,
+.pf2e-infiltrator .gm-obstacle.status-closed .gm-name {
+    text-decoration: line-through;
+}
+
+.pf2e-infiltrator .gm-objective.is-hidden > header {
+    opacity: 0.6;
+}
+
+.pf2e-infiltrator .gm-lock {
+    color: var(--color-text-secondary);
+}
+
+.pf2e-infiltrator .gm-options {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pf2e-infiltrator .gm-option {
+    display: flex;
+    align-items: baseline;
+    gap: 0.35rem;
+}
+
+.pf2e-infiltrator .gm-option.is-closed {
+    color: var(--color-text-subtle);
+    text-decoration: line-through;
+}
+
+.pf2e-infiltrator .gm-chip {
+    flex: 0 0 auto;
+    width: auto;
+    padding: 0 0.35rem;
+    font-size: var(--font-size-12);
+}
+
+.pf2e-infiltrator .gm-chip.is-named,
+.pf2e-infiltrator .gm-pc.is-picked {
+    outline: 2px solid var(--color-text-accent);
+}
+
+.pf2e-infiltrator .gm-dc {
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.pf2e-infiltrator .gm-approach {
+    color: var(--color-text-secondary);
+}
+
+.pf2e-infiltrator .gm-pc.is-done,
+.pf2e-infiltrator-import .import-done {
+    color: var(--color-text-subtle);
+}
+
+.pf2e-infiltrator .gm-flag.is-on {
+    border-color: var(--color-text-accent);
+}
+
+.pf2e-infiltrator .gm-degrees {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.pf2e-infiltrator .gm-degree {
+    border-left-width: 4px;
+}
+
+.pf2e-infiltrator .gm-degree.degree-criticalSuccess,
+.pf2e-infiltrator .gm-degree.degree-success {
+    border-left-color: var(--color-level-success);
+}
+
+.pf2e-infiltrator .gm-degree.degree-criticalSuccess,
+.pf2e-infiltrator .gm-degree.degree-criticalFailure {
+    font-weight: bold;
+}
+
+.pf2e-infiltrator .gm-degree.degree-failure,
+.pf2e-infiltrator .gm-degree.degree-criticalFailure {
+    border-left-color: var(--color-level-error);
+}
+
+.pf2e-infiltrator .gm-opportunity {
+    padding: 0.3rem 0;
+    border-top: 1px solid var(--color-border);
+}
+
+.pf2e-infiltrator .gm-opportunity.is-unavailable .gm-name {
+    color: var(--color-text-subtle);
+}
+
+.pf2e-infiltrator .gm-log ol,
+.pf2e-infiltrator .gm-reminders ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pf2e-infiltrator .gm-log-entry {
+    display: flex;
+    align-items: baseline;
+    gap: 0.3rem;
+    padding: 0.1rem 0;
+    border-top: 1px solid var(--color-border);
+}
+
+.pf2e-infiltrator .gm-log-text {
+    flex: 1;
+}
+
+.pf2e-infiltrator .gm-changes {
+    color: var(--color-text-secondary);
+}
+
+.pf2e-infiltrator .gm-log-entry.is-undone .gm-log-text {
+    text-decoration: line-through;
+    color: var(--color-text-subtle);
+}
+
+.pf2e-infiltrator .gm-log-entry button {
+    flex: 0 0 auto;
+    width: auto;
+    padding: 0 0.35rem;
+    font-size: var(--font-size-11);
+}
+
+/* Cards, inside the journal. The page view loses its sheet classes there, so it is styled by its view class. */
+.pf2e-infiltrator-card .card-art {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: none;
+}
+
+.pf2e-infiltrator-card .card-size,
+.pf2e-infiltrator-card .card-closing {
+    font-style: italic;
+    color: var(--color-text-secondary);
+}
+
+/*
+ * Status lines read in both themes: the accent (#ee9b3a in both) is far too light on parchment, so it marks the line
+ * with a border and the text takes the theme's own emphatic colour.
+ */
+.pf2e-infiltrator-card .card-status {
+    font-weight: bold;
+    color: var(--color-text-emphatic);
+    padding-left: 0.4rem;
+    border-left: 3px solid var(--color-text-accent);
+}
+
+.pf2e-infiltrator-card .card-difficulty,
+.pf2e-infiltrator-card .card-link a {
+    white-space: nowrap;
+}
+
+.pf2e-infiltrator-card .card-approach {
+    width: 50%;
+}
+
+.pf2e-infiltrator-card .card-gm-footer {
+    margin-top: 1rem;
+    padding-top: 0.5rem;
+    border-top: 1px dashed var(--color-border);
+    color: var(--color-text-secondary);
+}
+
+/* Chat cards and the Apply control. */
+.pf2e-infiltrator-chat h3 {
+    margin: 0 0 0.25rem;
+    border: none;
+    font-size: var(--font-size-14);
+}
+
+.pf2e-infiltrator-apply {
+    margin-top: 0.35rem;
+}
+
+.pf2e-infiltrator-apply .is-applied,
+.pf2e-infiltrator-apply .use-gm-view {
+    margin: 0;
+    color: var(--color-text-secondary);
+}
+
+/* Edge Points: a poisoned one is marked by a skull and its words, never by colour alone. */
+.pf2e-infiltrator .gm-edge-point {
+    padding: 0.3rem 0;
+    border-top: 1px solid var(--color-border);
+}
+
+.pf2e-infiltrator .gm-edge-point p {
+    margin: 0.1rem 0;
+}
+
+.pf2e-infiltrator .gm-edge-point.is-spent .gm-name {
+    text-decoration: line-through;
+}
+
+.pf2e-infiltrator .gm-tag.is-poisoned {
+    border-color: var(--color-level-error);
+}
+
+.pf2e-infiltrator .gm-library h4 {
+    margin: 0.4rem 0 0.1rem;
+    border: none;
+}
+
+.pf2e-infiltrator .gm-activity .gm-results {
+    margin: 0.2rem 0 0;
+    padding-left: 1rem;
+}
+
+.pf2e-infiltrator .gm-activity.is-unavailable .gm-name {
+    color: var(--color-text-subtle);
+}
+
+.pf2e-infiltrator-quick-create .hint {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-12);
+}
+
+.pf2e-infiltrator .gm-locked-notice {
+    margin: 0;
+    font-weight: bold;
+}
+
+/* The status strip at the top of a player card: the band in words, timers and the party's Edge Points. */
+.pf2e-infiltrator-card .card-strip {
+    margin: 0.5rem 0;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+}
+
+.pf2e-infiltrator-card .card-strip p,
+.pf2e-infiltrator-card .card-edge-points {
+    margin: 0.15rem 0;
+}
+
+.pf2e-infiltrator-card .card-edge-points {
+    padding-left: 0;
+    list-style: none;
+}
+
+.pf2e-infiltrator-card .card-truth {
+    display: block;
+    font-style: italic;
+}
+
+.pf2e-infiltrator-card .card-heading h2 {
+    margin-bottom: 0.2rem;
+}
+
+.pf2e-infiltrator-card .card-route {
+    margin-top: 0.6rem;
+}
+
+/*
+ * The design editor: the edit mode of the design page's sheet (spec section 19). Only Foundry's semantic theme
+ * variables are used for text and surfaces, so both themes read; the level colours, which do not follow the theme,
+ * only ever colour borders and icons.
+ */
+
+/* Core's page header across the top, a notice under it, then the navigation, the form and the design check. */
+.application.pf2e-infiltrator.design-editor > .window-content {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr) 17rem;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas:
+        'header header header'
+        'notice notice notice'
+        'navigation main side';
+    gap: 0.5rem 0.75rem;
+    overflow: hidden;
+}
+
+.pf2e-infiltrator.design-editor [data-application-part='header'] {
+    grid-area: header;
+}
+
+.pf2e-infiltrator.design-editor [data-application-part='notice'] {
+    grid-area: notice;
+}
+
+.pf2e-infiltrator.design-editor [data-application-part='navigation'] {
+    grid-area: navigation;
+    overflow-y: auto;
+}
+
+.pf2e-infiltrator.design-editor [data-application-part='main'] {
+    grid-area: main;
+    overflow-y: auto;
+    padding-right: 0.25rem;
+}
+
+.pf2e-infiltrator.design-editor [data-application-part='side'] {
+    grid-area: side;
+    overflow-y: auto;
+}
+
+/* The notice, once, at the top. */
+.pf2e-infiltrator .editor-notice p {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-12);
+}
+
+/* Navigation: the parts of the design, and the elements in each. */
+.pf2e-infiltrator .editor-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding-right: 0.25rem;
+    border-right: 1px solid var(--color-border);
+}
+
+/* Navigation entries and warning links are buttons, so that they take the focus, drawn as plain text. */
+.pf2e-infiltrator .editor-link {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    line-height: inherit;
+    text-align: left;
+}
+
+.pf2e-infiltrator .editor-link:hover,
+.pf2e-infiltrator .editor-link:focus-visible {
+    text-decoration: underline;
+}
+
+.pf2e-infiltrator .editor-part-title {
+    display: block;
+    padding: 0.2rem 0.4rem;
+    border-left: 3px solid transparent;
+    font-weight: bold;
+    color: var(--color-text-emphatic);
+}
+
+.pf2e-infiltrator .editor-part.is-selected > .editor-part-title {
+    border-left-color: var(--color-text-accent);
+}
+
+.pf2e-infiltrator .editor-nav-list h4 {
+    margin: 0.3rem 0 0.1rem 0.4rem;
+    border: none;
+    font-size: var(--font-size-11);
+    color: var(--color-text-subtle);
+    text-transform: uppercase;
+}
+
+.pf2e-infiltrator .editor-nav-grouped {
+    flex: 1 1 100%;
+    padding-left: 0.4rem;
+}
+
+.pf2e-infiltrator .editor-nav-list ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pf2e-infiltrator .editor-nav-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.05rem 0.2rem 0.05rem 0.9rem;
+    font-size: var(--font-size-13);
+}
+
+.pf2e-infiltrator .editor-nav-item > .editor-link {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Only the entry itself is marked, not the elements drawn under it. */
+.pf2e-infiltrator .editor-nav-item.is-selected > .editor-link {
+    margin-left: -0.9rem;
+    padding-left: calc(0.9rem - 3px);
+    border-left: 3px solid var(--color-text-accent);
+    background: var(--table-row-color-highlight);
+    font-weight: bold;
+}
+
+.pf2e-infiltrator .editor-nav-item .editor-controls {
+    visibility: hidden;
+}
+
+.pf2e-infiltrator .editor-nav-item:hover .editor-controls,
+.pf2e-infiltrator .editor-nav-item:focus-within .editor-controls,
+.pf2e-infiltrator .editor-nav-item.is-selected .editor-controls {
+    visibility: visible;
+}
+
+.pf2e-infiltrator .editor-nav .is-warned > .editor-link,
+.pf2e-infiltrator .editor-part-title.is-warned {
+    color: var(--color-text-primary);
+}
+
+.pf2e-infiltrator .editor-nav .fa-triangle-exclamation,
+.pf2e-infiltrator .editor-main .fa-triangle-exclamation,
+.pf2e-infiltrator .editor-links .fa-triangle-exclamation {
+    color: var(--color-level-warning);
+}
+
+/* Small buttons beside an item: move, copy, take away. */
+.pf2e-infiltrator .editor-controls {
+    display: inline-flex;
+    gap: 0.1rem;
+    flex: none;
+}
+
+.pf2e-infiltrator .editor-controls button.icon {
+    width: 1.4rem;
+    height: 1.4rem;
+    min-height: 0;
+    padding: 0;
+    font-size: var(--font-size-11);
+}
+
+.pf2e-infiltrator .editor-add {
+    display: flex;
+    gap: 0.3rem;
+    margin: 0.2rem 0 0.3rem 0.9rem;
+}
+
+.pf2e-infiltrator .editor-add button {
+    flex: none;
+    width: auto;
+    padding: 0 0.5rem;
+    font-size: var(--font-size-12);
+}
+
+.pf2e-infiltrator .editor-add select {
+    flex: 1;
+    min-width: 0;
+}
+
+/* The main column: the selected part or element. */
+.pf2e-infiltrator .editor-main-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.pf2e-infiltrator .editor-main-head h2 {
+    flex: 1;
+    margin: 0;
+    border: none;
+}
+
+.pf2e-infiltrator .editor-main-head .editor-controls button {
+    width: auto;
+    padding: 0 0.5rem;
+    font-size: var(--font-size-12);
+}
+
+/* Fields flow four to a row: a short value takes one, a line or a text two, anything with fields inside all four. */
+.pf2e-infiltrator .editor-fields {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.35rem 0.6rem;
+    align-items: start;
+}
+
+.pf2e-infiltrator .editor-field.span-1 {
+    grid-column: span 1;
+}
+
+.pf2e-infiltrator .editor-field.span-2 {
+    grid-column: span 2;
+}
+
+.pf2e-infiltrator .editor-field.span-4 {
+    grid-column: 1 / -1;
+}
+
+.pf2e-infiltrator .editor-field-head {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-height: 1.5rem;
+}
+
+.pf2e-infiltrator .editor-field-head label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--color-form-label);
+    font-size: var(--font-size-12);
+    font-weight: bold;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pf2e-infiltrator .editor-hint {
+    color: var(--color-form-hint);
+    font-size: var(--font-size-11);
+}
+
+.pf2e-infiltrator .editor-field-head select {
+    flex: 0 1 auto;
+    width: auto;
+    max-width: 55%;
+    height: 1.4rem;
+    font-size: var(--font-size-11);
+}
+
+.pf2e-infiltrator .editor-field-head button.icon {
+    width: 1.3rem;
+    height: 1.3rem;
+    min-height: 0;
+    padding: 0;
+    font-size: var(--font-size-11);
+}
+
+.pf2e-infiltrator .editor-field input,
+.pf2e-infiltrator .editor-field select,
+.pf2e-infiltrator .editor-field textarea,
+.pf2e-infiltrator .editor-field file-picker {
+    width: 100%;
+}
+
+.pf2e-infiltrator .editor-field input[type='checkbox'] {
+    width: auto;
+}
+
+.pf2e-infiltrator .editor-field textarea {
+    min-height: 4.2rem;
+    resize: vertical;
+}
+
+.pf2e-infiltrator .editor-field prose-mirror {
+    min-height: 4.2rem;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+}
+
+/* An open rich text editor has its menu above the text, and room below it to write. */
+.pf2e-infiltrator .editor-field prose-mirror.active {
+    height: 14rem;
+}
+
+/* A field with something inside it is framed, so that nesting reads at a glance. */
+.pf2e-infiltrator .editor-field.span-4:not(.is-bare) {
+    padding: 0.3rem 0.5rem 0.4rem;
+    border: 1px solid var(--color-fieldset-border);
+    border-radius: 4px;
+}
+
+.pf2e-infiltrator .editor-field.has-errors {
+    border-left: 3px solid var(--color-level-error);
+    padding-left: 0.4rem;
+}
+
+.pf2e-infiltrator .editor-error {
+    margin: 0.15rem 0 0;
+    color: var(--color-text-primary);
+    font-size: var(--font-size-12);
+}
+
+.pf2e-infiltrator .editor-error i {
+    color: var(--color-level-error);
+}
+
+.pf2e-infiltrator .editor-refused {
+    margin-bottom: 0.4rem;
+    padding: 0.3rem 0.5rem;
+    border-left: 3px solid var(--color-level-error);
+}
+
+.pf2e-infiltrator .editor-refused p,
+.pf2e-infiltrator .editor-refused ul {
+    margin: 0;
+}
+
+/* Lists inside a form: each item framed, with its controls in its heading. */
+.pf2e-infiltrator .editor-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pf2e-infiltrator .editor-item {
+    padding: 0.2rem 0.4rem 0.35rem;
+    border: 1px solid var(--color-border);
+    border-left: 3px solid var(--color-border);
+    border-radius: 4px;
+}
+
+.pf2e-infiltrator .editor-item.is-warned {
+    border-left-color: var(--color-level-warning);
+}
+
+.pf2e-infiltrator .editor-item-head {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-bottom: 0.2rem;
+}
+
+.pf2e-infiltrator .editor-item-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-12);
+    font-weight: bold;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pf2e-infiltrator .editor-list + .editor-add,
+.pf2e-infiltrator .editor-links + .editor-add {
+    margin-left: 0;
+}
+
+.pf2e-infiltrator .editor-links {
+    margin: 0;
+    padding-left: 1rem;
+}
+
+/* A kind and its fields: the kind first, the fields after it. A condition nests under a rule on its left. */
+.pf2e-infiltrator .editor-kind-switch,
+.pf2e-infiltrator .editor-effect,
+.pf2e-infiltrator .editor-condition {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.pf2e-infiltrator .editor-kind {
+    max-width: 18rem;
+}
+
+.pf2e-infiltrator .editor-condition .editor-condition {
+    padding-left: 0.6rem;
+    border-left: 2px solid var(--color-text-accent);
+}
+
+.pf2e-infiltrator .editor-dc {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.3rem 0.6rem;
+}
+
+.pf2e-infiltrator .editor-dc .editor-field {
+    flex: 1 1 8rem;
+}
+
+.pf2e-infiltrator .editor-dc-resolved {
+    padding-bottom: 0.3rem;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-12);
+}
+
+.pf2e-infiltrator .editor-id {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.pf2e-infiltrator .editor-id code {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pf2e-infiltrator .editor-id button,
+.pf2e-infiltrator .editor-add-field {
+    width: auto;
+    padding: 0 0.5rem;
+    font-size: var(--font-size-12);
+}
+
+.pf2e-infiltrator .editor-constant {
+    color: var(--color-text-subtle);
+}
+
+/* The design check, always in view, and the place the feasibility estimate is drawn beside it. */
+.pf2e-infiltrator .editor-side {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding-left: 0.5rem;
+    border-left: 1px solid var(--color-border);
+}
+
+.pf2e-infiltrator .editor-checker h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0 0 0.3rem;
+}
+
+.pf2e-infiltrator .editor-checker.has-warnings h3 {
+    border-bottom-color: var(--color-level-warning);
+}
+
+.pf2e-infiltrator .editor-count {
+    padding: 0 0.35rem;
+    border: 1px solid var(--color-level-warning);
+    border-radius: 0.6rem;
+    font-size: var(--font-size-11);
+}
+
+.pf2e-infiltrator .editor-checker ul {
+    margin: 0;
+    padding-left: 1rem;
+    font-size: var(--font-size-12);
+}
+
+.pf2e-infiltrator .editor-checker li {
+    margin-bottom: 0.25rem;
+}
+
+.pf2e-infiltrator .editor-feasibility {
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--color-border);
+}
+
+/* What the players see now: each shown card with a small Hide button inside its tag. */
+.pf2e-infiltrator .gm-shown-cards .gm-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.pf2e-infiltrator .gm-shown-cards button.gm-inline {
+    flex: none;
+    width: auto;
+    padding: 0 0.25rem;
+    line-height: 1.2;
+}
+
+/* Result buttons for something locked, closed, unavailable or past a limit: still live, visibly subdued. */
+.pf2e-infiltrator .gm-degrees.is-subdued,
+.pf2e-infiltrator button.is-subdued {
+    opacity: 0.55;
+    filter: grayscale(0.6);
+}
+
+.pf2e-infiltrator .gm-tag.is-warning {
+    border-color: var(--color-level-warning);
+}
+
+/*
+ * The right column's jump bar stays at the top of the column while it scrolls. It blurs what passes under it rather
+ * than taking the window's background: the light theme's is a relative image URL (`--background`), which would resolve
+ * against this stylesheet and miss.
+ */
+.pf2e-infiltrator .gm-jump-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding: 0.2rem 0;
+    backdrop-filter: blur(8px);
+}
+
+.pf2e-infiltrator .gm-jump-bar button {
+    flex: 0 0 auto;
+    width: auto;
+}
+
+/* A long list of usable Edge Points is cut short; its tooltip holds the whole list. */
+.pf2e-infiltrator .gm-usable {
+    max-width: 18rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Success and failure banners stay one line until opened. */
+.pf2e-infiltrator details.gm-outcome summary {
+    cursor: pointer;
+}
+
+/* The feasibility panel: on the design sheet, in the GM view's Estimate tab, and wherever else a host mounts it. */
+.pf2e-infiltrator-feasibility .feasibility-inputs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+}
+
+.pf2e-infiltrator-feasibility .feasibility-inputs input[type='number'] {
+    width: 4rem;
+}
+
+.pf2e-infiltrator-feasibility .feasibility-label,
+.pf2e-infiltrator-feasibility .feasibility-notice {
+    font-style: italic;
+    color: var(--color-text-secondary);
+}
+
+/* A warning reads in both themes: the theme's emphatic text, marked by the error colour as a border, not as text. */
+.pf2e-infiltrator-feasibility .feasibility-warning {
+    font-weight: bold;
+    color: var(--color-text-emphatic);
+    padding-left: 0.3rem;
+    border-left: 3px solid var(--color-level-error);
+}
+
+.pf2e-infiltrator-feasibility table {
+    margin: 0.25rem 0;
+}
+
+.pf2e-infiltrator-feasibility .is-total,
+.pf2e-infiltrator-feasibility .is-fail {
+    font-weight: bold;
+}
+
+.pf2e-infiltrator .gm-estimate {
+    grid-column: 1 / -1;
+    grid-row: 2 / span 2;
+    overflow-y: auto;
+    padding: 0.5rem;
+}
+
+/* The PF2e Subsystems import dialog. */
+.pf2e-infiltrator-import textarea {
+    width: 100%;
+    font-family: var(--font-monospace, monospace);
+}
+
+.pf2e-infiltrator-import .import-errors li,
+.pf2e-infiltrator-import h4.changes-play {
+    color: var(--color-text-emphatic);
+    padding-left: 0.3rem;
+    border-left: 3px solid var(--color-level-error);
+}
+
+.pf2e-infiltrator-import .import-event {
+    margin: 0.5rem 0;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--color-border, currentColor);
+    border-radius: 4px;
+}

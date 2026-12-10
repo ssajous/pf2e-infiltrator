@@ -1,0 +1,16 @@
+<span class="gm-show">
+    {{#if show.everyone}}
+        <span class="gm-tag is-shown"><i class="fa-solid fa-eye"></i> {{localize "PF2EInfiltrator.GmView.ShownToEveryone"}}</span>
+    {{else if show.names}}
+        <span class="gm-tag is-shown"><i class="fa-solid fa-eye"></i> {{localize "PF2EInfiltrator.GmView.ShownTo" players=show.names}}</span>
+    {{/if}}
+    {{#unless show.everyone}}
+        <select data-choice="showTo" data-key="{{show.key}}" aria-label="{{localize "PF2EInfiltrator.GmView.ShowTo"}}">
+            {{#each show.targets}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{#if name}}{{name}}{{else}}{{localize "PF2EInfiltrator.GmView.Everyone"}}{{/if}}</option>{{/each}}
+        </select>
+        <button type="button" data-action="showCard" data-card-kind="{{show.kind}}" data-card-id="{{show.id}}">{{localize "PF2EInfiltrator.GmView.Show"}}</button>
+    {{/unless}}
+    {{#if show.shown}}
+        <button type="button" data-action="hideCard" data-card-kind="{{show.kind}}" data-card-id="{{show.id}}">{{localize "PF2EInfiltrator.GmView.Hide"}}</button>
+    {{/if}}
+</span>

@@ -1,0 +1,23 @@
+<section class="gm-column gm-left tab {{tab.cssClass}}" data-group="primary" data-tab="run">
+    {{#unless problem}}
+    {{#each objectives}}
+        {{> "modules/pf2e-infiltrator/templates/gm-view/objective.hbs"}}
+    {{/each}}
+    <section class="gm-panel gm-flags">
+        <h3>{{localize "PF2EInfiltrator.GmView.Flags"}}</h3>
+        <div class="gm-row">
+            {{#each flags}}
+                <button type="button" class="gm-flag {{ifThen value "is-on" ""}}" data-action="setFlag" data-flag="{{id}}" data-value="{{ifThen value "false" "true"}}" aria-pressed="{{value}}">
+                    <i class="fa-regular {{ifThen value "fa-square-check" "fa-square"}}"></i> {{label}}
+                </button>
+            {{/each}}
+        </div>
+    </section>
+    <section class="gm-panel gm-opportunities">
+        <h3>{{localize "PF2EInfiltrator.GmView.Opportunities"}}</h3>
+        {{#each opportunities}}
+            {{> "modules/pf2e-infiltrator/templates/gm-view/opportunity.hbs"}}
+        {{/each}}
+    </section>
+    {{/unless}}
+</section>

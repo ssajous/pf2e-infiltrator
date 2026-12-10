@@ -1,0 +1,53 @@
+<div class="gm-obstacle status-{{status}}">
+    <div class="gm-row">
+        <span class="gm-name">{{name}}</span>
+        <span class="gm-tag gm-status-tag">{{localize (concat "PF2EInfiltrator.GmView.Status." status)}}</span>
+        {{#if lock}}
+            <span class="gm-lock"><i class="fa-solid fa-lock"></i> {{#if (eq lock.by "order")}}{{localize "PF2EInfiltrator.GmView.After"}} {{lock.after}}{{else}}{{lock.text}}{{/if}}</span>
+        {{/if}}
+        {{#each gates}}
+            <button type="button" class="gm-flag {{ifThen value "is-on" ""}}" data-action="setFlag" data-flag="{{id}}" data-value="{{ifThen value "false" "true"}}" aria-pressed="{{value}}">
+                <i class="fa-regular {{ifThen value "fa-square-check" "fa-square"}}"></i> {{label}}
+            </button>
+        {{/each}}
+        <span class="gm-group">
+            <span class="gm-label">{{#if individual}}{{localize "PF2EInfiltrator.GmView.IpEach"}}{{else}}{{localize "PF2EInfiltrator.GmView.Ip"}}{{/if}}</span>
+            <button type="button" class="gm-step" data-action="adjustIp" data-obstacle="{{id}}" data-amount="-1" aria-label="-1" {{#if needsPc}}disabled{{/if}}>&minus;</button>
+            <span class="gm-count">{{#if individual}}{{need}}{{else}}{{ip}} / {{need}}{{/if}}</span>
+            <button type="button" class="gm-step" data-action="adjustIp" data-obstacle="{{id}}" data-amount="1" aria-label="+1" {{#if needsPc}}disabled{{/if}}>+</button>
+        </span>
+        {{#if marked}}
+            <button type="button" data-action="markObstacleOvercome" data-obstacle="{{id}}" data-marked="false">{{localize "PF2EInfiltrator.GmView.ClearOvercome"}}</button>
+        {{else unless (eq status "overcome")}}
+            <button type="button" data-action="markObstacleOvercome" data-obstacle="{{id}}" data-marked="true">{{localize "PF2EInfiltrator.GmView.MarkOvercome"}}</button>
+        {{/if}}
+        {{#if edgePoints.length}}<span class="gm-tag gm-usable" data-tooltip="{{localize "PF2EInfiltrator.GmView.EdgePoints.UsableHere"}}: {{#each edgePoints}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}"><i class="fa-solid fa-ticket"></i> {{#each edgePoints}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</span>{{/if}}
+        {{> "modules/pf2e-infiltrator/templates/gm-view/show.hbs"}}
+    </div>
+    {{#if individual}}
+        <div class="gm-row gm-pcs">
+            {{#each pcs}}
+                <button type="button" class="gm-pc {{ifThen picked "is-picked" ""}} {{ifThen done "is-done" ""}} {{ifThen blocked "is-blocked" ""}}" data-action="pickPc" data-element="{{../id}}" data-pc="{{id}}" aria-pressed="{{picked}}">
+                    {{#if done}}<i class="fa-solid fa-check" title="{{localize "PF2EInfiltrator.GmView.Done"}}"></i> {{/if}}{{#if blocked}}<i class="fa-solid fa-ban" data-tooltip="{{localize "PF2EInfiltrator.GmView.BlockedBy" complications=blockedBy}}"></i> {{/if}}{{name}} {{ip}}/{{../need}}
+                </button>
+            {{/each}}
+            {{#if needsPc}}<span class="gm-label">{{localize "PF2EInfiltrator.GmView.PickPcFirst"}}</span>{{/if}}
+        </div>
+    {{/if}}
+    {{> "modules/pf2e-infiltrator/templates/gm-view/options.hbs" nameable=true obstacleId=id}}
+    {{#if pending.length}}
+        <div class="gm-row gm-pending">
+            <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Pending"}}</span>
+            {{#each pending}}
+                <button type="button" data-action="applyOptionEffect" data-obstacle="{{../id}}" data-option="{{id}}"><i class="fa-solid fa-wand-sparkles"></i> {{approach}}{{#if effectsText}}: {{effectsText}}{{/if}}</button>
+            {{/each}}
+        </div>
+    {{/if}}
+    <div class="gm-row">
+        {{> "modules/pf2e-infiltrator/templates/gm-view/degrees.hbs" action="result" idKey="obstacle" id=id disabled=needsPc subdued=subdued tips=tips}}
+    </div>
+    {{> "modules/pf2e-infiltrator/templates/gm-view/results.hbs"}}
+    {{#if gmText}}<p class="gm-gm-text">{{gmText}}</p>{{/if}}
+    {{#if twistsHtml}}<div class="gm-twists">{{{twistsHtml}}}</div>{{/if}}
+    {{#if payoff}}<p class="gm-payoff"><i class="fa-solid fa-gem"></i> {{payoff}}</p>{{/if}}
+</div>

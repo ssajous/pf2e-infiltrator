@@ -1,0 +1,10 @@
+<div class="editor-notice">
+    {{#if (eq editor.state "invalid")}}
+        <p class="editor-refused">{{localize "PF2EInfiltrator.Design.Invalid"}}</p>
+        <ul class="design-errors">
+            {{#each editor.errors}}<li>{{this}}</li>{{/each}}
+        </ul>
+    {{else}}
+        <p><i class="fa-solid fa-circle-info" inert></i> {{localize "PF2EInfiltrator.Editor.Ui.Notice"}}</p>
+    {{/if}}
+</div>

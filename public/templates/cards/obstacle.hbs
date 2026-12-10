@@ -1,0 +1,6 @@
+{{#with card}}
+    {{> "modules/pf2e-infiltrator/templates/cards/heading.hbs"}}
+    <h3 class="card-name">{{name}}</h3>
+    {{> "modules/pf2e-infiltrator/templates/cards/route.hbs"}}
+    {{#unless overcome}}<p class="card-closing">{{localize "PF2EInfiltrator.Card.OtherIdeas"}}</p>{{/unless}}
+{{/with}}

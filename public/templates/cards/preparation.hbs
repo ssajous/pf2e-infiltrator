@@ -1,0 +1,13 @@
+{{#with card}}
+    <h2 class="card-name">{{localize "PF2EInfiltrator.Card.Kind.preparation"}}</h2>
+    <p>{{localize "PF2EInfiltrator.Card.PreparationIntro"}}</p>
+    {{#each activities}}
+        <section class="card-route">
+            <h3 class="card-name">{{#if link}}{{{link}}}{{else}}{{name}}{{/if}}</h3>
+            {{#if cost}}<p class="card-size">{{localize "PF2EInfiltrator.Card.Cost"}} {{cost}}</p>{{/if}}
+            {{#if requirements}}<p class="card-size">{{localize "PF2EInfiltrator.Card.Requires"}} {{requirements}}</p>{{/if}}
+            {{> "modules/pf2e-infiltrator/templates/cards/ways.hbs"}}
+        </section>
+    {{/each}}
+    <p class="card-closing">{{localize "PF2EInfiltrator.Card.OtherIdeas"}}</p>
+{{/with}}

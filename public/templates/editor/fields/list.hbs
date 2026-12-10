@@ -1,0 +1,46 @@
+<ol class="editor-list">
+    {{#each items}}
+        <li class="editor-item{{#if warned}} is-warned{{/if}}">
+            <header class="editor-item-head">
+                <span class="editor-item-title">
+                    {{#if warned}}<i class="fa-solid fa-triangle-exclamation" inert
+                       data-tooltip="PF2EInfiltrator.Editor.Ui.Warned"></i>{{/if}}
+                    {{title}}
+                </span>
+                <span class="editor-controls">
+                    <button type="button" class="icon fa-solid fa-arrow-up" id="{{domId}}-up" {{disabled first}}
+                            data-action="pf2eInfiltratorEditorMove" data-path="{{path}}" data-to="{{upTo}}"
+                            data-seen="{{listSeen}}" data-seen-at="{{list}}"
+                            data-tooltip="PF2EInfiltrator.Editor.Ui.MoveUp"
+                            aria-label="{{localize "PF2EInfiltrator.Editor.Ui.MoveUp"}}"></button>
+                    <button type="button" class="icon fa-solid fa-arrow-down" id="{{domId}}-down" {{disabled last}}
+                            data-action="pf2eInfiltratorEditorMove" data-path="{{path}}" data-to="{{downTo}}"
+                            data-seen="{{listSeen}}" data-seen-at="{{list}}"
+                            data-tooltip="PF2EInfiltrator.Editor.Ui.MoveDown"
+                            aria-label="{{localize "PF2EInfiltrator.Editor.Ui.MoveDown"}}"></button>
+                    <button type="button" class="icon fa-solid fa-clone" id="{{domId}}-duplicate"
+                            data-action="pf2eInfiltratorEditorDuplicate" data-path="{{path}}" data-seen="{{seen}}"
+                            data-tooltip="PF2EInfiltrator.Editor.Ui.Duplicate"
+                            aria-label="{{localize "PF2EInfiltrator.Editor.Ui.Duplicate"}}"></button>
+                    <button type="button" class="icon fa-solid fa-xmark" id="{{domId}}-remove"
+                            {{#unless removable}}disabled{{/unless}} data-action="pf2eInfiltratorEditorRemove"
+                            data-path="{{path}}" data-keyed="{{keyed}}" data-seen="{{seen}}"
+                            data-tooltip="PF2EInfiltrator.Editor.Ui.Remove"
+                            aria-label="{{localize "PF2EInfiltrator.Editor.Ui.Remove"}}"></button>
+                </span>
+            </header>
+            {{#with field}}{{> "modules/pf2e-infiltrator/templates/editor/field.hbs"}}{{/with}}
+        </li>
+    {{/each}}
+</ol>
+<div class="editor-add">
+    {{#if addKinds}}
+        <select id="{{domId}}-add-kind" data-add-kind aria-label="{{localize "PF2EInfiltrator.Editor.Ui.Kind"}}">
+            {{#each addKinds}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+    {{/if}}
+    <button type="button" id="{{domId}}-add" data-action="pf2eInfiltratorEditorAdd" data-path="{{path}}"
+            data-label="{{label}}" data-named="{{named}}" data-seen="{{seen}}">
+        <i class="fa-solid fa-plus" inert></i> {{localize "PF2EInfiltrator.Editor.Ui.Add"}}
+    </button>
+</div>

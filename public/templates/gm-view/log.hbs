@@ -1,0 +1,33 @@
+<section class="gm-panel gm-log">
+    <h3>{{localize "PF2EInfiltrator.GmView.Log.Title"}}</h3>
+    <ol>
+        {{#each log}}
+            <li class="gm-log-entry {{ifThen undone "is-undone" ""}} {{ifThen orphaned "is-orphaned" ""}}">
+                <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Log.Round"}} {{round}}</span>
+                <span class="gm-log-text">{{text}}{{#if changesText}}<span class="gm-changes">: {{changesText}}</span>{{/if}}</span>
+                {{#if undone}}<span class="gm-tag">{{localize "PF2EInfiltrator.GmView.Log.Undone"}}</span>{{/if}}
+                {{#if orphaned}}<span class="gm-tag">{{localize "PF2EInfiltrator.GmView.Log.Orphaned"}}</span>{{/if}}
+                {{#if declined}}<span class="gm-tag">{{localize "PF2EInfiltrator.GmView.Log.Declined"}}</span>{{/if}}
+                {{#if result}}
+                    <details class="gm-log-result">
+                        <summary>{{localize "PF2EInfiltrator.GmView.Results.Applied"}}</summary>
+                        {{#if result.gmText}}<p>{{result.gmText}}</p>{{/if}}
+                        {{#if result.playerText}}<p><span class="gm-label">{{localize "PF2EInfiltrator.GmView.Results.Players"}}</span> {{result.playerText}}</p>{{/if}}
+                    </details>
+                {{/if}}
+                {{#if recordedWhile}}<span class="gm-tag is-warning"><i class="fa-solid fa-triangle-exclamation"></i> {{localize (concat "PF2EInfiltrator.GmView.Log.RecordedWhile." recordedWhile)}}</span>{{/if}}
+                {{#if undone}}
+                    <button type="button" data-action="setUndone" data-event="{{id}}" data-undone="false">{{localize "PF2EInfiltrator.GmView.Log.Redo"}}</button>
+                {{else}}
+                    <button type="button" data-action="setUndone" data-event="{{id}}" data-undone="true">{{localize "PF2EInfiltrator.GmView.Log.Undo"}}</button>
+                {{/if}}
+            </li>
+        {{/each}}
+        {{#if openingText}}
+            <li class="gm-log-entry is-opening">
+                <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Log.Opening"}}</span>
+                <span class="gm-log-text">{{openingText}}</span>
+            </li>
+        {{/if}}
+    </ol>
+</section>

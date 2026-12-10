@@ -1,5 +1,1711 @@
 {
     "PF2EInfiltrator": {
-        "Title": "PF2e Infiltrator"
+        "Title": "PF2e Infiltrator",
+        "Errors": {
+            "GmOnly": "Only a GM can change an infiltration.",
+            "InvalidPage": "This {type} page does not match its schema: {errors}",
+            "SchemaError": "The value at {path} is not valid ({code})",
+            "ChatCardFailed": "The change was made, but its chat card could not be posted. The browser console has the details.",
+            "ApplyFailed": "The check could not be applied. The browser console has the details.",
+            "PickFailed": "The change could not be saved. The browser console has the details.",
+            "RenameFailed": "A player card could not be renamed. The browser console has the details.",
+            "ActionFailed": "That did not work: nothing was changed, or only part of it. The browser console says why."
+        },
+        "Run": {
+            "JournalName": "{design} (run)",
+            "PageName": "Run",
+            "Explanation": "This page holds the run's log. Players never see it.",
+            "JournalNameNumbered": "{design} (run {number})"
+        },
+        "Settings": {
+            "activeRun": {
+                "Name": "Active run",
+                "Hint": "The run journal the GM view acts on by default."
+            },
+            "chatCards": {
+                "Name": "Chat cards",
+                "Hint": "Post the module's chat cards as the run goes: to everyone what players may know, whispered to the GMs what only they may. Off, the run still changes; only the cards are not posted."
+            },
+            "stripBand": {
+                "Name": "Card strip: band",
+                "Hint": "Show players the current Awareness band and its words at the top of every card, in place of a number."
+            },
+            "stripEdgePoints": {
+                "Name": "Card strip: Edge Points",
+                "Hint": "Show players the party's unspent Edge Points by name and restriction at the top of every card."
+            },
+            "stripVisibleAp": {
+                "Name": "Card strip: visible Awareness Points",
+                "Hint": "Also show players the number of visible Awareness Points. Hidden ones are never shown."
+            }
+        },
+        "Degree": {
+            "criticalSuccess": "Critical success",
+            "success": "Success",
+            "failure": "Failure",
+            "criticalFailure": "Critical failure"
+        },
+        "StartRun": {
+            "Title": "Start run",
+            "Prompt": "How does the infiltration begin?"
+        },
+        "Design": {
+            "Invalid": "This design does not match the design format. Fix these values in the JSON and import it again.",
+            "Warnings": "Design check",
+            "NoWarnings": "The design check found nothing to look at.",
+            "StartRun": "Start run",
+            "Warning": {
+                "thresholdsStartAboveZero": "{at}: the first threshold starts at {from}, so the run begins in no band.",
+                "thresholdOutOfOrder": "{at}: starts at {from}, at or below {previous} ({previousFrom}).",
+                "bandWithoutThreshold": "{at}: the band has no threshold.",
+                "dcIncreaseDrops": "{at}: the DC increase drops to {dcIncrease} from {previous}.",
+                "failAtNotAboveLastThreshold": "{at}: the infiltration fails at {failAt}, at or below the last threshold ({from}).",
+                "duplicateId": "{at}: {count} elements share this id.",
+                "duplicateOptionId": "{at}: {count} options share the id {option}.",
+                "unknownReference": "{at}: {id} names no {expected}.",
+                "unknownOption": "{at}: {option} is not an option of {element}.",
+                "obstacleOptionCount": "{at}: has {count} options, outside {minimum} to {maximum}.",
+                "automaticResultWithCheck": "{at}: has {options} check options and an automatic result, which never applies.",
+                "noCheckOrAutomaticResult": "{at}: has no check option and no automatic result, so nothing resolves it.",
+                "ipTargetUnreachable": "{at}: needs {target} IP, but its obstacles offer {available} for a party of {partySize}.",
+                "dependsOnNamedOption": "{at}: waits for a success on option {option} of {element}, which is known only when a result names the option.",
+                "requiredObstacleCanClose": "{at}: requires {obstacle}, which can close. Once it has, the objective can only be completed by hand.",
+                "untilSuccessWithoutCheck": "{at}: repeats until it succeeds but has no check, so it can never succeed and never runs out.",
+                "fakeAsWithoutResult": "{at}: the {degree} result is shown as {fakeAs}, but there is no {fakeAs} result to take the shown text from.",
+                "grantAtOpening": "{at}: grants the Edge Point {edgePoint} as soon as the run opens. An Edge Point granted that early is not stored with the run, so it changes when the design is imported again."
+            }
+        },
+        "Unnamed": {
+            "threshold": "{within}, from {mark} AP",
+            "extraDay": "Extra day {id}",
+            "Within": "{within}: {id}"
+        },
+        "GmView": {
+            "Title": "Infiltration: {run}",
+            "Open": "Open GM view",
+            "Unavailable": {
+                "used": "Used",
+                "succeeded": "Succeeded",
+                "noFight": "No fight since its last use",
+                "requirements": "Requirements not met"
+            },
+            "NoParty": "There is no active party with characters. Individual obstacles cannot be tracked, and level-based DCs are for level 1.",
+            "Round": "Round",
+            "EndRound": "End round",
+            "Total": "Total AP",
+            "Band": "Band",
+            "NoBand": "None",
+            "DcIncrease": "DC increase",
+            "Pool": {
+                "visible": "Visible AP",
+                "hidden": "Hidden AP"
+            },
+            "Phase": {
+                "preparation": "Preparation",
+                "infiltration": "Infiltration"
+            },
+            "Status": {
+                "open": "Open",
+                "locked": "Locked",
+                "overcome": "Overcome",
+                "closed": "Closed"
+            },
+            "After": "after",
+            "Ip": "IP",
+            "IpEach": "IP each",
+            "Complete": "Complete",
+            "Skipped": "Skipped",
+            "Hidden": "Hidden",
+            "Show": "Show to players",
+            "Hide": "Hide",
+            "PickPcFirst": "Pick a PC on this individual obstacle first.",
+            "Log": {
+                "Title": "Log",
+                "Round": "Round",
+                "Undo": "Undo",
+                "Redo": "Redo",
+                "Orphaned": "Not in the design",
+                "On": "on",
+                "Off": "off",
+                "Undone": "Undone",
+                "Opening": "Run opened",
+                "Declined": "Changed nothing",
+                "RecordedWhile": {
+                    "locked": "Recorded while locked",
+                    "closed": "Recorded while closed",
+                    "unavailable": "Recorded while unavailable",
+                    "requirementsUnmet": "Recorded with requirements unmet",
+                    "overLimit": "Recorded past the limit",
+                    "notWaiting": "Recorded while not waiting"
+                }
+            },
+            "Event": {
+                "start": "Infiltration started",
+                "result": "{degree} on {target}",
+                "adjustIp": "{amount} IP on {obstacle}",
+                "adjustAp": "{amount} {pool}",
+                "adjustProgress": "{amount} off-card progress on {objective}",
+                "markPcDone": "{pc} marked done on {objective}: {marked}",
+                "markObstacleOvercome": "{obstacle} marked overcome: {marked}",
+                "markObjectiveComplete": "{objective} marked complete: {marked}",
+                "endRound": "End of round",
+                "clockPause": "Clock paused: {paused}",
+                "apReason": "{reason}",
+                "jump": "Band jump",
+                "flagChange": "{flag}: {value}",
+                "edgePointGrant": "Edge Point {edgePoint} granted",
+                "edgePointSpend": "Edge Point {edgePoint} spent",
+                "edgePointReveal": {
+                    "everyone": "Edge Point {edgePoint} revealed to everyone",
+                    "holder": "Edge Point {edgePoint} revealed"
+                },
+                "complicationTriggered": "{complication} triggered",
+                "complicationDismissed": "{complication} dismissed",
+                "complicationResolved": "{complication} resolved",
+                "opportunityResult": "{opportunity} attempted",
+                "preparationResult": "{degree} on {activity}",
+                "timerStart": "{timer} started",
+                "applyOptionEffect": "Option effects applied on {target}",
+                "complicationGroupResolved": "{complication} resolved: {successes} of {rollers} succeeded",
+                "timerEffectsApplied": "{timer} effects applied",
+                "timerDismissed": {
+                    "running": "{timer} cancelled",
+                    "fired": "{timer} dismissed"
+                },
+                "objectiveHidden": "{objective} hidden from the cards: {hidden}",
+                "edgePointHolder": "Holder of Edge Point {edgePoint} changed",
+                "extraDay": "Extra day of preparation taken",
+                "complicationPc": "{complication} falls on {pc}"
+            },
+            "With": {
+                "startOption": "({startOption})",
+                "degree": "({degree})",
+                "band": "to {band}",
+                "option": "({option})",
+                "pc": "for {pc}",
+                "holder": "to {holder}"
+            },
+            "Change": {
+                "phase": "phase {phase}",
+                "round": "round {round} begins",
+                "clock": "Clock paused: {paused}",
+                "ap": "{amount} {pool}",
+                "ip": "{amount} IP on {obstacle}",
+                "offCard": "{amount} off-card progress on {objective}",
+                "flag": "{flag}: {value}",
+                "pcMarked": "{pc} marked done on {objective}: {marked}",
+                "obstacleMarked": "{obstacle} marked overcome: {marked}",
+                "objectiveMarked": "{objective} marked complete: {marked}",
+                "objectiveHidden": "{objective} hidden from the cards: {hidden}",
+                "obstacleOvercome": "{obstacle} overcome",
+                "objectiveComplete": "{objective} complete",
+                "thresholdReached": "{threshold} reached for the first time",
+                "edgePointGranted": "Edge Point {edgePoint} granted",
+                "bonusNote": "note: {text}",
+                "encounterNote": "encounter: {text}",
+                "timerStarted": "{timer} started",
+                "timerFired": "{timer} fired",
+                "timerCleared": "{timer} cleared",
+                "complicationTriggered": "{complication} triggered",
+                "complicationDismissed": "{complication} dismissed",
+                "complicationResolved": "{complication} resolved",
+                "complicationIp": "{amount} IP on {complication}",
+                "edgePointHolder": "Holder of Edge Point {edgePoint} changed",
+                "edgePointSpent": "Edge Point {edgePoint} spent",
+                "edgePointRevealed": {
+                    "everyone": "Edge Point {edgePoint} revealed to everyone",
+                    "holder": "Edge Point {edgePoint} revealed to {pc}"
+                },
+                "extraDayTaken": "Extra day of preparation taken",
+                "complicationPc": "{complication} falls on {pc}"
+            },
+            "Effect": {
+                "ap": "{amount} {pool}",
+                "jumpToNextBand": "jump to the next band",
+                "jumpToBand": "jump to {band}",
+                "ip": "{amount} IP on {obstacle}",
+                "grantEdgePoint": "grant Edge Point {edgePoint}",
+                "startTimer": "start {timer}",
+                "triggerComplication": "trigger {complication}",
+                "setFlag": "set {flag} to {value}",
+                "bonusNote": "note: {text}",
+                "encounterNote": "encounter: {text}"
+            },
+            "Failed": "Failed.",
+            "Succeeded": "Succeeded.",
+            "Resume": "Resume clock",
+            "Pause": "Pause clock",
+            "NextClock": "End round adds",
+            "Jump": {
+                "Button": "Jump to {band} (+{ap} AP)",
+                "ConfirmTitle": "Jump again?",
+                "Confirm": "A jump was already made this encounter. Jump again?"
+            },
+            "Reasons": "Reasons",
+            "Track": "Awareness track",
+            "Here": "The total is here",
+            "Reached": "Reached",
+            "FirstTime": "First time",
+            "FailsAt": "Fails at",
+            "NameOption": "Name this option for the next result",
+            "Twist": "Has a twist",
+            "Closed": "Closed",
+            "Flags": "Flags",
+            "Opportunities": "Opportunities",
+            "Unit": {
+                "allObstacles": "obstacles",
+                "pickN": "obstacles",
+                "ipTarget": "IP",
+                "eachPcAnyOne": "PCs"
+            },
+            "Unhide": "Unhide",
+            "HideHeading": "Hide heading",
+            "ClearComplete": "Clear the mark",
+            "MarkComplete": "Mark complete",
+            "OffCard": "Off-card",
+            "MarkDone": "Mark done",
+            "ClearOvercome": "Clear the mark",
+            "MarkOvercome": "Mark overcome",
+            "Done": "Done",
+            "Pending": "Owed effects",
+            "Availability": {
+                "once": "Once",
+                "repeatable": "Repeatable",
+                "untilSuccess": "Until it succeeds",
+                "oncePerFight": "Once per fight"
+            },
+            "Available": "Available",
+            "TimesUsed": "times used: {count}",
+            "ApplyAutomatic": "Apply its result",
+            "Attention": "Needs attention",
+            "NothingWaits": "Nothing waits.",
+            "TriggerByHand": "Trigger a complication",
+            "Waiting": "waiting",
+            "Trigger": "Trigger",
+            "Timers": "Timers",
+            "RoundsLeft": "rounds left: {rounds}",
+            "HasActed": "Has acted",
+            "Reminders": "Reminders",
+            "Rollers": {
+                "onePc": "One PC",
+                "everyPc": "Every PC",
+                "groupScored": "Group scored"
+            },
+            "Dismiss": "Dismiss",
+            "Successes": "Successes",
+            "OfRollers": "of {rollers} succeeded",
+            "Resolve": "Resolve",
+            "Fired": "Fired",
+            "Apply": "Apply",
+            "Missing": "{id} is not in the design",
+            "WindowUnavailable": "This run cannot be shown: its run page or its design is missing or invalid.",
+            "NoActiveRun": "There is no active run. Start one from a design journal.",
+            "PickPc": {
+                "onePc": "Pick the PC it falls on first.",
+                "everyPc": "Pick whose result this is first."
+            },
+            "Tab": {
+                "run": "Run",
+                "preparation": "Preparation",
+                "estimate": "Estimate"
+            },
+            "EdgePoints": {
+                "Title": "Edge Points",
+                "NewGood": "New Good EP",
+                "NewPoisoned": "New Poisoned EP",
+                "Create": "Create",
+                "NeedsName": "An Edge Point needs a name, and a leaky one its hidden AP.",
+                "Name": "Name",
+                "PlayerText": "Player text",
+                "GmTruth": "Truth (GM only)",
+                "Restriction": "Restriction",
+                "PoisonType": "Poison",
+                "HiddenAp": "Hidden AP",
+                "When": {
+                    "spent": "when spent",
+                    "gained": "when gained"
+                },
+                "Holder": "Holder",
+                "Party": "The party",
+                "SaveToLibrary": "Save to library",
+                "SaveHint": "Saving writes it to the design page. Importing the design again replaces the page, so add it to the source file too if it should last.",
+                "SavedToLibrary": "Saved to the design library. A re-import replaces it unless the source file has it too.",
+                "Kind": {
+                    "good": "Good",
+                    "dud": "Dud",
+                    "cursed": "Cursed",
+                    "leaky": "Leaky"
+                },
+                "Spent": "Spent",
+                "Spend": "Spend",
+                "RevealEveryone": "Reveal to everyone",
+                "RevealHolder": "Reveal to holder",
+                "RevealedTo": {
+                    "everyone": "Revealed to everyone",
+                    "pcs": "Revealed to {pcs}"
+                },
+                "Leaks": {
+                    "spent": "Costs {amount} hidden AP when spent.",
+                    "gained": "Cost {amount} hidden AP when gained."
+                },
+                "UsableOn": "Meant for:",
+                "UsableHere": "Edge Points meant for a check here",
+                "FollowUp": "Follow up with {degree} on",
+                "None": "The party holds no Edge Points.",
+                "Library": "Library",
+                "Grant": "Grant",
+                "NoHolder": "No PC holds it, so a reveal goes to everyone.",
+                "PickTarget": "Pick where",
+                "SaveFailed": "The Edge Point could not be saved to the design library. It is granted all the same."
+            },
+            "Preparation": {
+                "Done": "Prep done",
+                "Locked": "Preparation is over",
+                "Days": "Days",
+                "Attempts": "Attempts",
+                "PerPc": "{count} per PC each day",
+                "Left": "{count} left",
+                "Secret": "Secret",
+                "Cost": "Cost:",
+                "ShownAs": "shown as {degree}",
+                "ExtraDays": "Extra days",
+                "TakeDay": "Take this day",
+                "Taken": "Taken",
+                "Unavailable": {
+                    "attempts": "No attempts left",
+                    "partyLimit": "The party has used its attempts",
+                    "requirements": "Requirements not met"
+                },
+                "LockedNotice": "Preparation is over and the infiltration has begun. Results entered here, or applied from chat, still count."
+            },
+            "ShownToEveryone": "Shown to everyone",
+            "ShownTo": "Shown to {players}",
+            "ShowTo": "Show to",
+            "Everyone": "Everyone",
+            "PlayersSee": "Players see:",
+            "NothingShown": "No cards shown",
+            "BlockedBy": "Held up by {complications}",
+            "JumpBar": {
+                "Label": "Go to",
+                "attention": "Needs attention",
+                "timers": "Timers",
+                "edgePoints": "Edge Points",
+                "hasActed": "Has acted",
+                "log": "Log"
+            },
+            "CancelTimer": "Cancel",
+            "CancelTimerHint": "Stop this timer before it fires",
+            "StaleControl": "That control was out of date, so nothing was done. The view has been drawn again: try once more.",
+            "StartTimerByHand": "Start a timer",
+            "StartTimer": "Start",
+            "Results": {
+                "Summary": "What each result says and does",
+                "Automatic": "Automatic result",
+                "Players": "Players:",
+                "Effects": "Effects:",
+                "Applied": "What this result says"
+            },
+            "RoundLength": "{length} each"
+        },
+        "Card": {
+            "Roll": "Roll",
+            "WaysThrough": "Ways Through",
+            "GmResolves": "The GM resolves this roll.",
+            "OtherIdeas": "Have another idea? Tell the GM.",
+            "Overcome": "This obstacle is overcome.",
+            "YouAreDone": "Your character is through.",
+            "YouAreNotDone": "Your character is not through yet.",
+            "GmDcs": "DCs (GM only)",
+            "Dc": "DC",
+            "Unavailable": "This card cannot be shown right now.",
+            "ElementMissing": "What this card showed is no longer in the infiltration.",
+            "Difficulty": {
+                "easier": "Easier",
+                "harder": "Harder"
+            },
+            "Kind": {
+                "obstacle": "Obstacle",
+                "complication": "Complication",
+                "opportunity": "Opportunity",
+                "objective": "Objective",
+                "preparation": "Preparation",
+                "howItWorks": "How Infiltration Works"
+            },
+            "VisibleAp": "{ap} Awareness Points",
+            "RoundsLeft": "(rounds left: {count})",
+            "Resolved": "This has been dealt with.",
+            "Rollers": {
+                "onePc": "One of you rolls; the others can help.",
+                "everyPc": "Each of you rolls.",
+                "groupScored": "Each of you rolls, and the party is judged together."
+            },
+            "OpportunityDone": "This chance has been used.",
+            "ObjectiveComplete": "This part of the job is done.",
+            "PickARoute": "Your character needs to get through one of these.",
+            "PreparationIntro": "Before the job, each of you can try these. The GM tells you how many attempts you have. Results come in chat.",
+            "Cost": "Cost:",
+            "Requires": "Needs:",
+            "HowItWorksText": "<p>Each card in this journal is one part of the job: a way in, a problem that came up, or a chance the GM is offering. Its Ways Through list what you could roll and how you might go about it. Click a roll to make the check. Another idea? Tell the GM.</p><p>The more people notice you, the more alert the place becomes. The line at the top of a card says how things feel right now. You will not always know why that changes.</p><p>Edge Points are the advantages your party earned beforehand, listed at the top of the cards. When a check on an obstacle or a complication fails, ask the GM to spend one, and you succeed instead. Some work only in certain places, as the card says.</p><p>You can help each other with @UUID[Compendium.pf2e.actionspf2e.Item.HCl3pzVefiv9ZKQW]{Aid} and @UUID[Compendium.pf2e.actionspf2e.Item.tfa4Sh7wcxCEqL29]{Follow the Expert}.</p>",
+            "Ac": "AC"
+        },
+        "Roll": {
+            "Perception": "Perception",
+            "Flat": "Flat check",
+            "Strike": "Strike",
+            "ActionVariant": "{action}: {variant}"
+        },
+        "Keybindings": {
+            "OpenGmView": {
+                "Name": "Open the GM view",
+                "Hint": "Opens the GM view of the active run."
+            }
+        },
+        "Chat": {
+            "Speaker": "Infiltration",
+            "bandChanged": {
+                "public": "The mood shifts: {band}",
+                "gm": "Band: {band} (total {total} AP, {hidden} hidden, DC increase +{dcIncrease})"
+            },
+            "thresholdCrossed": {
+                "gm": "Threshold reached inside {band}: {from} AP, DC increase +{dcIncrease}"
+            },
+            "roundEnded": {
+                "public": "Round {round} begins",
+                "gm": "Round {round} begins (total {total} AP, {hidden} hidden)",
+                "publicWithLength": "Round {round} begins ({length} each)",
+                "gmWithLength": "Round {round} begins ({length} each; total {total} AP, {hidden} hidden)"
+            },
+            "timerStarted": {
+                "public": "Something is set in motion",
+                "gm": "Timer started: {timer}, rounds to go: {rounds}"
+            },
+            "timerFired": {
+                "public": "Time has run out",
+                "gm": "Timer fired: {timer}. Its effects wait in the GM view."
+            },
+            "failed": {
+                "public": "The infiltration has failed",
+                "gm": "The infiltration has failed"
+            },
+            "succeeded": {
+                "public": "The infiltration has succeeded",
+                "gm": "The infiltration has succeeded"
+            },
+            "Apply": {
+                "Button": "Apply: {label}",
+                "Applied": {
+                    "tookEffect": "Applied: {label}",
+                    "declined": "Applied, but the run gave it nothing to do: {label}",
+                    "orphaned": "Applied, but it names something the design no longer has: {label}"
+                },
+                "WithEffect": "{degree}: {effect}, {name} ({option})",
+                "Plain": "{degree}: {name} ({option})",
+                "Ip": "+{ip} IP",
+                "Ap": "+{ap} AP",
+                "UseGmView": {
+                    "needsPc": "{label}: whoever rolled is not in the party, so apply it from the GM view.",
+                    "groupScored": "{label}: every PC rolls and the party is scored as one, so resolve it from the GM view.",
+                    "faced": "{label}: whoever rolled has already faced it this time."
+                }
+            },
+            "edgePointSpent": {
+                "public": "Edge Point spent: {edgePoint}",
+                "gm": "Edge Point spent: {edgePoint} ({kind})"
+            },
+            "preparationResult": {
+                "public": "{activity}: {degree}",
+                "gm": "{activity}: {degree}",
+                "gmFaked": "{activity}: really {degree}, shown to players as {shown}"
+            },
+            "complicationShown": {
+                "public": "Complication: {complication}"
+            },
+            "edgePointRevealed": {
+                "public": "Edge Point revealed: {edgePoint} is {kind}"
+            }
+        },
+        "Editor": {
+            "Design": {
+                "Label": "Design",
+                "schemaVersion": {
+                    "Label": "Format version"
+                },
+                "round": {
+                    "Label": "Length of a round",
+                    "Hint": "What a round means in the fiction, such as \"10 minutes\"."
+                },
+                "clock": {
+                    "Label": "Clock",
+                    "enabled": {
+                        "Label": "End round adds AP"
+                    },
+                    "amount": {
+                        "Label": "AP per round",
+                        "Hint": "The core rule adds 1 AP each round."
+                    },
+                    "changes": {
+                        "Label": "Changes to the clock",
+                        "fromRound": {
+                            "Label": "From round"
+                        },
+                        "amount": {
+                            "Label": "AP per round"
+                        }
+                    }
+                },
+                "startOptions": {
+                    "Label": "Start options",
+                    "id": {
+                        "Label": "Id"
+                    },
+                    "label": {
+                        "Label": "Label"
+                    },
+                    "ap": {
+                        "Label": "Starting AP"
+                    },
+                    "minimumAp": {
+                        "Label": "Minimum AP",
+                        "Hint": "A floor for reductions by effects, combined with the band floor."
+                    },
+                    "setFlags": {
+                        "Label": "Flags it sets",
+                        "flag": {
+                            "Label": "Flag"
+                        },
+                        "value": {
+                            "Label": "Value"
+                        }
+                    },
+                    "skipObjectives": {
+                        "Label": "Objectives it skips"
+                    }
+                },
+                "flags": {
+                    "Label": "Flags",
+                    "id": {
+                        "Label": "Id"
+                    },
+                    "label": {
+                        "Label": "Label"
+                    },
+                    "initial": {
+                        "Label": "Starts on"
+                    },
+                    "Hint": "Named GM toggles that conditions and effects read and set."
+                },
+                "awareness": {
+                    "Label": "Awareness",
+                    "bands": {
+                        "Label": "Bands",
+                        "id": {
+                            "Label": "Id"
+                        },
+                        "name": {
+                            "Label": "Name"
+                        },
+                        "gmText": {
+                            "Label": "GM text"
+                        },
+                        "playerText": {
+                            "Label": "Player text (status strip)"
+                        },
+                        "successText": {
+                            "Label": "Success text (GM)",
+                            "Hint": "Shown to the GM when the infiltration succeeds while in this band."
+                        },
+                        "thresholds": {
+                            "Label": "Thresholds",
+                            "id": {
+                                "Label": "Id"
+                            },
+                            "from": {
+                                "Label": "Starts at AP"
+                            },
+                            "gmText": {
+                                "Label": "GM text"
+                            },
+                            "dcIncrease": {
+                                "Label": "DC increase",
+                                "Hint": "The total increase from here on, not added to earlier ones. Left empty, it carries over."
+                            }
+                        },
+                        "Hint": "Alert levels in order. Each starts at its first threshold."
+                    },
+                    "failAt": {
+                        "Label": "Fails at AP"
+                    },
+                    "failure": {
+                        "Label": "Failure",
+                        "gmText": {
+                            "Label": "GM text"
+                        },
+                        "playerText": {
+                            "Label": "Player text"
+                        }
+                    },
+                    "dcIncreaseAppliesTo": {
+                        "Label": "DC increase applies to",
+                        "Choice": {
+                            "obstacles": "Obstacles",
+                            "obstaclesAndComplications": "Obstacles and complications"
+                        }
+                    },
+                    "floor": {
+                        "Label": "Floor",
+                        "Choice": {
+                            "none": "None",
+                            "highestBandReached": "Start of the highest band reached"
+                        },
+                        "Hint": "Whether effects can bring AP below the start of the highest band reached."
+                    },
+                    "jump": {
+                        "Label": "Jump",
+                        "offered": {
+                            "Label": "Offer the jump button"
+                        },
+                        "oncePerEncounter": {
+                            "Label": "One jump per encounter"
+                        }
+                    },
+                    "reasons": {
+                        "Label": "AP reasons",
+                        "id": {
+                            "Label": "Id"
+                        },
+                        "label": {
+                            "Label": "Label"
+                        },
+                        "effects": {
+                            "Label": "Effects"
+                        },
+                        "fight": {
+                            "Label": "Is a fight",
+                            "Hint": "Opportunities available once per fight come back after it."
+                        },
+                        "Hint": "One-click AP events for the GM view, such as a fight."
+                    }
+                },
+                "success": {
+                    "Label": "Success",
+                    "gmText": {
+                        "Label": "GM text"
+                    },
+                    "playerText": {
+                        "Label": "Player text"
+                    }
+                },
+                "objectives": {
+                    "Label": "Objectives",
+                    "id": {
+                        "Label": "Id"
+                    },
+                    "name": {
+                        "Label": "Name"
+                    },
+                    "gmText": {
+                        "Label": "GM text"
+                    },
+                    "playerText": {
+                        "Label": "Player text"
+                    },
+                    "hidden": {
+                        "Label": "Hidden from players",
+                        "Hint": "Players see no heading for it until the GM unhides it."
+                    },
+                    "order": {
+                        "Label": "Order",
+                        "Choice": {
+                            "any": "Any order",
+                            "strict": "In the order listed"
+                        }
+                    },
+                    "obstacles": {
+                        "Label": "Obstacles"
+                    },
+                    "completion": {
+                        "Label": "Completion",
+                        "Kind": {
+                            "allObstacles": "Every obstacle overcome",
+                            "ipTarget": "IP target",
+                            "pickN": "Any number of obstacles",
+                            "eachPcAnyOne": "Each PC through any one"
+                        },
+                        "ipTarget": {
+                            "target": {
+                                "Label": "IP target"
+                            },
+                            "required": {
+                                "Label": "Obstacles that must be overcome"
+                            }
+                        },
+                        "pickN": {
+                            "count": {
+                                "Label": "Obstacles needed",
+                                "Hint": "How many of its obstacles must be overcome."
+                            }
+                        }
+                    },
+                    "autoComplete": {
+                        "Label": "Completes outright when"
+                    }
+                },
+                "obstacles": {
+                    "Label": "Obstacles",
+                    "id": {
+                        "Label": "Id"
+                    },
+                    "name": {
+                        "Label": "Name"
+                    },
+                    "scope": {
+                        "Label": "Who overcomes it",
+                        "Choice": {
+                            "group": "Group",
+                            "individual": "Individual"
+                        },
+                        "Hint": "A group obstacle shares one IP pool; an individual one is tracked for each PC."
+                    },
+                    "ip": {
+                        "Label": "IP needed"
+                    },
+                    "gmText": {
+                        "Label": "GM text"
+                    },
+                    "playerText": {
+                        "Label": "Player text"
+                    },
+                    "art": {
+                        "Label": "Card art"
+                    },
+                    "sizeNote": {
+                        "Label": "Size note"
+                    },
+                    "twists": {
+                        "Label": "Twists"
+                    },
+                    "payoff": {
+                        "Label": "Payoff (GM)"
+                    },
+                    "requirements": {
+                        "Label": "Requirements",
+                        "text": {
+                            "Label": "Text"
+                        },
+                        "condition": {
+                            "Label": "Locked unless"
+                        }
+                    },
+                    "closedWhen": {
+                        "Label": "Closed when"
+                    },
+                    "autoComplete": {
+                        "Label": "Overcome outright",
+                        "when": {
+                            "Label": "When"
+                        },
+                        "effects": {
+                            "Label": "Effects when it happens"
+                        }
+                    },
+                    "options": {
+                        "Label": "Check options"
+                    },
+                    "results": {
+                        "Label": "Results by degree",
+                        "Hint": "Effects added on top of the core result for each degree."
+                    }
+                },
+                "complications": {
+                    "Label": "Complications",
+                    "id": {
+                        "Label": "Id"
+                    },
+                    "name": {
+                        "Label": "Name"
+                    },
+                    "art": {
+                        "Label": "Card art"
+                    },
+                    "gmText": {
+                        "Label": "GM text"
+                    },
+                    "playerText": {
+                        "Label": "Player text"
+                    },
+                    "options": {
+                        "Label": "Check options"
+                    },
+                    "results": {
+                        "Label": "Results by degree"
+                    },
+                    "automaticResult": {
+                        "Label": "Automatic result",
+                        "Hint": "For a complication with no check: what happens when it is resolved."
+                    },
+                    "ip": {
+                        "Label": "IP needed",
+                        "Hint": "With IP it is worked through like an obstacle."
+                    },
+                    "triggers": {
+                        "Label": "Triggers",
+                        "Kind": {
+                            "thresholdFirstReached": "Threshold first reached",
+                            "thresholdEveryTime": "Threshold reached, every time",
+                            "criticalFailure": "Critical failure",
+                            "round": "Round"
+                        },
+                        "thresholdFirstReached": {
+                            "threshold": {
+                                "Label": "Threshold"
+                            }
+                        },
+                        "thresholdEveryTime": {
+                            "threshold": {
+                                "Label": "Threshold"
+                            }
+                        },
+                        "criticalFailure": {
+                            "obstacle": {
+                                "Label": "Obstacle"
+                            },
+                            "option": {
+                                "Label": "Check option"
+                            }
+                        },
+                        "round": {
+                            "round": {
+                                "Label": "Round"
+                            }
+                        }
+                    },
+                    "onlyIf": {
+                        "Label": "Only if",
+                        "Hint": "A trigger fires only while this holds."
+                    },
+                    "rollers": {
+                        "Label": "Who rolls",
+                        "groupScored": {
+                            "rules": {
+                                "Label": "Scoring rules",
+                                "successes": {
+                                    "Label": "Successes",
+                                    "Choice": {
+                                        "moreThanHalf": "More than half",
+                                        "exactlyHalf": "Exactly half",
+                                        "fewerThanHalf": "Fewer than half",
+                                        "none": "None"
+                                    }
+                                },
+                                "degree": {
+                                    "Label": "Degree"
+                                }
+                            }
+                        }
+                    },
+                    "blocks": {
+                        "Label": "Blocks",
+                        "Choice": {
+                            "none": "No one",
+                            "rollers": "Whoever rolls"
+                        }
+                    }
+                },
+                "opportunities": {
+                    "Label": "Opportunities",
+                    "id": {
+                        "Label": "Id"
+                    },
+                    "name": {
+                        "Label": "Name"
+                    },
+                    "art": {
+                        "Label": "Card art"
+                    },
+                    "gmText": {
+                        "Label": "GM text"
+                    },
+                    "playerText": {
+                        "Label": "Player text"
+                    },
+                    "options": {
+                        "Label": "Check options"
+                    },
+                    "results": {
+                        "Label": "Results by degree"
+                    },
+                    "automaticResult": {
+                        "Label": "Automatic result"
+                    },
+                    "availability": {
+                        "Label": "Availability"
+                    },
+                    "requirements": {
+                        "Label": "Requirements",
+                        "text": {
+                            "Label": "Text"
+                        },
+                        "condition": {
+                            "Label": "Available only if"
+                        }
+                    }
+                },
+                "timers": {
+                    "Label": "Timers",
+                    "id": {
+                        "Label": "Id"
+                    },
+                    "name": {
+                        "Label": "Name"
+                    },
+                    "rounds": {
+                        "Label": "Length in rounds"
+                    },
+                    "gmText": {
+                        "Label": "GM text"
+                    },
+                    "playerText": {
+                        "Label": "Player text"
+                    },
+                    "effects": {
+                        "Label": "Effects when it fires"
+                    },
+                    "startsWhen": {
+                        "Label": "Starts by itself",
+                        "threshold": {
+                            "Label": "When this threshold is first reached"
+                        },
+                        "Hint": "A timer can also be started by an effect."
+                    }
+                },
+                "edgeLibrary": {
+                    "Label": "Edge Point library"
+                },
+                "preparation": {
+                    "Label": "Preparation",
+                    "limits": {
+                        "Label": "Limits",
+                        "perPc": {
+                            "Label": "Activities per PC"
+                        },
+                        "perParty": {
+                            "Label": "Activities per party"
+                        }
+                    },
+                    "extraDays": {
+                        "Label": "Extra days",
+                        "id": {
+                            "Label": "Id"
+                        },
+                        "gmText": {
+                            "Label": "Consequence (GM)"
+                        },
+                        "playerText": {
+                            "Label": "Consequence (players)"
+                        },
+                        "effects": {
+                            "Label": "Effects"
+                        }
+                    },
+                    "activities": {
+                        "Label": "Activities",
+                        "id": {
+                            "Label": "Id"
+                        },
+                        "name": {
+                            "Label": "Name"
+                        },
+                        "uuid": {
+                            "Label": "Rules text (compendium UUID)"
+                        },
+                        "traits": {
+                            "Label": "Traits"
+                        },
+                        "hidden": {
+                            "Label": "Hidden from players"
+                        },
+                        "cost": {
+                            "Label": "Cost"
+                        },
+                        "requirements": {
+                            "Label": "Requirements",
+                            "text": {
+                                "Label": "Text"
+                            },
+                            "condition": {
+                                "Label": "Available only if"
+                            }
+                        },
+                        "options": {
+                            "Label": "Check options"
+                        },
+                        "maxAttempts": {
+                            "Label": "Most attempts"
+                        },
+                        "results": {
+                            "Label": "Results by degree",
+                            "gmText": {
+                                "Label": "GM text"
+                            },
+                            "playerText": {
+                                "Label": "Player text"
+                            },
+                            "effects": {
+                                "Label": "Effects"
+                            },
+                            "fakeAs": {
+                                "Label": "Shown to players as",
+                                "Hint": "The degree the players are told instead."
+                            }
+                        }
+                    }
+                },
+                "howItWorks": {
+                    "Label": "How Infiltration Works (players)",
+                    "Hint": "Replaces the built-in How Infiltration Works card when set."
+                }
+            },
+            "EdgePoint": {
+                "id": {
+                    "Label": "Id"
+                },
+                "name": {
+                    "Label": "Name"
+                },
+                "playerText": {
+                    "Label": "Player text"
+                },
+                "gmTruth": {
+                    "Label": "The truth (GM)",
+                    "Hint": "What it really is, for the GM."
+                },
+                "restriction": {
+                    "Label": "Restriction",
+                    "text": {
+                        "Label": "Restriction text"
+                    },
+                    "targets": {
+                        "Label": "May be spent on",
+                        "Hint": "Leave empty to leave it to the text."
+                    }
+                },
+                "leaky": {
+                    "hiddenAp": {
+                        "Label": "Hidden AP it costs",
+                        "amount": {
+                            "Label": "Amount"
+                        },
+                        "when": {
+                            "Label": "When"
+                        }
+                    }
+                },
+                "Label": "Edge Point"
+            },
+            "Effect": {
+                "Label": "Effect",
+                "Kind": {
+                    "ap": "Awareness Points",
+                    "jumpToNextBand": "Jump to the next band",
+                    "jumpToBand": "Jump to a band",
+                    "ip": "Infiltration Points",
+                    "grantEdgePoint": "Grant an Edge Point",
+                    "startTimer": "Start a timer",
+                    "triggerComplication": "Trigger a complication",
+                    "setFlag": "Set a flag",
+                    "bonusNote": "Bonus or penalty note",
+                    "encounterNote": "Encounter note"
+                },
+                "ap": {
+                    "amount": {
+                        "Label": "Amount",
+                        "Hint": "A negative amount reduces the pool and respects the floor."
+                    },
+                    "pool": {
+                        "Label": "Pool"
+                    }
+                },
+                "jumpToBand": {
+                    "band": {
+                        "Label": "Band"
+                    }
+                },
+                "ip": {
+                    "obstacle": {
+                        "Label": "Obstacle"
+                    },
+                    "amount": {
+                        "Label": "Amount"
+                    }
+                },
+                "grantEdgePoint": {
+                    "edgePoint": {
+                        "Label": "Edge Point",
+                        "As": {
+                            "pointer": "From the library",
+                            "definition": "Written here"
+                        }
+                    }
+                },
+                "startTimer": {
+                    "timer": {
+                        "Label": "Timer"
+                    }
+                },
+                "triggerComplication": {
+                    "complication": {
+                        "Label": "Complication"
+                    }
+                },
+                "setFlag": {
+                    "flag": {
+                        "Label": "Flag"
+                    },
+                    "value": {
+                        "Label": "Set on"
+                    }
+                },
+                "bonusNote": {
+                    "text": {
+                        "Label": "Note",
+                        "Hint": "Shown to the GM as a reminder, never applied."
+                    }
+                },
+                "encounterNote": {
+                    "text": {
+                        "Label": "Note"
+                    }
+                }
+            },
+            "ScaledNumber": {
+                "Label": "Scaled number",
+                "As": {
+                    "number": "Fixed",
+                    "group": "Scaled by party size"
+                },
+                "base": {
+                    "Label": "Base"
+                },
+                "add": {
+                    "Label": "Add per PC"
+                },
+                "beyond": {
+                    "Label": "Beyond PCs",
+                    "Hint": "Add is counted for each PC beyond this many."
+                }
+            },
+            "Condition": {
+                "Label": "Condition",
+                "Kind": {
+                    "all": "All of",
+                    "any": "Any of",
+                    "not": "Not",
+                    "flag": "Flag",
+                    "obstacleOvercome": "Obstacle overcome",
+                    "objectiveComplete": "Objective complete",
+                    "successOnObstacle": "Success on an obstacle",
+                    "successOnOption": "Success on a check option",
+                    "apAtLeast": "Total AP at least",
+                    "apBelow": "Total AP below",
+                    "bandReached": "Band reached",
+                    "thresholdReached": "Threshold reached",
+                    "activitySucceeded": "Preparation activity succeeded",
+                    "roundAtLeast": "Round at least",
+                    "unspentEdgePoints": "Unspent Edge Points"
+                },
+                "all": {
+                    "conditions": {
+                        "Label": "Conditions",
+                        "Hint": "With no condition listed, this always holds."
+                    }
+                },
+                "any": {
+                    "conditions": {
+                        "Label": "Conditions",
+                        "Hint": "With no condition listed, this never holds."
+                    }
+                },
+                "not": {
+                    "condition": {
+                        "Label": "Condition"
+                    }
+                },
+                "flag": {
+                    "flag": {
+                        "Label": "Flag"
+                    },
+                    "value": {
+                        "Label": "Is on"
+                    }
+                },
+                "obstacleOvercome": {
+                    "obstacle": {
+                        "Label": "Obstacle"
+                    }
+                },
+                "objectiveComplete": {
+                    "objective": {
+                        "Label": "Objective"
+                    }
+                },
+                "successOnObstacle": {
+                    "obstacle": {
+                        "Label": "Obstacle"
+                    }
+                },
+                "successOnOption": {
+                    "element": {
+                        "Label": "Element"
+                    },
+                    "option": {
+                        "Label": "Check option"
+                    }
+                },
+                "apAtLeast": {
+                    "ap": {
+                        "Label": "AP"
+                    }
+                },
+                "apBelow": {
+                    "ap": {
+                        "Label": "AP"
+                    }
+                },
+                "bandReached": {
+                    "band": {
+                        "Label": "Band"
+                    }
+                },
+                "thresholdReached": {
+                    "threshold": {
+                        "Label": "Threshold"
+                    }
+                },
+                "activitySucceeded": {
+                    "activity": {
+                        "Label": "Activity"
+                    }
+                },
+                "roundAtLeast": {
+                    "round": {
+                        "Label": "Round"
+                    }
+                },
+                "unspentEdgePoints": {
+                    "equals": {
+                        "Label": "Equal to"
+                    }
+                }
+            },
+            "CheckOption": {
+                "Label": "Check option",
+                "id": {
+                    "Label": "Id"
+                },
+                "roll": {
+                    "Label": "Roll",
+                    "Kind": {
+                        "skill": "Skill",
+                        "save": "Saving throw",
+                        "lore": "Lore",
+                        "action": "pf2e action"
+                    },
+                    "skill": {
+                        "skill": {
+                            "Label": "Skill"
+                        }
+                    },
+                    "save": {
+                        "save": {
+                            "Label": "Save"
+                        }
+                    },
+                    "lore": {
+                        "name": {
+                            "Label": "Lore"
+                        }
+                    },
+                    "action": {
+                        "action": {
+                            "Label": "Action slug",
+                            "Hint": "The pf2e action slug, such as create-a-diversion."
+                        },
+                        "variant": {
+                            "Label": "Variant slug"
+                        }
+                    }
+                },
+                "dc": {
+                    "Label": "DC"
+                },
+                "approach": {
+                    "Label": "Approach",
+                    "Hint": "One line the players see, such as \"Pass yourself off as a late delivery\"."
+                },
+                "difficulty": {
+                    "Label": "Difficulty tag",
+                    "Choice": {
+                        "none": "None",
+                        "auto": "From the DC"
+                    },
+                    "Hint": "From the DC compares it with the party level DC."
+                },
+                "secret": {
+                    "Label": "Secret roll"
+                },
+                "onSuccess": {
+                    "Label": "Effects on each success"
+                },
+                "dcOverrides": {
+                    "Label": "DC overrides",
+                    "when": {
+                        "Label": "When"
+                    },
+                    "dc": {
+                        "Label": "DC"
+                    },
+                    "Hint": "The first override whose condition holds gives the DC."
+                },
+                "closedWhen": {
+                    "Label": "Closed when"
+                }
+            },
+            "Dc": {
+                "Label": "DC",
+                "Kind": {
+                    "fixed": "Fixed",
+                    "level": "By party level"
+                },
+                "fixed": {
+                    "value": {
+                        "Label": "DC"
+                    }
+                },
+                "level": {
+                    "adjustment": {
+                        "Label": "Adjustment",
+                        "Choice": {
+                            "incrediblyEasy": "Incredibly easy",
+                            "veryEasy": "Very easy",
+                            "easy": "Easy",
+                            "standard": "Standard",
+                            "hard": "Hard",
+                            "veryHard": "Very hard",
+                            "incrediblyHard": "Incredibly hard"
+                        }
+                    }
+                }
+            },
+            "Result": {
+                "Label": "Result",
+                "gmText": {
+                    "Label": "GM text"
+                },
+                "playerText": {
+                    "Label": "Player text"
+                },
+                "effects": {
+                    "Label": "Effects"
+                }
+            },
+            "Ui": {
+                "Overview": "Overview and clock",
+                "Missing": "{id} (missing)",
+                "DcForParty": "DC {dc} for a level {level} party",
+                "DcWithoutParty": "DC {dc} for a level {level} party (no party found)",
+                "Item": "Item {position}",
+                "NewText": "New",
+                "Notice": "Each change is written to this design at once, and open GM views of its runs follow it. A re-import replaces the design, so a change lasts only if you also make it in the source file. Export Data gets the edited design back out.",
+                "NotMade": "The change was not made:",
+                "Kind": "Kind",
+                "Form": "Form",
+                "Add": "Add",
+                "Clear": "Clear",
+                "Remove": "Remove",
+                "Duplicate": "Duplicate",
+                "Delete": "Delete",
+                "MoveUp": "Move up",
+                "MoveDown": "Move down",
+                "Rename": "Rename",
+                "Warned": "The design check has something to say about this.",
+                "Name": {
+                    "Title": "Add to {list}",
+                    "Label": "Name",
+                    "Hint": "Its id is made from the name."
+                },
+                "RenameDialog": {
+                    "Title": "Rename {id}",
+                    "Label": "New id",
+                    "Hint": "Letters, digits, hyphens and underscores, starting with a letter or digit. Everything that points at it follows."
+                },
+                "DeleteDialog": {
+                    "Title": "Delete {name}?",
+                    "Content": "Delete {name} with everything written in it? Anything that points at it stays, and the design check lists it."
+                },
+                "Impact": {
+                    "Intro": "Runs of this design name its elements by id in their logs, which are never rewritten.",
+                    "Orphaned": "Events that would point at nothing: {count} ({ids}).",
+                    "Forgotten": "Results that would no longer know their check option: {count} ({options}).",
+                    "Nothing": "Nothing in its log names it.",
+                    "Unseen": "Cards already made keep the id of what they show, and Edge Points already held keep their restriction targets.",
+                    "Proceed": "Go ahead?",
+                    "OrphanedIfRedone": "Undone events that would point at nothing if redone: {count} ({ids})."
+                },
+                "NewDesign": "New design",
+                "Refused": {
+                    "unknownPath": "This is no longer in the design.",
+                    "notAnItem": "Only an item of a list can be copied or moved.",
+                    "alreadyThere": "This already has a value.",
+                    "nothingToPointAt": "There is nothing for this to point at yet. Add one first.",
+                    "unknownKind": "There is no kind {kind} here.",
+                    "notSwitchable": "This cannot change its kind.",
+                    "idTaken": "The id {id} is already in use.",
+                    "nothingToRename": "This has no id to rename.",
+                    "stale": "This changed while you were editing it, so the edit was not made. What you typed is still in the field: check it against the change and enter it again.",
+                    "staleUntyped": "This changed before the change could be made, so it was not made. Check what is there now and make the change again.",
+                    "notASingleValue": "Only a single value can be set here.",
+                    "notAPosition": "{position} is not a place in the list.",
+                    "unguarded": "This edit does not say what the form showed, so it was not made.",
+                    "unknownEdit": "This kind of edit is not known."
+                },
+                "Invalid": {
+                    "invalid_type": "This needs a value of another type.",
+                    "too_small": "Too small: at least {minimum}.",
+                    "too_big": "Too big: at most {maximum}.",
+                    "invalid_format": "Not in the form this needs.",
+                    "invalid_value": "Not one of the values allowed.",
+                    "other": "Not accepted ({code}).",
+                    "badNumber": "Not a number."
+                },
+                "Accept": "OK",
+                "NotSaved": "The change could not be written to the design.",
+                "NotCreated": "The new design could not be made.",
+                "GmOnlyDesign": "Only a GM can read an infiltration design."
+            }
+        },
+        "Starter": {
+            "Button": "Starter Design",
+            "Failed": "The starter design could not be created. The browser console has the details."
+        },
+        "Api": {
+            "NewDesignName": "New infiltration design",
+            "Error": {
+                "gmOnly": "Only a GM can use the infiltration API.",
+                "runUnreadable": "The run {id} cannot be read. Open its GM view to see why.",
+                "notAppended": "Nothing was written. The browser console may have the details.",
+                "badArguments": "The arguments do not fit at {path}: {message}",
+                "unknownDesign": "There is no design journal {id}, or it cannot be read.",
+                "designInvalid": "The design does not match the schema: {errors}",
+                "startOptionNeeded": "This design needs a start option: {options}.",
+                "unknownStartOption": "The design has no start option {id}.",
+                "startOptionAtPrepDone": "This design opens in preparation. Give the start option to beginInfiltration.",
+                "notPreparing": "This run is not in its preparation phase.",
+                "unknownReason": "The design has no Awareness reason {id}.",
+                "unknownBand": "The design has no band {id}.",
+                "unknownElement": "The design has no obstacle, complication, opportunity or activity {id}.",
+                "unknownLibraryEntry": "The design's library has no entry {id}.",
+                "notInParty": "{id} is not a member of the party.",
+                "needsPc": "A result on {id} is one PC's: name a party member as pc.",
+                "groupScored": "{id} is scored for the whole party: give successes (and rollers) instead of a degree.",
+                "faced": "That PC has already faced {id} this time.",
+                "unknownEvent": "The run's log has no event {id}.",
+                "noCard": "There is no {kind} card to show.",
+                "unknownUser": "{id} is not a player of this world.",
+                "unknownRun": "There is no run journal {id}.",
+                "noActiveRun": "There is no active run. Pass a run journal's id as { run }, or start a run.",
+                "unknownOption": "{id} has no option {option}.",
+                "degreeNeeded": "A result on {id} needs a degree: it has a check, or its result follows the core rule.",
+                "notGroupScored": "{id} is not scored for the whole party: give a degree instead of successes.",
+                "tooManySuccesses": "{successes} successes is more than the {rollers} rollers.",
+                "noRollers": "Nobody rolls on {id}: the party has no members. Pass rollers.",
+                "noCardFor": "There is no {kind} card for {id} to show.",
+                "importFailed": "Foundry could not import the design: {message}",
+                "showFailed": "The card could not be shown: Foundry did not save the page or its ownership.",
+                "notJson": "The export is not JSON.",
+                "unknownInfiltration": "The export has no infiltration event {id}.",
+                "noCheck": "{id} has no check: leave the degree out to apply its automatic result.",
+                "designPageMissing": "Foundry imported the journal but kept no design page: the source has no page of the design type.",
+                "designPageRefused": "Foundry refused the design page while importing it: the browser console says why.",
+                "unknownTimer": "The design has no timer {id}.",
+                "timerNotIdle": "Timer {id} is running or has fired already: only an idle timer can be started."
+            },
+            "DesignPageName": "Design"
+        },
+        "Feasibility": {
+            "Title": "Feasibility estimate",
+            "IsEstimate": "An estimate from the planning guide's arithmetic and a few simplifications of this module's own, not a prediction. Real runs vary.",
+            "NoParty": "No party was found: the size and level below are defaults. Set them to the party you expect.",
+            "PartySize": "Party size",
+            "Level": "Party level",
+            "EdgePoints": "Edge Points",
+            "StartOption": "Start option",
+            "NoStartOption": "None",
+            "Totals": "Expected checks: {checks}. Expected rounds: {rounds}.",
+            "Objective": "Objective",
+            "Checks": "Checks",
+            "Through": "Through",
+            "Skipped": "Skipped by the start option",
+            "Unreachable": "Cannot be completed with the obstacles offered",
+            "ApHeading": "Expected AP at the finish",
+            "Ap": {
+                "fromChecks": "From checks",
+                "fromClock": "From the clock",
+                "fromStart": "From the start option",
+                "complications": "From complication checks",
+                "total": "Total"
+            },
+            "ComplicationsExpected": "Complications the estimate expects the run to reach:",
+            "ComplicationLine": "{name}: checks {checks}, AP {ap}",
+            "FinishWithout": "Without Edge Points: {ap} AP expected",
+            "FinishWith": "With Edge Points ({edgePoints}): {ap} AP expected",
+            "FinishBand": "Expected to finish in {band}.",
+            "FinishBelowTrack": "Expected to finish below the first threshold.",
+            "ReachesFailAt": "The expected AP reaches the failure point.",
+            "Band": "Band",
+            "From": "Threshold at AP",
+            "Ratio": "Share of the expected AP",
+            "FailAt": "Failure",
+            "NoRatio": "No AP expected",
+            "GuideHeading": "From the planning guide",
+            "Guide": {
+                "levelDc": "Level DC for this party: {dc}.",
+                "rates": "At the level DC a check earns about {ip} IP and adds about {ap} AP.",
+                "shift": "The rates shift by about {shift} for every 2 points of DC away from the level DC.",
+                "rateAtOffset": "At {offset} from the level DC: {ip} IP and {ap} AP a check.",
+                "rounds": "Rounds are the checks shared out among the PCs, one check each a round, and the clock adds its AP each round.",
+                "edgePoint": "Each Edge Point takes about {ap} AP off, since it erases a failure.",
+                "targets": "Targets as shares of the expected AP: a first threshold at {first}, a second at {second}, and the failure point at {tense} (tense), {standard} (standard) or {forgiving} (forgiving)."
+            },
+            "OwnRulesHeading": "This module's own simplifications",
+            "OwnRule": {
+                "flatChecksLeftOut": "Flat checks count for no DC: no DC table calibrates them.",
+                "loreAndStrikeOnlyWithoutOtherOptions": "A Lore or a Strike is counted only where nothing else can be rolled.",
+                "closedOptionsLeftOut": "Options closed when the run begins are not counted.",
+                "dcOffsetWithinAdjustmentTable": "No DC is read further from the level DC than the widest DC adjustment, and no rate goes below 0.",
+                "noMoreIpThanNeeded": "A check never earns more IP than the obstacle still needs.",
+                "cheapestObstaclesFirst": "Where an objective asks for some of its obstacles, the cheapest are counted.",
+                "fastestIpTowardTarget": "Toward an IP target, the obstacles that earn the most IP a check are counted first.",
+                "obstaclesCountedInPart": "The last obstacle toward an IP target counts only for the IP still needed.",
+                "changedClockRoundByRound": "A changed clock counts round by round at the amount in force, a part round in part.",
+                "complicationsAtReachedTriggers": "A complication counts in full when the expected AP or rounds reach one of its triggers, otherwise not at all.",
+                "complicationChecksByRollers": "A complication takes its IP's checks, or one check, or one a PC, as its rollers say.",
+                "edgePointsEraseOnlyFailures": "Edge Points take off no more AP than failed checks are expected to add."
+            },
+            "NotModelledHeading": "Not modelled",
+            "NotModelled": {
+                "aid": "Turns spent preparing to Aid.",
+                "awarenessDcIncrease": "DCs rising as Awareness thresholds are reached.",
+                "authoredEffects": "AP from the design's own effects: results, loud options, reasons, timers and preparation.",
+                "requirements": "Requirements, closed obstacles and strict order, which can keep the party off its cheapest obstacles.",
+                "criticalFailureTriggers": "Complications triggered by a critical failure.",
+                "complicationRounds": "The rounds that complication checks take."
+            }
+        },
+        "Import": {
+            "Button": "Import PF2e Subsystems",
+            "Title": "Import from PF2e Subsystems",
+            "Intro": "Paste a PF2e Subsystems export, or choose its file. Nothing is created until you pick the events to import.",
+            "Paste": "Export (JSON)",
+            "File": "Or choose the file",
+            "Read": "Read the export",
+            "Import": "Import the chosen events",
+            "Found": "Infiltration events in the export",
+            "ChangesPlay": "Check before running: these change what happens at the table",
+            "Other": "What was left out or renamed",
+            "NoNotes": "Nothing to note.",
+            "NotesPageName": "Import notes",
+            "NotesIntro": "What the PF2e Subsystems import could not carry over, or carried over by an assumption.",
+            "Imported": "Imported: {names}.",
+            "NothingChosen": "Pick at least one event to import.",
+            "CreateFailed": "{name} could not be imported: {errors}",
+            "None": "none",
+            "NoGrant": "no Edge Point",
+            "GrantBasis": {
+                "coreActivity": "as GM Core gives it for this core activity",
+                "shownDegree": "assumed from the degree players are shown: check it"
+            },
+            "Field": {
+                "premise": "Premise",
+                "gmNotes": "GM notes",
+                "background": "Background image",
+                "description": "Description"
+            },
+            "Error": {
+                "notJson": "This is not JSON. Paste the whole export file, or choose it.",
+                "noInfiltrations": "The export holds no infiltration event.",
+                "designInvalid": "Event {event} does not convert to a valid design: {errors}",
+                "fileUnreadable": "The file could not be read.",
+                "fileTooLarge": "The file is larger than {megabytes} MB, which no PF2e Subsystems export should be."
+            },
+            "NoteTitle": {
+                "edgePointGrantInferred": "Edge Points from preparation",
+                "obstacleHidden": "Obstacles the source hid from players",
+                "failAtFromHighestBreakpoint": "The failure point, from the highest breakpoint",
+                "failAtFromIp": "The failure point, from the IP",
+                "complicationRollersAssumed": "Who rolls on complications",
+                "dcAdjustmentChosen": "DC adjustments",
+                "checkWithoutStatistic": "Checks left out: nothing to roll",
+                "unknownStatistic": "Checks left out: an unknown statistic",
+                "actionStatisticDropped": "Action statistics",
+                "apCountedByCoreResult": "Complication AP",
+                "resultsWithoutCheck": "Complications without a check",
+                "triggerAsText": "Complication triggers",
+                "opportunityResolvedByGm": "Opportunities",
+                "objectivesCompleteWhenAllOvercome": "Objectives",
+                "coreClockAssumed": "The clock",
+                "levelDcFromPartyLevel": "Level-based DCs",
+                "breakpointTextGmOnly": "Band text",
+                "idChanged": "Ids",
+                "startBandAdded": "A band from 0",
+                "bandsNamedByAp": "Band names",
+                "translationKey": "Translation keys",
+                "labelNotCarried": "Check labels",
+                "preparationNotUsed": "Preparation",
+                "textNotCarried": "Text not carried over",
+                "liveProgressIgnored": "A run in progress"
+            },
+            "Note": {
+                "edgePointGrantInferred": "{degree}: grants {kind}, {basis}.",
+                "obstacleHidden": "The source hid it from players. The design has no such switch: its card shows when you show it.",
+                "failAtFromHighestBreakpoint": "The source has no failure point, so its highest breakpoint ({breakpoint}) became the failure point, at {failAt} AP. Check that it meant failure. Its DC increase, which is dropped: {dcIncrease}.",
+                "failAtFromIp": "The source has no breakpoints, so the failure point is twice the IP of every obstacle ({ip} IP): {failAt} AP.",
+                "complicationRollersAssumed": "The source does not say who rolls or whom it blocks: one PC rolls, and it blocks whoever rolls.",
+                "dcAdjustmentChosen": "Option {option}: the source let the GM pick the DC adjustment at the table. The design takes the easiest, {chosen}, of {choices}.",
+                "checkWithoutStatistic": "Check {skill} of {check} had nothing to roll and was left out.",
+                "unknownStatistic": "Check {skill} of {check} rolls {statistic}, which the design does not know, and was left out.",
+                "actionStatisticDropped": "Option {option} rolled its action with {statistic}. The design rolls the action without it.",
+                "apCountedByCoreResult": "On a {degree} the source gave {sourceAp} AP. The core result already adds {coreAp}, so only what is beyond it is added.",
+                "resultsWithoutCheck": "It had results for {degrees} but no check: it resolves by the GM's word, with no effects.",
+                "triggerAsText": "Its trigger is free text, kept at the head of its GM text, and it waits for the GM's button: {text}",
+                "opportunityResolvedByGm": "The source opportunity has no check or results: the GM resolves it by hand, as often as needed.",
+                "objectivesCompleteWhenAllOvercome": "The source has no rule for completing an objective. These complete when every obstacle is overcome: {objectives}.",
+                "coreClockAssumed": "The source adds no AP at the end of a round. The design starts with the core clock.",
+                "levelDcFromPartyLevel": "Level-based DCs follow the party's level. The source showed the GM the DC for the highest member's level, and each player the DC for their own character's.",
+                "breakpointTextGmOnly": "The source could show players a breakpoint's text. These bands keep it as GM text only: {bands}. Write their player text.",
+                "idChanged": "Id {from} was not usable, so it became {to}.",
+                "startBandAdded": "The source track starts above 0, so a band {band} from 0 was added below its first breakpoint.",
+                "bandsNamedByAp": "Breakpoints have no names, so these bands are named by the AP they start at: {bands}.",
+                "translationKey": "The text is the source module's translation key {key}, which only that module can turn into words.",
+                "labelNotCarried": "Option {option} had the label {label}, which the design has no field for.",
+                "preparationNotUsed": "Preparation was off in the source, so its {activities} activities were left out.",
+                "textNotCarried": "{field}, which the design has no field for: {text}",
+                "liveProgressIgnored": "The export held a run in progress, which a design does not keep: {awarenessPoints} AP ({hiddenAwarenessPoints} hidden), {infiltrationPoints} IP, {outcomes} preparation outcomes and {edgePoints} Edge Points."
+            },
+            "AlreadyImported": "Imported as {journal}",
+            "Failure": {
+                "notPermitted": "Only a GM can import designs.",
+                "notCreated": "Foundry did not create the journal.",
+                "pageMissing": "Foundry imported the journal but kept no design page.",
+                "thrown": "Foundry could not import it: {message}",
+                "pageRefused": "Foundry refused the design page while importing it: the browser console says why."
+            }
+        }
+    },
+    "TYPES": {
+        "JournalEntryPage": {
+            "pf2e-infiltrator.design": "Infiltration design",
+            "pf2e-infiltrator.run": "Infiltration run",
+            "pf2e-infiltrator.card": "Infiltration card"
+        }
     }
 }

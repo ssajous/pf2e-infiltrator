@@ -1,0 +1,11 @@
+{{#if sizeNote}}<p class="card-size">{{sizeNote}}</p>{{/if}}
+{{#if playerText}}<p>{{playerText}}</p>{{/if}}
+{{#if overcome}}
+    <p class="card-status">{{localize "PF2EInfiltrator.Card.Overcome"}}</p>
+{{else}}
+    {{#unless throughAbove}}
+        {{#if (eq viewerDone true)}}<p class="card-status">{{localize "PF2EInfiltrator.Card.YouAreDone"}}</p>{{/if}}
+        {{#if (eq viewerDone false)}}<p class="card-status">{{localize "PF2EInfiltrator.Card.YouAreNotDone"}}</p>{{/if}}
+    {{/unless}}
+    {{> "modules/pf2e-infiltrator/templates/cards/ways.hbs"}}
+{{/if}}
