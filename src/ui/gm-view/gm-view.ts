@@ -13,6 +13,7 @@ import { templatePath } from '../templates';
 import { GM_VIEW_ACTIONS } from './actions';
 import type { PlayerUser } from './models/show';
 import { setEdgePointHolder } from './actions/edge-points';
+import { PART_PARTIALS } from './part-partials';
 import { type Picker, isPicker } from './pickers';
 import type { GmViewInput } from './models/input';
 import { PART_CONTEXTS, isPart } from './parts';
@@ -22,9 +23,9 @@ type JournalEntry = foundry.documents.JournalEntry;
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 /** A part's template and the partials it uses. */
-const part = (name: string, partials: string[] = []): HandlebarsTemplatePart => ({
+const part = (name: keyof typeof PART_PARTIALS): HandlebarsTemplatePart => ({
     template: templatePath(`gm-view/${name}.hbs`),
-    templates: partials.map((partial) => templatePath(`gm-view/${partial}.hbs`)),
+    templates: PART_PARTIALS[name].map((partial) => templatePath(`gm-view/${partial}.hbs`)),
     scrollable: [''],
 });
 
@@ -62,10 +63,10 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
     // The tab navigation is core's own template; the run tab is three parts, the Preparation tab one.
     static override PARTS = {
         tabs: { template: 'templates/generic/tab-navigation.hbs' },
-        strip: part('strip', ['track']),
-        left: part('left', ['objective', 'obstacle', 'options', 'degrees', 'opportunity']),
-        right: part('right', ['attention', 'options', 'degrees', 'edge-points', 'log']),
-        preparation: part('preparation', ['options', 'degrees']),
+        strip: part('strip'),
+        left: part('left'),
+        right: part('right'),
+        preparation: part('preparation'),
     };
 
     /** The run journal's id. Documents are looked up on every use, since a re-import replaces pages. */
