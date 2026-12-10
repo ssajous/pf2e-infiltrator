@@ -698,6 +698,20 @@ describe('checkDesign on how complications and opportunities resolve', () => {
     });
 });
 
+describe('checkDesign on opportunities that repeat until they succeed', () => {
+    const untilSuccess = { id: 'keys', name: 'Keys', availability: 'untilSuccess' as const };
+
+    it('warns about one with no check, which can never succeed and so never runs out', () => {
+        expect(warningsOf({ opportunities: [{ ...untilSuccess, automaticResult: {} }] })).toEqual([
+            { code: 'untilSuccessWithoutCheck', elementId: 'keys', data: {} },
+        ]);
+    });
+
+    it('accepts one with a check', () => {
+        expect(warningsOf({ opportunities: [{ ...untilSuccess, options: [optionInput('lift')] }] })).toEqual([]);
+    });
+});
+
 describe('checkDesign on named options', () => {
     // A plain result button records a success on the obstacle only, so a condition that waits for a success on a named
     // option may never see it, wherever the condition sits.

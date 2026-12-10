@@ -58,7 +58,8 @@
                 "noCheckOrAutomaticResult": "{element}: has no check option and no automatic result, so nothing resolves it.",
                 "ipTargetUnreachable": "{element}: needs {target} IP, but its obstacles offer {available} for a party of {partySize}.",
                 "dependsOnNamedOption": "{element}: waits for a success on option {option} of {element}, which is known only when a result names the option.",
-                "requiredObstacleCanClose": "{element}: requires {obstacle}, which can close. Once it has, the objective can only be completed by hand."
+                "requiredObstacleCanClose": "{element}: requires {obstacle}, which can close. Once it has, the objective can only be completed by hand.",
+                "untilSuccessWithoutCheck": "{element}: repeats until it succeeds but has no check, so it can never succeed and never runs out."
             }
         },
         "GmView": {

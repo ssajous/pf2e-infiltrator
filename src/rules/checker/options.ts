@@ -30,6 +30,13 @@ export function resolutionWarnings(design: Design): DesignWarning[] {
     });
 }
 
+/** Only a check can succeed, so an opportunity that repeats until it succeeds needs one. */
+export function untilSuccessWarnings(design: Design): DesignWarning[] {
+    return design.opportunities
+        .filter(({ availability, options }) => availability === 'untilSuccess' && options.length === 0)
+        .map(({ id }) => warning('untilSuccessWithoutCheck', id, {}));
+}
+
 /**
  * A plain result button records a result on the obstacle, not on an option. So a condition that waits for a success
  * on a named option, or a trigger that waits for a critical failure on one, may never see it, wherever in the design
