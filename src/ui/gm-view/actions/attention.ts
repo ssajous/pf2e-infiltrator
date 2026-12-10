@@ -9,6 +9,7 @@ import {
 } from '../../../rules/events';
 import { degreeSchema } from '../../../rules/schema/common';
 import { chosenTrigger } from '../models/input';
+import { clampedSuccesses } from './decisions';
 import { firedTimerSeen, liveTimerSeen, waitingComplicationSeen } from './seen';
 import { type GmViewAction, dataOf, flagOf, numberOf, optionalOf, toggleIn } from './data';
 
@@ -68,7 +69,7 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
         const rollers = numberOf(target, 'rollers');
         // With nobody to roll there is nothing to score; the rules refuse a group of none.
         if (rollers < 1) return;
-        const successes = Math.min(this.groupSuccesses.get(complication) ?? 0, rollers);
+        const successes = clampedSuccesses(this.groupSuccesses.get(complication), rollers);
         this.groupSuccesses.delete(complication);
         const runPage = this.runPage;
         if (runPage) await resolveGroup(runPage, complication, successes, rollers);

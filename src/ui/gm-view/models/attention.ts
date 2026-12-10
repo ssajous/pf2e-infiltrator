@@ -3,7 +3,13 @@ import type { Effect } from '../../../rules/schema/effects';
 import { type Worded, worded } from './details';
 import { type GmViewInput, type PcChip, chosenTrigger, pickedMember } from './input';
 import { type NameOf, nameLookup } from './names';
-import { hasFaced, isGroupScored, resultNeedsPc, resultPc } from './complication-rollers';
+import {
+    hasFaced,
+    isGroupScored,
+    resultNeedsPc,
+    resultPc,
+    takesResultsLikeObstacle,
+} from '../../../rules/complication-rollers';
 import { edgePointNames } from './objectives';
 import { type ShowControl, showControl } from './show';
 import { type OptionRow, optionRows } from './options';
@@ -31,6 +37,8 @@ interface ComplicationAttention {
     triggeredBy: string;
     /** For a complication with IP, worked on like an obstacle through results. */
     ip?: { earned: number; need: number };
+    /** It takes results like an obstacle (`takesResultsLikeObstacle`), rather than a resolution. */
+    takesResults: boolean;
     /** The names of the unspent Edge Points meant for a check on it. */
     edgePoints: string[];
     /** For a group-scored complication: how many PCs roll, each count of successes, and the one picked. */
@@ -97,6 +105,7 @@ function complicationRow(input: GmViewInput, complication: Complication): Compli
         automatic: complication.options.length === 0,
         triggeredBy: state.active ? (state.triggeredBy ?? '') : '',
         ...(state.ip !== undefined && state.need !== undefined && { ip: { earned: state.ip, need: state.need } }),
+        takesResults: takesResultsLikeObstacle(complication),
         ...(isGroupScored(rollers) && {
             group: {
                 rollers: input.members.length,

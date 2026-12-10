@@ -13,6 +13,8 @@ import type { EdgePoint } from '../../../rules/schema/edge-points';
 import { libraryEdgePoint } from '../models/edge-points';
 import type { GmView } from '../gm-view';
 import { askQuickEdgePoint } from '../quick-create';
+import { takesResultsLikeObstacle } from '../../../rules/complication-rollers';
+import { followUpFor } from './decisions';
 import { type GmViewAction, dataOf, flagOf } from './data';
 
 type JournalEntry = foundry.documents.JournalEntry;
@@ -27,15 +29,17 @@ export async function setEdgePointHolder(view: GmView, edgePoint: string, holder
  * obstacle or on a complication worked like one, or a complication's resolution, for the PC the model chose.
  */
 async function followUp(view: GmView, target: string, degree: string): Promise<void> {
-    const [kind, id, picked] = target.split(':');
-    const pc = picked || undefined;
-    const result = degreeSchema.parse(degree);
-    const complication = view.design?.complications.find((candidate) => candidate.id === id);
-    if (kind === 'complication' && complication && complication.ip === undefined) {
-        await view.append((stamp) => complicationResolvedEvent(stamp, { complication: id, degree: result, pc }));
+    const takes = (id: string) => {
+        const complication = view.design?.complications.find((candidate) => candidate.id === id);
+        return complication && takesResultsLikeObstacle(complication);
+    };
+    const follow = followUpFor(takes, target, degreeSchema.parse(degree));
+    if (follow.kind === 'resolution') {
+        const { complication, degree: result, pc } = follow;
+        await view.append((stamp) => complicationResolvedEvent(stamp, { complication, degree: result, pc }));
         return;
     }
-    await view.append((stamp) => resultEvent(stamp, { target: id, degree: result, pc }));
+    await view.append((stamp) => resultEvent(stamp, { target: follow.target, degree: follow.degree, pc: follow.pc }));
 }
 
 /**

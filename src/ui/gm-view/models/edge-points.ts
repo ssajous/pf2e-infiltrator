@@ -1,7 +1,7 @@
 import type { ComplicationState, HeldEdgePoint, RunState } from '../../../rules/reducer/state';
 import type { Complication } from '../../../rules/schema/complications';
 import type { Obstacle } from '../../../rules/schema/obstacles';
-import { hasFaced, isGroupScored, resultNeedsPc, resultPc } from './complication-rollers';
+import { hasFaced, isGroupScored, resultNeedsPc, resultPc } from '../../../rules/complication-rollers';
 import type { Degree } from '../../../rules/schema/common';
 import type { EdgePoint } from '../../../rules/schema/edge-points';
 import type { GmViewInput, PcChip } from './input';
