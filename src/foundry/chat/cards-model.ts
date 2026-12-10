@@ -2,6 +2,7 @@
 // card is one entry of `CARD_KINDS`; the Foundry layer only renders and creates the messages.
 import type { LogEntry, RunState } from '../../rules/reducer/state';
 import { shownPreparationResult } from '../../rules/player-view';
+import { resultFor } from '../../rules/results';
 import type { Design } from '../../rules/schema/design';
 
 /** Public cards go to everyone; GM cards are whispered to the GMs. */
@@ -139,7 +140,7 @@ function preparationResult({ design, entry }: CardContext): ChatCard[] {
             'gm',
             'preparationResult',
             { activity: activity.name, degree: event.degree, shown: shownDegree },
-            activity.results[event.degree]?.gmText ?? '',
+            resultFor(activity.results, event.degree)?.gmText ?? '',
         ),
         // The truth is worth a line of its own only when it differs from what the players were told.
         ...(shownDegree !== event.degree && { heading: 'gmFaked' }),

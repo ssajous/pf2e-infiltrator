@@ -70,7 +70,10 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
     },
     async dismissComplication(_event, target) {
         const complication = dataOf(target, 'complication');
-        await this.append((stamp) => complicationDismissedEvent(stamp, complication));
+        // The dismissal names the trigger the GM saw waiting, so a replay never clears another one.
+        const triggeredBy = this.reading?.state.complications[complication]?.triggeredBy;
+        if (triggeredBy === undefined) return;
+        await this.append((stamp) => complicationDismissedEvent(stamp, complication, triggeredBy));
     },
     async triggerComplication() {
         const complication = chosenTrigger(this.design?.complications ?? [], this.triggerChoice);
@@ -82,7 +85,10 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
     },
     async dismissTimer(_event, target) {
         const timer = dataOf(target, 'timer');
-        await this.append((stamp) => timerDismissedEvent(stamp, timer));
+        // The dismissal records the timer as the GM saw it, so a replay never stops it in another state.
+        const was = this.reading?.state.timers[timer]?.status;
+        if (was !== 'running' && was !== 'fired') return;
+        await this.append((stamp) => timerDismissedEvent(stamp, timer, was));
     },
     async toggleHasActed(_event, target) {
         const runPage = this.runPage;

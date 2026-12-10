@@ -26,6 +26,8 @@ const FIELD_ROLES: Record<FieldOf<LogEvent | Change | Effect>, FieldRole> = {
     message: 'skip',
     granted: 'skip',
     source: 'skip',
+    triggeredBy: 'skip',
+    was: 'skip',
     startOption: 'name',
     target: 'name',
     obstacle: 'name',
