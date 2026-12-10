@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { REFUSAL_CODES } from '../../../src/rules/editing';
-import { INVALID_CODES, errorMessage, errorsByField } from '../../../src/ui/editor/models/messages';
+import { INVALID_CODES, errorMessage, errorsByField, withoutTyping } from '../../../src/ui/editor/models/messages';
 import { impactModel } from '../../../src/ui/editor/models/impact';
 import { words } from './helpers';
 
@@ -32,6 +32,16 @@ describe('errorsByField', () => {
                 ['obstacles', ['The id gate is already in use.']],
             ]),
         );
+    });
+});
+
+describe('withoutTyping', () => {
+    it('words a stale refusal of an edit that left nothing typed without pointing at a field', () => {
+        const stale = { path: [], code: 'stale', data: { path: 'obstacles.gate' }, field: 'obstacles.gate' };
+        const [error] = withoutTyping([stale]);
+        expect(error.code).toBe('staleUntyped');
+        expect(errorMessage(error, words)).not.toMatch(/still in the field|^Editor\./);
+        expect(errorMessage(stale, words)).toMatch(/still in the field/);
     });
 });
 

@@ -10,7 +10,23 @@ export interface ControlState {
     focused: boolean;
     /** Where the caret or the selection was, in a text control. */
     selection?: [start: number, end: number];
+    /**
+     * What the drawing the GM typed into showed: what the form saw there, the value as the control showed it, and
+     * the mark of that drawing's design. Carried typing is committed against them, not against the new drawing,
+     * which may show another GM's change to the field, or another item at its path.
+     */
+    seen?: string;
+    shown: string;
+    drawn?: string;
 }
+
+/** The data attributes a carried control is given, so that committing it is checked against what the GM saw. */
+export const carriedData = ({ seen, shown, drawn }: ControlState): Record<string, string> => ({
+    dirty: 'true',
+    shown,
+    ...(seen !== undefined && { seen }),
+    ...(drawn !== undefined && { drawn }),
+});
 
 /**
  * What to put back on the redrawn form: the value of each control the GM was typing into, and the focus and caret
@@ -24,11 +40,14 @@ export const carryOver = (prior: ControlState[], present: ReadonlySet<FieldPath>
 const shownAs = (value: unknown): string => (value === undefined || value === null ? '' : String(value));
 
 /**
- * Whether an edit refused as stale may be made again at once with what the form shows now. It may when the field
- * still holds what the GM saw when it was drawn: then only something beside it changed, such as another effect
- * of the same list. Otherwise someone changed the field itself, and the GM decides again.
+ * Whether an edit refused as stale may be made again at once with what the design holds now. It may when only the
+ * GM's own edits in place came since the drawing it was made from (`OwnEdits`), so the path still names the field
+ * the GM saw, and the field still holds what it showed: then only something beside it changed, such as another
+ * field of the same item. After another GM's edit it may not even when the field holds the same value, since an
+ * item that another GM put at the same position may hold the same value too. The GM then decides again.
  */
-export const mayRetry = (stored: unknown, shown: string): boolean => shownAs(stored) === shown;
+export const mayRetry = ({ stored, shown, inPlace }: { stored: unknown; shown: string; inPlace: boolean }): boolean =>
+    inPlace && shownAs(stored) === shown;
 
 /** What a change event from a field asks of the editor. */
 type ChangeAction = 'commit' | 'carry' | 'ignore';

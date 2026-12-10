@@ -23,7 +23,7 @@ const valueOf = (control: Control): string => String(control.value ?? '');
  * The value a control was drawn with, as text: what the form showed before the GM changed it. A rich text editor and
  * an image picker take their value attribute away when they start, so the template keeps it in `data-shown`.
  */
-function shownValueOf(control: Control): string {
+export function shownValueOf(control: Control): string {
     if (control.dataset.shown !== undefined) return control.dataset.shown;
     if (control.defaultChecked !== undefined && control.dataset.control === 'toggle') {
         return String(control.defaultChecked);

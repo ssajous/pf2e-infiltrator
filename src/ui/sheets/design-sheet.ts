@@ -112,7 +112,7 @@ export class DesignPageSheet extends JournalEntryPageHandlebarsSheet {
         await super._onRender(context, options);
         if (!this.isView) {
             listenToRichText(this.element, this.editor);
-            this.editor.restoreFocus();
+            this.editor.afterDraw();
         }
         // View mode draws the panel below Start run; edit mode, beside the design check (spec section 19). Every
         // change to the design draws the sheet again, and so the estimate.

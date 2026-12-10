@@ -14,6 +14,12 @@ export const INVALID_CODES = [
     'badNumber',
 ] as const;
 
+/**
+ * The editor's own wordings of a refusal: `staleUntyped` is `stale` for an edit that left nothing typed in a field
+ * to check again, such as a click on a button.
+ */
+const EDITOR_REFUSALS = ['staleUntyped'] as const;
+
 const isOneOf = <Code extends string>(codes: readonly Code[], code: string): code is Code =>
     (codes as readonly string[]).includes(code);
 
@@ -27,10 +33,15 @@ function asText(value: unknown): string | number {
 /** Why an edit was refused, in words. */
 export function errorMessage({ code, data }: Pick<EditError, 'code' | 'data'>, words: EditorWords): string {
     const filled = Object.fromEntries(Object.entries(data).map(([key, value]) => [key, asText(value)]));
-    if (isOneOf(REFUSAL_CODES, code)) return words.format(`${UI}.Refused.${code}`, filled);
+    if (isOneOf(REFUSAL_CODES, code) || isOneOf(EDITOR_REFUSALS, code))
+        return words.format(`${UI}.Refused.${code}`, filled);
     if (isOneOf(INVALID_CODES, code)) return words.format(`${UI}.Invalid.${code}`, filled);
     return words.format(`${UI}.Invalid.other`, { ...filled, code });
 }
+
+/** The reasons for refusing an edit that left nothing typed in a field, worded for that. */
+export const withoutTyping = (errors: EditError[]): EditError[] =>
+    errors.map((error) => (error.code === 'stale' ? { ...error, code: 'staleUntyped' } : error));
 
 /**
  * The reasons for a refused edit, by the field each is shown at: the field the error names when the form has it,

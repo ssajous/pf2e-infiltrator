@@ -1,4 +1,5 @@
 import { type Edit, type EditResult, applyEdit } from '../rules/editing';
+import type { Design } from '../rules/schema/design';
 import { designJsonSchema } from '../rules/schema/design';
 import { designUpdate } from './design-update';
 import { designWrites, readDesignPage } from './design';
@@ -10,8 +11,8 @@ type JournalEntryPage = foundry.documents.JournalEntryPage;
 let kinds: Record<string, StoredFieldKind> | undefined;
 const designFieldKinds = (): Record<string, StoredFieldKind> => (kinds ??= storedFieldKinds(designJsonSchema()));
 
-/** An edit the rules made, before it is written. */
-type AppliedEdit = Extract<EditResult, { ok: true }>;
+/** An edit the rules made, before it is written, with the design it was made to. */
+type AppliedEdit = Extract<EditResult, { ok: true }> & { before: Design };
 
 /**
  * Makes one edit to the design on a page and writes it, GM only. `onApplied` hears of an edit the rules made before
@@ -30,7 +31,7 @@ export async function commitDesignEdit(
         const reading = readDesignPage(page);
         if (!reading.ok) return undefined;
         const result = applyEdit(reading.design, edit);
-        if (result.ok) onApplied(result);
+        if (result.ok) onApplied({ ...result, before: reading.design });
         if (!result.ok || result.changed.length === 0) return result;
         const update = designUpdate(result.design, result.changed, designFieldKinds(), _replace);
         // A rejected update (the server refused it, or the connection dropped) is a write that did not happen.

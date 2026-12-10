@@ -21,16 +21,17 @@ import type { Design } from '../../rules/schema/design';
 import type { IdOwner } from '../../rules/schema/field-meta';
 import { warningMessage } from '../design-messages';
 import { runsOf } from '../refresh';
-import type { ControlEdit } from './controls';
+import { type ControlEdit, shownValueOf } from './controls';
 import { foundryWords } from './foundry-words';
 import { type WarningLink, warnedIds, warningLinks } from './models/checker';
 import { type FormContext, allViews } from './models/form';
 import { type ImpactModel, impactModel } from './models/impact';
 import { type MainModel, mainModel } from './models/main';
-import { errorMessage, errorsByField } from './models/messages';
+import { errorMessage, errorsByField, withoutTyping } from './models/messages';
 import { elementLabels } from './models/names';
 import { type NavigationModel, OVERVIEW, namedOwners, navigationModel } from './models/navigation';
-import { type ControlState, carryOver, mayRetry } from './models/redraw';
+import { OwnEdits, keepsPaths, seenToSend } from './models/own-edits';
+import { type ControlState, carriedData, carryOver, mayRetry } from './models/redraw';
 import { selectionAfter, shownSelection } from './models/selection';
 import { UI } from './models/words';
 
@@ -47,7 +48,14 @@ interface EditorSheet {
 /** What edit mode draws: the design's form, or why there is none. */
 type EditorModel =
     | { state: 'invalid'; errors: string[] }
-    | { state: 'ready'; navigation: NavigationModel; main: MainModel; warnings: WarningLink[] };
+    | {
+          state: 'ready';
+          navigation: NavigationModel;
+          main: MainModel;
+          warnings: WarningLink[];
+          /** The mark of the design this drawing shows, which its controls and buttons are checked against. */
+          drawn: string;
+      };
 
 /** How a commit is made: from the navigation, whose subject the selection then follows, and what to show again. */
 interface CommitOptions {
@@ -56,7 +64,14 @@ interface CommitOptions {
     attempt?: unknown;
     /** The value the control was drawn with, which decides whether a stale edit may be made again. */
     shown?: string;
+    /** The mark of the design the control or button was drawn from (`markOf`). */
+    drawn?: string;
+    /** The id of the button the edit was made with, to give the focus back to once the sheet is drawn again. */
+    refocus?: string;
 }
+
+/** A mark of a whole design, which tells two designs apart: what a form would see of the design itself. */
+const markOf = (design: Design): string => formAt(design, OVERVIEW)?.seen ?? '';
 
 /** The controls the editor commits from, whose typing a redraw must not lose. */
 const COMMITTING = '[data-commit][data-path]';
@@ -98,6 +113,14 @@ export class DesignEditor {
 
     /** The design as the last drawing showed it, which the navigation's buttons hand back what they saw from. */
     #shown: Design | undefined;
+    /** The design the drawing under way shows, which becomes `#shown` once it is in the page. */
+    #drawing: Design | undefined;
+
+    /** The GM's own edits here, which tell what a drawing is behind by. */
+    readonly #own = new OwnEdits();
+
+    /** The commits under way, which a structural edit waits for. */
+    readonly #inFlight = new Set<Promise<void>>();
 
     /** The selection the last drawing showed, and whether this drawing shows another one. */
     #drawnSelection: FieldPath | undefined;
@@ -156,10 +179,11 @@ export class DesignEditor {
         const context = this.#formContext(design, warned, navigation.navigated);
         const main = mainModel({ selected: this.selected, nodes, navigation, context });
         await this.#enrich(main);
-        this.#shown = design;
+        this.#drawing = design;
         this.#selectionChanged = this.#drawnSelection !== undefined && this.#drawnSelection !== this.selected;
         this.#drawnSelection = this.selected;
-        return { state: 'ready', navigation, main, warnings: warningLinks(worded, navigation, this.#warningId) };
+        const warnings = warningLinks(worded, navigation, this.#warningId);
+        return { state: 'ready', navigation, main, warnings, drawn: markOf(design) };
     }
 
     /** The navigation, with the selection moved back to its part when what it named is gone. */
@@ -215,9 +239,10 @@ export class DesignEditor {
         return this.#shown && formAt(this.#shown, path)?.seen;
     }
 
-    /** Shows a part or an element in the main column. */
-    async select(path: FieldPath): Promise<void> {
+    /** Shows a part or an element in the main column, and gives the focus back to the button that asked. */
+    async select(path: FieldPath, refocus?: string): Promise<void> {
         this.selected = path;
+        if (refocus !== undefined) this.refocusAfterDraw(refocus);
         this.#forget();
         await this.sheet.render({ parts: ['navigation', 'main'] });
     }
@@ -227,8 +252,11 @@ export class DesignEditor {
         this.#attempts = new Map();
     }
 
-    /** Commits what a changed control asks for, or shows at the field why it cannot. */
-    async commitControl(asked: ControlEdit): Promise<void> {
+    /**
+     * Commits what a changed control asks for, or shows at the field why it cannot. `drawn` is the mark of the
+     * design the control was drawn from.
+     */
+    async commitControl(asked: ControlEdit, drawn: string | undefined): Promise<void> {
         if ('unreadable' in asked) {
             this.#errors = new Map([[asked.path, [errorMessage({ code: asked.unreadable, data: {} }, foundryWords)]]]);
             this.#attempts = new Map();
@@ -236,7 +264,11 @@ export class DesignEditor {
             return;
         }
         const { edit, attempt, shown } = asked;
-        await this.commit(edit, { ...(attempt !== undefined && { attempt }), shown });
+        await this.commit(edit, {
+            ...(attempt !== undefined && { attempt }),
+            shown,
+            ...(drawn !== undefined && { drawn }),
+        });
     }
 
     /**
@@ -252,15 +284,49 @@ export class DesignEditor {
     }
 
     /**
+     * Waits until every edit the GM has made so far is written: an open rich text editor is saved first, and so
+     * committed. A structural edit waits for this, since what it hands back as seen must be read from the design
+     * those edits made, and it must not be written before them.
+     */
+    async settled(): Promise<void> {
+        this.settleOpenEditors();
+        await Promise.allSettled([...this.#inFlight]);
+    }
+
+    /**
+     * What a structural button hands back as what the form saw, once `settled`: what its drawing showed
+     * (`pressed`), or what is now at `seenAt` when only the GM's own edits in place came since that drawing.
+     */
+    seenToAct({ pressed, seenAt, drawn }: { pressed?: string; seenAt: FieldPath; drawn?: string }): string | undefined {
+        const design = this.design;
+        if (!design) return undefined;
+        const fresh = formAt(design, seenAt)?.seen;
+        return seenToSend({ pressed, fresh, inPlace: this.#inPlaceSince(drawn, design) });
+    }
+
+    #inPlaceSince(drawn: string | undefined, design: Design): boolean {
+        return drawn !== undefined && this.#own.onlyInPlaceSince(drawn, markOf(design));
+    }
+
+    /**
      * Makes one edit and writes it. A refused edit writes nothing, and its reasons are shown at the fields they are
      * about, with what the GM entered still in the field. For a successful one the selection is settled before the
      * update is sent, since the update draws the sheet again from the stored design.
      */
-    async commit(edit: Edit, options: CommitOptions = {}, retried = false): Promise<void> {
+    commit(edit: Edit, options: CommitOptions = {}): Promise<void> {
+        if (options.refocus !== undefined) this.refocusAfterDraw(options.refocus);
+        const done = this.#commit(edit, options, false);
+        this.#inFlight.add(done);
+        void done.finally(() => this.#inFlight.delete(done));
+        return done;
+    }
+
+    async #commit(edit: Edit, options: CommitOptions, retried: boolean): Promise<void> {
         const { follow = false, attempt } = options;
         const before = this.selected;
-        const result = await commitDesignEdit(this.page, edit, ({ design, path }) => {
+        const result = await commitDesignEdit(this.page, edit, ({ design, path, before: from }) => {
             this.#forget();
+            this.#own.record({ from: markOf(from), to: markOf(design), inPlace: keepsPaths(edit, path) });
             const resolves = (at: FieldPath) => formAt(design, at) !== undefined;
             this.selected = selectionAfter({ selected: this.selected, edit, subject: path, follow, resolves });
         });
@@ -272,11 +338,12 @@ export class DesignEditor {
         }
         if (!result.ok) {
             const stale = result.errors.some(({ code }) => code === 'stale');
-            const fresh = stale && !retried ? this.#retryable(edit, options.shown) : undefined;
-            if (fresh) return this.commit({ ...edit, seen: fresh.seen }, options, true);
+            const fresh = stale && !retried ? this.#retryable(edit, options) : undefined;
+            if (fresh) return this.#commit({ ...edit, seen: fresh.seen }, options, true);
             const design = this.design;
             const shown = (field: FieldPath) => design !== undefined && formAt(design, field) !== undefined;
-            this.#errors = errorsByField(result.errors, edit.path, shown, foundryWords);
+            const errors = attempt === undefined ? withoutTyping(result.errors) : result.errors;
+            this.#errors = errorsByField(errors, edit.path, shown, foundryWords);
             this.#attempts = new Map(attempt === undefined ? [] : [[edit.path, attempt]]);
             await this.sheet.render();
             return;
@@ -286,15 +353,16 @@ export class DesignEditor {
     }
 
     /**
-     * The field a stale `set` was for, as it is stored now, when the edit may be made again: the field is still there
-     * and still holds what the GM saw. A stale edit is common when something beside the field changed, since what
-     * the form saw of an item in a list covers the whole item.
+     * The field a stale `set` was for, as it is stored now, when the edit may be made again (`mayRetry`). A stale
+     * edit is common when the GM commits two fields of one item in quick succession, since what the form saw of an
+     * item that a path reaches by position covers the whole item.
      */
-    #retryable(edit: Edit, shown: string | undefined): FormNode | undefined {
+    #retryable(edit: Edit, { shown, drawn }: CommitOptions): FormNode | undefined {
         const design = this.design;
         if (edit.kind !== 'set' || shown === undefined || !design) return undefined;
         const node = formAt(design, edit.path);
-        return node && 'value' in node && mayRetry(node.value, shown) ? node : undefined;
+        const inPlace = this.#inPlaceSince(drawn, design);
+        return node && 'value' in node && mayRetry({ stored: node.value, shown, inPlace }) ? node : undefined;
     }
 
     /** Reads, before a redraw of the main column, what the GM has typed and where the focus is. */
@@ -306,12 +374,16 @@ export class DesignEditor {
         for (const control of prior.querySelectorAll<HTMLElement>(COMMITTING)) {
             if (!isTextControl(control)) continue;
             const selection = control === focused ? selectionOf(control) : undefined;
+            const { seen, drawn = prior.dataset.drawn } = control.dataset;
             controls.push({
                 path: keyOf(control),
                 value: control.value,
                 dirty: control.dataset.dirty === 'true',
                 focused: control === focused,
                 ...(selection && { selection }),
+                shown: shownValueOf(control),
+                ...(seen !== undefined && { seen }),
+                ...(drawn !== undefined && { drawn }),
             });
         }
         state.editorControls = controls;
@@ -325,12 +397,13 @@ export class DesignEditor {
         const present = new Map<string, HTMLElement>();
         for (const control of next.querySelectorAll<HTMLElement>(COMMITTING)) present.set(keyOf(control), control);
         const prior = (state.editorControls ?? []) as ControlState[];
-        for (const { path: key, value, dirty, focused, selection } of carryOver(prior, new Set(present.keys()))) {
+        for (const state of carryOver(prior, new Set(present.keys()))) {
+            const { path: key, value, dirty, focused, selection } = state;
             const control = present.get(key);
             if (!control || !isTextControl(control)) continue;
             if (dirty) {
                 control.value = value;
-                control.dataset.dirty = 'true';
+                Object.assign(control.dataset, carriedData(state));
             }
             if (!focused) continue;
             control.focus();
@@ -349,8 +422,12 @@ export class DesignEditor {
         this.#refocus = id;
     }
 
-    /** After each drawing: the focus goes back to the control that asked for it, once. */
-    restoreFocus(): void {
+    /**
+     * After each drawing, once it is in the page: its design is the one the buttons were drawn from, and the focus
+     * goes back to the control that asked for it, once.
+     */
+    afterDraw(): void {
+        this.#shown = this.#drawing;
         const id = this.#refocus;
         this.#refocus = undefined;
         if (id === undefined) return;

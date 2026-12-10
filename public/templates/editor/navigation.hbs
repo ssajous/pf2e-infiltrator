@@ -1,4 +1,4 @@
-<nav class="editor-nav">
+<nav class="editor-nav" data-drawn="{{editor.drawn}}">
     {{#if (eq editor.state "ready")}}
         {{#each editor.navigation.parts}}
             <section class="editor-part{{#if selected}} is-selected{{/if}}">

@@ -1452,6 +1452,7 @@
                     "idTaken": "The id {id} is already in use.",
                     "nothingToRename": "This has no id to rename.",
                     "stale": "This changed while you were editing it, so the edit was not made. What you typed is still in the field: check it against the change and enter it again.",
+                    "staleUntyped": "This changed before the change could be made, so it was not made. Check what is there now and make the change again.",
                     "notASingleValue": "Only a single value can be set here.",
                     "notAPosition": "{position} is not a place in the list.",
                     "unguarded": "This edit does not say what the form showed, so it was not made.",

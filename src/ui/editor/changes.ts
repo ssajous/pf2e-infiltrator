@@ -3,11 +3,15 @@ import { DesignEditor } from './design-editor';
 import { changeAction, commitsOnLeave } from './models/redraw';
 import { EDITOR_PART_SELECTOR } from './parts';
 
+/** The mark of the design a control or button was drawn from: its own when it was carried over, else its part's. */
+export const drawnOf = (element: HTMLElement): string | undefined =>
+    element.closest<HTMLElement>('[data-drawn]')?.dataset.drawn || undefined;
+
 /** Commits the edit a control asks for, if it asks for one. */
 function commitChange(editor: DesignEditor, control: HTMLElement): void {
     delete control.dataset.dirty;
     const asked = editOfControl(control, DesignEditor.newText());
-    if (asked) void editor.commitControl(asked);
+    if (asked) void editor.commitControl(asked, drawnOf(control));
 }
 
 /**
