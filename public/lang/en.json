@@ -51,12 +51,6 @@
         },
         "Design": {
             "Invalid": "This design does not match the design format. Fix these values in the JSON and import it again.",
-            "Objectives": "Objectives",
-            "Obstacles": "Obstacles",
-            "Complications": "Complications",
-            "Opportunities": "Opportunities",
-            "StartOptions": "Start options",
-            "Activities": "Preparation activities",
             "Warnings": "Design check",
             "NoWarnings": "The design check found nothing to look at.",
             "StartRun": "Start run",
