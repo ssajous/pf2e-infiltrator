@@ -56,18 +56,40 @@ function inlineAction(action: string, variant: string | undefined, context: Roll
     return { kind: 'check', text: `[[/act ${options.join(' ')}]]{${context.label}}` };
 }
 
+const GM_RESOLVES: RollLink = { kind: 'gmResolves' };
+
+/**
+ * Lower-case words joined by hyphens: what pf2e's enricher patterns accept for an action slug, and what keeps author
+ * text from reaching the enricher's HTML as markup. Anything else is left to the GM.
+ */
+const SAFE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+const isSafeSlug = (text: string): boolean => SAFE_SLUG.test(text);
+
+function checkLink(statistic: string, context: RollLinkContext): RollLink {
+    return isSafeSlug(statistic) ? inlineCheck(statistic, context) : GM_RESOLVES;
+}
+
+function actionLink(action: string, variant: string | undefined, context: RollLinkContext): RollLink {
+    const safe = isSafeSlug(action) && (variant === undefined || isSafeSlug(variant));
+    return safe ? inlineAction(action, variant, context) : GM_RESOLVES;
+}
+
 const linkFor = byKind<Roll, [context: RollLinkContext], RollLink>({
     skill: ({ skill }, context) => inlineCheck(skill, context),
     perception: (_roll, context) => inlineCheck('perception', context),
     save: ({ save }, context) => inlineCheck(save, context),
-    lore: ({ name }, context) => inlineCheck(loreStatistic(name, context.sluggify), context),
+    lore: ({ name }, context) => checkLink(loreStatistic(name, context.sluggify), context),
     flat: (_roll, context) => inlineCheck('flat', context),
-    action: ({ action, variant }, context) => inlineAction(action, variant, context),
+    action: ({ action, variant }, context) => actionLink(action, variant, context),
     // pf2e has no inline Strike against a fixed Armor Class, so the GM resolves it with the result buttons.
-    strike: () => ({ kind: 'gmResolves' }),
+    strike: () => GM_RESOLVES,
 });
 
-/** The inline check text for a check option, or that the GM resolves the roll because pf2e cannot link it. */
+/**
+ * The inline check text for a check option, or that the GM resolves the roll because pf2e cannot link it or the
+ * design names something that is not a plain slug.
+ */
 export function rollLink(roll: Roll, context: RollLinkContext): RollLink {
     return linkFor(roll, context);
 }

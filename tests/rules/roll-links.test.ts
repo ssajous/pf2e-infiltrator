@@ -64,6 +64,17 @@ describe('rollLink', () => {
         );
     });
 
+    it('leaves to the GM an action, a variant or a Lore whose slug is not plain lower-case words', () => {
+        expect(rollLink({ kind: 'action', action: 'sneak]]<img src=x>' }, context())).toEqual({ kind: 'gmResolves' });
+        expect(rollLink({ kind: 'action', action: 'sneak', variant: 'a b' }, context())).toEqual({
+            kind: 'gmResolves',
+        });
+        expect(rollLink({ kind: 'action', action: 'Sneak' }, context())).toEqual({ kind: 'gmResolves' });
+        expect(rollLink({ kind: 'lore', name: '<b>Docks</b>' }, context({ sluggify: (text) => text }))).toEqual({
+            kind: 'gmResolves',
+        });
+    });
+
     it('leaves a Strike to the GM, since pf2e has no inline Strike against a fixed AC', () => {
         expect(rollLink({ kind: 'strike' }, context())).toEqual({ kind: 'gmResolves' });
     });
