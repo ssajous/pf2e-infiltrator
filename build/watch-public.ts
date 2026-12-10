@@ -2,6 +2,15 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import type { Plugin, ResolvedConfig } from 'vite';
 
+function directoriesUnder(directory: string): string[] {
+    return [
+        directory,
+        ...readdirSync(directory, { withFileTypes: true })
+            .filter((entry) => entry.isDirectory())
+            .flatMap((entry) => directoriesUnder(join(directory, entry.name))),
+    ];
+}
+
 function filesUnder(directory: string): string[] {
     return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
         const path = join(directory, entry.name);
@@ -20,12 +29,14 @@ export function watchPublic(): Plugin {
     let config: ResolvedConfig;
     let outDir = '';
     const changed = new Set<string>();
-    let copiedAll = false;
+    /** The public files copied so far. A file that is not among them is new and is copied whole. */
+    const known = new Set<string>();
 
     const copy = (file: string) => {
         const target = join(outDir, relative(config.publicDir, file));
         mkdirSync(dirname(target), { recursive: true });
         copyFileSync(file, target);
+        known.add(file);
     };
 
     return {
@@ -37,17 +48,20 @@ export function watchPublic(): Plugin {
             outDir = resolve(resolved.root, resolved.build.outDir);
         },
         buildStart() {
-            for (const file of filesUnder(config.publicDir)) this.addWatchFile(file);
+            // Watching the directories too makes a new file trigger a rebuild, which then finds it.
+            for (const path of [...directoriesUnder(config.publicDir), ...filesUnder(config.publicDir)]) {
+                this.addWatchFile(path);
+            }
         },
         watchChange(id) {
             if (id.startsWith(config.publicDir)) changed.add(id);
         },
         writeBundle() {
             // A deleted public file is left in the output: Foundry's server ignores deletions anyway.
-            const toCopy = copiedAll ? [...changed].filter((file) => existsSync(file)) : filesUnder(config.publicDir);
+            const added = filesUnder(config.publicDir).filter((file) => !known.has(file));
+            const edited = [...changed].filter((file) => known.has(file) && existsSync(file));
             changed.clear();
-            copiedAll = true;
-            toCopy.forEach(copy);
+            [...added, ...edited].forEach(copy);
         },
     };
 }
