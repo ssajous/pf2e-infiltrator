@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { type RollLinkContext, loreStatistic, rollLink, rollOptionFor } from '../../src/rules/roll-links';
+import {
+    type RollLinkContext,
+    findRollOption,
+    loreStatistic,
+    parseRollOption,
+    rollLink,
+    rollOptionFor,
+} from '../../src/rules/roll-links';
 import type { CheckOption } from '../../src/rules/schema/checks';
 
 type Roll = CheckOption['roll'];
@@ -85,5 +92,39 @@ describe('loreStatistic', () => {
         expect(loreStatistic('Underworld', sluggify)).toBe('underworld-lore');
         expect(loreStatistic('Engineering Lore', sluggify)).toBe('engineering-lore');
         expect(loreStatistic('Lore of the Docks', sluggify)).toBe('lore-of-the-docks');
+    });
+});
+
+describe('parseRollOption', () => {
+    it('reads back what rollOptionFor wrote', () => {
+        expect(parseRollOption(rollOptionFor('run1', 'wharf-door', 'talk-past'))).toEqual({
+            run: 'run1',
+            element: 'wharf-door',
+            option: 'talk-past',
+        });
+    });
+
+    it('ignores any other roll option', () => {
+        for (const other of [
+            'secret',
+            'check:statistic:stealth',
+            'pf2e-infiltrator:run1:gate',
+            'other:run1:gate:pick',
+            'pf2e-infiltrator:run1:gate:pick:extra',
+            'pf2e-infiltrator::gate:pick',
+        ]) {
+            expect(parseRollOption(other)).toBeUndefined();
+        }
+    });
+});
+
+describe('findRollOption', () => {
+    it('finds the module roll option among a check message options', () => {
+        expect(findRollOption(['check:type:skill', 7, 'pf2e-infiltrator:run1:gate:pick', 'secret'])).toEqual({
+            run: 'run1',
+            element: 'gate',
+            option: 'pick',
+        });
+        expect(findRollOption(['check:type:skill'])).toBeUndefined();
     });
 });

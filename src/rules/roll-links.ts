@@ -8,9 +8,32 @@ import { SECRET_TRAIT } from './secret';
 
 type Roll = CheckOption['roll'];
 
+/** What a module roll option names: the run journal, the design element and its option. */
+export interface RollOptionTarget {
+    run: string;
+    element: string;
+    option: string;
+}
+
 /** The roll option a module roll link carries, so that a check message can be traced back to its option. */
 export function rollOptionFor(run: string, element: string, option: string): string {
     return [MODULE_ID, run, element, option].join(':');
+}
+
+/** The run, element and option a roll option names, or undefined for any other roll option. */
+export function parseRollOption(rollOption: string): RollOptionTarget | undefined {
+    const [module, run, element, option, ...rest] = rollOption.split(':');
+    if (module !== MODULE_ID || rest.length > 0 || !run || !element || !option) return undefined;
+    return { run, element, option };
+}
+
+/** The first of a check's roll options that is this module's, which pf2e stores in `flags.pf2e.context.options`. */
+export function findRollOption(rollOptions: readonly unknown[]): RollOptionTarget | undefined {
+    for (const rollOption of rollOptions) {
+        const target = typeof rollOption === 'string' ? parseRollOption(rollOption) : undefined;
+        if (target) return target;
+    }
+    return undefined;
 }
 
 export interface RollLinkContext {
