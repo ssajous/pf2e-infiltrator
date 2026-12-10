@@ -165,7 +165,6 @@ declare const ui: {
         warn(message: string): void;
     };
     /** `client/applications/sidebar/tabs/chat.mjs:1180`: re-renders one message in the log (and its popout). */
-    chat: { updateMessage(message: foundry.documents.ChatMessage): Promise<void> };
 };
 
 declare const game: {

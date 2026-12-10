@@ -1,11 +1,12 @@
 import { MODULE_ID } from '../../constants';
 import { format, localize } from '../../foundry/i18n';
-import { currentState, appendEvent, runPageOf } from '../../foundry/run-store';
+import { type RunReading, appendEvent, currentState, runPageOf } from '../../foundry/run-store';
 import { complicationResolvedEvent, opportunityResultEvent, resultEvent } from '../../rules/events';
 import type { EventStamp, LogEvent } from '../../rules/schema/events';
 import { type ApplyChoice, type ApplyKind, applyChoice, checkOf } from './apply-model';
 
 type ChatMessage = foundry.documents.ChatMessage;
+type JournalEntryPage = foundry.documents.JournalEntryPage;
 
 /** The event each kind of Apply appends: the same as the GM view's buttons, with the option, the PC and the message. */
 const EVENT_FOR: Record<ApplyKind, (stamp: EventStamp, choice: ApplyChoice, message: string) => LogEvent> = {
@@ -47,12 +48,27 @@ function applyControl(choice: ApplyChoice, onApply: () => Promise<void>): HTMLEl
     return button;
 }
 
-/** Adds the Apply control to a check message on a GM's client. Players never get one. */
-function decorate(message: ChatMessage, html: HTMLElement): void {
-    const check = checkOf(message.flags);
-    const runEntry = check && game.journal.get(check.target.run);
+const CONTROL_CLASS = `${MODULE_ID}-apply`;
+
+/** A run as its check messages read it: its page and its replayed state, or nothing when the run is gone. */
+interface RunForChecks {
+    runPage?: JournalEntryPage;
+    reading?: RunReading;
+}
+
+function runForChecks(runId: string): RunForChecks {
+    const runEntry = game.journal.get(runId);
     const runPage = runEntry && runPageOf(runEntry);
-    const reading = runPage && currentState(runPage);
+    return runPage ? { runPage, reading: currentState(runPage) } : {};
+}
+
+/**
+ * Puts the Apply control on a check message's element, replacing one already there, so it can be drawn again in
+ * place. Players never get one.
+ */
+function decorate(message: ChatMessage, html: HTMLElement, { runPage, reading }: RunForChecks): void {
+    html.querySelectorAll(`.${CONTROL_CLASS}`).forEach((control) => control.remove());
+    const check = checkOf(message.flags);
     if (!check || !runPage || !reading?.ok) return;
     const { view } = reading;
     const choice = applyChoice({
@@ -66,7 +82,7 @@ function decorate(message: ChatMessage, html: HTMLElement): void {
     });
     if (!choice) return;
     const apply = () => appendEvent(runPage, (stamp) => EVENT_FOR[choice.kind](stamp, choice, message.id));
-    const container = element('div', `${MODULE_ID}-apply`, '');
+    const container = element('div', CONTROL_CLASS, '');
     container.append(applyControl(choice, apply));
     (html.querySelector('.message-content') ?? html).append(container);
 }
@@ -78,14 +94,24 @@ function decorate(message: ChatMessage, html: HTMLElement): void {
  */
 export function registerApplyButtons(): void {
     Hooks.on('renderChatMessageHTML', (message, html) => {
-        if (game.user.isGM) decorate(message, html);
+        const run = checkOf(message.flags)?.target.run;
+        if (game.user.isGM && run) decorate(message, html, runForChecks(run));
     });
 }
 
-/** Redraws the check messages of a run on a GM's client, so their Apply buttons follow the run's log. */
+/**
+ * Redraws the Apply controls of a run's check messages on a GM's client, so they follow the run's log. Only the
+ * elements already drawn are touched, wherever they are (the chat log, its popout, the notifications), and the run is
+ * replayed once for all of them. Asking Foundry to re-render a message it has not drawn would add it to the log
+ * (`client/applications/sidebar/tabs/chat.mjs:1395`, Foundry 14.371).
+ */
 export function refreshChecksOf(runId: string): void {
     if (!game.user.isGM) return;
-    game.messages
-        .filter((message) => checkOf(message.flags)?.target.run === runId)
-        .forEach((message) => void ui.chat.updateMessage(message));
+    const drawn = [...document.querySelectorAll<HTMLElement>('.message[data-message-id]')].flatMap((html) => {
+        const message = game.messages.get(html.dataset.messageId ?? '');
+        return message && checkOf(message.flags)?.target.run === runId ? [{ message, html }] : [];
+    });
+    if (drawn.length === 0) return;
+    const run = runForChecks(runId);
+    drawn.forEach(({ message, html }) => decorate(message, html, run));
 }
