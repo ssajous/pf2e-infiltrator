@@ -60,3 +60,16 @@ export function errorsByField(
     }
     return byField;
 }
+
+/**
+ * The reasons shown after a refusal of an edit that left nothing typed, such as a click that waited for a commit
+ * refused just before it: added to what is shown already, so that commit's reason, and its typed text, stay.
+ */
+export function withReasons(
+    shown: ReadonlyMap<FieldPath, string[]>,
+    added: ReadonlyMap<FieldPath, string[]>,
+): Map<FieldPath, string[]> {
+    const merged = new Map(shown);
+    for (const [field, reasons] of added) merged.set(field, [...(merged.get(field) ?? []), ...reasons]);
+    return merged;
+}

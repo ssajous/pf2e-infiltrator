@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { REFUSAL_CODES } from '../../../src/rules/editing';
-import { INVALID_CODES, errorMessage, errorsByField, withoutTyping } from '../../../src/ui/editor/models/messages';
+import {
+    INVALID_CODES,
+    errorMessage,
+    errorsByField,
+    withReasons,
+    withoutTyping,
+} from '../../../src/ui/editor/models/messages';
 import { impactModel } from '../../../src/ui/editor/models/impact';
 import { words } from './helpers';
 
@@ -42,6 +48,23 @@ describe('withoutTyping', () => {
         expect(error.code).toBe('staleUntyped');
         expect(errorMessage(error, words)).not.toMatch(/still in the field|^Editor\./);
         expect(errorMessage(stale, words)).toMatch(/still in the field/);
+    });
+});
+
+describe('withReasons', () => {
+    it('adds the reasons of a refused click to those a refused commit left, field by field', () => {
+        const shown = new Map([['obstacles.gate.name', ['typed reason']]]);
+        const added = new Map([
+            ['obstacles.gate.name', ['click reason']],
+            ['obstacles', ['other']],
+        ]);
+        expect(withReasons(shown, added)).toEqual(
+            new Map([
+                ['obstacles.gate.name', ['typed reason', 'click reason']],
+                ['obstacles', ['other']],
+            ]),
+        );
+        expect(shown.get('obstacles.gate.name')).toEqual(['typed reason']);
     });
 });
 

@@ -28,7 +28,7 @@ import { type WarningLink, warnedIds, warningLinks } from './models/checker';
 import { type FormContext, allViews, keyedTitle } from './models/form';
 import { type ImpactModel, impactModel } from './models/impact';
 import { type MainModel, mainModel } from './models/main';
-import { errorMessage, errorsByField, withoutTyping } from './models/messages';
+import { errorMessage, errorsByField, withReasons, withoutTyping } from './models/messages';
 import { type NavigationModel, OVERVIEW, namedOwners, navigationModel } from './models/navigation';
 import { OwnEdits, differsOnlyIn, keepsPaths, seenToSend } from './models/own-edits';
 import { type ControlState, carriedData, carryOver, mayRetry } from './models/redraw';
@@ -350,9 +350,14 @@ export class DesignEditor {
             if (fresh) return this.#commit({ ...edit, seen: fresh.seen }, options, true);
             const design = this.design;
             const shown = (field: FieldPath) => design !== undefined && formAt(design, field) !== undefined;
-            const errors = attempt === undefined ? withoutTyping(result.errors) : result.errors;
-            this.#errors = errorsByField(errors, edit.path, shown, foundryWords);
-            this.#attempts = attemptOf(edit, attempt);
+            if (attempt === undefined) {
+                // Nothing typed to keep: what an earlier refused commit left in its field stays, with its reason.
+                const reasons = errorsByField(withoutTyping(result.errors), edit.path, shown, foundryWords);
+                this.#errors = withReasons(this.#errors, reasons);
+            } else {
+                this.#errors = errorsByField(result.errors, edit.path, shown, foundryWords);
+                this.#attempts = attemptOf(edit, attempt);
+            }
             await this.sheet.render();
             return;
         }
