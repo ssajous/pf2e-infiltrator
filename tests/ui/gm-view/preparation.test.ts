@@ -45,7 +45,7 @@ describe('preparationModel', () => {
         expect(activity(model, 'bribe-contact').results).toEqual([
             { pcName: 'PC 2', degree: 'failure', shown: 'success', faked: true },
         ]);
-        expect(activity(model, 'gain-contact').attemptedBy).toEqual(['PC 1']);
+        expect(activity(model, 'gain-contact').results.map(({ pcName }) => pcName)).toEqual(['PC 1']);
         expect(model.pcs[0]).toMatchObject({ attempts: 1, attemptsLeft: 0 });
     });
 

@@ -1,12 +1,10 @@
-import { format, localize } from '../foundry/i18n';
+import { format, wordedValue } from '../foundry/i18n';
 import type { DesignWarning } from '../rules/checker';
-
-/** Warning data whose values are degrees of success, worded from the language file. */
-const DEGREE_FIELDS = new Set(['degree', 'fakeAs']);
 
 /** A value of a warning's data, as text for its message. */
 function asText(key: string, value: unknown): string | number {
-    if (DEGREE_FIELDS.has(key) && typeof value === 'string') return localize(`Degree.${value}`);
+    const worded = wordedValue(key, value);
+    if (worded !== undefined) return worded;
     if (typeof value === 'number' || typeof value === 'string') return value;
     if (Array.isArray(value)) return value.join(', ');
     return JSON.stringify(value);

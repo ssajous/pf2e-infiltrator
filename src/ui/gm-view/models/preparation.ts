@@ -21,7 +21,6 @@ export interface ActivityRow {
     name: string;
     /** The compendium entry that holds the rules text. */
     uuid?: string;
-    traits: string[];
     /** Its rolls are secret checks. */
     secret: boolean;
     /** Left off the players' Preparation card. */
@@ -32,8 +31,6 @@ export interface ActivityRow {
     unavailable?: ActivityState['unavailable'];
     attempts: number;
     maxAttempts?: number;
-    attemptsLeft?: number;
-    attemptedBy: string[];
     options: OptionRow[];
     pcs: PcChip[];
     /**
@@ -67,7 +64,6 @@ function activityRow(input: GmViewInput, activity: Activity, name: NameOf): Acti
         id: activity.id,
         name: activity.name,
         ...(activity.uuid && { uuid: activity.uuid }),
-        traits: activity.traits,
         secret: activity.options.some((option) => rollsSecret(option, activity)),
         hidden: activity.hidden,
         cost: activity.cost,
@@ -76,8 +72,6 @@ function activityRow(input: GmViewInput, activity: Activity, name: NameOf): Acti
         ...(state.unavailable && { unavailable: state.unavailable }),
         attempts: state.attempts,
         ...(activity.maxAttempts !== undefined && { maxAttempts: activity.maxAttempts }),
-        ...(state.attemptsLeft !== undefined && { attemptsLeft: state.attemptsLeft }),
-        attemptedBy: state.attemptedBy.map(name),
         options: optionRows(activity.options, state.options),
         pcs: input.members.map(({ id, name: pcName }) => ({ id, name: pcName, picked: id === picked })),
         needsPc: picked === undefined,

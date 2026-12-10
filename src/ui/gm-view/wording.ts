@@ -1,16 +1,8 @@
-import { format, langKey, localize } from '../../foundry/i18n';
+import { format, langKey, localize, wordedValue } from '../../foundry/i18n';
 import type { Detail, Worded } from './models/details';
 
 /** What is worded: a log event, what an event changed, or an effect a fired timer would apply. */
 export type WordedSection = 'Event' | 'Change' | 'Effect';
-
-/** Fields whose values are words from a fixed list, each worded in the language file. */
-const WORDED_FIELDS: Record<string, string> = {
-    degree: 'Degree',
-    pool: 'GmView.Pool',
-    phase: 'GmView.Phase',
-    to: 'GmView.Reveal',
-};
 
 /**
  * Fields a record may leave out. When the line for its kind has no place for one that is present, it is added after
@@ -21,8 +13,7 @@ const OPTIONAL_FIELDS = ['startOption', 'degree', 'band', 'option', 'pc', 'holde
 function wordedDetail(field: string, value: Detail): string | number {
     if (typeof value === 'boolean') return localize(value ? 'GmView.Log.On' : 'GmView.Log.Off');
     if (field === 'amount' && typeof value === 'number') return value > 0 ? `+${value}` : `${value}`;
-    if (field in WORDED_FIELDS) return localize(`${WORDED_FIELDS[field]}.${value}`);
-    return value;
+    return wordedValue(field, value) ?? value;
 }
 
 /** One line: the record's kind worded by the language file, filled in with its details. */

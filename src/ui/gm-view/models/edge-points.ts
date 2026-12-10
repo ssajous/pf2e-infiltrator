@@ -151,8 +151,6 @@ export interface LibraryRow {
     id: string;
     name: string;
     kind: EdgePoint['kind'];
-    playerText: string;
-    gmTruth: string;
     restriction?: string;
     /** The PCs to give the next grant to; none picked grants it to the party. */
     holders: PcChip[];
@@ -160,12 +158,10 @@ export interface LibraryRow {
 
 /** The design's Edge Point library, which the GM grants from in one click. */
 export function libraryModel({ design, members, libraryHolders }: GmViewInput): LibraryRow[] {
-    return design.edgeLibrary.map(({ id, name, kind, playerText, gmTruth, restriction }) => ({
+    return design.edgeLibrary.map(({ id, name, kind, restriction }) => ({
         id,
         name,
         kind,
-        playerText,
-        gmTruth,
         ...(restriction && { restriction: restriction.text }),
         holders: members.map((pc) => ({ id: pc.id, name: pc.name, picked: pc.id === libraryHolders.get(id) })),
     }));

@@ -1,5 +1,5 @@
 import { MODULE_ID } from '../../constants';
-import { format, localize } from '../i18n';
+import { format, localize, wordedValue } from '../i18n';
 import type { ChatCard } from './cards-model';
 
 const CARD_TEMPLATE = `modules/${MODULE_ID}/templates/chat/card.hbs`;
@@ -7,16 +7,8 @@ const CARD_TEMPLATE = `modules/${MODULE_ID}/templates/chat/card.hbs`;
 /** The GMs, who receive the GM cards as a whisper. */
 const gmIds = (): string[] => game.users.filter((user) => user.isGM).map(({ id }) => id);
 
-/** Card data whose values are words from a fixed list, by the part of the language file that words them. */
-const WORDED_FIELDS: Record<string, string> = { degree: 'Degree', shown: 'Degree', kind: 'GmView.EdgePoints.Kind' };
-
 const words = (data: ChatCard['data']) =>
-    Object.fromEntries(
-        Object.entries(data).map(([key, value]) => [
-            key,
-            key in WORDED_FIELDS ? localize(`${WORDED_FIELDS[key]}.${value}`) : value,
-        ]),
-    );
+    Object.fromEntries(Object.entries(data).map(([key, value]) => [key, wordedValue(key, value) ?? value]));
 
 async function post(card: ChatCard): Promise<void> {
     const content = await foundry.applications.handlebars.renderTemplate(CARD_TEMPLATE, {
