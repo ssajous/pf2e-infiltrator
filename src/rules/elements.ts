@@ -44,13 +44,18 @@ export interface ElementReference {
     option?: string;
 }
 
+const optionsOf = (element: { id: string; options?: CheckOption[] }): CheckOption[] => element.options ?? [];
+
 /** Answers, for one design and as often as asked, whether the design has what a reference names. */
 export function definedIn(design: Design): (reference: ElementReference) => boolean {
-    const ids = elementIds(design);
-    const options = new Map(checkedElements(design).map((element) => [element.id, element.options]));
+    const lists = elementLists(design);
+    // Two elements of different kinds can have one id, so an option is looked for on each element the id may mean.
     return ({ expected, id, option }) => {
-        if (!expected.some((kind) => ids[kind].includes(id))) return false;
-        return option === undefined || (options.get(id) ?? []).some((candidate) => candidate.id === option);
+        const named = expected.flatMap((kind): { id: string; options?: CheckOption[] }[] =>
+            lists[kind].filter((element) => element.id === id),
+        );
+        if (option === undefined) return named.length > 0;
+        return named.some((element) => optionsOf(element).some((candidate) => candidate.id === option));
     };
 }
 
