@@ -52,7 +52,10 @@ const eventKinds = {
         ...rollShape,
         source: z.enum(['button', 'chat']).default('button'),
     },
-    /** The GM's manual changes. None of them is held back by a cap in the rules except that counts stop at 0. */
+    /**
+     * The GM's manual changes. The floor does not hold them back. Counts stop at 0, and IP also stops at what the
+     * obstacle needs.
+     */
     adjustIp: { obstacle: idSchema, amount: z.int(), pc: foundryIdSchema.optional() },
     adjustAp: { pool: apPoolSchema, amount: z.int() },
     adjustProgress: { objective: idSchema, amount: z.int() },
