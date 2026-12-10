@@ -287,7 +287,7 @@
                 "NewGood": "New Good EP",
                 "NewPoisoned": "New Poisoned EP",
                 "Create": "Create",
-                "NeedsName": "An Edge Point needs a name.",
+                "NeedsName": "An Edge Point needs a name, and a leaky one its hidden AP.",
                 "Name": "Name",
                 "PlayerText": "Player text",
                 "GmTruth": "Truth (GM only)",

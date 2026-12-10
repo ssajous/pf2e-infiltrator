@@ -13,6 +13,10 @@ export interface QuickCreated {
 
 const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
+// FormDataExtended gives an empty number field as null.
+const isBlank = (value: unknown): boolean =>
+    value === null || value === undefined || (text(value) === '' && typeof value !== 'number');
+
 /** The kind a form asks for: good, or the poison it picked (cursed when none is picked, spec section 10). */
 function kindOf(form: QuickCreateForm, poisoned: boolean): EdgePoint['kind'] {
     if (!poisoned) return 'good';
@@ -27,7 +31,7 @@ function kindOf(form: QuickCreateForm, poisoned: boolean): EdgePoint['kind'] {
 export function quickCreated(form: QuickCreateForm, poisoned: boolean): QuickCreated | undefined {
     const kind = kindOf(form, poisoned);
     const restriction = text(form.restriction);
-    const amount = Number(form.hiddenAp);
+    const amount = isBlank(form.hiddenAp) ? Number.NaN : Number(form.hiddenAp);
     const raw = {
         name: text(form.name),
         playerText: text(form.playerText),

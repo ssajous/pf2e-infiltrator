@@ -157,7 +157,12 @@ describe('quickCreated', () => {
         );
     });
 
-    it('makes nothing without a name', () => {
+    it('makes nothing without a name, or a leaky one without its hidden AP', () => {
         expect(quickCreated({ name: '  ' }, false)).toBeUndefined();
+        expect(quickCreated({ name: 'A Key', kind: 'leaky', hiddenAp: null }, true)).toBeUndefined();
+        expect(quickCreated({ name: 'A Key', kind: 'leaky', hiddenAp: '' }, true)).toBeUndefined();
+        expect(quickCreated({ name: 'A Key', kind: 'leaky', hiddenAp: 0 }, true)?.edgePoint).toMatchObject({
+            hiddenAp: { amount: 0 },
+        });
     });
 });
