@@ -2,6 +2,7 @@
 // answers a problem (a code from the language file's `Api.Error` and its data) or nothing. The API never appends an
 // event that names something the design or the run lacks.
 import { z } from 'zod';
+import { INPUT_BOUNDS } from '../ui/feasibility/model';
 import type { DesignJournalExport } from '../foundry/journal-export';
 import type { Party, PartyMember } from '../rules/party';
 import { playerCard } from '../rules/player-cards';
@@ -42,6 +43,7 @@ export const API_PROBLEMS = [
     'noRollers',
     'unknownLibraryEntry',
     'importFailed',
+    'unknownInfiltration',
     'notInParty',
     'needsPc',
     'groupScored',
@@ -84,6 +86,21 @@ export const OPTIONS = {
     show: z.strictObject({ ...runKey, users: z.array(z.string().min(1)).optional() }).optional(),
     undo: z.strictObject({ ...runKey, undone: z.boolean().optional() }).optional(),
     check: z.strictObject({ smallestParty: z.int().positive().optional() }).optional(),
+    /** Left out, each comes from the party (or the active run): the panel's own defaults. */
+    estimate: z
+        .strictObject({
+            partySize: z.int().min(INPUT_BOUNDS.partySize.min).max(INPUT_BOUNDS.partySize.max).optional(),
+            level: z.int().min(INPUT_BOUNDS.level.min).max(INPUT_BOUNDS.level.max).optional(),
+            edgePoints: z.int().min(INPUT_BOUNDS.edgePoints.min).max(INPUT_BOUNDS.edgePoints.max).optional(),
+            startOption: z.string().optional(),
+        })
+        .optional(),
+    import: z
+        .strictObject({
+            infiltrations: z.array(z.string().min(1)).optional(),
+            folder: z.string().min(1).optional(),
+        })
+        .optional(),
     newJournal: z.strictObject({ name: z.string().min(1).optional(), folder: z.string().min(1).optional() }).optional(),
 };
 

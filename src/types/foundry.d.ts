@@ -19,6 +19,8 @@ interface ApplicationOptions<App = never> {
     id?: string;
     classes?: string[];
     window?: {
+        /** `client/applications/api/application.mjs`: localized when the window renders. */
+        title?: string;
         icon?: string | false;
         resizable?: boolean;
     };

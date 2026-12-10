@@ -16,6 +16,8 @@ type Calls =
     | 'state'
     | 'checkDesign'
     | 'convertSubsystemsExport'
+    | 'importSubsystemsExport'
+    | 'estimateFeasibility'
     | 'designSchema'
     | 'createDesignJournal'
     | 'createStarterDesign';

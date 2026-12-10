@@ -41,6 +41,11 @@ import type { SchemaError } from '../rules/schema/errors';
 import type { EdgePoint } from '../rules/schema/edge-points';
 import type { ApPool } from '../rules/schema/effects';
 import { type SubsystemsConversion, convertSubsystemsExport } from '../rules/subsystems-import';
+import type { FeasibilityEstimate } from '../rules/feasibility';
+import { type ImportedEvent, conversionErrorMessages, importInfiltrations } from '../foundry/subsystems-import';
+import { readParty } from '../foundry/party';
+import { defaultInputs, estimateFor, runInputs } from '../ui/feasibility/model';
+import { parsedExport } from '../ui/subsystems-import/notes';
 import { EVENT_FOR } from '../ui/chat/apply-model';
 import { warningMessage } from '../ui/design-messages';
 import { openGmView as openGmViewWindow } from '../ui/gm-view/gm-view';
@@ -148,6 +153,24 @@ export interface InfiltratorApi {
     checkDesign(design?: string | object, options?: { smallestParty?: number }): Promise<DesignCheck>;
     /** Converts a PF2e Subsystems export (its parsed JSON) into designs, one per infiltration it holds. */
     convertSubsystemsExport(raw: unknown): Promise<SubsystemsConversion>;
+    /**
+     * Imports a PF2e Subsystems export (its parsed JSON, or its text) as the import dialog does: converts it, then
+     * creates one design journal for each infiltration event (all of them, or those listed by source id), each with
+     * an "Import notes" page. Resolves to how each event went, or to the converter's errors, having created nothing.
+     */
+    importSubsystemsExport(
+        raw: unknown,
+        options?: { infiltrations?: string[]; folder?: string },
+    ): Promise<{ ok: true; imported: ImportedEvent[] } | { ok: false; errors: { code: string; message: string }[] }>;
+    /**
+     * The feasibility estimate the panel shows, unrounded: for a design journal's id, a design object or an exported
+     * journal, or, left out, the active run's design. Party size and level default to the party's (the active run's
+     * for its design); the start option and Edge Points to the active run's, or none.
+     */
+    estimateFeasibility(
+        design?: string | object,
+        options?: { partySize?: number; level?: number; edgePoints?: number; startOption?: string },
+    ): Promise<FeasibilityEstimate>;
     /** The design's JSON Schema, the same as `schemas/design.schema.json`. */
     designSchema(): Promise<Record<string, unknown>>;
     /**
@@ -400,6 +423,35 @@ const api: InfiltratorApi = {
         return convertSubsystemsExport(raw);
     },
 
+    async importSubsystemsExport(raw, options) {
+        asGm();
+        const { infiltrations, folder } = optionsOf(OPTIONS.import, options);
+        const parsed = typeof raw === 'string' ? parsedExport(raw) : { ok: true as const, raw };
+        if (!parsed.ok) return { ok: false, errors: [{ code: 'notJson', message: localize('Import.Error.notJson') }] };
+        const conversion = convertSubsystemsExport(parsed.raw);
+        if (!conversion.ok) {
+            const messages = conversionErrorMessages(conversion.errors);
+            return {
+                ok: false,
+                errors: conversion.errors.map((error, index) => ({ ...error, message: messages[index] })),
+            };
+        }
+        const known = conversion.infiltrations.map(({ sourceId }) => sourceId);
+        const unknown = infiltrations?.find((id) => !known.includes(id));
+        if (unknown !== undefined) fail('unknownInfiltration', { id: unknown });
+        const chosen = conversion.infiltrations.filter(({ sourceId }) => infiltrations?.includes(sourceId) ?? true);
+        return { ok: true, imported: await importInfiltrations(chosen, folder) };
+    },
+
+    async estimateFeasibility(design, options) {
+        asGm();
+        const chosen = optionsOf(OPTIONS.estimate, options);
+        const { design: estimated, inputs } = feasibilitySourceOf(design);
+        if (chosen.startOption !== undefined && chosen.startOption !== '')
+            refuseIf(startOptionProblem(estimated, chosen.startOption));
+        return estimateFor(estimated, { ...inputs, ...chosen });
+    },
+
     async designSchema() {
         asGm();
         return designJsonSchema();
@@ -415,6 +467,23 @@ const api: InfiltratorApi = {
         return newDesignJournal(starterDesign, options);
     },
 };
+
+/** The design an estimate is for, and the inputs it starts from: the active run's, or the world party's. */
+function feasibilitySourceOf(design: unknown) {
+    if (design === undefined) {
+        const { view } = runAt(undefined);
+        const party = view.party.found ? view.party.party : undefined;
+        return { design: view.design, inputs: runInputs(party, view.state) };
+    }
+    const world = readParty(game.actors.party);
+    const inputs = defaultInputs(world.found ? world.party : undefined);
+    if (typeof design === 'string') {
+        const reading = readDesign(design);
+        return { design: reading.ok ? reading.design : fail('unknownDesign', { id: design }), inputs };
+    }
+    const parsed = parseDesign(migrateDesign(designSourceOf(design).design));
+    return { design: parsed.ok ? parsed.design : invalid(withMessages(parsed.errors)), inputs };
+}
 
 /** The appended event's id, and whether it took effect: the run may decline it, which its log entry says. */
 function tookEffect(page: JournalEntryPage, eventId: string): { eventId: string; tookEffect: boolean } {

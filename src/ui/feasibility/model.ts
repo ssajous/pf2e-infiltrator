@@ -3,6 +3,7 @@
 // file only rounds, names and orders them, so the panel states no rule of its own.
 import { type FeasibilityEstimate, type Finish, estimateFeasibility } from '../../rules/feasibility';
 import type { Party } from '../../rules/party';
+import type { RunState } from '../../rules/reducer/state';
 import type { Design } from '../../rules/schema/design';
 
 /** What the GM or the author can change on the panel. */
@@ -37,6 +38,10 @@ export function defaultInputs(party: Party | undefined, startOption = '', edgePo
         startOption,
     };
 }
+
+/** A run's inputs: its party, the start option it began with, and the Edge Points it holds unspent. */
+export const runInputs = (party: Party | undefined, state: RunState): FeasibilityInputs =>
+    defaultInputs(party, state.startOption ?? '', state.edgePoints.filter(({ spent }) => !spent).length);
 
 /** An input clamped to its control's bounds and made a whole number, so a typed value never breaks the estimate. */
 export function boundedInput(key: keyof typeof INPUT_BOUNDS, value: number): number {

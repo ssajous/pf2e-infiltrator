@@ -14,7 +14,7 @@ import { templatePath } from '../templates';
 import { GM_VIEW_ACTIONS } from './actions';
 import type { PlayerUser } from './models/show';
 import { setEdgePointHolder } from './actions/edge-points';
-import { type FeasibilityInputs, defaultInputs } from '../feasibility/model';
+import { type FeasibilityInputs, runInputs } from '../feasibility/model';
 import { mountFeasibilityPanel } from '../feasibility/panel';
 import { PART_PARTIALS } from './part-partials';
 import { gmViewSize, windowTitle } from './window-size';
@@ -37,14 +37,6 @@ type TabId = 'run' | 'preparation' | 'estimate';
 
 /** The tab each part is drawn in, when it is not the run tab. */
 const TAB_OF_PART: Partial<Record<string, TabId>> = { preparation: 'preparation', estimate: 'estimate' };
-
-/** The panel's opening inputs for a run: its party, its start option and the Edge Points it holds unspent. */
-const runInputs = ({ state, members, partyLevel }: GmViewInput): FeasibilityInputs =>
-    defaultInputs(
-        partyLevel === undefined ? undefined : { members, level: partyLevel },
-        state.startOption ?? '',
-        state.edgePoints.filter(({ spent }) => !spent).length,
-    );
 
 /** The render context: what every part is drawn from, or why the run cannot be drawn, and the tabs. */
 interface GmViewContext extends ApplicationRenderContext {
@@ -288,7 +280,10 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         const input = (context as GmViewContext).input;
         // A part render that left the estimate alone keeps the panel it drew.
         if (!root || root.childElementCount > 0 || !input) return;
-        this.feasibilityInputs ??= runInputs(input);
+        this.feasibilityInputs ??= runInputs(
+            input.partyLevel === undefined ? undefined : { members: input.members, level: input.partyLevel },
+            input.state,
+        );
         await mountFeasibilityPanel(
             root,
             { design: input.design, partyFound: input.partyFound },

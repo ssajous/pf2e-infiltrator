@@ -7,7 +7,7 @@ import { registerKeybindings } from './ui/keybindings';
 import { registerRefresh } from './ui/refresh';
 import { registerRunJournalControls } from './ui/run-journal-controls';
 import { registerSheets } from './ui/sheets/register';
-import { registerStarterDesignButton } from './ui/starter-design-button';
+import { registerJournalDirectoryButtons } from './ui/journal-directory-buttons';
 
 Hooks.once('init', () => {
     registerDataModels();
@@ -17,7 +17,7 @@ Hooks.once('init', () => {
     registerRunJournalControls();
     registerKeybindings();
     registerApplyButtons();
-    registerStarterDesignButton();
+    registerJournalDirectoryButtons();
     const module = game.modules.get(MODULE_ID);
     if (module) module.api = infiltratorApi();
 });
