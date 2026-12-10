@@ -72,6 +72,26 @@ describe('an improvised check', () => {
         expect(state.improvised[0].removed).toBe(true);
     });
 
+    it('a definition after a removal brings the check back, and it takes results again', () => {
+        const state = play(parts, [define(), improvisedCheckRemoved('check'), define(), roll('success')]);
+        expect(state.improvised[0].removed).toBe(false);
+        expect(state.log.at(-1)?.declined).toBeUndefined();
+        expect(state.objectives.heist.offCard).toBe(1);
+    });
+
+    it('a result on, or a removal of, a check never defined is declined and changes nothing', () => {
+        const state = play(parts, [roll('success', 'never'), improvisedCheckRemoved('never')]);
+        expect(state.log.map(({ declined }) => declined)).toEqual([true, true]);
+        expect(state.improvised).toEqual([]);
+        expect(state.objectives.heist.offCard).toBe(0);
+    });
+
+    it('a second removal of the same check is declined', () => {
+        const state = play(parts, [define(), improvisedCheckRemoved('check'), improvisedCheckRemoved('check')]);
+        expect(state.log.map(({ declined }) => declined)).toEqual([undefined, undefined, true]);
+        expect(state.improvised[0].removed).toBe(true);
+    });
+
     it('undoing the definition declines its results', () => {
         const log = logOf(define(), roll('success'));
         const design = designOf(parts);
