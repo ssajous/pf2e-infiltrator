@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, readdirSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import type { Plugin, ResolvedConfig } from 'vite';
 
@@ -43,10 +43,11 @@ export function watchPublic(): Plugin {
             if (id.startsWith(config.publicDir)) changed.add(id);
         },
         writeBundle() {
-            if (!copiedAll) filesUnder(config.publicDir).forEach(copy);
-            else changed.forEach(copy);
-            copiedAll = true;
+            // A deleted public file is left in the output: Foundry's server ignores deletions anyway.
+            const toCopy = copiedAll ? [...changed].filter((file) => existsSync(file)) : filesUnder(config.publicDir);
             changed.clear();
+            copiedAll = true;
+            toCopy.forEach(copy);
         },
     };
 }
