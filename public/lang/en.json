@@ -23,7 +23,7 @@
             },
             "chatCards": {
                 "Name": "Chat cards",
-                "Hint": "Post chat cards for band changes, round ends, timers, failure and success. GM details are whispered to the GMs."
+                "Hint": "Post the module's chat cards as the run goes: to everyone what players may know, whispered to the GMs what only they may. Off, the run still changes; only the cards are not posted."
             },
             "stripBand": {
                 "Name": "Card strip: band",

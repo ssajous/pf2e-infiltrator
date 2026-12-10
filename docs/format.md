@@ -98,11 +98,16 @@ design. Import it with Foundry's own **Import Data** on a journal entry (right-c
 empty journal entry, then import the file onto it. A file that breaks the schema (a wrong type, a missing required
 field) still imports, so that nothing is lost, but its design journal lists where it breaks the schema, and no run can
 start from it until it is fixed. A file that fits the schema can still have problems the schema cannot see, which the
-design checker reports (see below).
+design checker reports (see below). Import Data also drops, without a word, any top-level key of the design that the
+schema does not have, so a misspelt key simply vanishes.
+
+The design journal's name is the run journal's name too, with "(run)" after it, and players see the run journal: name
+the design for the players' eyes.
 
 The macro API can do the same from a script: `createDesignJournal(design)` takes a design or a whole exported journal,
-checks it against the schema first and refuses it with the errors when it does not fit, then imports it onto a new
-entry. The calls are documented in [`src/api/api.ts`](../src/api/api.ts).
+checks it against the schema first and refuses it with the errors when it does not fit (an unknown top-level key
+included), then imports it onto a new entry. The API only creates design journals: to import a changed file onto an
+existing one, use Foundry's Import Data as above. The calls are documented in [`src/api/api.ts`](../src/api/api.ts).
 
 The Journal sidebar also has a **Starter Design** button. It makes a design journal from the starter design that ships
 with the module: the six GM Core preparation activities, linked to the pf2e compendium, and one placeholder objective to
@@ -118,6 +123,9 @@ then replays its log against the new design:
 - Everything the GM did stays in the run's log.
 - An event that names an id the new design no longer has is kept but does nothing. The GM view lists it under "Needs
   attention" so the GM can undo it or put the id back.
+- Any event the new design leaves with nothing to do (an orphan, or one the replay now declines) loses what it granted,
+  and whatever it acted on is as if it never happened: a complication it dismissed or resolved waits again, a timer it
+  applied waits again.
 - An Edge Point the party holds stays as it was granted when the new design changes or removes the library entry or the
   effect it came from, because the event that granted it recorded it. Two exceptions: an Edge Point granted as soon as
   the run opened was recorded by no event and follows the new design (the checker warns about it, `grantAtOpening`), and

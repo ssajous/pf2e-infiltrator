@@ -6,7 +6,7 @@ import { mayWrite } from './permissions';
 const SETTINGS = {
     /** The run journal the GM view, the API and the keybinding act on by default. Empty when there is none. */
     activeRun: { scope: 'world', config: false, type: String, default: '' },
-    /** Chat cards for band changes, round ends, timers, failure and success (spec section 11). */
+    /** Every chat card the module posts, the card registry's (`chat/cards-model.ts`, spec section 11). */
     chatCards: { scope: 'world', config: true, type: Boolean, default: true },
     /** The status strip on player cards: the band line, the party's Edge Points, the visible AP number (spec 14). */
     stripBand: { scope: 'world', config: true, type: Boolean, default: true },
