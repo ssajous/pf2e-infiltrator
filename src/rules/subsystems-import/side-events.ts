@@ -19,13 +19,15 @@ function paragraph(plain: string): string {
 }
 
 /**
- * The AP the design adds for a result: what the source gave it, less the core result's AP on a complication with IP,
- * which the design adds by itself because such a complication is worked on like an obstacle.
+ * The AP effect for a result: what the source gave it, a negative amount included, as preparation results keep it.
+ * On a complication with IP the design adds the core result's AP by itself, because such a complication is worked on
+ * like an obstacle, so only what the source gives beyond that is added, and a note says what the core result adds.
  */
-function resultAp(degree: Degree, sourceAp: number, hasIp: boolean, id: string, notes: Notes): number {
+function resultApEffects(degree: Degree, sourceAp: number, hasIp: boolean, id: string, notes: Notes) {
     const coreAp = hasIp ? CORE_RESULTS[degree].ap : 0;
-    if (sourceAp > 0 && coreAp > 0) notes.push(note('apCountedByCoreResult', id, { degree, sourceAp, coreAp }));
-    return sourceAp - coreAp;
+    if (coreAp > 0) notes.push(note('apCountedByCoreResult', id, { degree, sourceAp, coreAp }));
+    const amount = hasIp ? Math.max(sourceAp - coreAp, 0) : sourceAp;
+    return amount === 0 ? [] : [{ kind: 'ap', amount } as const];
 }
 
 /**
@@ -35,10 +37,10 @@ function resultAp(degree: Degree, sourceAp: number, hasIp: boolean, id: string, 
 function resultsOf(source: SourceComplication, hasIp: boolean, id: string, notes: Notes): ResultsInput {
     const inUse = (Object.entries(source.results) as [Degree, SourceResult][]).filter(([, result]) => result.inUse);
     return Object.fromEntries(
-        inUse.map(([degree, { description, awarenessPoints }]): [Degree, ResultInput] => {
-            const amount = resultAp(degree, awarenessPoints ?? 0, hasIp, id, notes);
-            return [degree, { gmText: description, effects: amount > 0 ? [{ kind: 'ap', amount }] : [] }];
-        }),
+        inUse.map(([degree, { description, awarenessPoints }]): [Degree, ResultInput] => [
+            degree,
+            { gmText: description, effects: resultApEffects(degree, awarenessPoints ?? 0, hasIp, id, notes) },
+        ]),
     );
 }
 
@@ -53,11 +55,15 @@ function withoutCheck(results: ResultsInput, id: string, notes: Notes): Partial<
     return { automaticResult: {} };
 }
 
+/** The source does not say who rolls or whom a complication blocks: one PC, and the PCs who roll. */
+const ASSUMED_ROLLERS = { rollers: 'onePc', blocks: 'rollers' } as const;
+
 function complicationOf(source: SourceComplication, id: string, notes: Notes): ComplicationInput {
     const options = checkOptions(source.skillChecks, id, notes);
     const ip = source.infiltrationPoints?.max ?? 0;
     const results = resultsOf(source, ip > 0, id, notes);
     if (source.trigger !== '') notes.push(note('triggerAsText', id, { text: source.trigger }));
+    notes.push(note('complicationRollersAssumed', id, ASSUMED_ROLLERS));
     return {
         id,
         name: source.name || id,
@@ -68,6 +74,8 @@ function complicationOf(source: SourceComplication, id: string, notes: Notes): C
         ),
         options,
         results,
+        rollers: { kind: ASSUMED_ROLLERS.rollers },
+        blocks: ASSUMED_ROLLERS.blocks,
         ...(ip > 0 ? { ip } : {}),
         ...(options.length === 0 ? withoutCheck(results, id, notes) : {}),
     };

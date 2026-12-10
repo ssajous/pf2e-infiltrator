@@ -10,12 +10,17 @@ type ObstacleInput = NonNullable<DesignInput['obstacles']>[number];
 /** The data model's initial IP for an obstacle, for an export that left it out. */
 const SOURCE_DEFAULT_OBSTACLE_IP = 2;
 
+/** The IP an obstacle needs, as the source gives it. */
+export const obstacleIp = (source: SourceObstacle): number =>
+    Math.max(source.infiltrationPoints?.max ?? SOURCE_DEFAULT_OBSTACLE_IP, 0);
+
 function obstacleOf(source: SourceObstacle, id: string, notes: Notes): ObstacleInput {
+    if (source.hidden) notes.push(note('obstacleHidden', id, {}));
     return {
         id,
         name: source.name || id,
         scope: source.individual ? 'individual' : 'group',
-        ip: Math.max(source.infiltrationPoints?.max ?? SOURCE_DEFAULT_OBSTACLE_IP, 0),
+        ip: obstacleIp(source),
         art: source.img,
         gmText: joinText(source.description, ...checkDescriptions(source.skillChecks)),
         options: checkOptions(source.skillChecks, id, notes),

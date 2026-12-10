@@ -75,7 +75,7 @@ describe('convertSubsystemsExport of the Awareness track', () => {
         expect(awareness.failAt).toBe(18);
         expect(awareness.failure.gmText).toBe('<p>The exchange bars its doors and sends for the watch.</p>');
         expect(notesOf(notes, 'failAtFromHighestBreakpoint')).toEqual([
-            { code: 'failAtFromHighestBreakpoint', data: { breakpoint: '4', failAt: 18 } },
+            { code: 'failAtFromHighestBreakpoint', data: { breakpoint: '4', failAt: 18, dcIncrease: null } },
         ]);
     });
 
@@ -99,6 +99,26 @@ describe('convertSubsystemsExport of the Awareness track', () => {
         ]);
         expect(notesOf(notes, 'bandsNamedByAp')).toEqual([
             { code: 'bandsNamedByAp', data: { bands: ['start', '1', 'Xb2kd9Pq4Lm7Ws1z', '3', '5'] } },
+        ]);
+    });
+
+    it('records the DC increase of the breakpoint that became failAt', () => {
+        const { notes: withIncrease } = convertOne(
+            variant((event) => {
+                event.awarenessPoints.breakpoints['4'].dcIncrease = 3;
+            }),
+        );
+        expect(notesOf(withIncrease, 'failAtFromHighestBreakpoint')[0].data).toEqual({
+            breakpoint: '4',
+            failAt: 18,
+            dcIncrease: 3,
+        });
+    });
+
+    it('keeps breakpoint text for the GM only, and notes the bands whose text the source could show players', () => {
+        expect(awareness.bands.every(({ playerText }) => playerText === '')).toBe(true);
+        expect(notesOf(notes, 'breakpointTextGmOnly')).toEqual([
+            { code: 'breakpointTextGmOnly', data: { bands: ['1', 'Xb2kd9Pq4Lm7Ws1z', '3', '5'] } },
         ]);
     });
 
@@ -133,6 +153,17 @@ describe('convertSubsystemsExport of the Awareness track', () => {
         expect(notesOf(bareNotes, 'failAtFromIp')).toEqual([{ code: 'failAtFromIp', data: { failAt: 18, ip: 9 } }]);
         expect(bare.awareness.bands.map(({ id }) => id)).toEqual(['start']);
     });
+
+    it('counts an obstacle without IP at the source default of 2, for the obstacle and for failAt alike', () => {
+        const { design: bare, notes: bareNotes } = convertOne(
+            variant((event) => {
+                event.awarenessPoints.breakpoints = {};
+                delete event.objectives.Wc5nK8rTq3Yb6mZd.obstacles.Gt8kM2vRb5Xn1qWe.infiltrationPoints.max;
+            }),
+        );
+        expect(byId(bare.obstacles, 'Gt8kM2vRb5Xn1qWe').ip).toBe(2);
+        expect(notesOf(bareNotes, 'failAtFromIp')[0].data).toEqual({ failAt: 14, ip: 7 });
+    });
 });
 
 describe('convertSubsystemsExport of objectives and obstacles', () => {
@@ -159,6 +190,26 @@ describe('convertSubsystemsExport of objectives and obstacles', () => {
                 data: { objectives: ['R7kQ2mVn8xLp4sTa', 'Wc5nK8rTq3Yb6mZd'] },
             },
         ]);
+    });
+
+    it('notes an obstacle the GM had hidden from players, which the design shows when its card is shown', () => {
+        expect(notesOf(notes, 'obstacleHidden')).toEqual([
+            { code: 'obstacleHidden', elementId: 'Pd6wC1xMj9Ue4hGs', data: {} },
+        ]);
+    });
+
+    it('notes the label of a check, which the design has no field for', () => {
+        expect(notesOf(notes, 'labelNotCarried')).toEqual([
+            {
+                code: 'labelNotCarried',
+                elementId: 'Hn3vB8qLz2Wk5rTy',
+                data: { option: '1', label: 'Talk past the porter' },
+            },
+        ]);
+    });
+
+    it('notes that level-based DCs follow the party level, where the module took the highest PC level', () => {
+        expect(notesOf(notes, 'levelDcFromPartyLevel')).toEqual([{ code: 'levelDcFromPartyLevel', data: {} }]);
     });
 
     it('keeps an individual obstacle individual, its IP, art and text', () => {
@@ -286,6 +337,43 @@ describe('convertSubsystemsExport of complications and opportunities', () => {
                 effects: [{ kind: 'ap', amount: 2, pool: 'visible' }],
             },
         });
+    });
+
+    it('sets who rolls and who is blocked, which the source does not say, and notes it', () => {
+        expect(design.complications.map(({ rollers, blocks }) => ({ rollers, blocks }))).toEqual(
+            Array(3).fill({ rollers: { kind: 'onePc' }, blocks: 'rollers' }),
+        );
+        expect(notesOf(notes, 'complicationRollersAssumed')).toEqual(
+            ['Ks4pW9nBz7Lm2cXv', 'Bq7xT3mHn6Rw9kLd', 'Vy1cN5sPq8Zf3tGm'].map((elementId) => ({
+                code: 'complicationRollersAssumed',
+                elementId,
+                data: { rollers: 'onePc', blocks: 'rollers' },
+            })),
+        );
+    });
+
+    it('notes a result on a complication with IP that states less AP than the core result adds', () => {
+        const { design: less, notes: lessNotes } = convertOne(
+            variant((event) => {
+                delete event.complications.Bq7xT3mHn6Rw9kLd.results.criticalFailure.awarenessPoints;
+            }),
+        );
+        expect(byId(less.complications, 'Bq7xT3mHn6Rw9kLd').results.criticalFailure?.effects).toEqual([]);
+        expect(notesOf(lessNotes, 'apCountedByCoreResult').map(({ data }) => data)).toEqual([
+            { degree: 'failure', sourceAp: 1, coreAp: 1 },
+            { degree: 'criticalFailure', sourceAp: 0, coreAp: 2 },
+        ]);
+    });
+
+    it('keeps a negative AP on a result as an AP reduction, as preparation results do', () => {
+        const { design: lower } = convertOne(
+            variant((event) => {
+                event.complications.Ks4pW9nBz7Lm2cXv.results.success.awarenessPoints = -1;
+            }),
+        );
+        expect(byId(lower.complications, 'Ks4pW9nBz7Lm2cXv').results.success?.effects).toEqual([
+            { kind: 'ap', amount: -1, pool: 'visible' },
+        ]);
     });
 
     it('adds only the AP beyond the core result on a complication with IP, which earns the core AP by itself', () => {
@@ -438,10 +526,62 @@ describe('convertSubsystemsExport of preparation', () => {
         });
         expect(grants('gainContact')).toMatchObject({ failure: [] });
         expect(notesOf(notes, 'edgePointGrantInferred').map(({ elementId, data }) => ({ elementId, data }))).toEqual([
-            { elementId: 'gainContact', data: { degree: 'success', kind: 'good' } },
-            { elementId: 'bribeContact', data: { degree: 'success', kind: 'good' } },
-            { elementId: 'bribeContact', data: { degree: 'failure', kind: 'dud' } },
-            { elementId: 'bribeContact', data: { degree: 'criticalFailure', kind: 'dud' } },
+            { elementId: 'gainContact', data: { degree: 'success', kind: 'good', basis: 'coreActivity' } },
+            { elementId: 'gainContact', data: { degree: 'failure', kind: null, basis: 'coreActivity' } },
+            { elementId: 'bribeContact', data: { degree: 'success', kind: 'good', basis: 'coreActivity' } },
+            { elementId: 'bribeContact', data: { degree: 'failure', kind: 'dud', basis: 'coreActivity' } },
+            { elementId: 'bribeContact', data: { degree: 'criticalFailure', kind: 'dud', basis: 'coreActivity' } },
+        ]);
+    });
+
+    /** The fixture's Bribe Contact under another id, its results as the fixture has them. */
+    const renamedBribe = (id: string) =>
+        variant((event) => {
+            const bribe = event.preparations.activities.bribeContact;
+            delete event.preparations.activities.bribeContact;
+            event.preparations.activities[id] = { ...bribe, id };
+        });
+    const grantKinds = (raw: Export, id: string) =>
+        Object.fromEntries(
+            Object.entries(byId(convertOne(raw).design.preparation.activities, id).results).map(([degree, result]) => [
+                degree,
+                result.effects.flatMap((effect) =>
+                    effect.kind === 'grantEdgePoint' && typeof effect.edgePoint === 'object'
+                        ? [effect.edgePoint.kind]
+                        : [],
+                ),
+            ]),
+        );
+
+    it('grants the Edge Points GM Core gives for a core activity, known by the module default id', () => {
+        expect(grantKinds(renamedBribe('scoutLocation'), 'scoutLocation')).toEqual({
+            success: ['good'],
+            failure: [],
+            criticalFailure: ['cursed'],
+        });
+        expect(grantKinds(renamedBribe('forgeDocuments'), 'forgeDocuments')).toEqual({
+            success: ['good'],
+            failure: ['dud'],
+            criticalFailure: ['cursed'],
+        });
+        expect(grantKinds(renamedBribe('gossip'), 'gossip')).toEqual({ success: [], failure: [], criticalFailure: [] });
+    });
+
+    it('for any other activity, grants where players are shown a success, and says the kind was assumed', () => {
+        const raw = renamedBribe('tailTheSteward');
+        expect(grantKinds(raw, 'tailTheSteward')).toEqual({
+            success: ['good'],
+            failure: ['dud'],
+            criticalFailure: ['dud'],
+        });
+        expect(
+            notesOf(convertOne(raw).notes, 'edgePointGrantInferred')
+                .filter(({ elementId }) => elementId === 'tailTheSteward')
+                .map(({ data }) => data),
+        ).toEqual([
+            { degree: 'success', kind: 'good', basis: 'shownDegree' },
+            { degree: 'failure', kind: 'dud', basis: 'shownDegree' },
+            { degree: 'criticalFailure', kind: 'dud', basis: 'shownDegree' },
         ]);
     });
 
@@ -546,7 +686,7 @@ describe('convertSubsystemsExport of blank fields', () => {
         const { failure } = byId(plain.preparation.activities, 'bribeContact').results;
         expect(failure?.fakeAs).toBeUndefined();
         expect(failure?.playerText).toBe('<p>The porter takes the coin and tells the steward.</p>');
-        expect(failure?.effects).toEqual([{ kind: 'ap', amount: 1, pool: 'hidden' }]);
+        expect(failure?.effects[0]).toEqual({ kind: 'ap', amount: 1, pool: 'hidden' });
     });
 
     it('names an element with a blank name by its id', () => {

@@ -3,7 +3,7 @@ import type { Degree } from '../schema/common';
 import type { DesignInput } from '../schema/design';
 import type { Allocate } from './ids';
 import { checkDescriptions, checkOptions, joinText } from './checks';
-import { type Notes, note } from './notes';
+import { type EdgePointKind, type Notes, note } from './notes';
 import { type SourceActivity, type SourceEvent, inOrder } from './source';
 
 type PreparationInput = NonNullable<DesignInput['preparation']>;
@@ -15,24 +15,51 @@ type SourceResult = NonNullable<SourceActivity['results'][Degree]>;
 /** The degree the players are shown: the one the result is faked as, if any. */
 const shownDegree = (degree: Degree, result: SourceResult): Degree => result.fakeDegreeOfSuccess ?? degree;
 
+type Grant = { kind: EdgePointKind | null; basis: 'coreActivity' | 'shownDegree' };
+
 /**
- * The Edge Point a result grants. The module records one for every outcome (its
- * `infiltrationActivityIncreaseResultsOutcome`), named by the activity's `edgeLabel`, with the text of the degree
- * shown and the real text kept hidden when the result is faked. The design grants one only where the players are
- * shown a success: a real one is good, a faked one is a dud, which the GM can make cursed or leaky.
+ * The Edge Point each result of a GM Core preparation activity gives (GM Core pg. 196 to 199, Preparation Activities,
+ * https://2e.aonprd.com/Rules.aspx?ID=3071, as the pf2e-infiltration skill's core-rules.md section 8 records it):
+ * null for none, `dud` for a false one that grants no benefit, `cursed` for one that turns the check into a critical
+ * failure. Keyed by the ids the module gives its own copies of these activities (`defaultInfiltrationPreparations`).
+ */
+const CORE_ACTIVITY_GRANTS: Record<string, Partial<Record<Degree, EdgePointKind | null>>> = {
+    bribeContact: { success: 'good', failure: 'dud', criticalFailure: 'dud' },
+    forgeDocuments: { success: 'good', failure: 'dud', criticalFailure: 'cursed' },
+    gainContact: { success: 'good', failure: null, criticalFailure: null },
+    gossip: { criticalSuccess: null, success: null, failure: null, criticalFailure: null },
+    scoutLocation: { success: 'good', failure: null, criticalFailure: 'cursed' },
+    secureDisguises: { success: 'good', failure: null },
+};
+
+/**
+ * What a result grants. For a core activity, what GM Core gives. Otherwise an assumption: the module records an Edge
+ * Point for every outcome (its `infiltrationActivityIncreaseResultsOutcome`), and the design grants one only where the
+ * players are shown a success, good when it is real and a dud when it is faked, which the GM can make cursed or leaky.
+ */
+function grantOf(activity: SourceActivity, degree: Degree, result: SourceResult): Grant | undefined {
+    const core = CORE_ACTIVITY_GRANTS[activity.id]?.[degree];
+    if (core !== undefined) return { kind: core, basis: 'coreActivity' };
+    const shown = shownDegree(degree, result);
+    if (!isSuccess(shown)) return undefined;
+    return { kind: shown === degree ? 'good' : 'dud', basis: 'shownDegree' };
+}
+
+/**
+ * The Edge Point a result grants, named by the activity's `edgeLabel`, with the text of the degree shown for players
+ * and, for any but a good one, the result's own text as the truth, as the module keeps it hidden.
  */
 function edgePointGrant(activity: SourceActivity, degree: Degree, result: SourceResult, notes: Notes, id: string) {
-    const shown = shownDegree(degree, result);
-    if (!isSuccess(shown)) return [];
-    const faked = shown !== degree;
-    const kind = faked ? 'dud' : 'good';
-    notes.push(note('edgePointGrantInferred', id, { degree, kind }));
+    const grant = grantOf(activity, degree, result);
+    if (!grant) return [];
+    notes.push(note('edgePointGrantInferred', id, { degree, ...grant }));
+    if (grant.kind === null) return [];
     const edgePoint = {
-        kind,
+        kind: grant.kind,
         name: activity.edgeLabel || activity.name || id,
-        playerText: activity.results[shown]?.description ?? '',
-        gmTruth: faked ? result.description : '',
-    } as const;
+        playerText: activity.results[shownDegree(degree, result)]?.description ?? '',
+        gmTruth: grant.kind === 'good' ? '' : result.description,
+    };
     return [{ kind: 'grantEdgePoint', edgePoint } as const];
 }
 

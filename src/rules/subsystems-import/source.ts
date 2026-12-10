@@ -40,6 +40,8 @@ const skillSchema = z.looseObject({
     action: z.string().nullish(),
     variant: z.string().nullish(),
     lore: flag,
+    /** What the module's action button is labelled. */
+    label: text,
     difficulty: difficultySchema.nullish(),
 });
 export type SourceSkill = z.output<typeof skillSchema>;
@@ -70,6 +72,8 @@ const resultsOf = <Result extends z.ZodType>(result: Result) =>
 const obstacleSchema = z.looseObject({
     ...positioned,
     name: text,
+    /** Hidden from players by the GM. */
+    hidden: flag,
     img: text,
     individual: flag,
     infiltrationPoints: ipSchema,
@@ -85,7 +89,6 @@ const objectiveSchema = z.looseObject({
     hidden: flag,
     obstacles: recordOf(obstacleSchema),
 });
-export type SourceObjective = z.output<typeof objectiveSchema>;
 
 const complicationSchema = z.looseObject({
     ...positioned,
@@ -162,7 +165,7 @@ export type SourceEvent = z.output<typeof eventSchema>;
 
 export const exportSchema = z.looseObject({ infiltration: z.record(z.string(), eventSchema) });
 
-/** Where an element sits. Groups of checks and their skills have no position, and keep the order they were written in. */
+/** Where an element sits. Groups of checks and their skills have no position: they keep their written order. */
 const positionOf = (element: object): number =>
     'position' in element && typeof element.position === 'number' ? element.position : Number.POSITIVE_INFINITY;
 

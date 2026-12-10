@@ -59,12 +59,24 @@ function designOf(event: SourceEvent, notes: Notes): DesignInput {
     };
 }
 
+/** The module reads a level-based DC at its highest-level PC's level (`getSelfDC`); the design at the party's level. */
+function noteLevelDcs(design: DesignInput, notes: Notes): void {
+    const options = [
+        ...(design.obstacles ?? []),
+        ...(design.complications ?? []),
+        ...(design.preparation?.activities ?? []),
+    ].flatMap((element) => element.options ?? []);
+    if (options.some(({ dc }) => dc?.kind === 'level')) notes.push(note('levelDcFromPartyLevel', undefined, {}));
+}
+
 type EventConversion = { ok: true; infiltration: ConvertedInfiltration } | { ok: false; error: ConversionError };
 
 function convertEvent(event: SourceEvent): EventConversion {
     const notes: Notes = [];
     noteEventText(event, notes);
-    const parsed = parseDesign(designOf(event, notes));
+    const input = designOf(event, notes);
+    noteLevelDcs(input, notes);
+    const parsed = parseDesign(input);
     noteLiveProgress(event, notes);
     if (!parsed.ok)
         return {

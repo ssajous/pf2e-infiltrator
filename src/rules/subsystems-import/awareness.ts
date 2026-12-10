@@ -1,6 +1,7 @@
 import type { DesignInput } from '../schema/design';
 import type { Allocate } from './ids';
 import { type Notes, note } from './notes';
+import { obstacleIp } from './objectives';
 import type { SourceBreakpoint, SourceEvent } from './source';
 
 type AwarenessInput = DesignInput['awareness'];
@@ -24,10 +25,10 @@ function noteTranslationKey(text: string, elementId: string | undefined, notes: 
 }
 
 /** The IP of every obstacle, an individual one once, as the module totals them (`totalInfiltrationPoints`). */
-export function eventIp(event: SourceEvent): number {
+function eventIp(event: SourceEvent): number {
     return Object.values(event.objectives)
         .flatMap((objective) => Object.values(objective.obstacles))
-        .reduce((total, obstacle) => total + Math.max(obstacle.infiltrationPoints?.max ?? 0, 0), 0);
+        .reduce((total, obstacle) => total + obstacleIp(obstacle), 0);
 }
 
 interface Failure {
@@ -41,7 +42,8 @@ function failure(breakpoints: SourceBreakpoint[], ip: number, notes: Notes): Fai
     const highest = breakpoints.at(-1);
     if (highest && highest.breakpoint > 0) {
         const failAt = highest.breakpoint;
-        notes.push(note('failAtFromHighestBreakpoint', undefined, { breakpoint: highest.id, failAt }));
+        const dcIncrease = highest.dcIncrease ?? null;
+        notes.push(note('failAtFromHighestBreakpoint', undefined, { breakpoint: highest.id, failAt, dcIncrease }));
         noteTranslationKey(highest.description, undefined, notes);
         return { failAt, gmText: highest.description, tracked: breakpoints.slice(0, -1) };
     }
@@ -79,6 +81,8 @@ function bands(tracked: SourceBreakpoint[], allocate: Allocate, notes: Notes): B
         noteTranslationKey(breakpoint.description, id, notes);
     }
     notes.push(note('bandsNamedByAp', undefined, { bands: list.map(({ id }) => id) }));
+    const withText = list.filter(({ gmText }) => (gmText ?? '') !== '').map(({ id }) => id);
+    if (withText.length > 0) notes.push(note('breakpointTextGmOnly', undefined, { bands: withText }));
     return list;
 }
 

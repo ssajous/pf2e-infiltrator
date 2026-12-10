@@ -71,6 +71,7 @@ export function checkOptions(checks: Record<string, SourceSkillCheck>, element: 
             const roll = rollOf(skill, check, element, notes);
             if (!roll) return [];
             const id = optionId(skill.id, `${check.id}-${skill.id}`);
+            if (skill.label !== '') notes.push(note('labelNotCarried', element, { option: id, label: skill.label }));
             if (skill.action && skill.skill)
                 notes.push(note('actionStatisticDropped', element, { option: id, statistic: skill.skill }));
             if (check.dcAdjustments.length > 1)

@@ -1,5 +1,9 @@
 import type { DcAdjustment } from '../dc-table';
 import type { Degree } from '../schema/common';
+import type { EdgePoint } from '../schema/edge-points';
+
+/** The kinds a converted grant can have: a leaky one needs an amount the source does not give. */
+export type EdgePointKind = Exclude<EdgePoint['kind'], 'leaky'>;
 
 /** What the source had where the design has no home for it, as the event or an element of it wrote it. */
 type CarriedText = 'premise' | 'gmNotes' | 'background' | 'description';
@@ -11,20 +15,36 @@ type CarriedText = 'premise' | 'gmNotes' | 'background' | 'description';
 interface NoteData {
     /** The source id was not a valid design id, or was taken, so the element got `to` instead. */
     idChanged: { from: string; to: string };
-    /** The source has no failure threshold. Its highest breakpoint became `failAt`, and its text the failure text. */
-    failAtFromHighestBreakpoint: { breakpoint: string; failAt: number };
-    /** The source has no breakpoint to fail at, so `failAt` is twice the IP of every obstacle, as the core rule says. */
+    /**
+     * The source has no failure threshold. Its highest breakpoint became `failAt`, and its text the failure text. Its
+     * DC increase, which a failure threshold has no use for, is kept here.
+     */
+    failAtFromHighestBreakpoint: { breakpoint: string; failAt: number; dcIncrease: number | null };
+    /** The source has no breakpoint to fail at, so `failAt` is twice the IP of every obstacle, the core rule. */
     failAtFromIp: { failAt: number; ip: number };
     /** The source track starts above 0, so a band from 0 was added below its first breakpoint. */
     startBandAdded: { band: string };
     /** Breakpoints have no name. Each band is named by the AP it starts at, until the GM names it. */
     bandsNamedByAp: { bands: string[] };
+    /**
+     * The module can reveal a breakpoint's text to players. The design keeps it as these bands' GM text only, and
+     * leaves their player text for the GM to write.
+     */
+    breakpointTextGmOnly: { bands: string[] };
     /** The text is one of the source module's translation keys, which only that module can turn into words. */
     translationKey: { key: string };
-    /** The source has no rule for completing an objective. The design completes these when every obstacle is overcome. */
+    /** The source has no rule for completing an objective. These complete when every obstacle is overcome. */
     objectivesCompleteWhenAllOvercome: { objectives: string[] };
     /** The source adds no AP at the end of a round by itself. The design starts with the core clock of 1 AP a round. */
     coreClockAssumed: Record<string, never>;
+    /** The GM had hidden the obstacle from players. The design has no such switch: its card shows when shown. */
+    obstacleHidden: Record<string, never>;
+    /** A check's label, which the design has no field for. */
+    labelNotCarried: { option: string; label: string };
+    /** Level-based DCs follow the party's level in the design; the module took the level of its highest-level PC. */
+    levelDcFromPartyLevel: Record<string, never>;
+    /** The source does not say who rolls against a complication or whom it blocks, so the design's defaults apply. */
+    complicationRollersAssumed: { rollers: 'onePc'; blocks: 'rollers' };
     /** The source lets the GM pick the DC adjustment at the table. The design takes the easiest of `choices`. */
     dcAdjustmentChosen: { option: string; chosen: DcAdjustment; choices: DcAdjustment[] };
     /** A check in the source with nothing to roll, left out. `check` and `skill` are its source ids. */
@@ -45,10 +65,16 @@ interface NoteData {
     /** A source opportunity has no check or results. It became one the GM resolves by hand, as often as needed. */
     opportunityResolvedByGm: Record<string, never>;
     /**
-     * The module records an Edge Point for every outcome of an activity. The design grants one only for a result the
-     * players are shown as a success: `good` when it is one, a `dud` when it is faked.
+     * The module records an Edge Point for every outcome of an activity, whatever it was. The design grants one of
+     * `kind`, or none when `kind` is null. `basis` says where that came from: `coreActivity`, the result GM Core gives
+     * the module's own copy of a core preparation activity, known by its id; or `shownDegree`, an assumption, a good
+     * one for a success and a dud for a faked one, which the GM should check.
      */
-    edgePointGrantInferred: { degree: Degree; kind: 'good' | 'dud' };
+    edgePointGrantInferred: {
+        degree: Degree;
+        kind: EdgePointKind | null;
+        basis: 'coreActivity' | 'shownDegree';
+    };
     /** Preparation was switched off in the source, so its activities were left out. */
     preparationNotUsed: { activities: number };
     /** Text the design has no field for. */

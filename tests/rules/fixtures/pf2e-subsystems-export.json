@@ -199,6 +199,7 @@
                                             "id": "1",
                                             "skill": "deception",
                                             "lore": false,
+                                            "label": "Talk past the porter",
                                             "difficulty": { "leveledDC": true, "DC": null }
                                         },
                                         "2": {
