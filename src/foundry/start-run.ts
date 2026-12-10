@@ -3,6 +3,7 @@ import { RUN_SCHEMA_VERSION } from '../rules/migrations';
 import type { Run } from '../rules/schema/run';
 import { format, localize } from './i18n';
 import { PAGE_TYPES } from './page-types';
+import { mayWrite } from './permissions';
 import { stampFor } from './run-store';
 import { setActiveRun } from './settings';
 
@@ -27,7 +28,7 @@ function newRun(designEntry: JournalEntry, startOption: string | undefined): Run
  * each card page joins it hidden until the GM shows it. The new run becomes the active run.
  */
 export async function startRun(designEntry: JournalEntry, startOption?: string): Promise<JournalEntry | undefined> {
-    if (!game.user.isGM) return undefined;
+    if (!mayWrite()) return undefined;
     const entry = await foundry.documents.JournalEntry.implementation.create({
         name: format('Run.JournalName', { design: designEntry.name }),
         folder: designEntry.folder?.id ?? null,

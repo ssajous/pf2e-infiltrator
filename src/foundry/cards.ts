@@ -1,6 +1,7 @@
 import { type Card, type CardSubject, newCard } from '../rules/schema/card';
 import { CardPageModel } from './data-models';
 import { PAGE_TYPES } from './page-types';
+import { mayWrite } from './permissions';
 
 type JournalEntry = foundry.documents.JournalEntry;
 type JournalEntryPage = foundry.documents.JournalEntryPage;
@@ -39,6 +40,7 @@ export function shownCards(runEntry: JournalEntry): Card[] {
  * page is named after the element as the design names it now, so a renamed element is shown by its new name.
  */
 export async function showCard(runEntry: JournalEntry, subject: CardSubject, name: string): Promise<void> {
+    if (!mayWrite()) return;
     const ownership = { default: OBSERVER };
     const existing = cardPageFor(runEntry, subject);
     if (existing) await existing.update({ name, ownership: _replace(ownership) });
@@ -52,5 +54,6 @@ export async function showCard(runEntry: JournalEntry, subject: CardSubject, nam
 
 /** Back to no access for players, which removes it from their journal. */
 export async function hideCard(runEntry: JournalEntry, subject: CardSubject): Promise<void> {
+    if (!mayWrite()) return;
     await cardPageFor(runEntry, subject)?.update({ ownership: _replace({ default: NONE }) });
 }

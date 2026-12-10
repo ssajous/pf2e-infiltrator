@@ -1,5 +1,6 @@
 import { MODULE_ID } from '../constants';
 import { langKey } from './i18n';
+import { mayWrite } from './permissions';
 
 /** World settings, by key (spec section 14). The other settings join this table. */
 const SETTINGS = {
@@ -18,5 +19,6 @@ export function registerSettings(): void {
 }
 
 export async function setActiveRun(runJournalId: string): Promise<void> {
+    if (!mayWrite()) return;
     await game.settings.set(MODULE_ID, 'activeRun' satisfies keyof typeof SETTINGS, runJournalId);
 }
