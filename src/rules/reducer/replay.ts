@@ -1,7 +1,7 @@
 import { type TrackThreshold, thresholdTrack } from '../awareness';
 import { initialFlags } from '../flags';
 import type { ConditionFacts } from '../conditions';
-import { type ElementKind, elementIds } from '../elements';
+import { type ElementKind, type ElementReference, definedIn, elementIds } from '../elements';
 import type { Party } from '../party';
 import type { Design } from '../schema/design';
 import type { EdgePoint } from '../schema/edge-points';
@@ -99,6 +99,8 @@ export interface Replay {
     design: Design;
     party: Party;
     ids: Record<ElementKind, string[]>;
+    /** Whether the design has what a reference names. */
+    isDefined: (reference: ElementReference) => boolean;
     track: TrackThreshold[];
     /** The design's elements by id, for the kinds a replay looks up. */
     obstacles: Map<string, Obstacle>;
@@ -178,6 +180,7 @@ export function openReplay(design: Design, party: Party): Omit<Replay, 'facts'> 
         design,
         party,
         ids: elementIds(design),
+        isDefined: definedIn(design),
         track: thresholdTrack(design.awareness),
         obstacles: indexById(design.obstacles),
         objectives: indexById(design.objectives),

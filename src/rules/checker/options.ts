@@ -1,4 +1,4 @@
-import { isDefined } from '../elements';
+import { definedIn } from '../elements';
 import { references } from '../fields/references';
 import type { Design } from '../schema/design';
 import { NO_ELEMENT } from './references';
@@ -45,10 +45,11 @@ export function untilSuccessWarnings(design: Design): DesignWarning[] {
  * warning about the missing reference.
  */
 export function dependsOnNamedOptionWarnings(design: Design): DesignWarning[] {
+    const isDefined = definedIn(design);
     const once = new Map<string, DesignWarning>();
     for (const reference of references(design)) {
         const { from = NO_ELEMENT, id, option } = reference;
-        if (option === undefined || !isDefined(design, reference)) continue;
+        if (option === undefined || !isDefined(reference)) continue;
         const dependency = warning('dependsOnNamedOption', from, { element: id, option });
         once.set(`${from}:${id}:${option}`, once.get(`${from}:${id}:${option}`) ?? dependency);
     }

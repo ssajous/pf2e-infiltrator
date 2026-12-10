@@ -1,28 +1,39 @@
+import { owned } from './fields/own-ids';
 import { mapRecord } from './records';
 import type { CheckOption } from './schema/checks';
 import type { Design } from './schema/design';
-import { CHECKED_KINDS, type ElementKind } from './schema/field-meta';
+import { CHECKED_KINDS, ELEMENT_KINDS, type ElementKind } from './schema/field-meta';
 
-/** Every list of elements that carry an id, by the kind of element it holds. */
-function elementLists(design: Design) {
-    return {
-        flag: design.flags,
-        startOption: design.startOptions,
-        band: design.awareness.bands,
-        threshold: design.awareness.bands.flatMap((band) => band.thresholds),
-        reason: design.awareness.reasons,
-        objective: design.objectives,
-        obstacle: design.obstacles,
-        complication: design.complications,
-        opportunity: design.opportunities,
-        timer: design.timers,
-        edgePoint: design.edgeLibrary,
-        extraDay: design.preparation.extraDays,
-        activity: design.preparation.activities,
-    } satisfies Record<ElementKind, { id: string }[]>;
+/** What an element of each kind is. A kind without a type here does not compile. */
+interface ElementTypes {
+    flag: Design['flags'][number];
+    startOption: Design['startOptions'][number];
+    band: Design['awareness']['bands'][number];
+    threshold: Design['awareness']['bands'][number]['thresholds'][number];
+    reason: Design['awareness']['reasons'][number];
+    objective: Design['objectives'][number];
+    obstacle: Design['obstacles'][number];
+    complication: Design['complications'][number];
+    opportunity: Design['opportunities'][number];
+    timer: Design['timers'][number];
+    edgePoint: Design['edgeLibrary'][number];
+    extraDay: Design['preparation']['extraDays'][number];
+    activity: Design['preparation']['activities'][number];
 }
 
-type ElementLists = ReturnType<typeof elementLists>;
+type ElementLists = { [Kind in ElementKind]: ElementTypes[Kind][] };
+
+/**
+ * The elements of a design by kind, each kind in the order the design has them. Where they are is not written
+ * here: the schema marks the id of every element (`ownIdSchema`), and one walk of the design finds them by it.
+ */
+function elementLists(design: Design): ElementLists {
+    const lists = Object.fromEntries(ELEMENT_KINDS.map((kind): [string, unknown[]] => [kind, []])) as ElementLists;
+    for (const { owner, value } of owned(design)) {
+        if (owner !== 'option') (lists[owner] as unknown[]).push(value);
+    }
+    return lists;
+}
 
 export type { ElementKind };
 
@@ -33,13 +44,18 @@ export interface ElementReference {
     option?: string;
 }
 
-/** Whether the design has what a reference names. */
-export function isDefined(design: Design, { expected, id, option }: ElementReference): boolean {
+/** Answers, for one design and as often as asked, whether the design has what a reference names. */
+export function definedIn(design: Design): (reference: ElementReference) => boolean {
     const ids = elementIds(design);
-    if (!expected.some((kind) => ids[kind].includes(id))) return false;
-    if (option === undefined) return true;
-    return checkedElements(design).some((element) => element.id === id && element.options.some((o) => o.id === option));
+    const options = new Map(checkedElements(design).map((element) => [element.id, element.options]));
+    return ({ expected, id, option }) => {
+        if (!expected.some((kind) => ids[kind].includes(id))) return false;
+        return option === undefined || (options.get(id) ?? []).some((candidate) => candidate.id === option);
+    };
 }
+
+/** Whether the design has what a reference names. */
+export const isDefined = (design: Design, reference: ElementReference): boolean => definedIn(design)(reference);
 
 /** One function for each kind of element. A kind without one does not compile. */
 export type ElementMappers<Result> = {
