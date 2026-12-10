@@ -33,12 +33,19 @@ export type IdOwner = ElementKind | 'option';
  * - `neverHolds`: a condition that closes or completes something while it holds starts as one that never does.
  * - `neverCompletes`: the same for an automatic completion, which is a condition with effects.
  * - `one`: a scaled number starts at 1, since something that needs 0 Infiltration Points is done already.
- * - `optionsOwnDc`: a DC override starts at the DC the option has.
+ * - `optionsOwnDc`: a DC override starts at the DC the option has, under a condition that never holds.
+ * - `highestThreshold`: what waits for a threshold starts at the highest one, which a run does not open on.
  * - `nextClockChange`: a change of the clock starts after every other, at the amount the clock adds by then.
  * - `reachableTarget`: an IP target starts at what the objective's obstacles offer the smallest party.
  */
 export type StartRule =
-    'neverHolds' | 'neverCompletes' | 'one' | 'optionsOwnDc' | 'nextClockChange' | 'reachableTarget';
+    | 'neverHolds'
+    | 'neverCompletes'
+    | 'one'
+    | 'optionsOwnDc'
+    | 'highestThreshold'
+    | 'nextClockChange'
+    | 'reachableTarget';
 
 /**
  * What the schema of a field cannot say by its type, written once where the field is defined. Whatever reads a design

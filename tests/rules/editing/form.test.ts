@@ -129,6 +129,14 @@ describe('formAt', () => {
         });
     });
 
+    it('hands a leaf what its control says and nothing that only the rules read', () => {
+        const banded = edited(blankDesign(), { kind: 'add', path: 'awareness.bands', text: 'Calm' });
+        const from = formAt(banded, 'awareness.bands.calm.thresholds.threshold.from');
+        expect(Object.keys(from ?? {}).sort()).toEqual(
+            ['control', 'hint', 'integer', 'label', 'min', 'optional', 'path', 'seen', 'value'].sort(),
+        );
+    });
+
     it('lists the items of a list by their own paths, and the kinds a new item can be', () => {
         const obstacles = formAt(design, 'obstacles');
         expect(obstacles).toMatchObject({ control: 'list', keyed: 'obstacle', min: 0 });

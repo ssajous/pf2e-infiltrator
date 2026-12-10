@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { longTextSchema, nameSchema, ownIdSchema, pointerTo, positiveCountSchema, textSchema } from './common';
+import { awaitedThreshold, longTextSchema, nameSchema, ownIdSchema, positiveCountSchema, textSchema } from './common';
 import { effectsSchema } from './effects';
 
 export const timerSchema = z.strictObject({
@@ -12,6 +12,6 @@ export const timerSchema = z.strictObject({
     /** Offered to the GM when the timer fires. */
     effects: effectsSchema,
     /** Starts the timer by itself the first time the threshold is reached. Without it, only an effect starts it. */
-    startsWhen: z.strictObject({ threshold: pointerTo('threshold') }).optional(),
+    startsWhen: z.strictObject({ threshold: awaitedThreshold() }).optional(),
 });
 export type Timer = z.infer<typeof timerSchema>;

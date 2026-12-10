@@ -556,9 +556,19 @@ describe('a new value that would take effect at once', () => {
         );
         const overridden = edited(fixed, add('obstacles.gate.options.option.dcOverrides'));
         expect(overridden.obstacles[0].options[0].dcOverrides).toEqual([
-            { when: { kind: 'all', conditions: [] }, dc: { kind: 'fixed', value: 23 } },
+            { when: { kind: 'any', conditions: [] }, dc: { kind: 'fixed', value: 23 } },
         ]);
         expect(reduced(overridden).obstacles.gate.options.option.dc.value).toBe(23);
+        // It never holds, so it neither hides a later change of the option's own DC nor an override it is put before.
+        const changed = edited(overridden, set('obstacles.gate.options.option.dc.value', 27));
+        expect(reduced(changed).obstacles.gate.options.option.dc.value).toBe(27);
+        const real = edited(
+            overridden,
+            { kind: 'switch', path: 'obstacles.gate.options.option.dcOverrides.0.when', to: 'all' },
+            set('obstacles.gate.options.option.dcOverrides.0.dc.value', 15),
+            { ...add('obstacles.gate.options.option.dcOverrides'), at: 0 },
+        );
+        expect(reduced(real).obstacles.gate.options.option.dc.value).toBe(15);
     });
 
     it('starts an IP target at what the objective can reach for the smallest party, or at 1 with no obstacles', () => {
@@ -591,10 +601,34 @@ describe('a new value that would take effect at once', () => {
         expect(again.clock.changes[1]).toEqual({ fromRound: 6, amount: 3 });
     });
 
-    it('starts a scaled number at 1, wherever one is new', () => {
+    it('starts a scaled number at 1, wherever one is new and in whichever form', () => {
         const dog = edited(blank, add('complications', 'Dog'), add('complications.dog.ip'));
         expect(dog.complications[0].ip).toBe(1);
         expect(start.obstacles[0].ip).toBe(1);
+        const scaled = edited(blank, add('complications', 'Dog'), add('complications.dog.ip', '', 'group'));
+        expect(scaled.complications[0].ip).toEqual({ base: 1, add: 0, beyond: 0 });
+    });
+
+    it('starts what waits for a threshold at the highest one, not the one the run opens on', () => {
+        const banded = edited(
+            blank,
+            add('awareness.bands', 'Calm'),
+            add('awareness.bands', 'Roused'),
+            add('complications', 'Dog'),
+            add('complications.dog.automaticResult'),
+            add('timers', 'Bell'),
+        );
+        const waiting = edited(banded, add('complications.dog.triggers'), add('timers.bell.startsWhen'));
+        expect(waiting.complications[0].triggers).toEqual([
+            { kind: 'thresholdFirstReached', threshold: 'threshold-2' },
+        ]);
+        expect(waiting.timers[0].startsWhen).toEqual({ threshold: 'threshold-2' });
+        const state = reduced(waiting);
+        expect(state.complications.dog.active).toBe(false);
+        expect(state.timers.bell.status).toBe('idle');
+        expect(refusal(blank, add('timers.bell.startsWhen'))).toMatchObject([{ code: 'unknownPath' }]);
+        const none = edited(blank, add('timers', 'Bell'));
+        expect(refusal(none, add('timers.bell.startsWhen'))).toMatchObject([{ code: 'nothingToPointAt' }]);
     });
 });
 
@@ -637,6 +671,18 @@ describe('switch', () => {
         expect(scaled.obstacles[0].ip).toEqual({ base: 1, add: 0, beyond: 0 });
         expect(more.obstacles[0].ip).toEqual({ base: 6, add: 0, beyond: 0 });
         expect(edited(more, { kind: 'switch', path: 'obstacles.gate.ip', to: 'number' }).obstacles[0].ip).toBe(6);
+        // Asked for the form it already has, it stays as it is.
+        expect(edited(more, { kind: 'switch', path: 'obstacles.gate.ip', to: 'group' }).obstacles[0].ip).toEqual({
+            base: 6,
+            add: 0,
+            beyond: 0,
+        });
+        const plain = edited(gate, set('obstacles.gate.ip', 6), {
+            kind: 'switch',
+            path: 'obstacles.gate.ip',
+            to: 'number',
+        });
+        expect(plain.obstacles[0].ip).toBe(6);
     });
 
     it('is refused for a value that has no kinds', () => {

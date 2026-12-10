@@ -15,6 +15,13 @@ export const ownIdSchema = (owner: IdOwner) => newIdSchema().register(fieldMeta,
 /** The id of another element, of one of the kinds named. */
 export const pointerTo = (...kinds: ElementKind[]) => newIdSchema().register(fieldMeta, { pointsAt: kinds });
 
+/**
+ * The id of a threshold that something waits for: a trigger, or a timer's start. A new one starts at the highest
+ * threshold, since the first is usually the one the run opens on.
+ */
+export const awaitedThreshold = () =>
+    newIdSchema().register(fieldMeta, { pointsAt: ['threshold'], starts: 'highestThreshold' });
+
 /** The id of a check option of the element that the field `element`, beside this one, points at. */
 export const optionOf = (element: string) => newIdSchema().register(fieldMeta, { optionOf: element });
 

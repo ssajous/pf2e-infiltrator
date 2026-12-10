@@ -1,14 +1,22 @@
 import { z } from 'zod';
 import { kindUnion } from '../kinds';
 import { sideEventShape } from './checks';
-import { degreeSchema, optionOf, ownIdSchema, pointerTo, positiveCountSchema, scaledNumberSchema } from './common';
+import {
+    awaitedThreshold,
+    degreeSchema,
+    optionOf,
+    ownIdSchema,
+    pointerTo,
+    positiveCountSchema,
+    scaledNumberSchema,
+} from './common';
 import { withChoiceWords } from './field-meta';
 import { conditionSchema } from './conditions';
 
 /** What flags a complication for the GM by itself. The GM can always trigger one by hand. */
 const triggerKinds = {
-    thresholdFirstReached: { threshold: pointerTo('threshold') },
-    thresholdEveryTime: { threshold: pointerTo('threshold') },
+    thresholdFirstReached: { threshold: awaitedThreshold() },
+    thresholdEveryTime: { threshold: awaitedThreshold() },
     /** A critical failure on the obstacle, or only on one of its options when `option` is given. */
     criticalFailure: { obstacle: pointerTo('obstacle'), option: optionOf('obstacle').optional() },
     round: { round: positiveCountSchema },

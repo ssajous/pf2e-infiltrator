@@ -134,9 +134,12 @@ function blankFields(making: Making, fields: Fields): Plain {
 // An obstacle that needs no IP is overcome as soon as it exists, which a running run would show at once.
 const FIRST_IP = 1;
 
-// Any of no conditions never holds, and all of no conditions always does.
+// Any of no conditions never holds.
 const NEVER = { kind: 'any', conditions: [] };
-const ALWAYS = { kind: 'all', conditions: [] };
+
+/** A scaled number in its scaled form with the base given, and anything else as it is. */
+export const withBase = (value: unknown, base: number): unknown =>
+    typeof value === 'object' && value !== null && 'base' in value ? { ...value, base } : value;
 
 /** The IP that the obstacles an objective lists offer the smallest party: what the checker holds a target to. */
 function reachableBy(design: Design, objective: Plain | undefined): number {
@@ -160,12 +163,22 @@ function nextClockChange({ clock }: Design): Plain {
 const STARTS: Record<StartRule, (making: Making, least: () => unknown, as?: string) => unknown> = {
     neverHolds: () => structuredClone(NEVER),
     neverCompletes: (_making, least) => ({ ...(least() as Plain), when: structuredClone(NEVER) }),
-    one: (_making, least, as) => (as === undefined ? FIRST_IP : least()),
+    // Asked for in its scaled form, it is the same 1 for every party.
+    one: (_making, least, as) => (as === undefined ? FIRST_IP : withBase(least(), FIRST_IP)),
+    // It never holds, so it hides neither a later change of the option's DC nor an override it is put before.
     optionsOwnDc: ({ holder }, least) => ({
         ...(least() as Plain),
-        when: structuredClone(ALWAYS),
+        when: structuredClone(NEVER),
         ...(holder?.dc !== undefined && { dc: structuredClone(holder.dc) }),
     }),
+    highestThreshold: ({ design }, least) => {
+        const track = thresholdTrack(design.awareness);
+        const highest = track.reduce<(typeof track)[number] | undefined>(
+            (best, step) => (best === undefined || step.from > best.from ? step : best),
+            undefined,
+        );
+        return highest?.id ?? least();
+    },
     nextClockChange: ({ design }) => nextClockChange(design),
     reachableTarget: ({ design, holder }, least) => {
         const blank = least() as Plain;
