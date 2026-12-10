@@ -54,9 +54,11 @@ function journalDeleted(entry: JournalEntry): void {
     refreshChecksOf(entry.id);
 }
 
-/** The party drives every run: its PCs, its size and its level. */
+/** The party drives every run: its PCs, its size and its level. Apply reads who is in the party too. */
 function partyChanged(): void {
-    game.journal.filter(isRunJournal).forEach((run) => rerender(run.sheet));
+    const runs = game.journal.filter(isRunJournal);
+    runs.forEach((run) => rerender(run.sheet));
+    runs.forEach((run) => refreshChecksOf(run.id));
     openGmViews().forEach(rerender);
 }
 
