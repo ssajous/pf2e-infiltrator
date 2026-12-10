@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { kindUnionWith } from '../kinds';
-import { countSchema, degreeSchema, foundryIdSchema, idSchema } from './common';
+import { countSchema, degreeSchema, foundryIdSchema, idSchema, positiveCountSchema } from './common';
 import { edgePointSchema } from './edge-points';
 import { apPoolSchema } from './effects';
 
@@ -108,7 +108,7 @@ const eventKinds = {
     /** Without a degree it applies the automatic result of a complication that has no check. */
     complicationResolved: { complication: idSchema, degree: degreeSchema.optional(), ...rollShape },
     /** Every PC rolled and the party is judged as one: `successes` of the `rollers` succeeded. */
-    complicationGroupResolved: { complication: idSchema, successes: countSchema, rollers: countSchema },
+    complicationGroupResolved: { complication: idSchema, successes: countSchema, rollers: positiveCountSchema },
     /** Without a degree it applies the automatic result of an opportunity that has no check. */
     opportunityResult: { opportunity: idSchema, degree: degreeSchema.optional(), ...rollShape },
     preparationResult: { activity: idSchema, degree: degreeSchema, ...rollShape },
@@ -122,7 +122,20 @@ const eventKinds = {
     timerDismissed: { timer: idSchema },
 };
 
-export const eventSchema = kindUnionWith(sharedShape, eventKinds);
+// No more PCs can succeed than rolled. A field of one kind cannot be checked against another in the registry, so
+// this one check sits on the union.
+export const eventSchema = kindUnionWith(sharedShape, eventKinds).check((context) => {
+    const event = context.value;
+    if (event.kind !== 'complicationGroupResolved' || event.successes <= event.rollers) return;
+    context.issues.push({
+        code: 'too_big',
+        origin: 'number',
+        maximum: event.rollers,
+        inclusive: true,
+        input: event.successes,
+        path: ['successes'],
+    });
+});
 export type LogEvent = z.infer<typeof eventSchema>;
 export type EventKind = LogEvent['kind'];
 export type EventOf<Kind extends EventKind> = Extract<LogEvent, { kind: Kind }>;

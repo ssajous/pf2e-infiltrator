@@ -140,9 +140,20 @@ describe('parseRun', () => {
         expect(errorsOf(runInput({ e1: { ...stamp, kind: 'jump' } }))[0].path).toEqual(['log', 'e1', 'band']);
     });
 
-    it('rejects a group resolution with a negative count', () => {
-        const event = { ...stamp, kind: 'complicationGroupResolved', complication: 'dog', successes: -1, rollers: 4 };
-        expect(errorsOf(runInput({ e1: event }))[0].path).toEqual(['log', 'e1', 'successes']);
+    it.each([
+        ['a negative count of successes', -1, 4, 'successes'],
+        ['nobody rolling', 0, 0, 'rollers'],
+        ['more successes than rollers', 5, 4, 'successes'],
+    ])('rejects a group resolution with %s', (_label, successes, rollers, field) => {
+        const event = { ...stamp, kind: 'complicationGroupResolved', complication: 'dog', successes, rollers };
+        const [error] = errorsOf(runInput({ e1: event }));
+        expect(error.path).toEqual(['log', 'e1', field]);
+        expect(JSON.stringify(error)).not.toMatch(/message|Invalid/);
+    });
+
+    it('accepts a group resolution where everyone succeeded', () => {
+        const event = { ...stamp, kind: 'complicationGroupResolved', complication: 'dog', successes: 4, rollers: 4 };
+        expect(parseRun(runInput({ e1: event })).ok).toBe(true);
     });
 
     it('rejects another schema version, a missing design and a value that is no run', () => {
