@@ -35,7 +35,7 @@ export function earnIp(replay: Replay, obstacle: Obstacle, amount: number, pc?: 
 
 /** Overcome whatever its IP: by the GM's mark, or by the obstacle's own condition. */
 const overcomeOutright = ({ ledger }: Replay, { id }: Obstacle): boolean =>
-    ledger.markedObstacles.has(id) || ledger.autoCompleted.has(id);
+    ledger.markedObstacles.has(id) || ledger.autoCompletedObstacles.has(id);
 
 /** A PC's own progress on an individual obstacle. An obstacle overcome outright is done for every PC. */
 export function pcProgress(replay: Replay, obstacle: Obstacle, pc: string): PcProgress {
@@ -149,7 +149,7 @@ export const objectiveTally = (replay: Replay, objective: Objective): ObjectiveT
  */
 export function isComplete(replay: Replay, objective: Objective): boolean {
     const { ledger, beingCompleted } = replay;
-    if (ledger.markedObjectives.has(objective.id) || ledger.autoCompleted.has(objective.id)) return true;
+    if (ledger.markedObjectives.has(objective.id) || ledger.autoCompletedObjectives.has(objective.id)) return true;
     if (beingCompleted.has(objective.id)) return false;
     beingCompleted.add(objective.id);
     try {

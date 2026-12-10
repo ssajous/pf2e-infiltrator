@@ -33,8 +33,9 @@ export interface Ledger {
     markedObjectives: Set<string>;
     /** PCs marked done, as `objective:pc`. */
     markedPcs: Set<string>;
-    /** Obstacles and objectives whose `autoComplete` has held once. They stay complete. */
-    autoCompleted: Set<string>;
+    /** Obstacles whose `autoComplete` has held once, and objectives likewise. They stay complete. */
+    autoCompletedObstacles: Set<string>;
+    autoCompletedObjectives: Set<string>;
     fightSinceLastUse: Map<string, boolean>;
     edgePoints: HeldEdgePoint[];
     /** Rounds left by timer. A timer that is not in the map is idle; one with no rounds left has fired. */
@@ -90,7 +91,8 @@ function openLedger(design: Design): Ledger {
         markedObstacles: new Set(),
         markedObjectives: new Set(),
         markedPcs: new Set(),
-        autoCompleted: new Set(),
+        autoCompletedObstacles: new Set(),
+        autoCompletedObjectives: new Set(),
         fightSinceLastUse: new Map(design.opportunities.map(({ id }) => [id, false])),
         edgePoints: [],
         timers: new Map(),

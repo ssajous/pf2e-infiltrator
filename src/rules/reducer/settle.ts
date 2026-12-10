@@ -4,16 +4,17 @@ import type { Replay } from './replay';
 
 function autoCompleteWhatHolds(replay: Replay): boolean {
     const { design, ledger, facts } = replay;
-    const before = ledger.autoCompleted.size;
+    const { autoCompletedObstacles: obstacles, autoCompletedObjectives: objectives } = ledger;
+    const before = obstacles.size + objectives.size;
     for (const { id, autoComplete } of design.obstacles) {
-        if (!autoComplete || ledger.autoCompleted.has(id) || !evaluateCondition(autoComplete.when, facts)) continue;
-        ledger.autoCompleted.add(id);
+        if (!autoComplete || obstacles.has(id) || !evaluateCondition(autoComplete.when, facts)) continue;
+        obstacles.add(id);
         applyEffects(replay, autoComplete.effects);
     }
     for (const { id, autoComplete } of design.objectives) {
-        if (autoComplete && evaluateCondition(autoComplete, facts)) ledger.autoCompleted.add(id);
+        if (autoComplete && evaluateCondition(autoComplete, facts)) objectives.add(id);
     }
-    return ledger.autoCompleted.size > before;
+    return obstacles.size + objectives.size > before;
 }
 
 /**
