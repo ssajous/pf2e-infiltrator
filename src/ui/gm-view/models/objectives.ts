@@ -69,8 +69,11 @@ export interface ObjectiveRow {
     target: number;
     completion: Objective['completion']['kind'];
     offCard: number;
-    /** For `eachPcAnyOne`: each PC and whether they are done, which the GM can also mark. */
-    pcs: (PcChip & { done: boolean })[];
+    /**
+     * For `eachPcAnyOne`: each PC, whether they are done, and whether by the GM's mark. Only a mark can be cleared;
+     * a PC done through play stays done.
+     */
+    pcs: (PcChip & { done: boolean; marked: boolean })[];
     obstacles: ObstacleRow[];
 }
 
@@ -149,8 +152,14 @@ function obstacleRow(input: GmViewInput, obstacle: Obstacle, name: NameOf): Obst
 
 function objectivePcs(input: GmViewInput, objective: Objective): ObjectiveRow['pcs'] {
     if (objective.completion.kind !== 'eachPcAnyOne') return [];
-    const done = input.state.objectives[objective.id].pcs;
-    return input.members.map(({ id, name }) => ({ id, name, picked: false, done: done[id] ?? false }));
+    const { pcs: done, markedPcs } = input.state.objectives[objective.id];
+    return input.members.map(({ id, name }) => ({
+        id,
+        name,
+        picked: false,
+        done: done[id] ?? false,
+        marked: markedPcs.includes(id),
+    }));
 }
 
 function objectiveRow(input: GmViewInput, objective: Objective, name: NameOf): ObjectiveRow {

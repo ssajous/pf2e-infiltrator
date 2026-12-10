@@ -131,6 +131,8 @@ export interface ObjectiveState {
     missingRequired: string[];
     /** For `eachPcAnyOne`, whether each party member is done, by PC id. Empty for the other kinds. */
     pcs: Record<string, boolean>;
+    /** For `eachPcAnyOne`, the party members the GM marked done by hand. Only a mark can be cleared. */
+    markedPcs: string[];
 }
 
 export interface OpportunityState {

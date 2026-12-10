@@ -29,7 +29,7 @@ import {
     pcProgress,
     pooledIp,
 } from './progress';
-import type { Replay } from './replay';
+import { type Replay, pairKey } from './replay';
 import { timerState } from './timers';
 import type {
     ApState,
@@ -161,6 +161,9 @@ function objectiveState(replay: Replay, objective: Objective): ObjectiveState {
         offCard: offCardProgress(replay, objective),
         missingRequired: missingRequired(replay, objective),
         pcs: recordById(tracked, ({ id }) => pcIsDone(replay, objective, id)),
+        markedPcs: tracked
+            .filter(({ id }) => replay.ledger.markedPcs.has(pairKey(objective.id, id)))
+            .map(({ id }) => id),
     };
 }
 

@@ -62,7 +62,8 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
     async resolveGroup(_event, target) {
         const complication = dataOf(target, 'complication');
         const rollers = numberOf(target, 'rollers');
-        const successes = this.groupSuccesses.get(complication) ?? 0;
+        const successes = Math.min(this.groupSuccesses.get(complication) ?? 0, rollers);
+        this.groupSuccesses.delete(complication);
         await this.append((stamp) => complicationGroupResolvedEvent(stamp, { complication, successes, rollers }));
     },
     async dismissComplication(_event, target) {

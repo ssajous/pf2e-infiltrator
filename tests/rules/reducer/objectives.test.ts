@@ -42,6 +42,7 @@ describe('an objective complete when all its obstacles are overcome', () => {
             offCard: 0,
             missingRequired: [],
             pcs: {},
+            markedPcs: [],
         });
         expect(play(design, [win('gate')]).objectives.in).toMatchObject({ complete: false, progress: 1, target: 2 });
     });

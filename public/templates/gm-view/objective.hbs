@@ -24,7 +24,7 @@
         {{#if pcs.length}}
             <span class="gm-label">{{localize "PF2EInfiltrator.GmView.MarkDone"}}</span>
             {{#each pcs}}
-                <button type="button" class="gm-pc {{ifThen done "is-done" ""}}" data-action="markPcDone" data-objective="{{../id}}" data-pc="{{id}}" data-marked="{{ifThen done "false" "true"}}" aria-pressed="{{done}}">
+                <button type="button" class="gm-pc {{ifThen done "is-done" ""}}" data-action="markPcDone" data-objective="{{../id}}" data-pc="{{id}}" data-marked="{{ifThen marked "false" "true"}}" aria-pressed="{{done}}" {{#if done}}{{#unless marked}}disabled{{/unless}}{{/if}}>
                     {{#if done}}<i class="fa-solid fa-check"></i> {{/if}}{{name}}
                 </button>
             {{/each}}

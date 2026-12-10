@@ -90,7 +90,7 @@ function complicationRow(input: GmViewInput, complication: Complication): Compli
             group: {
                 rollers: input.members.length,
                 counts: counts(input.members.length),
-                selected: input.groupSuccesses.get(complication.id) ?? 0,
+                selected: Math.min(input.groupSuccesses.get(complication.id) ?? 0, input.members.length),
             },
         }),
     };

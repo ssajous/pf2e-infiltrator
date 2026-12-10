@@ -99,6 +99,15 @@ describe('attentionModel', () => {
         expect(rollCall).toMatchObject({ group: { selected: 3 } });
     });
 
+    it('never offers more successes than PCs roll, after the party shrinks', () => {
+        const state = run(start('quiet-night'), adjustAp('visible', 10));
+        const input = inputOf(state, { groupSuccesses: new Map([['roll-call', 4]]) });
+        const rollCall = attentionModel({ ...input, members: input.members.slice(0, 2) }).find(
+            (row) => row.id === 'roll-call',
+        );
+        expect(rollCall).toMatchObject({ group: { rollers: 2, selected: 2 } });
+    });
+
     it('shows the IP of a complication worked on like an obstacle', () => {
         const state = run(start('quiet-night'), result('strongroom-door', 'criticalFailure'));
         const pick = attentionModel(inputOf(state)).find((row) => row.id === 'snapped-pick');

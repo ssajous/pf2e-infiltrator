@@ -55,6 +55,24 @@ describe('objectivesModel', () => {
         expect(ledger.pcs).toEqual([]);
     });
 
+    it('tells a PC marked done from one done through play, which only a mark can undo', () => {
+        const [inside] = objectivesModel(
+            inputOf(
+                run(
+                    start('quiet-night'),
+                    result('wharf-door', 'success', { pc: 'pc1' }),
+                    markPcDone({ objective: 'get-inside', pc: 'pc3' }),
+                ),
+            ),
+        );
+        expect(inside.pcs.map(({ id, done, marked }) => [id, done, marked])).toEqual([
+            ['pc1', true, false],
+            ['pc2', false, false],
+            ['pc3', true, true],
+            ['pc4', false, false],
+        ]);
+    });
+
     it('says why an obstacle is locked: its requirement text, or the obstacle it waits for', () => {
         expect(obstacle(fresh, 'counting-floor')).toMatchObject({
             status: 'locked',
