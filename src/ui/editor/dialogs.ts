@@ -23,6 +23,8 @@ export async function askText({ title, label, hint, value = '' }: TextRequest): 
         window: { title },
         content,
         ok: { label: localize('Editor.Ui.Accept') },
+        // What is there already is selected, so that typing replaces it (`client/applications/api/dialog.mjs:420`).
+        render: (_event, dialog) => dialog.element.querySelector<HTMLInputElement>('input[name="value"]')?.select(),
     });
     const text = typeof form?.value === 'string' ? form.value.trim() : '';
     return text === '' ? undefined : text;

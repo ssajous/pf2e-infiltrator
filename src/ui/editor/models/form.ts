@@ -169,10 +169,13 @@ const DEFINITION_PARTIALS: Record<string, 'dc' | 'scaled-number' | 'condition' |
     [DEFINITIONS.effect]: 'effect',
 };
 
-const SHORT: FieldView['partial'][] = ['number', 'toggle', 'choice', 'pointer', 'constant', 'id', 'absent'];
+const SHORT: FieldView['partial'][] = ['number', 'toggle', 'choice', 'constant', 'absent'];
+
+/** Text, an id and a pointer show names, which want the room of a line. */
+const LINE: FieldView['partial'][] = ['text', 'id', 'pointer'];
 
 function spanOf(view: Pick<FieldView, 'partial'>): Span {
-    if (view.partial === 'text') return 2;
+    if (LINE.includes(view.partial)) return 2;
     return SHORT.includes(view.partial) ? 1 : 4;
 }
 

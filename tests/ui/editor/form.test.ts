@@ -58,6 +58,8 @@ describe('fieldView', () => {
         expect(viewAt('obstacles.wharf-door.name')).toMatchObject({ partial: 'text', form: 'line', required: true });
         expect(viewAt('obstacles.wharf-door.twists')).toMatchObject({ partial: 'text', form: 'rich' });
         expect(viewAt('obstacles.wharf-door.art')).toMatchObject({ partial: 'text', form: 'image' });
+        expect(viewAt('obstacles.wharf-door.id')).toMatchObject({ partial: 'id', span: 2 });
+        expect(viewAt('timers.watch-sergeant.startsWhen.threshold')).toMatchObject({ partial: 'pointer', span: 2 });
     });
 
     it('offers the elements a pointer can point at, and says so when it points at nothing', () => {

@@ -795,6 +795,11 @@
     border-radius: 4px;
 }
 
+/* An open rich text editor has its menu above the text, and room below it to write. */
+.pf2e-infiltrator .editor-field prose-mirror.active {
+    height: 14rem;
+}
+
 /* A field with something inside it is framed, so that nesting reads at a glance. */
 .pf2e-infiltrator .editor-field.span-4:not(.is-bare) {
     padding: 0.3rem 0.5rem 0.4rem;
