@@ -39,8 +39,9 @@ interface Controls {
     /**
      * `keyed` says that the items have an id of their own and are addressed by it in a path. Without it they are
      * addressed by their position.
+     * `groups` says that the list holds pointers at elements that belong to the element the list is in.
      */
-    list: { control: 'list'; item: Field; min: number; keyed?: IdOwner };
+    list: { control: 'list'; item: Field; min: number; keyed?: IdOwner; groups?: true };
     group: { control: 'group'; fields: Fields };
     /**
      * One of several shapes, told apart by the value of the `discriminator` field. `shared` are the fields every

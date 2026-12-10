@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { kindUnion } from '../kinds';
 import { longTextSchema, nameSchema, ownIdSchema, pointerTo, positiveCountSchema, scaledNumberSchema } from './common';
 import { conditionSchema } from './conditions';
+import { fieldMeta } from './field-meta';
 
 /** What completes an objective. */
 const completionKinds = {
@@ -24,7 +25,8 @@ export const objectiveSchema = z.strictObject({
     hidden: z.boolean().default(false),
     /** `strict` locks each obstacle until the one before it is overcome. */
     order: z.enum(['any', 'strict']).default('any'),
-    obstacles: z.array(pointerTo('obstacle')),
+    /** The obstacles of the objective, which the editor lists under it. */
+    obstacles: z.array(pointerTo('obstacle')).register(fieldMeta, { groups: true }),
     completion: completionSchema.prefault({ kind: 'allObstacles' }),
     autoComplete: conditionSchema.optional(),
 });
