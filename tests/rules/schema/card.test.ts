@@ -10,10 +10,27 @@ describe('parseCard', () => {
         });
     });
 
-    it('rejects a missing version, a kind of element that has no card, and a missing id, with paths', () => {
+    it('rejects a missing version and a kind of element that has no card, with paths', () => {
         const result = parseCard({ kind: 'nothing' });
         if (result.ok) expect.fail('expected the card to be rejected');
-        expect(result.errors.map(({ path }) => path)).toEqual([['schemaVersion'], ['kind'], ['id']]);
+        expect(result.errors.map(({ path }) => path)).toEqual([['schemaVersion'], ['kind']]);
+    });
+
+    it('rejects an element card with no id, at the id', () => {
+        const result = parseCard({ schemaVersion: 1, kind: 'obstacle' });
+        if (result.ok) expect.fail('expected the card to be rejected');
+        expect(result.errors.map(({ path }) => path)).toEqual([['id']]);
+    });
+
+    it('takes every kind of card, and an id only for the kinds that show an element', () => {
+        for (const kind of ['obstacle', 'complication', 'opportunity', 'objective']) {
+            expect(parseCard({ schemaVersion: 1, kind, id: 'x' }).ok).toBe(true);
+            expect(parseCard({ schemaVersion: 1, kind }).ok).toBe(false);
+        }
+        for (const kind of ['preparation', 'howItWorks']) {
+            expect(parseCard({ schemaVersion: 1, kind }).ok).toBe(true);
+            expect(parseCard({ schemaVersion: 1, kind, id: 'x' }).ok).toBe(false);
+        }
     });
 
     it('rejects unknown fields', () => {

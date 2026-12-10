@@ -1,4 +1,4 @@
-import { type Card, type CardSubject, newCard } from '../rules/schema/card';
+import { type Card, type CardSubject, newCard, sameSubject } from '../rules/schema/card';
 import { CardPageModel } from './data-models';
 import { PAGE_TYPES } from './page-types';
 import { mayWrite } from './permissions';
@@ -14,9 +14,6 @@ export function cardOf(page: JournalEntryPage): Card | undefined {
     const parsed = page.system.parsed;
     return parsed.ok ? parsed.card : undefined;
 }
-
-const sameSubject = (first: CardSubject, second: CardSubject): boolean =>
-    first.kind === second.kind && first.id === second.id;
 
 function cardPageFor(runEntry: JournalEntry, subject: CardSubject): JournalEntryPage | undefined {
     return runEntry.pages.find((page) => {
