@@ -1,4 +1,4 @@
-import type { TrackThreshold } from '../awareness';
+import { type TrackThreshold, bandStart, thresholdAt } from '../awareness';
 import type { ApPool } from '../schema/effects';
 import type { Ledger, Replay } from './replay';
 
@@ -13,7 +13,7 @@ export const hasReached = ({ highestTotalAp }: Pick<Ledger, 'highestTotalAp'>, t
 
 /** The threshold in force: the last one at or below the total. */
 export function currentStep({ track, ledger }: Replay): TrackThreshold | undefined {
-    return track.filter((step) => step.from <= totalAp(ledger)).at(-1);
+    return thresholdAt(track, totalAp(ledger));
 }
 
 /** The DC increase in force: that of the threshold in force. The design says which checks it applies to. */
@@ -22,10 +22,6 @@ export const dcIncreaseInForce = (replay: Replay): number => currentStep(replay)
 /** Where each band starts: its first threshold. */
 function bandStarts(track: TrackThreshold[]): TrackThreshold[] {
     return track.filter((step, index) => track.findIndex(({ band }) => band === step.band) === index);
-}
-
-export function bandStart({ track }: Replay, band: string): number | undefined {
-    return track.find((step) => step.band === band)?.from;
 }
 
 /** The start of the highest band the total has ever reached. */
@@ -90,6 +86,6 @@ export function jumpToNextBand(replay: Replay, pool: ApPool = JUMP_POOL): void {
 
 /** Raises the total to the start of the named band. Does nothing when it is already there or beyond. */
 export function jumpToBand(replay: Replay, band: string, pool: ApPool = JUMP_POOL): void {
-    const start = bandStart(replay, band);
+    const start = bandStart(replay.track, band);
     if (start !== undefined) raiseTotalApTo(replay, start, pool);
 }

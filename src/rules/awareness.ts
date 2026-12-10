@@ -1,4 +1,5 @@
 import type { Awareness } from './schema/awareness';
+import type { Design } from './schema/design';
 
 /** A threshold as the Awareness track sees it: flat, with its band and the DC increase in force from it. */
 export interface TrackThreshold {
@@ -18,3 +19,19 @@ export function thresholdTrack(awareness: Awareness): TrackThreshold[] {
     }
     return track;
 }
+
+/** The threshold in force at a total: the last one at or below it. None below the first threshold. */
+export const thresholdAt = (track: TrackThreshold[], total: number): TrackThreshold | undefined =>
+    track.filter(({ from }) => from <= total).at(-1);
+
+/** Where a band starts: its first threshold. None for a band the track does not have. */
+export const bandStart = (track: TrackThreshold[], band: string): number | undefined =>
+    track.find((step) => step.band === band)?.from;
+
+/** Where a threshold starts. None for a threshold the track does not have. */
+export const thresholdStart = (track: TrackThreshold[], threshold: string): number | undefined =>
+    track.find(({ id }) => id === threshold)?.from;
+
+/** Every flag as a run finds it before anything has happened. */
+export const initialFlags = (design: Design): Map<string, boolean> =>
+    new Map(design.flags.map(({ id, initial }) => [id, initial]));

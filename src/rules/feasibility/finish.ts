@@ -1,4 +1,4 @@
-import type { TrackThreshold } from '../awareness';
+import { type TrackThreshold, thresholdAt } from '../awareness';
 
 export interface ThresholdReading {
     threshold: string;
@@ -26,7 +26,7 @@ const ratioTo =
 
 export function finish(track: TrackThreshold[], failAt: number, expectedAp: number, edgePoints: number): Finish {
     const ratio = ratioTo(expectedAp);
-    const current = track.filter(({ from }) => from <= expectedAp).at(-1);
+    const current = thresholdAt(track, expectedAp);
     return {
         edgePoints,
         expectedAp,

@@ -1,4 +1,4 @@
-import { thresholdTrack } from '../awareness';
+import { bandStart, initialFlags, thresholdStart, thresholdTrack } from '../awareness';
 import { type ConditionFacts, evaluateCondition } from '../conditions';
 import { resolveDc } from '../dc';
 import { levelDc } from '../dc-table';
@@ -20,7 +20,7 @@ export interface EstimateContext {
  * nothing overcome or succeeded yet. It decides which of an option's `dcOverrides` the estimate reads.
  */
 export function startOfRunFacts(design: Design, start: StartOption | undefined, edgePoints: number): ConditionFacts {
-    const flags = new Map(design.flags.map(({ id, initial }) => [id, initial]));
+    const flags = initialFlags(design);
     for (const { flag, value } of start?.setFlags ?? []) flags.set(flag, value);
     const startAp = start?.ap ?? 0;
     const track = thresholdTrack(design.awareness);
@@ -33,8 +33,8 @@ export function startOfRunFacts(design: Design, start: StartOption | undefined, 
         successOnObstacle: nothing,
         successOnOption: nothing,
         totalAp: startAp,
-        bandReached: (band) => reached(track.find((step) => step.band === band)?.from),
-        thresholdReached: (threshold) => reached(track.find(({ id }) => id === threshold)?.from),
+        bandReached: (band) => reached(bandStart(track, band)),
+        thresholdReached: (threshold) => reached(thresholdStart(track, threshold)),
         activitySucceeded: nothing,
         round: 1,
         unspentEdgePoints: edgePoints,

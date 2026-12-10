@@ -1,4 +1,4 @@
-import { type TrackThreshold, thresholdTrack } from '../awareness';
+import { type TrackThreshold, initialFlags, thresholdTrack } from '../awareness';
 import type { ConditionFacts } from '../conditions';
 import { type ElementKind, elementIds } from '../elements';
 import type { Party } from '../party';
@@ -145,7 +145,7 @@ function openLedger(design: Design): Ledger {
         jumpedThisRound: false,
         ap: { visible: 0, hidden: 0 },
         highestTotalAp: 0,
-        flags: new Map(design.flags.map(({ id, initial }) => [id, initial])),
+        flags: initialFlags(design),
         ip: new Map(),
         successes: new Set(),
         offCard: new Map(),
