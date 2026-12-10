@@ -22,3 +22,12 @@ export function selectionAfter({ selected, edit, subject, follow, resolves }: Af
     if (selected === OVERVIEW || resolves(selected)) return selected;
     return edit.kind === 'rename' ? subject : selected;
 }
+
+/**
+ * The selection a redraw shows: the one asked for while the navigation shows it, else the part it was last in,
+ * else the overview. What was selected can go when the GM deletes it, or another GM does.
+ */
+export function shownSelection(selected: FieldPath, lastPart: FieldPath, shown: ReadonlySet<FieldPath>): FieldPath {
+    if (selected === OVERVIEW || shown.has(selected)) return selected;
+    return shown.has(lastPart) ? lastPart : OVERVIEW;
+}

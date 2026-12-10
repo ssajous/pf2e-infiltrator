@@ -1,5 +1,5 @@
 <div class="editor-condition">
-    <select class="editor-kind" data-commit="switch" data-path="{{path}}" {{#if token}}data-token="{{token}}"{{/if}}
+    <select id="{{domId}}-kind" class="editor-kind" data-commit="switch" data-path="{{path}}" data-seen="{{seen}}"
             aria-label="{{localize "PF2EInfiltrator.Editor.Ui.Kind"}}">
         {{#each kinds}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
     </select>

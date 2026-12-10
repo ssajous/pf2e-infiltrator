@@ -555,6 +555,28 @@
     border-right: 1px solid var(--color-border);
 }
 
+/* Navigation entries and warning links are buttons, so that they take the focus, drawn as plain text. */
+.pf2e-infiltrator .editor-link {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    line-height: inherit;
+    text-align: left;
+}
+
+.pf2e-infiltrator .editor-link:hover,
+.pf2e-infiltrator .editor-link:focus-visible {
+    text-decoration: underline;
+}
+
 .pf2e-infiltrator .editor-part-title {
     display: block;
     padding: 0.2rem 0.4rem;
@@ -575,6 +597,11 @@
     text-transform: uppercase;
 }
 
+.pf2e-infiltrator .editor-nav-grouped {
+    flex: 1 1 100%;
+    padding-left: 0.4rem;
+}
+
 .pf2e-infiltrator .editor-nav-list ol {
     margin: 0;
     padding: 0;
@@ -583,23 +610,27 @@
 
 .pf2e-infiltrator .editor-nav-item {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.2rem;
     padding: 0.05rem 0.2rem 0.05rem 0.9rem;
-    border-left: 3px solid transparent;
     font-size: var(--font-size-13);
 }
 
-.pf2e-infiltrator .editor-nav-item > a {
-    flex: 1;
+.pf2e-infiltrator .editor-nav-item > .editor-link {
+    flex: 1 1 0;
+    width: auto;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.pf2e-infiltrator .editor-nav-item.is-selected {
-    border-left-color: var(--color-text-accent);
+/* Only the entry itself is marked, not the elements drawn under it. */
+.pf2e-infiltrator .editor-nav-item.is-selected > .editor-link {
+    margin-left: -0.9rem;
+    padding-left: calc(0.9rem - 3px);
+    border-left: 3px solid var(--color-text-accent);
     background: var(--table-row-color-highlight);
     font-weight: bold;
 }
@@ -609,11 +640,12 @@
 }
 
 .pf2e-infiltrator .editor-nav-item:hover .editor-controls,
+.pf2e-infiltrator .editor-nav-item:focus-within .editor-controls,
 .pf2e-infiltrator .editor-nav-item.is-selected .editor-controls {
     visibility: visible;
 }
 
-.pf2e-infiltrator .editor-nav .is-warned > a,
+.pf2e-infiltrator .editor-nav .is-warned > .editor-link,
 .pf2e-infiltrator .editor-part-title.is-warned {
     color: var(--color-text-primary);
 }

@@ -1,7 +1,5 @@
 <div class="editor-notice">
-    {{#if (eq editor.state "gmOnly")}}
-        <p class="editor-refused">{{localize "PF2EInfiltrator.Editor.Ui.GmOnly"}}</p>
-    {{else if (eq editor.state "invalid")}}
+    {{#if (eq editor.state "invalid")}}
         <p class="editor-refused">{{localize "PF2EInfiltrator.Design.Invalid"}}</p>
         <ul class="design-errors">
             {{#each editor.errors}}<li>{{this}}</li>{{/each}}

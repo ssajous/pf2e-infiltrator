@@ -1,4 +1,4 @@
 <select id="{{domId}}" class="editor-pointer" data-commit="set" data-control="pointer" data-path="{{path}}"
-        {{#if token}}data-token="{{token}}"{{/if}}>
+        data-seen="{{seen}}">
     {{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
 </select>

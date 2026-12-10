@@ -34,7 +34,12 @@ export async function commitDesignEdit(
         const result = applyEdit(reading.design, edit);
         if (result.ok) onApplied(result);
         if (!result.ok || result.changed.length === 0) return result;
-        const updated = await page.update(designUpdate(result.design, result.changed, designFieldKinds(), _replace));
+        const update = designUpdate(result.design, result.changed, designFieldKinds(), _replace);
+        // A rejected update (the server refused it, or the connection dropped) is a write that did not happen.
+        const updated = await page.update(update).catch((error: unknown) => {
+            console.error(error);
+            return undefined;
+        });
         return updated ? result : undefined;
     });
 }
@@ -45,7 +50,7 @@ export async function createDesign(name: string): Promise<JournalEntryPage | und
     const entry = await foundry.documents.JournalEntry.implementation.create({
         name,
         ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE },
-        pages: [{ name: localize('Editor.Ui.PageName'), type: PAGE_TYPES.design, system: blankDesign() }],
+        pages: [{ name: localize('Editor.Design.Label'), type: PAGE_TYPES.design, system: blankDesign() }],
     });
     return entry?.pages.find(({ type }) => type === PAGE_TYPES.design);
 }

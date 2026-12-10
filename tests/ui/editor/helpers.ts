@@ -5,7 +5,9 @@ import type { EditorWords } from '../../../src/ui/editor/models/words';
 import { language } from '../language-stub';
 import { party } from '../gm-view/helpers';
 
-export { example } from '../gm-view/helpers';
+import { example } from '../gm-view/helpers';
+
+export { example };
 
 function lookUp(key: string): string | undefined {
     const found = `PF2EInfiltrator.${key}`
@@ -26,6 +28,7 @@ export const words: EditorWords = {
 /** A form context for the example design and a party of four at level 5, with nothing refused or warned. */
 export function contextOf(extra: Partial<FormContext> = {}): FormContext {
     return {
+        design: example,
         words,
         errors: new Map(),
         attempts: new Map(),

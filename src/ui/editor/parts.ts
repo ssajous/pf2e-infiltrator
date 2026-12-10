@@ -15,7 +15,7 @@ const FIELD_TEMPLATES = [
  */
 export const EDITOR_PARTS: Record<string, HandlebarsTemplatePart> = {
     notice: { template: editorTemplate('notice') },
-    navigation: { template: editorTemplate('navigation'), scrollable: [''] },
+    navigation: { template: editorTemplate('navigation'), templates: [editorTemplate('nav-item')], scrollable: [''] },
     main: { template: editorTemplate('main'), templates: FIELD_TEMPLATES, scrollable: [''] },
     side: { template: editorTemplate('side'), templates: [editorTemplate('feasibility')], scrollable: [''] },
 };

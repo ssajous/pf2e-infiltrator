@@ -1,21 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { describeDesignFields, formAt } from '../../../src/rules/editing';
+import { describeDesignFields, formAt, outlineOf } from '../../../src/rules/editing';
 import { mainModel } from '../../../src/ui/editor/models/main';
-import { OVERVIEW, namedOwners, navigationModel } from '../../../src/ui/editor/models/navigation';
+import { OVERVIEW, groupingKinds, namedOwners, navigationModel } from '../../../src/ui/editor/models/navigation';
 import { contextOf, example, words } from './helpers';
 
 function main(selected: string, errors = new Map<string, string[]>()) {
-    const design = formAt(example, '');
-    if (!design) throw new Error('no form of the design');
+    const description = describeDesignFields();
     const navigation = navigationModel({
-        design,
+        outline: outlineOf(example),
         selected,
-        context: { words, warned: new Set() },
-        named: namedOwners(describeDesignFields()),
+        words,
+        warned: new Set(),
+        named: namedOwners(description),
+        grouping: groupingKinds(description),
+        domId: (path) => `editor-${path}`,
     });
     const context = contextOf({ navigated: navigation.navigated, errors });
-    const node = selected === OVERVIEW ? undefined : formAt(example, selected);
-    return mainModel({ selected, node, navigation, context });
+    const paths = selected === OVERVIEW ? navigation.overview : [selected];
+    const nodes = paths.flatMap((path) => formAt(example, path) ?? []);
+    return mainModel({ selected, nodes, navigation, context });
 }
 
 describe('mainModel', () => {
@@ -23,13 +26,7 @@ describe('mainModel', () => {
         const model = main(OVERVIEW);
         expect(model.title).toBe('Overview and clock');
         expect(model.element).toBeUndefined();
-        expect(model.fields.map(({ path }) => path)).toEqual([
-            'schemaVersion',
-            'round',
-            'clock',
-            'success',
-            'howItWorks',
-        ]);
+        expect(model.fields.map(({ path }) => path)).toEqual(['round', 'clock', 'success', 'howItWorks']);
     });
 
     it('draws a part with its elements as links', () => {
@@ -41,10 +38,15 @@ describe('mainModel', () => {
         expect(awareness.fields.find(({ path }) => path === 'awareness.bands')?.partial).toBe('links');
     });
 
-    it('draws a selected element whole, named, and ready to be copied or deleted', () => {
+    it('draws a selected element whole, named, and ready to be copied or deleted with what the form saw', () => {
         const model = main('obstacles.wharf-door');
         expect(model.title).toBe('The Wharf Door');
-        expect(model.element).toEqual({ path: 'obstacles.wharf-door', warned: false });
+        expect(model.element).toEqual({
+            path: 'obstacles.wharf-door',
+            seen: formAt(example, 'obstacles.wharf-door')?.seen,
+            warned: false,
+            domId: 'editor-obstacles.wharf-door',
+        });
         expect(model.fields[0].partial).toBe('group');
     });
 

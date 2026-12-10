@@ -9,7 +9,7 @@ const BUTTON_CLASS = 'pf2e-infiltrator-new-design';
 async function newDesign(): Promise<void> {
     const name = await askText({
         title: localize(`${NEW_DESIGN}.Title`),
-        label: localize(`${NEW_DESIGN}.Label`),
+        label: localize('Editor.Ui.Name.Label'),
         value: localize(`${NEW_DESIGN}.Default`),
     });
     if (name === undefined) return;

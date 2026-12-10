@@ -1,7 +1,15 @@
 import { dcForParty } from '../../../rules/dc';
-import type { Choice, FieldOf, FieldPath, FormNode, PointerChoice } from '../../../rules/editing';
+import {
+    type Choice,
+    type FieldOf,
+    type FieldPath,
+    type FormNode,
+    type PointerChoice,
+    dcAt,
+} from '../../../rules/editing';
 import type { Party } from '../../../rules/party';
-import type { Dc } from '../../../rules/schema/checks';
+import { DEFINITIONS } from '../../../rules/schema/definitions';
+import type { Design } from '../../../rules/schema/design';
 import type { IdOwner } from '../../../rules/schema/field-meta';
 import { type EditorWords, UI, systemListOf } from './words';
 
@@ -14,6 +22,8 @@ export interface Option {
 
 /** What the form needs to know beyond the design. */
 export interface FormContext {
+    /** The design the form is of, for what a widget works out from a value, such as the number of a DC. */
+    design: Design;
     words: EditorWords;
     /** Why the last edit was refused, by the field each reason is about. */
     errors: ReadonlyMap<FieldPath, string[]>;
@@ -45,7 +55,7 @@ interface ViewBase {
     /** An optional field that is there can be taken away again. */
     removable: boolean;
     /** What the form showed for this field, handed back with an edit so that a stale one can be told apart. */
-    token?: string;
+    seen: string;
     /** For a value that can take several forms: the forms, and which one it has. */
     alternatives?: Option[];
     /** Drawn without its own label, inside something that already names it. */
@@ -63,6 +73,7 @@ export interface TextView extends ViewBase {
 
 export interface ItemView {
     path: FieldPath;
+    /** Where the ids of the item's buttons start, so that focus comes back to one after the form is drawn again. */
     domId: string;
     title: string;
     /** Where it is in its list, which a move counts from. */
@@ -73,7 +84,9 @@ export interface ItemView {
     /** An element or option, which has an id that others may point at. */
     keyed: boolean;
     warned: boolean;
-    token?: string;
+    /** What the form showed for the item, and for the list it is in, which a move is checked against. */
+    seen: string;
+    listSeen: string;
     field: FieldView;
 }
 
@@ -112,10 +125,6 @@ type Leaf = Node<LeafControl>;
 type LeafOf<Control extends LeafControl> = FieldOf<Control> & { value: unknown };
 const leafOf = <Control extends LeafControl>(node: Leaf): LeafOf<Control> => node as unknown as LeafOf<Control>;
 
-/** The token a form node carries for an edit of it, when the rules give one. */
-const tokenOf = (node: FormNode): string | undefined =>
-    'token' in node && node.token !== undefined ? String(node.token) : undefined;
-
 const asText = (value: unknown): string => (value === undefined || value === null ? '' : String(value));
 
 function choiceOptions(choices: Choice[], current: unknown, words: EditorWords): Option[] {
@@ -143,26 +152,21 @@ function pointerOptions(choices: PointerChoice[], current: unknown, words: Edito
         : options;
 }
 
-/** The DC a form node holds, as the rules read a DC. */
-function dcOf(node: Node<'kindSwitch'>): Dc {
-    const values = Object.entries(node.fields).flatMap(([name, field]) =>
-        'value' in field ? [[name, field.value]] : [],
-    );
-    return { kind: node.kind, ...Object.fromEntries(values) } as Dc;
-}
-
+/** The number a DC comes to for the party, in words. */
 function resolvedDc(node: Node<'kindSwitch'>, context: FormContext): string {
-    const dc = dcForParty(dcOf(node), context.party);
+    const stored = dcAt(context.design, node.path);
+    if (!stored) return '';
+    const dc = dcForParty(stored, context.party);
     const key = context.partyFound ? 'DcForParty' : 'DcWithoutParty';
     return context.words.format(`${UI}.${key}`, { dc, level: context.party.level });
 }
 
 /** The widget a shape described once has of its own, by the name the description gives it. */
 const DEFINITION_PARTIALS: Record<string, 'dc' | 'scaled-number' | 'condition' | 'effect'> = {
-    Dc: 'dc',
-    ScaledNumber: 'scaled-number',
-    Condition: 'condition',
-    Effect: 'effect',
+    [DEFINITIONS.dc]: 'dc',
+    [DEFINITIONS.scaledNumber]: 'scaled-number',
+    [DEFINITIONS.condition]: 'condition',
+    [DEFINITIONS.effect]: 'effect',
 };
 
 const SHORT: FieldView['partial'][] = ['number', 'toggle', 'choice', 'pointer', 'constant', 'id', 'absent'];
@@ -178,15 +182,14 @@ class FormViews {
     field(node: FormNode, bare = false): FieldView {
         const { words, errors } = this.context;
         const hint = words.optional(node.hint);
-        const token = tokenOf(node);
         const base = {
             path: node.path,
             domId: this.context.domId(node.path),
             label: words.text(node.label),
             errors: errors.get(node.path) ?? [],
             removable: node.optional && node.control !== 'absent',
+            seen: node.seen,
             ...(hint !== undefined && { hint }),
-            ...(token !== undefined && { token }),
             ...(node.alternatives && { alternatives: this.alternatives(node) }),
             ...(bare && { bare }),
         };
@@ -272,7 +275,6 @@ class FormViews {
     }
 
     private item(list: Node<'list'>, item: FormNode, position: number): ItemView {
-        const token = tokenOf(item);
         return {
             path: item.path,
             domId: this.context.domId(item.path),
@@ -283,7 +285,8 @@ class FormViews {
             removable: list.items.length > list.min,
             keyed: list.keyed !== undefined,
             warned: this.warnedItem(item),
-            ...(token !== undefined && { token }),
+            seen: item.seen,
+            listSeen: list.seen,
             field: this.field(item, true),
         };
     }
@@ -334,20 +337,6 @@ function ownIdOf(node: FormNode): string | undefined {
     if (node.control !== 'group' && node.control !== 'kindSwitch') return undefined;
     const id = Object.values(node.fields).find((field) => field.control === 'id');
     return id && 'value' in id ? asText(id.value) : undefined;
-}
-
-/** Every element and option id inside a form node, its own included. */
-export function idsInside(node: FormNode): string[] {
-    const own = node.control === 'id' ? [asText(node.value)] : [];
-    const children =
-        node.control === 'group' || node.control === 'kindSwitch'
-            ? Object.values(node.fields)
-            : node.control === 'list'
-              ? node.items
-              : node.control === 'byKey'
-                ? Object.values(node.entries)
-                : [];
-    return [...own, ...children.flatMap(idsInside)];
 }
 
 /** A form node ready to draw: every control in it with its words, value, errors and warnings. */

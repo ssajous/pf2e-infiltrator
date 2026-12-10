@@ -1,23 +1,42 @@
 import { describe, expect, it } from 'vitest';
-import { describeDesignFields, formAt } from '../../../src/rules/editing';
+import { describeDesignFields, outlineOf } from '../../../src/rules/editing';
+import type { Design } from '../../../src/rules/schema/design';
 import { warnedIds, warningLinks } from '../../../src/ui/editor/models/checker';
-import { OVERVIEW, namedOwners, navigationModel } from '../../../src/ui/editor/models/navigation';
+import {
+    type NavigationModel,
+    OVERVIEW,
+    groupingKinds,
+    namedOwners,
+    navigationModel,
+} from '../../../src/ui/editor/models/navigation';
 import { example, words } from './helpers';
 
-const named = namedOwners(describeDesignFields());
+const description = describeDesignFields();
 
-const navigation = (selected = OVERVIEW, warned: string[] = []) => {
-    const design = formAt(example, '');
-    if (!design) throw new Error('no form of the design');
-    return navigationModel({ design, selected, context: { words, warned: new Set(warned) }, named });
-};
+const navigation = (selected = OVERVIEW, warned: string[] = [], design: Design = example): NavigationModel =>
+    navigationModel({
+        outline: outlineOf(design),
+        selected,
+        words,
+        warned: new Set(warned),
+        named: namedOwners(description),
+        grouping: groupingKinds(description),
+        domId: (path) => `editor-${path}`,
+    });
 
-describe('namedOwners', () => {
+const partAt = (model: NavigationModel, path: string) => model.parts.find((part) => part.path === path);
+
+describe('namedOwners and groupingKinds', () => {
     it('names the elements that have a name or label, and not those made from their kind', () => {
+        const named = namedOwners(description);
         expect([...named]).toEqual(expect.arrayContaining(['obstacle', 'band', 'flag', 'reason', 'edgePoint']));
         expect(named.has('threshold')).toBe(false);
         expect(named.has('extraDay')).toBe(false);
         expect(named.has('option')).toBe(false);
+    });
+
+    it('reads from the schema which elements belong to which', () => {
+        expect(groupingKinds(description)).toEqual(new Map([['objective', ['obstacle']]]));
     });
 });
 
@@ -36,46 +55,57 @@ describe('navigationModel', () => {
             'edgeLibrary',
             'preparation',
         ]);
+        expect(navigation().overview).toEqual(['round', 'clock', 'success', 'howItWorks']);
     });
 
-    it('puts every field that holds no elements in the overview', () => {
-        expect(navigation().overview.map(({ path }) => path)).toEqual([
-            'schemaVersion',
-            'round',
-            'clock',
-            'success',
-            'howItWorks',
+    it('lists the elements of each list a part holds, under a heading when it holds more than one', () => {
+        const awareness = partAt(navigation(), 'awareness');
+        expect(awareness?.headed).toBe(true);
+        expect(awareness?.lists.map(({ path, label, domId }) => [path, label, domId])).toEqual([
+            ['awareness.bands', 'Bands', 'editor-awareness.bands'],
+            ['awareness.reasons', 'AP reasons', 'editor-awareness.reasons'],
         ]);
-    });
-
-    it('lists the elements of each list a part holds, which the main column then shows as links', () => {
-        const model = navigation();
-        const awareness = model.parts.find(({ path }) => path === 'awareness');
-        expect(awareness?.lists.map(({ path, label }) => [path, label])).toEqual([
-            ['awareness.bands', 'Bands'],
-            ['awareness.reasons', 'AP reasons'],
-        ]);
-        expect(awareness?.lists[0].items.map(({ title, first, last }) => [title, first, last])).toEqual([
-            ['Calm', true, false],
-            ['Uneasy', false, false],
-            ['Roused', false, true],
-        ]);
-        expect(model.navigated).toEqual(
-            new Set([
-                'startOptions',
-                'flags',
-                'awareness.bands',
-                'awareness.reasons',
-                'objectives',
-                'obstacles',
-                'complications',
-                'opportunities',
-                'timers',
-                'edgeLibrary',
-                'preparation.extraDays',
-                'preparation.activities',
+        expect(
+            awareness?.lists[0].items.map(({ title, position, first, last, list }) => [
+                title,
+                position,
+                first,
+                last,
+                list,
             ]),
-        );
+        ).toEqual([
+            ['Calm', 0, true, false, 'awareness.bands'],
+            ['Uneasy', 1, false, false, 'awareness.bands'],
+            ['Roused', 2, false, true, 'awareness.bands'],
+        ]);
+        expect(partAt(navigation(), 'timers')?.headed).toBe(false);
+    });
+
+    it("draws each objective's obstacles under it, in its order, and leaves out of the obstacle list those it holds", () => {
+        const model = navigation();
+        const [getInside, reachTheLedger] = partAt(model, 'objectives')?.lists[0].items ?? [];
+        expect(getInside.grouped.map(({ path }) => path)).toEqual([
+            'obstacles.wharf-door',
+            'obstacles.roof-skylight',
+            'obstacles.coal-chute',
+        ]);
+        expect(reachTheLedger.grouped).toHaveLength(4);
+        expect(partAt(model, 'obstacles')?.lists[0].items).toEqual([]);
+    });
+
+    it('keeps an obstacle that no objective holds in its own list', () => {
+        const design = {
+            ...example,
+            objectives: example.objectives.map((objective) => ({
+                ...objective,
+                obstacles: objective.obstacles.slice(1),
+            })),
+        };
+        const obstacles = partAt(navigation(OVERVIEW, [], design), 'obstacles')?.lists[0].items ?? [];
+        expect(obstacles.map(({ path, position }) => [path, position])).toEqual([
+            ['obstacles.wharf-door', 0],
+            ['obstacles.night-clerks', 3],
+        ]);
     });
 
     it('asks a name for a new element only where the element has one', () => {
@@ -84,25 +114,31 @@ describe('navigationModel', () => {
         expect(lists.find(({ path }) => path === 'preparation.extraDays')?.named).toBe(false);
     });
 
-    it('marks the selected element and its part', () => {
+    it('marks the selected element, under its objective too, and its part', () => {
         const model = navigation('obstacles.coal-chute');
-        expect(model.selectedPart).toBe('obstacles');
-        expect(model.selectedElement).toBe(true);
-        const obstacles = model.parts.find(({ path }) => path === 'obstacles');
-        expect(obstacles?.selected).toBe(true);
-        expect(obstacles?.lists[0].items.filter(({ selected }) => selected).map(({ path }) => path)).toEqual([
+        expect(model.selectedPart).toBe('objectives');
+        const [getInside] = partAt(model, 'objectives')?.lists[0].items ?? [];
+        expect(getInside.grouped.filter(({ selected }) => selected).map(({ path }) => path)).toEqual([
             'obstacles.coal-chute',
         ]);
-        expect(navigation('awareness')).toMatchObject({ selectedPart: 'awareness', selectedElement: false });
+        expect(navigation('awareness').selectedPart).toBe('awareness');
     });
 
-    it('marks an element the checker warns about, also for an id inside it, and its part', () => {
+    it('knows every part and element it shows, which the selection must be one of', () => {
+        const { shown } = navigation();
+        expect(shown.has(OVERVIEW)).toBe(true);
+        expect(shown.has('awareness.bands.uneasy')).toBe(true);
+        expect(shown.has('obstacles.coal-chute')).toBe(true);
+        expect(shown.has('awareness.bands.uneasy.thresholds.uneasy-1')).toBe(false);
+    });
+
+    it('marks an element the checker warns about, also for an element inside it, and its part', () => {
         const model = navigation(OVERVIEW, ['uneasy-2']);
-        const awareness = model.parts.find(({ path }) => path === 'awareness');
+        const awareness = partAt(model, 'awareness');
         expect(awareness?.warned).toBe(true);
         expect(awareness?.lists[0].items.map(({ warned }) => warned)).toEqual([false, true, false]);
         expect(model.holderOf.get('uneasy-2')).toBe('awareness.bands.uneasy');
-        expect(model.holderOf.get('talk-past')).toBe('obstacles.wharf-door');
+        expect(model.holderOf.get('coal-chute')).toBe('obstacles.coal-chute');
     });
 });
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { type FormNode, formAt } from '../../../src/rules/editing';
+import { type FormNode, applyEdit, formAt } from '../../../src/rules/editing';
 import { NO_PARTY } from '../../../src/rules/party';
-import { type FieldView, allViews, fieldView, idsInside, itemTitle } from '../../../src/ui/editor/models/form';
+import { type FieldView, allViews, fieldView, itemTitle } from '../../../src/ui/editor/models/form';
 import { contextOf, example, words } from './helpers';
 
 const nodeAt = (path: string): FormNode => {
@@ -172,8 +172,22 @@ describe('fieldView of the other controls', () => {
     });
 });
 
-describe('idsInside', () => {
-    it('finds every id inside a form node', () => {
-        expect(idsInside(nodeAt('awareness.bands.uneasy'))).toEqual(['uneasy', 'uneasy-1', 'uneasy-2']);
+describe('what the form saw', () => {
+    it('hands every control and item the seen of its own node, and each item that of its list for a move', () => {
+        const thresholds = viewAt('awareness.bands.uneasy.thresholds');
+        if (thresholds.partial !== 'list') expect.fail(thresholds.partial);
+        const list = nodeAt('awareness.bands.uneasy.thresholds');
+        expect(thresholds.seen).toBe(list.seen);
+        expect(thresholds.items.map(({ seen, listSeen }) => [seen, listSeen])).toEqual(
+            ['uneasy-1', 'uneasy-2'].map((id) => [nodeAt(`awareness.bands.uneasy.thresholds.${id}`).seen, list.seen]),
+        );
+    });
+
+    it('lets the rules refuse an edit made on the design as it was before a re-import replaced it', () => {
+        const before = nodeAt('awareness.failAt');
+        const reimported = { ...example, awareness: { ...example.awareness, failAt: 20 } };
+        const edit = { kind: 'set' as const, path: 'awareness.failAt', value: 18, seen: before.seen };
+        const result = applyEdit(reimported, edit);
+        expect(result.ok ? 'made' : result.errors.map(({ code }) => code)).toEqual(['stale']);
     });
 });

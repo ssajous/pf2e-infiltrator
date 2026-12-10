@@ -1,13 +1,13 @@
 {{#if (eq form "long")}}
     <textarea id="{{domId}}" rows="3" data-commit="set" data-control="text" data-path="{{path}}"
-              {{#if token}}data-token="{{token}}"{{/if}}>{{value}}</textarea>
+              data-seen="{{seen}}">{{value}}</textarea>
 {{else if (eq form "rich")}}
-    <prose-mirror id="{{domId}}" toggled value="{{value}}" data-commit="set" data-control="text" data-path="{{path}}"
-                  {{#if token}}data-token="{{token}}"{{/if}}>{{{enriched}}}</prose-mirror>
+    <prose-mirror id="{{domId}}" toggled value="{{value}}" data-shown="{{value}}" data-commit="set" data-control="text" data-path="{{path}}"
+                  data-seen="{{seen}}">{{{enriched}}}</prose-mirror>
 {{else if (eq form "image")}}
-    <file-picker id="{{domId}}" type="image" value="{{value}}" data-commit="set" data-control="text"
-                 data-path="{{path}}" {{#if token}}data-token="{{token}}"{{/if}}></file-picker>
+    <file-picker id="{{domId}}" type="image" value="{{value}}" data-shown="{{value}}" data-commit="set" data-control="text"
+                 data-path="{{path}}" data-seen="{{seen}}"></file-picker>
 {{else}}
     <input type="text" id="{{domId}}" value="{{value}}" {{#if required}}required{{/if}} data-commit="set"
-           data-control="text" data-path="{{path}}" {{#if token}}data-token="{{token}}"{{/if}}>
+           data-control="text" data-path="{{path}}" data-seen="{{seen}}">
 {{/if}}

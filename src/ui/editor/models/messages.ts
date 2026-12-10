@@ -1,24 +1,18 @@
-import type { EditError, FieldPath } from '../../../rules/editing';
+import { type EditError, type FieldPath, REFUSAL_CODES } from '../../../rules/editing';
 import { type EditorWords, UI } from './words';
 
 /**
- * The codes with which the editing rules refuse an edit of their own accord, before the parser sees it. A code that
- * the rules add later needs its line here and in the language file, which a test holds them to.
+ * What is wrong with a value, worded for an author: the parser's codes the editor knows, and `badNumber`, which a
+ * number field reports for what it cannot read as a number. Any other parser code is shown as it is.
  */
-export const REFUSAL_CODES = [
-    'unknownPath',
-    'notAnItem',
-    'alreadyThere',
-    'nothingToPointAt',
-    'unknownKind',
-    'notSwitchable',
-    'idTaken',
-    'nothingToRename',
-    'stale',
+export const INVALID_CODES = [
+    'invalid_type',
+    'too_small',
+    'too_big',
+    'invalid_format',
+    'invalid_value',
+    'badNumber',
 ] as const;
-
-/** The parser's codes the editor words for an author. Any other is shown with its code. */
-export const PARSER_CODES = ['invalid_type', 'too_small', 'too_big', 'invalid_format', 'invalid_value'] as const;
 
 const isOneOf = <Code extends string>(codes: readonly Code[], code: string): code is Code =>
     (codes as readonly string[]).includes(code);
@@ -34,7 +28,7 @@ function asText(value: unknown): string | number {
 export function errorMessage({ code, data }: Pick<EditError, 'code' | 'data'>, words: EditorWords): string {
     const filled = Object.fromEntries(Object.entries(data).map(([key, value]) => [key, asText(value)]));
     if (isOneOf(REFUSAL_CODES, code)) return words.format(`${UI}.Refused.${code}`, filled);
-    if (isOneOf(PARSER_CODES, code)) return words.format(`${UI}.Invalid.${code}`, filled);
+    if (isOneOf(INVALID_CODES, code)) return words.format(`${UI}.Invalid.${code}`, filled);
     return words.format(`${UI}.Invalid.other`, { ...filled, code });
 }
 

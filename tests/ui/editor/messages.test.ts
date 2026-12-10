@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { PARSER_CODES, REFUSAL_CODES, errorMessage, errorsByField } from '../../../src/ui/editor/models/messages';
+import { REFUSAL_CODES } from '../../../src/rules/editing';
+import { INVALID_CODES, errorMessage, errorsByField } from '../../../src/ui/editor/models/messages';
 import { impactModel } from '../../../src/ui/editor/models/impact';
 import { words } from './helpers';
 
 describe('errorMessage', () => {
     it('words every refusal of the editing rules and the parser codes it knows, filling in their data', () => {
-        for (const code of [...REFUSAL_CODES, ...PARSER_CODES]) {
+        for (const code of [...REFUSAL_CODES, ...INVALID_CODES]) {
             expect(errorMessage({ code, data: {} }, words)).not.toMatch(/^Editor\./);
         }
         expect(errorMessage({ code: 'idTaken', data: { id: 'gate' } }, words)).toBe('The id gate is already in use.');
         expect(errorMessage({ code: 'too_small', data: { minimum: 1 } }, words)).toBe('Too small: at least 1.');
+        expect(errorMessage({ code: 'badNumber', data: {} }, words)).toBe('Not a number.');
     });
 
     it('shows any other code as it is', () => {
@@ -34,7 +36,7 @@ describe('errorsByField', () => {
 });
 
 describe('impactModel', () => {
-    it('says what each run would lose, or that it loses nothing', () => {
+    it('says what each run would lose, now or once an undone event is redone, or that it loses nothing', () => {
         const model = impactModel(
             [
                 {
@@ -44,20 +46,21 @@ describe('impactModel', () => {
                             { event: 'a', missing: { expected: ['obstacle'], id: 'gate' } },
                             { event: 'b', missing: { expected: ['obstacle'], id: 'gate' } },
                         ],
+                        orphanedIfRedone: [{ event: 'd', missing: { expected: ['flag'], id: 'barred' } }],
                         forgottenOptions: [{ event: 'c', element: 'door', option: 'pick' }],
                     },
                 },
-                { name: 'Day run', impact: { orphaned: [], forgottenOptions: [] } },
+                { name: 'Day run', impact: { orphaned: [], orphanedIfRedone: [], forgottenOptions: [] } },
             ],
             words,
         );
         expect(model).toEqual({
-            loses: true,
             runs: [
                 {
                     name: 'Night run',
                     lines: [
                         'Events that would point at nothing: 2 (gate).',
+                        'Undone events that would point at nothing if redone: 1 (barred).',
                         'Results that would no longer know their check option: 1 (door: pick).',
                     ],
                 },

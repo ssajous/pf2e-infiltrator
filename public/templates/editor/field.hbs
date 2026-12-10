@@ -4,15 +4,15 @@
             <label for="{{domId}}">{{label}}</label>
             {{#if hint}}<i class="fa-solid fa-circle-info editor-hint" data-tooltip-text="{{hint}}" aria-label="{{hint}}"></i>{{/if}}
             {{#if alternatives}}
-                <select class="editor-alternative" data-commit="switch" data-path="{{path}}"
-                        {{#if token}}data-token="{{token}}"{{/if}}
+                <select id="{{domId}}-form" class="editor-alternative" data-commit="switch" data-path="{{path}}"
+                        data-seen="{{seen}}"
                         aria-label="{{localize "PF2EInfiltrator.Editor.Ui.Form"}}">
                     {{#each alternatives}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
                 </select>
             {{/if}}
             {{#if removable}}
-                <button type="button" class="icon fa-solid fa-xmark editor-clear" data-action="pf2eInfiltratorEditorRemove"
-                        data-path="{{path}}" {{#if token}}data-token="{{token}}"{{/if}}
+                <button type="button" id="{{domId}}-clear" class="icon fa-solid fa-xmark editor-clear" data-action="pf2eInfiltratorEditorRemove"
+                        data-path="{{path}}" data-seen="{{seen}}"
                         data-tooltip="PF2EInfiltrator.Editor.Ui.Clear"
                         aria-label="{{localize "PF2EInfiltrator.Editor.Ui.Clear"}}"></button>
             {{/if}}

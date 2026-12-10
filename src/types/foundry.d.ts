@@ -340,7 +340,12 @@ declare namespace foundry {
             function HandlebarsApplicationMixin(base: typeof ApplicationV2): HandlebarsApplicationClass;
 
             /** `client/applications/api/document-sheet.mjs`. */
-            class DocumentSheetV2 extends ApplicationV2 {}
+            class DocumentSheetV2 extends ApplicationV2 {
+                /** `document-sheet.mjs:105`: whether the user may edit the document here. */
+                get isEditable(): boolean;
+                /** `document-sheet.mjs:234` (and `application.mjs:1756`): throws to refuse to draw. */
+                _canRender(options: ApplicationRenderOptions): void;
+            }
 
             /** `client/applications/api/dialog.mjs`. */
             class DialogV2 {
@@ -372,6 +377,23 @@ declare namespace foundry {
                 readonly page: foundry.documents.JournalEntryPage;
                 /** `journal-entry-page-sheet.mjs:72`: shown inside its journal, not as its own edit window. */
                 readonly isView: boolean;
+                /**
+                 * `client/applications/api/handlebars-application.mjs:236`: reads a part's state before it is
+                 * replaced; `state` is handed on to `_syncPartState`.
+                 */
+                _preSyncPartState(
+                    partId: string,
+                    newElement: HTMLElement,
+                    priorElement: HTMLElement,
+                    state: Record<string, unknown>,
+                ): void;
+                /** `handlebars-application.mjs:280`: puts a part's state back once it is replaced. */
+                _syncPartState(
+                    partId: string,
+                    newElement: HTMLElement,
+                    priorElement: HTMLElement,
+                    state: Record<string, unknown>,
+                ): void;
                 _prepareContentContext(
                     context: ApplicationRenderContext,
                     options: ApplicationRenderOptions,

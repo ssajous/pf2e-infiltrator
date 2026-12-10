@@ -1,7 +1,7 @@
 <span class="editor-id">
     <code id="{{domId}}">{{value}}</code>
-    <button type="button" data-action="pf2eInfiltratorEditorRename" data-path="{{path}}" data-id="{{value}}"
-            {{#if token}}data-token="{{token}}"{{/if}}>
+    <button type="button" id="{{domId}}-rename" data-action="pf2eInfiltratorEditorRename" data-path="{{path}}" data-id="{{value}}"
+            data-seen="{{seen}}">
         <i class="fa-solid fa-i-cursor" inert></i> {{localize "PF2EInfiltrator.Editor.Ui.Rename"}}
     </button>
 </span>

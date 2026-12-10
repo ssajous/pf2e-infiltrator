@@ -6,8 +6,9 @@ import { checkDesign } from '../../rules/checker';
 import type { Design } from '../../rules/schema/design';
 import { warningMessage } from '../design-messages';
 import { EDITOR_ACTIONS } from '../editor/actions';
-import { listenToRichText, takeChange } from '../editor/changes';
+import { listenToRichText, markTyping, takeChange } from '../editor/changes';
 import { DesignEditor } from '../editor/design-editor';
+import { localize } from '../../foundry/i18n';
 import { EDITOR_PARTS, EDITOR_POSITION } from '../editor/parts';
 import { openGmView } from '../gm-view/gm-view';
 import { CANCELLED, chooseStartOption } from '../start-option-dialog';
@@ -47,6 +48,45 @@ export class DesignPageSheet extends JournalEntryPageHandlebarsSheet {
     static override EDIT_PARTS = { header: JournalEntryPageHandlebarsSheet.EDIT_PARTS.header, ...EDITOR_PARTS };
 
     readonly editor = new DesignEditor(this);
+
+    /**
+     * Only a GM edits a design. A player who owns the journal gets no edit button in it (the journal reads
+     * `isEditable`, `journal-entry-sheet.mjs:533`), and edit mode refuses to open for them.
+     */
+    override get isEditable(): boolean {
+        return super.isEditable && game.user.isGM;
+    }
+
+    override _canRender(options: ApplicationRenderOptions): void {
+        super._canRender(options);
+        // A thrown error is shown as a warning and the sheet is not drawn (`application.mjs:521-527`).
+        if (!this.isView && !game.user.isGM) throw new Error(localize('Errors.GmOnly'));
+    }
+
+    override async _onFirstRender(context: ApplicationRenderContext, options: ApplicationRenderOptions): Promise<void> {
+        await super._onFirstRender(context, options);
+        if (!this.isView) markTyping(this.element);
+    }
+
+    override _preSyncPartState(
+        partId: string,
+        newElement: HTMLElement,
+        priorElement: HTMLElement,
+        state: Record<string, unknown>,
+    ): void {
+        super._preSyncPartState(partId, newElement, priorElement, state);
+        if (!this.isView) this.editor.captureControls(partId, priorElement, state);
+    }
+
+    override _syncPartState(
+        partId: string,
+        newElement: HTMLElement,
+        priorElement: HTMLElement,
+        state: Record<string, unknown>,
+    ): void {
+        super._syncPartState(partId, newElement, priorElement, state);
+        if (!this.isView) this.editor.restoreControls(partId, newElement, state);
+    }
 
     override async _prepareContext(options: ApplicationRenderOptions): Promise<ApplicationRenderContext> {
         const context = await super._prepareContext(options);
