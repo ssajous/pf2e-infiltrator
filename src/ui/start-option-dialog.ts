@@ -5,9 +5,8 @@ import type { Design } from '../rules/schema/design';
 export const CANCELLED = Symbol('cancelled');
 
 /**
- * Asks the GM how the infiltration begins. A design without start options begins with none, without asking. The
- * preparation phase, which can change the choice, arrives in a later task; until then a design with preparation is
- * asked here too.
+ * Asks the GM how the infiltration begins: when a run starts, or when a design with preparation locks it. A design
+ * without start options begins with none, without asking.
  */
 export async function chooseStartOption(design: Design): Promise<string | undefined | typeof CANCELLED> {
     if (design.startOptions.length === 0) return undefined;

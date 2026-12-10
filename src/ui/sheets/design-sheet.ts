@@ -1,7 +1,7 @@
 import { MODULE_ID } from '../../constants';
 import { readDesignPage } from '../../foundry/design';
 import { schemaErrorMessage } from '../../foundry/schema-messages';
-import { startRun } from '../../foundry/start-run';
+import { openPreparation, startRun } from '../../foundry/start-run';
 import { checkDesign } from '../../rules/checker';
 import type { Design } from '../../rules/schema/design';
 import { warningMessage } from '../design-messages';
@@ -49,6 +49,11 @@ export class DesignPageSheet extends foundry.applications.sheets.journal.Journal
     static async #startRun(this: DesignPageSheet): Promise<void> {
         const reading = readDesignPage(this.page);
         if (!reading.ok) return;
+        if (reading.design.preparation.activities.length > 0) {
+            const run = await openPreparation(reading.entry);
+            if (run) openGmView(run);
+            return;
+        }
         const startOption = await chooseStartOption(reading.design);
         if (startOption === CANCELLED) return;
         const run = await startRun(reading.entry, startOption);
