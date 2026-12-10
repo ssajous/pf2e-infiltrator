@@ -180,6 +180,35 @@ describe('the example design played through every threshold', () => {
     });
 });
 
+describe('reduce as a pure function over every kind of state', () => {
+    // A held Edge Point, a complication waiting on a PC and a fired timer, all at once.
+    const steps = [
+        ...snapped,
+        edgePointGrant({ name: 'Pass', playerText: '', gmTruth: '', kind: 'good' }),
+        apReason('alarm-bell'),
+        endRound(),
+        endRound(),
+        endRound(),
+    ];
+
+    function deepFreeze<Value>(value: Value): Value {
+        if (typeof value === 'object' && value !== null) Object.values(value).forEach(deepFreeze);
+        return Object.freeze(value);
+    }
+
+    it('changes nothing it is given and returns plain data that survives JSON', () => {
+        const state = reduce(
+            deepFreeze(structuredClone(example)),
+            deepFreeze(partyOf(4, 5)),
+            deepFreeze(logOf(...steps)),
+        );
+        expect(state.edgePoints).toHaveLength(1);
+        expect(state.complications['snapped-pick']).toMatchObject({ active: true, pc: 'pc1' });
+        expect(state.attention).toContainEqual(expect.objectContaining({ kind: 'timer', timer: 'watch-sergeant' }));
+        expect(JSON.parse(JSON.stringify(state))).toStrictEqual(state);
+    });
+});
+
 describe('undoing the event that crossed a threshold', () => {
     const log = logOf(start('quiet-night'), adjustAp('visible', 10), endRound());
 

@@ -14,22 +14,29 @@ const ipNeeded = (replay: Replay, { ip }: Complication): number | undefined =>
     ip === undefined ? undefined : resolveScaled(ip, replay.party.members.length);
 
 /**
- * Puts a complication the design has before the GM. One that is already waiting is not triggered again; the only
- * news about it can be which PC it falls on.
+ * Puts a complication the design has before the GM. One that is already waiting is left as it is: a trigger or an
+ * effect never moves it to another PC.
  */
 export function triggerComplication(replay: Replay, id: string, pc?: string): void {
     const { ledger } = replay;
-    if (!complicationOf(replay, id)) return;
+    if (!complicationOf(replay, id) || ledger.complications.has(id)) return;
     const whose = pc === undefined ? {} : { pc };
-    const waiting = ledger.complications.get(id);
-    if (waiting && (pc === undefined || waiting.pc === pc)) return;
-    if (waiting) waiting.pc = pc;
-    else {
-        ledger.complications.set(id, { ...whose, ip: 0, resolvedPcs: [] });
-        ledger.attention.push({ kind: 'complication', id });
-        ledger.timesTriggered.set(id, (ledger.timesTriggered.get(id) ?? 0) + 1);
-    }
+    ledger.complications.set(id, { ...whose, ip: 0, resolvedPcs: [] });
+    ledger.attention.push({ kind: 'complication', id });
+    ledger.timesTriggered.set(id, (ledger.timesTriggered.get(id) ?? 0) + 1);
     replay.changes.push({ kind: 'complicationTriggered', complication: id, ...whose });
+}
+
+/**
+ * The GM triggers a complication by hand. On one that is already waiting, the only news can be which PC it falls
+ * on, and only the GM can say that: it is how a complication a threshold triggered gets its PC.
+ */
+export function triggerByHand(replay: Replay, id: string, pc?: string): void {
+    const waiting = replay.ledger.complications.get(id);
+    if (!waiting) return triggerComplication(replay, id, pc);
+    if (pc === undefined || waiting.pc === pc) return;
+    waiting.pc = pc;
+    replay.changes.push({ kind: 'complicationTriggered', complication: id, pc });
 }
 
 function standDown({ ledger }: Replay, id: string): boolean {

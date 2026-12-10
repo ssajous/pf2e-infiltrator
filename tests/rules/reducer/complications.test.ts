@@ -218,6 +218,13 @@ describe('triggers', () => {
         expect(state.log[1].changes).toEqual([{ kind: 'complicationTriggered', complication: 'porter', pc: 'pc1' }]);
     });
 
+    it('leaves a waiting complication with the PC it fell on when another PC sets off its trigger', () => {
+        const fail = (pc: string) => result('door', 'criticalFailure', { pc });
+        const state = play(design, [fail('pc2'), fail('pc3')]);
+        expect(state.complications.noise).toMatchObject({ timesTriggered: 1, pc: 'pc2', blocked: ['pc2'] });
+        expect(state.log[1].changes).not.toContainEqual(expect.objectContaining({ complication: 'noise' }));
+    });
+
     it('triggers by an effect', () => {
         expect(attention([apReason('spook')])).toEqual(['porter']);
     });
