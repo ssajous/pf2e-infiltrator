@@ -1,5 +1,5 @@
 import { nextSequence } from '../rules/events';
-import type { Party } from '../rules/party';
+import { NO_PARTY } from '../rules/party';
 import { reduce } from '../rules/reducer';
 import type { RunState } from '../rules/reducer/state';
 import type { Design } from '../rules/schema/design';
@@ -15,12 +15,6 @@ import { keyedQueue } from './write-queue';
 
 type JournalEntry = foundry.documents.JournalEntry;
 type JournalEntryPage = foundry.documents.JournalEntryPage;
-
-/**
- * Without a party there are no PCs to track, and level-based DCs are worked out for a level 1 party. The GM view
- * warns that there is no party.
- */
-const NO_PARTY: Party = { members: [], level: 1 };
 
 type RunProblem = 'runInvalid' | DesignProblem;
 
