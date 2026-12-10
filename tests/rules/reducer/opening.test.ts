@@ -63,7 +63,7 @@ describe('what holds when a run opens', () => {
             {
                 id: '-1',
                 edgePoint: { name: 'Rope', playerText: '', gmTruth: '', kind: 'good' },
-                source: { element: 'gate', list: 'autoComplete', grant: 0 },
+                origin: { element: 'gate', list: 'autoComplete', grant: 0 },
                 spent: false,
                 poisoned: false,
                 suggests: 'success',

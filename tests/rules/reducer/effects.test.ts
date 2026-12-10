@@ -45,7 +45,7 @@ describe('Edge Points granted', () => {
         const state = play(library, [apReason('favour')]);
         const byFavour = { element: 'favour', list: 'effects', grant: 0 };
         expect(state.edgePoints).toEqual([
-            { id: 'e1-1', edgePoint: pass, libraryId: 'pass', grantedBy: 'e1', source: byFavour, ...fresh },
+            { id: 'e1-1', edgePoint: pass, libraryId: 'pass', grantedBy: 'e1', origin: byFavour, ...fresh },
         ]);
         expect(state.log[0].changes).toEqual([{ kind: 'edgePointGranted', edgePoint: 'e1-1' }]);
     });

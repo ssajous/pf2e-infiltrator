@@ -2,7 +2,7 @@ import type { CheckOption, Result, Results } from './schema/checks';
 import type { Degree } from './schema/common';
 import type { Design } from './schema/design';
 import type { Effect } from './schema/effects';
-import type { GrantSource } from './schema/events';
+import type { GrantOrigin } from './schema/events';
 import type { Obstacle } from './schema/obstacles';
 
 /**
@@ -86,15 +86,15 @@ const isGrant = ({ kind }: Effect): boolean => kind === 'grantEdgePoint';
  * Where the grant effect at `index` of a list sits. It is counted among the grants of its list and not among all of
  * the effects, so that it stays the same grant when the design puts other effects in front of it.
  */
-export function grantSource({ element, list, effects }: EffectList, index: number): GrantSource {
+export function grantOrigin({ element, list, effects }: EffectList, index: number): GrantOrigin {
     return { element, list, grant: effects.slice(0, index).filter(isGrant).length };
 }
 
 /** An obstacle completes by itself once and stays complete, so its effects fire once in a run whatever its log. */
-export const firesOncePerRun = ({ list }: GrantSource): boolean => list === AUTO_COMPLETE;
+export const firesOncePerRun = ({ list }: GrantOrigin): boolean => list === AUTO_COMPLETE;
 
-/** Whether the design still has the grant effect a source names. */
-export function hasGrant(design: Design, { element, list, grant }: GrantSource): boolean {
+/** Whether the design still has the grant effect an origin names. */
+export function hasGrant(design: Design, { element, list, grant }: GrantOrigin): boolean {
     return effectLists(design).some(
         (candidate) =>
             candidate.element === element &&

@@ -1,4 +1,4 @@
-import { type EffectList, grantSource } from '../effect-lists';
+import { type EffectList, grantOrigin } from '../effect-lists';
 import { byKind } from '../kinds';
 import type { ApPool, Effect } from '../schema/effects';
 import { changeAp, jumpToBand, jumpToNextBand } from './awareness';
@@ -41,7 +41,7 @@ const applyEffect = byKind<Effect, [replay: Replay, context: EffectContext, plac
     },
     setFlag: ({ flag, value }, replay) => setFlag(replay, flag, value),
     grantEdgePoint: ({ edgePoint }, replay, { holder }, { list, index }) =>
-        grantByEffect(replay, edgePoint, grantSource(list, index), holder),
+        grantByEffect(replay, edgePoint, grantOrigin(list, index), holder),
     startTimer: ({ timer }, replay) => startTimer(replay, timer),
     // A complication a result sets off falls on the PC of that result.
     triggerComplication: ({ complication }, replay, { pc }) => triggerComplication(replay, complication, pc),

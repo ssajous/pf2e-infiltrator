@@ -56,11 +56,11 @@ describe('withGrantSnapshot', () => {
         expect(recorded).toEqual({
             ...windfall,
             granted: [
-                { id: 'e1-1', edgePoint: pass, libraryId: 'pass', source: from('windfall', 'effects', 0) },
+                { id: 'e1-1', edgePoint: pass, libraryId: 'pass', origin: from('windfall', 'effects', 0) },
                 {
                     id: 'e1-2',
                     edgePoint: { name: 'Rope', playerText: '', gmTruth: '', kind: 'good' },
-                    source: from('windfall', 'effects', 1),
+                    origin: from('windfall', 'effects', 1),
                 },
             ],
         });
@@ -78,8 +78,8 @@ describe('withGrantSnapshot', () => {
 
     it('records what the event brings about once it has settled, not only what its own effects grant', () => {
         const opened = withGrantSnapshot(design, party, {}, flagChangeEvent(stamp('e1', 1), 'open', true));
-        const source = from('gate', 'autoComplete', 0);
-        expect(opened.granted).toEqual([{ id: 'e1-1', edgePoint: watched, libraryId: 'friend', source }]);
+        const origin = from('gate', 'autoComplete', 0);
+        expect(opened.granted).toEqual([{ id: 'e1-1', edgePoint: watched, libraryId: 'friend', origin }]);
     });
 
     it('records against the log so far, so a grant that an earlier event already made is not recorded again', () => {
@@ -168,7 +168,7 @@ describe('replaying an event that recorded what it granted', () => {
             });
         const success = events.resultEvent(stamp('e1', 1), { target: 'door', degree: 'success', option: 'pick' });
         const picked = withGrantSnapshot(door([grant('pass')]), party, {}, success);
-        expect(picked.granted?.map(({ id, source }) => [id, source.list])).toEqual([
+        expect(picked.granted?.map(({ id, origin }) => [id, origin.list])).toEqual([
             ['e1-1', 'result:success'],
             ['e1-2', 'option:pick'],
         ]);

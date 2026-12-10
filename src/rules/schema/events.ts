@@ -30,8 +30,8 @@ const heldEdgePointSchema = z.string().min(1);
  * The grant effect that gave an Edge Point: the element whose effects they are, which of that element's effect
  * lists, and which of the grants in that list, counted from 0.
  */
-const grantSourceSchema = z.strictObject({ element: idSchema, list: z.string().min(1), grant: countSchema });
-export type GrantSource = z.infer<typeof grantSourceSchema>;
+const grantOriginSchema = z.strictObject({ element: idSchema, list: z.string().min(1), grant: countSchema });
+export type GrantOrigin = z.infer<typeof grantOriginSchema>;
 
 /**
  * An Edge Point as an event's effects granted it: the id it is held under, all of it, where it was copied from, and
@@ -41,7 +41,7 @@ const grantedEdgePointSchema = z.strictObject({
     id: heldEdgePointSchema,
     edgePoint: edgePointSchema,
     libraryId: idSchema.optional(),
-    source: grantSourceSchema,
+    origin: grantOriginSchema,
 });
 
 // The round an event happened in is not stored: the reducer derives it from the End round events before it.

@@ -91,8 +91,8 @@ describe('parseRun', () => {
                 activity: 'scout',
                 degree: 'failure',
                 granted: [
-                    { id: 'e1-1', edgePoint: { name: 'Plan', kind: 'cursed' }, libraryId: 'plan', source: byResult(0) },
-                    { id: 'e1-2', edgePoint: { name: 'Tip' }, source: byResult(1) },
+                    { id: 'e1-1', edgePoint: { name: 'Plan', kind: 'cursed' }, libraryId: 'plan', origin: byResult(0) },
+                    { id: 'e1-2', edgePoint: { name: 'Tip' }, origin: byResult(1) },
                 ],
             },
             {
@@ -101,12 +101,12 @@ describe('parseRun', () => {
                         id: 'e1-1',
                         edgePoint: { name: 'Plan', playerText: '', gmTruth: '', kind: 'cursed' },
                         libraryId: 'plan',
-                        source: byResult(0),
+                        origin: byResult(0),
                     },
                     {
                         id: 'e1-2',
                         edgePoint: { name: 'Tip', playerText: '', gmTruth: '', kind: 'good' },
-                        source: byResult(1),
+                        origin: byResult(1),
                     },
                 ],
             },

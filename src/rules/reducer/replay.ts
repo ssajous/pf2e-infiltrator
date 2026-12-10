@@ -5,7 +5,7 @@ import type { Party } from '../party';
 import type { Design } from '../schema/design';
 import type { EdgePoint } from '../schema/edge-points';
 import type { ApPool } from '../schema/effects';
-import type { EventOf, GrantSource, LogEvent, Phase } from '../schema/events';
+import type { EventOf, GrantOrigin, LogEvent, Phase } from '../schema/events';
 import type { Complication } from '../schema/complications';
 import type { Objective } from '../schema/objectives';
 import type { Obstacle } from '../schema/obstacles';
@@ -75,7 +75,7 @@ export interface Held {
     libraryId?: string;
     grantedBy?: string;
     /** The grant effect that gave it. None for an Edge Point the GM granted by hand. */
-    source?: GrantSource;
+    origin?: GrantOrigin;
     holder?: string;
     spent: boolean;
     /** Whom the GM has revealed its truth to: everyone, or the PCs who held it when it was revealed to its holder. */

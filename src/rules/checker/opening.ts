@@ -17,7 +17,7 @@ const partyOf = (size: number): Party => ({
  * Point should never do. The run is opened here to find them, so every way the design can bring one about counts.
  */
 export function openingGrantWarnings(design: Design, partySize: number): DesignWarning[] {
-    return reduce(design, partyOf(partySize), {}).edgePoints.flatMap(({ source, edgePoint }) =>
-        source ? [warning('grantAtOpening', source.element, { edgePoint: edgePoint.name })] : [],
+    return reduce(design, partyOf(partySize), {}).edgePoints.flatMap(({ origin, edgePoint }) =>
+        origin ? [warning('grantAtOpening', origin.element, { edgePoint: edgePoint.name })] : [],
     );
 }

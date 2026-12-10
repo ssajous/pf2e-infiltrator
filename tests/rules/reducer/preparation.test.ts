@@ -218,8 +218,8 @@ describe('a preparation result', () => {
             { activity: 'scout', degree: 'success', pc: 'pc3' },
         );
         const recorded = withGrantSnapshot(designOf(design), partyOf(), {}, event);
-        const source = { element: 'scout', list: 'result:success', grant: 0 };
-        expect(recorded.granted).toEqual([{ id: 'e1-1', edgePoint: plan, libraryId: 'plan', source }]);
+        const origin = { element: 'scout', list: 'result:success', grant: 0 };
+        expect(recorded.granted).toEqual([{ id: 'e1-1', edgePoint: plan, libraryId: 'plan', origin }]);
 
         const without = {
             ...design,

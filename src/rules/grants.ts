@@ -15,9 +15,9 @@ import type { Log } from './schema/run';
  */
 export function withGrantSnapshot<Event extends LogEvent>(design: Design, party: Party, log: Log, event: Event): Event {
     const { edgePoints } = reduce(design, party, { ...log, [event.id]: event });
-    const granted = edgePoints.flatMap(({ id, edgePoint, libraryId, grantedBy, source }) =>
-        grantedBy === event.id && source
-            ? [{ id, edgePoint, ...(libraryId !== undefined && { libraryId }), source }]
+    const granted = edgePoints.flatMap(({ id, edgePoint, libraryId, grantedBy, origin }) =>
+        grantedBy === event.id && origin
+            ? [{ id, edgePoint, ...(libraryId !== undefined && { libraryId }), origin }]
             : [],
     );
     return granted.length === 0 ? event : { ...event, granted };

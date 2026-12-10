@@ -1,7 +1,7 @@
 import { isPoisoned, isUsableOn, spendSuggests } from '../edge-points';
 import { firesOncePerRun, hasGrant } from '../effect-lists';
 import type { EdgePoint } from '../schema/edge-points';
-import type { EventOf, GrantSource, LogEvent } from '../schema/events';
+import type { EventOf, GrantOrigin, LogEvent } from '../schema/events';
 import { changeAp } from './awareness';
 import type { Held, RecordedGrant, Replay } from './replay';
 import type { HeldEdgePoint } from './state';
@@ -14,15 +14,15 @@ function leak(replay: Replay, edgePoint: EdgePoint, moment: Moment): void {
     changeAp(replay, 'hidden', edgePoint.hiddenAp.amount);
 }
 
-function hold(replay: Replay, held: Pick<Held, 'id' | 'edgePoint' | 'libraryId' | 'source' | 'holder'>): void {
-    const { id, edgePoint, libraryId, source, holder } = held;
+function hold(replay: Replay, held: Pick<Held, 'id' | 'edgePoint' | 'libraryId' | 'origin' | 'holder'>): void {
+    const { id, edgePoint, libraryId, origin, holder } = held;
     const grantedBy = replay.event?.id;
     replay.ledger.edgePoints.push({
         id,
         edgePoint,
         ...(libraryId !== undefined && { libraryId }),
         ...(grantedBy !== undefined && { grantedBy }),
-        ...(source !== undefined && { source }),
+        ...(origin !== undefined && { origin }),
         ...(holder !== undefined && { holder }),
         spent: false,
         revealedToEveryone: false,
@@ -50,12 +50,12 @@ const holderByEvent = ({ event }: Replay): string | undefined =>
  * recorded for it, at the moment it fires, and an effect the record does not know gives nothing. Without a record
  * the Edge Point is a copy of the library entry the design has now, or the one the effect writes out.
  */
-export function grantByEffect(replay: Replay, named: string | EdgePoint, source: GrantSource, holder?: string): void {
-    if (replay.event?.granted) return grantAsRecorded(replay, source, holder);
+export function grantByEffect(replay: Replay, named: string | EdgePoint, origin: GrantOrigin, holder?: string): void {
+    if (replay.event?.granted) return grantAsRecorded(replay, origin, holder);
     const edgePoint = namedInDesign(replay, named);
     if (!edgePoint) return;
     replay.grantsByEffect += 1;
-    hold(replay, { id: `${replay.event?.id ?? ''}-${replay.grantsByEffect}`, ...edgePoint, source, holder });
+    hold(replay, { id: `${replay.event?.id ?? ''}-${replay.grantsByEffect}`, ...edgePoint, origin, holder });
 }
 
 /** The Edge Point a grant effect names: the one it writes out, or a copy of the library entry, if the design has it. */
@@ -70,8 +70,8 @@ function namedInDesign(
     return { edgePoint, libraryId };
 }
 
-const isFrom = (source: GrantSource, other: GrantSource): boolean =>
-    source.element === other.element && source.list === other.list && source.grant === other.grant;
+const isFrom = (origin: GrantOrigin, other: GrantOrigin): boolean =>
+    origin.element === other.element && origin.list === other.list && origin.grant === other.grant;
 
 /**
  * For every grant effect that fires once in a run, the record of it that counts when the design has dropped the
@@ -85,17 +85,17 @@ const isFrom = (source: GrantSource, other: GrantSource): boolean =>
  */
 export function lastRecordsOfOnce(events: LogEvent[]): RecordedGrant[] {
     const records = events.filter(({ undone }) => !undone).flatMap(({ granted = [] }) => granted);
-    const once = records.filter(({ source }) => firesOncePerRun(source));
+    const once = records.filter(({ origin }) => firesOncePerRun(origin));
     return once.filter(
-        (recorded, index) => !once.slice(index + 1).some(({ source }) => isFrom(source, recorded.source)),
+        (recorded, index) => !once.slice(index + 1).some(({ origin }) => isFrom(origin, recorded.origin)),
     );
 }
 
 const countsWhenLost = (replay: Replay, recorded: RecordedGrant): boolean =>
-    !firesOncePerRun(recorded.source) || replay.lastRecordsOfOnce.includes(recorded);
+    !firesOncePerRun(recorded.origin) || replay.lastRecordsOfOnce.includes(recorded);
 
-function grantAsRecorded(replay: Replay, source: GrantSource, holder: string | undefined): void {
-    const index = replay.unclaimed.findIndex((recorded) => isFrom(recorded.source, source));
+function grantAsRecorded(replay: Replay, origin: GrantOrigin, holder: string | undefined): void {
+    const index = replay.unclaimed.findIndex((recorded) => isFrom(recorded.origin, origin));
     if (index < 0) return;
     const [recorded] = replay.unclaimed.splice(index, 1);
     hold(replay, { ...recorded, holder });
@@ -112,7 +112,7 @@ function grantAsRecorded(replay: Replay, source: GrantSource, holder: string | u
  */
 export function grantWhatTheDesignLost(replay: Replay): boolean {
     const lost = replay.unclaimed.filter(
-        (recorded) => !hasGrant(replay.design, recorded.source) && countsWhenLost(replay, recorded),
+        (recorded) => !hasGrant(replay.design, recorded.origin) && countsWhenLost(replay, recorded),
     );
     // The rest stays to be claimed: holding these can set off a grant effect the design still has.
     replay.unclaimed = replay.unclaimed.filter((recorded) => !lost.includes(recorded));
@@ -173,7 +173,7 @@ function revealedTo({ revealedToEveryone, revealedToPcs }: Held): HeldEdgePoint[
 }
 
 export function heldEdgePointState(held: Held): HeldEdgePoint {
-    const { id, edgePoint, libraryId, grantedBy, source, holder, spent } = held;
+    const { id, edgePoint, libraryId, grantedBy, origin, holder, spent } = held;
     const shown = revealedTo(held);
     const suggests = spendSuggests(edgePoint);
     return {
@@ -181,7 +181,7 @@ export function heldEdgePointState(held: Held): HeldEdgePoint {
         edgePoint,
         ...(libraryId !== undefined && { libraryId }),
         ...(grantedBy !== undefined && { grantedBy }),
-        ...(source !== undefined && { source }),
+        ...(origin !== undefined && { origin }),
         ...(holder !== undefined && { holder }),
         spent,
         ...(shown !== undefined && { revealedTo: shown }),
