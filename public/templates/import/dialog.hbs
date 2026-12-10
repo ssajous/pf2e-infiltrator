@@ -19,7 +19,8 @@
         {{#each events}}
             <section class="import-event">
                 <label class="import-event-name">
-                    <input type="checkbox" data-source-id="{{sourceId}}" {{checked chosen}}> <strong>{{name}}</strong>
+                    <input type="checkbox" data-source-id="{{sourceId}}" {{checked chosen}} {{#if importedAs}}disabled{{/if}}> <strong>{{name}}</strong>
+                    {{#if importedAs}}<span class="import-done">{{localize "PF2EInfiltrator.Import.AlreadyImported" journal=importedAs}}</span>{{/if}}
                 </label>
                 {{#each groups}}
                     <div class="import-notes {{ifThen changesPlay "changes-play" ""}}">
@@ -31,6 +32,6 @@
                 {{/each}}
             </section>
         {{/each}}
-        <button type="button" data-action="import"><i class="fa-solid fa-file-import"></i> {{localize "PF2EInfiltrator.Import.Import"}}</button>
+        <button type="button" data-action="import" {{#if importing}}disabled{{/if}}><i class="fa-solid fa-file-import"></i> {{localize "PF2EInfiltrator.Import.Import"}}</button>
     {{/if}}
 </div>

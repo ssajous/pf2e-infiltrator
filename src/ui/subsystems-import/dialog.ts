@@ -4,6 +4,7 @@ import { conversionErrorMessages, importInfiltrations, noteText } from '../../fo
 import { type ConvertedInfiltration, convertSubsystemsExport } from '../../rules/subsystems-import';
 import { templatePath } from '../templates';
 import { noteGroups, parsedExport } from '../../foundry/subsystems-notes';
+import { type ImportChoice, afterImport, freshChoice, toImport, toggled } from './choice';
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -27,17 +28,21 @@ export class SubsystemsImportDialog extends HandlebarsApplicationMixin(Applicati
     #text = '';
     #errors: string[] = [];
     #found: ConvertedInfiltration[] = [];
-    /** The events the GM picked, by source id. All are picked when read. */
-    readonly #chosen = new Set<string>();
+    /** The events the GM picked, and those already imported. */
+    #choice: ImportChoice = freshChoice([]);
+    /** An import is under way: Import is disabled until it ends, so a double click imports nothing twice. */
+    #importing = false;
 
     override async _prepareContext(): Promise<ApplicationRenderContext> {
         return {
             text: this.#text,
             errors: this.#errors,
+            importing: this.#importing,
             events: this.#found.map(({ sourceId, name, design, notes }) => ({
                 sourceId,
                 name,
-                chosen: this.#chosen.has(sourceId),
+                chosen: this.#choice.chosen.has(sourceId),
+                importedAs: this.#choice.imported.get(sourceId),
                 groups: noteGroups(design, notes).map(({ code, changesPlay, lines }) => ({
                     title: localize(`Import.NoteTitle.${code}`),
                     changesPlay,
@@ -55,9 +60,7 @@ export class SubsystemsImportDialog extends HandlebarsApplicationMixin(Applicati
         });
         for (const box of this.element.querySelectorAll<HTMLInputElement>('input[data-source-id]')) {
             box.addEventListener('change', () => {
-                const id = box.dataset.sourceId ?? '';
-                if (box.checked) this.#chosen.add(id);
-                else this.#chosen.delete(id);
+                this.#choice = toggled(this.#choice, box.dataset.sourceId ?? '', box.checked);
             });
         }
     }
@@ -84,8 +87,7 @@ export class SubsystemsImportDialog extends HandlebarsApplicationMixin(Applicati
     #show({ errors = [], found = [] }: { errors?: string[]; found?: ConvertedInfiltration[] }): void {
         this.#errors = errors;
         this.#found = found;
-        this.#chosen.clear();
-        for (const { sourceId } of found) this.#chosen.add(sourceId);
+        this.#choice = freshChoice(found.map(({ sourceId }) => sourceId));
         void this.render();
     }
 
@@ -95,21 +97,37 @@ export class SubsystemsImportDialog extends HandlebarsApplicationMixin(Applicati
     }
 
     static async #import(this: SubsystemsImportDialog): Promise<void> {
-        const chosen = this.#found.filter(({ sourceId }) => this.#chosen.has(sourceId));
+        if (this.#importing) return;
+        const chosen = toImport(this.#found, this.#choice);
         if (chosen.length === 0) {
             ui.notifications.warn(localize('Import.NothingChosen'));
             return;
         }
+        this.#importing = true;
+        await this.render();
+        try {
+            await this.#importChosen(chosen);
+        } finally {
+            this.#importing = false;
+            if (this.rendered) await this.render();
+        }
+    }
+
+    async #importChosen(chosen: ConvertedInfiltration[]): Promise<void> {
         const imported = await importInfiltrations(chosen);
-        const failed = imported.flatMap((event) =>
+        this.#choice = afterImport(this.#choice, imported);
+        const made = imported.flatMap((event) => (event.ok ? [event] : []));
+        if (made.length > 0) {
+            const names = made.map(({ name }) => name).join(', ');
+            ui.notifications.info(format('Import.Imported', { names }));
+        }
+        this.#errors = imported.flatMap((event) =>
             event.ok ? [] : [format('Import.CreateFailed', { name: event.name, errors: event.errors.join('; ') })],
         );
-        const made = imported.flatMap((event) => (event.ok ? [event.journalId] : []));
-        if (made.length > 0) ui.notifications.info(format('Import.Imported', { count: made.length }));
-        if (failed.length > 0) return this.#show({ errors: failed, found: this.#found });
+        if (this.#errors.length > 0) return;
         await this.close();
         // The first design opens, as Starter Design opens its own.
-        void game.journal.get(made[0])?.sheet.render({ force: true });
+        void game.journal.get(made[0]?.journalId ?? '')?.sheet.render({ force: true });
     }
 }
 
