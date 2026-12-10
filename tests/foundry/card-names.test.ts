@@ -76,10 +76,27 @@ describe('the names of card pages', () => {
         expect(updates).toEqual([{ _id: 'p1', name: 'Objective' }]);
     });
 
-    it('replays nothing for a run with no card pages, and renames only on the active GM', async () => {
+    it('replays nothing for a run with no card pages', async () => {
         const { entry, updates } = runEntryWith([]);
         await names.renameCardsOf(entry);
         expect(updates).toEqual([]);
+    });
+
+    it('leaves the renaming to the active GM: another client does not even read the pages', async () => {
+        let read = 0;
+        const entry = {
+            get pages() {
+                read += 1;
+                return new Map();
+            },
+        };
+        const game = (globalThis as unknown as { game: object }).game;
+        vi.stubGlobal('game', { ...game, users: { activeGM: { isSelf: false } } });
+        await names.renameCardsOf(entry as never);
+        expect(read).toBe(0);
+        vi.stubGlobal('game', { ...game, users: { activeGM: { isSelf: true } } });
+        await names.renameCardsOf(entry as never);
+        expect(read).toBe(1);
     });
 
     it('writes nothing when every name fits, and names nothing the design lacks', async () => {

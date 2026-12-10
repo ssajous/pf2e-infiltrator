@@ -1,4 +1,5 @@
 import { isDesignJournal } from '../foundry/design';
+import { PAGE_TYPES } from '../foundry/page-types';
 import { designIdOfRun, isRunJournal } from '../foundry/run-store';
 import { renameCardsOf } from '../foundry/card-names';
 import { changesParty } from '../foundry/party-changes';
@@ -7,6 +8,7 @@ import { refreshChecksOf } from './chat/apply-button';
 import { openGmViews } from './gm-view/gm-view';
 
 type JournalEntry = foundry.documents.JournalEntry;
+type JournalEntryPage = foundry.documents.JournalEntryPage;
 
 /** Run journals whose players' cards and GM views draw on this design. */
 const runsOf = (designEntry: JournalEntry): JournalEntry[] =>
@@ -17,11 +19,22 @@ function rerender(app: foundry.applications.api.ApplicationV2): void {
 }
 
 /**
+ * Whether a page update can change what a card page is named: a change to a design, or to a run page's log (an
+ * append or an undo). Not a card page's own rename, a has-acted toggle or a show's ownership write.
+ */
+export function namesMayChange(page: JournalEntryPage, changed: object): boolean {
+    if (page.parent && isDesignJournal(page.parent)) return true;
+    if (page.type !== PAGE_TYPES.run || !('system' in changed)) return false;
+    const { system } = changed;
+    return typeof system === 'object' && system !== null && 'log' in system;
+}
+
+/**
  * Re-renders what draws on a changed journal. A run journal's own sheet already re-renders when one of its pages
  * changes (`client/documents/abstract/client-document.mjs:669`), so only GM views need telling about a run. A design
  * change, a re-import included, reaches the sheets of the runs that play it, where players see its cards.
  */
-function journalChanged(entry: JournalEntry | null): void {
+function journalChanged(entry: JournalEntry | null, cardNamesMayChange = false): void {
     if (!entry) return;
     const runs = isDesignJournal(entry) ? runsOf(entry) : [];
     runs.forEach((run) => rerender(run.sheet));
@@ -29,9 +42,9 @@ function journalChanged(entry: JournalEntry | null): void {
     // A check message's Apply button reads the run's log and design, so it follows them too.
     if (isRunJournal(entry)) refreshChecksOf(entry.id);
     runs.forEach((run) => refreshChecksOf(run.id));
-    // Card pages follow the run and its design: an append, an undo, a re-import. One GM renames them for everyone.
-    const renamed = isRunJournal(entry) ? [entry] : runs;
-    renamed.forEach((run) => void renameCardsOf(run));
+    // Card pages follow the run's log and its design: an append, an undo, a re-import. One GM renames them for
+    // everyone, and only after a change that can alter a name.
+    if (cardNamesMayChange) (isRunJournal(entry) ? [entry] : runs).forEach((run) => void renameCardsOf(run));
     openGmViews()
         .filter(({ runId }) => affected.has(runId))
         .forEach(rerender);
@@ -62,12 +75,14 @@ const PARTY_ACTOR_TYPES = new Set(['party', 'character']);
 
 /** Keeps every client's GM views and cards in step with the documents they are drawn from. */
 export function registerRefresh(): void {
-    Hooks.on('updateJournalEntryPage', (page) => journalChanged(page.parent));
-    Hooks.on('createJournalEntryPage', (page) => journalChanged(page.parent));
-    Hooks.on('deleteJournalEntryPage', (page) => journalChanged(page.parent));
+    Hooks.on('updateJournalEntryPage', (page, changed) => journalChanged(page.parent, namesMayChange(page, changed)));
+    const pageAddedOrRemoved = (page: JournalEntryPage) =>
+        journalChanged(page.parent, page.parent !== null && isDesignJournal(page.parent));
+    Hooks.on('createJournalEntryPage', pageAddedOrRemoved);
+    Hooks.on('deleteJournalEntryPage', pageAddedOrRemoved);
     // An import replaces every page and fires only this hook (`client/data/client-backend.mjs:337`).
     Hooks.on('updateJournalEntry', (entry, changed) => {
-        if ('pages' in changed) journalChanged(entry);
+        if ('pages' in changed) journalChanged(entry, true);
     });
     Hooks.on('deleteJournalEntry', journalDeleted);
     Hooks.on('updateActor', (actor, changed) => {
