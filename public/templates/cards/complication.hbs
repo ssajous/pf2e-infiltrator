@@ -1,0 +1,11 @@
+{{#with card}}
+    <h2 class="card-name">{{name}}</h2>
+    {{#if playerText}}<p>{{playerText}}</p>{{/if}}
+    {{#if resolved}}
+        <p class="card-status">{{localize "PF2EInfiltrator.Card.Resolved"}}</p>
+    {{else}}
+        <p class="card-size">{{localize (concat "PF2EInfiltrator.Card.Rollers." rollers)}}</p>
+        {{> "modules/pf2e-infiltrator/templates/cards/ways.hbs"}}
+        <p class="card-closing">{{localize "PF2EInfiltrator.Card.OtherIdeas"}}</p>
+    {{/if}}
+{{/with}}

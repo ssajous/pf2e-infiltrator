@@ -1,10 +1,15 @@
 import { cardOf } from '../../foundry/cards';
 import { localize } from '../../foundry/i18n';
-import { currentState, runPageOf } from '../../foundry/run-store';
-import type { RunView } from '../../foundry/run-store';
+import { type RunView, currentState, runPageOf } from '../../foundry/run-store';
+import { stripSettings } from '../../foundry/settings';
+import { NO_PARTY } from '../../rules/party';
+import { type PlayerCard, type WayThrough, cardDcs, playerCard, wayLink } from '../../rules/player-cards';
+import { statusStrip } from '../../rules/player-view';
+import type { RollLink } from '../../rules/roll-links';
 import type { CardSubject } from '../../rules/schema/card';
 import { rollLabel } from '../roll-labels';
-import { type CardViewer, type ObstacleCard, obstacleCard } from './obstacle-card-model';
+import { CARD_KIND_VIEWS } from './card-kinds';
+import { type CardViewer, type WayRow, stripView, wayRows } from './card-model';
 
 type JournalEntryPage = foundry.documents.JournalEntryPage;
 
@@ -12,52 +17,116 @@ function viewer(): CardViewer {
     const character = game.user.character;
     return {
         isGm: game.user.isGM,
-        ...(character && { pc: character.id }),
+        pcs: character ? [character.id] : [],
         hasStatistic: (statistic) => character?.skills?.[statistic] !== undefined,
     };
 }
+
+const sluggify = (text: string): string => game.pf2e.system.sluggify(text);
 
 /** pf2e's enricher turns inline-check text into a working roll link (`src/module/system/text-editor.ts`). */
 const enrich = (text: string, page: JournalEntryPage): Promise<string> =>
     foundry.applications.ux.TextEditor.implementation.enrichHTML(text, { relativeTo: page });
 
-async function displayed(card: ObstacleCard, page: JournalEntryPage) {
+/** The module's own How Infiltration Works text, for a design that gives none. */
+const BUILT_IN_HOW_IT_WORKS = 'Card.HowItWorksText';
+
+interface Drawing {
+    page: JournalEntryPage;
+    view: RunView;
+    runId: string;
+    viewer: CardViewer;
+}
+
+async function drawnRow(row: WayRow, page: JournalEntryPage) {
     return {
-        ...card,
-        rows: await Promise.all(
-            card.rows.map(async (row) => ({
-                approach: row.approach,
-                rolled: rollLabel(row.roll),
-                difficulty: row.difficulty === 'none' ? '' : localize(`Card.Difficulty.${row.difficulty}`),
-                link: row.link.kind === 'check' ? await enrich(row.link.text, page) : '',
-            })),
-        ),
-        dcs: card.dcs?.map(({ roll, approach, dc }) => ({ rolled: rollLabel(roll), approach, dc })),
+        approach: row.approach,
+        rolled: rollLabel(row.roll),
+        difficulty: row.difficulty === 'none' ? '' : localize(`Card.Difficulty.${row.difficulty}`),
+        link: row.link.kind === 'check' ? await enrich(row.link.text, page) : '',
     };
 }
 
-function obstacleCardOf(card: CardSubject, view: RunView, runId: string) {
-    const obstacle = view.design.obstacles.find(({ id }) => id === card.id);
-    if (!obstacle) return undefined;
-    return obstacleCard({
-        runId,
-        obstacle,
-        state: view.state.obstacles[obstacle.id],
-        viewer: viewer(),
-        sluggify: (text) => game.pf2e.system.sluggify(text),
-        label: localize('Card.Roll'),
-    });
+/** A Ways Through table as the template draws it. */
+function drawnWays(ways: WayThrough[], { page, view, runId, viewer: who }: Drawing) {
+    const context = { runId, label: localize('Card.Roll'), sluggify };
+    const linkOf = (way: WayThrough): RollLink | undefined => wayLink(view.design, view.state, way, context);
+    return Promise.all(wayRows(ways, linkOf, who, sluggify).map((row) => drawnRow(row, page)));
+}
+
+/** Each kind of card's body, with its tables drawn. */
+async function drawnBody(card: PlayerCard, drawing: Drawing): Promise<Record<string, unknown>> {
+    switch (card.kind) {
+        case 'obstacle':
+        case 'complication':
+        case 'opportunity':
+            return { ...card, rows: await drawnWays(card.ways, drawing) };
+        case 'objective':
+            return {
+                ...card,
+                routes: await Promise.all(
+                    card.routes.map(async (route) => ({ ...route, rows: await drawnWays(route.ways, drawing) })),
+                ),
+            };
+        case 'preparation':
+            return {
+                ...card,
+                activities: await Promise.all(
+                    card.activities.map(async (activity) => ({
+                        ...activity,
+                        link: activity.uuid
+                            ? await enrich(`@UUID[${activity.uuid}]{${activity.name}}`, drawing.page)
+                            : '',
+                        rows: await drawnWays(
+                            activity.options.map(({ id, ...option }) => ({
+                                element: activity.id,
+                                option: id,
+                                ...option,
+                            })),
+                            drawing,
+                        ),
+                    })),
+                ),
+            };
+        case 'howItWorks':
+            return { ...card, html: await enrich(card.text || localize(BUILT_IN_HOW_IT_WORKS), drawing.page) };
+    }
+}
+
+/** The strip at the top of every card, as the world settings allow. */
+function drawnStrip({ view, viewer: who }: Drawing) {
+    const settings = stripSettings();
+    const strip = statusStrip(view.design, view.state, { pcs: who.pcs }, { showVisibleAp: settings.visibleAp });
+    return stripView(strip, settings, (pc) => game.actors.get(pc)?.name);
+}
+
+/** Every DC of the card, for the GM's footer only. */
+function gmFooter({ view, viewer: who }: Drawing, subject: CardSubject) {
+    if (!who.isGm) return undefined;
+    return cardDcs(view.design, view.state, subject).map(({ roll, approach, dc }) => ({
+        rolled: rollLabel(roll),
+        approach,
+        dc,
+    }));
 }
 
 /** The render context of a card page: the card, or why it cannot be drawn. */
 export async function cardContext(page: JournalEntryPage): Promise<ApplicationRenderContext> {
-    const card = cardOf(page);
+    const subject = cardOf(page);
     const runEntry = page.parent;
     const runPage = runEntry ? runPageOf(runEntry) : undefined;
-    if (!card || !runEntry || !runPage) return { problem: localize('Card.Unavailable') };
+    if (!subject || !runEntry || !runPage) return { problem: localize('Card.Unavailable') };
     const reading = currentState(runPage);
     if (!reading.ok) return { problem: localize('Card.Unavailable') };
-    const model = obstacleCardOf(card, reading.view, runEntry.id);
-    if (!model) return { problem: localize('Card.ElementMissing') };
-    return { card: await displayed(model, page) };
+    const { view } = reading;
+    const drawing: Drawing = { page, view, runId: runEntry.id, viewer: viewer() };
+    const party = view.party.found ? view.party.party : NO_PARTY;
+    const card = playerCard(view.design, view.state, party, subject, { pcs: drawing.viewer.pcs });
+    if (!card) return { problem: localize('Card.ElementMissing') };
+    return {
+        partial: CARD_KIND_VIEWS[card.kind].template,
+        strip: drawnStrip(drawing),
+        card: await drawnBody(card, drawing),
+        dcs: gmFooter(drawing, subject),
+    };
 }

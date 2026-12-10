@@ -464,3 +464,34 @@
     margin: 0;
     font-weight: bold;
 }
+
+/* The status strip at the top of a player card: the band in words, timers and the party's Edge Points. */
+.pf2e-infiltrator-card .card-strip {
+    margin: 0.5rem 0;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+}
+
+.pf2e-infiltrator-card .card-strip p,
+.pf2e-infiltrator-card .card-edge-points {
+    margin: 0.15rem 0;
+}
+
+.pf2e-infiltrator-card .card-edge-points {
+    padding-left: 0;
+    list-style: none;
+}
+
+.pf2e-infiltrator-card .card-truth {
+    display: block;
+    font-style: italic;
+}
+
+.pf2e-infiltrator-card .card-heading h2 {
+    margin-bottom: 0.2rem;
+}
+
+.pf2e-infiltrator-card .card-route {
+    margin-top: 0.6rem;
+}

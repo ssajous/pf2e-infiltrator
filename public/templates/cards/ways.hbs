@@ -1,0 +1,13 @@
+<h3>{{localize "PF2EInfiltrator.Card.WaysThrough"}}</h3>
+<table class="card-ways">
+    <tbody>
+        {{#each rows}}
+            <tr>
+                <td class="card-difficulty">{{difficulty}}</td>
+                <td class="card-rolled">{{rolled}}</td>
+                <td class="card-approach">{{approach}}</td>
+                <td class="card-link">{{#if link}}{{{link}}}{{else}}{{localize "PF2EInfiltrator.Card.GmResolves"}}{{/if}}</td>
+            </tr>
+        {{/each}}
+    </tbody>
+</table>

@@ -1,0 +1,16 @@
+{{#with card}}
+    {{> "modules/pf2e-infiltrator/templates/cards/heading.hbs"}}
+    {{#if complete}}
+        <p class="card-status">{{localize "PF2EInfiltrator.Card.ObjectiveComplete"}}</p>
+    {{else}}
+        {{#if (eq viewerDone true)}}<p class="card-status">{{localize "PF2EInfiltrator.Card.YouAreDone"}}</p>{{/if}}
+        {{#if (eq viewerDone false)}}<p class="card-size">{{localize "PF2EInfiltrator.Card.PickARoute"}}</p>{{/if}}
+    {{/if}}
+    {{#each routes}}
+        <section class="card-route">
+            <h3 class="card-name">{{name}}</h3>
+            {{> "modules/pf2e-infiltrator/templates/cards/route.hbs"}}
+        </section>
+    {{/each}}
+    {{#unless complete}}<p class="card-closing">{{localize "PF2EInfiltrator.Card.OtherIdeas"}}</p>{{/unless}}
+{{/with}}

@@ -1,0 +1,18 @@
+<aside class="card-strip">
+    {{#if strip.band}}
+        <p class="card-band"><strong>{{strip.band.name}}</strong>{{#if strip.band.playerText}} {{strip.band.playerText}}{{/if}}{{#if (ne strip.visibleAp undefined)}} <span class="card-ap">({{localize "PF2EInfiltrator.Card.VisibleAp" ap=strip.visibleAp}})</span>{{/if}}</p>
+    {{else if (ne strip.visibleAp undefined)}}
+        <p class="card-band">{{localize "PF2EInfiltrator.Card.VisibleAp" ap=strip.visibleAp}}</p>
+    {{/if}}
+    {{#each strip.timers}}<p class="card-timer"><i class="fa-solid fa-hourglass-half"></i> {{playerText}} {{localize "PF2EInfiltrator.Card.RoundsLeft" count=roundsLeft}}</p>{{/each}}
+    {{#if strip.edgePoints.length}}
+        <ul class="card-edge-points">
+            {{#each strip.edgePoints}}
+                <li>
+                    <i class="fa-solid fa-ticket"></i> <strong>{{name}}</strong>{{#if holderName}} ({{holderName}}){{/if}}{{#if restriction}}: {{restriction}}{{/if}}
+                    {{#if truth}}<span class="card-truth">{{localize (concat "PF2EInfiltrator.GmView.EdgePoints.Kind." truth.kind)}}: {{truth.gmTruth}}</span>{{/if}}
+                </li>
+            {{/each}}
+        </ul>
+    {{/if}}
+</aside>
