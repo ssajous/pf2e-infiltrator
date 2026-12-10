@@ -113,6 +113,29 @@ describe('a preparation result', () => {
         expect(state.ap).toMatchObject({ visible: 0, hidden: 1 });
     });
 
+    it('sends a jump to the hidden pool too, so that no Awareness Point of a preparation result is visible', () => {
+        const bands = [
+            { id: 'calm', name: 'Calm', thresholds: [{ id: 'calm-0', from: 0 }] },
+            { id: 'uneasy', name: 'Uneasy', thresholds: [{ id: 'uneasy-1', from: 4 }] },
+            { id: 'roused', name: 'Roused', thresholds: [{ id: 'roused-1', from: 9 }] },
+        ];
+        const jumps = {
+            failure: { effects: [{ kind: 'jumpToNextBand' as const }] },
+            criticalFailure: { effects: [{ kind: 'jumpToBand' as const, band: 'roused' }] },
+        };
+        const noisy = {
+            awareness: { failAt: 20, bands },
+            preparation: {
+                activities: [{ id: 'scout', name: 'Scout', options: [optionInput('watch')], results: jumps }],
+            },
+        };
+        const next = play(noisy, [by('scout', 'pc1', 'failure')]);
+        expect(next.ap).toMatchObject({ visible: 0, hidden: 4, total: 4 });
+        expect(next.log[0].changes[0]).toEqual({ kind: 'ap', pool: 'hidden', amount: 4 });
+        const named = play(noisy, [by('scout', 'pc1', 'criticalFailure')]);
+        expect(named.ap).toMatchObject({ visible: 0, hidden: 9, total: 9 });
+    });
+
     it('keeps the true degree and the degree the players are shown', () => {
         const { results } = prep([by('scout', 'pc1', 'criticalFailure', 'watch'), by('scout', 'pc2', 'failure')])
             .activities.scout;

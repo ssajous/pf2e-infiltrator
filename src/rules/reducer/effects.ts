@@ -15,7 +15,7 @@ export interface EffectContext {
     pc?: string;
     /** The PC who holds an Edge Point the effects grant. */
     holder?: string;
-    /** The pool every Awareness Point change goes to, whatever pool the effect names. */
+    /** The pool every Awareness Point change goes to, a jump's included, whatever pool the effect names. */
     apPool?: ApPool;
 }
 
@@ -26,8 +26,8 @@ const remind = (reminder: Reminder, replay: Replay): void => {
 
 const applyEffect = byKind<Effect, [replay: Replay, context: EffectContext], void>({
     ap: ({ pool, amount }, replay, { apPool }) => changeAp(replay, apPool ?? pool, amount),
-    jumpToNextBand: (_effect, replay) => jumpToNextBand(replay),
-    jumpToBand: ({ band }, replay) => jumpToBand(replay, band),
+    jumpToNextBand: (_effect, replay, { apPool }) => jumpToNextBand(replay, apPool),
+    jumpToBand: ({ band }, replay, { apPool }) => jumpToBand(replay, band, apPool),
     ip: ({ obstacle: id, amount }, replay, { pc }) => {
         const obstacle = replay.obstacles.get(id);
         if (obstacle) earnIp(replay, obstacle, amount, pc);
