@@ -12,7 +12,14 @@ function offerIpOnlyWithObjective(element: HTMLElement): void {
     const objective = element.querySelector<HTMLSelectElement>('select[name=objective]');
     const ipParts = element.querySelectorAll<HTMLElement>('.improvised-ip');
     if (!objective) return;
-    const follow = () => ipParts.forEach((part) => (part.hidden = objective.value === ''));
+    const follow = () => {
+        const tallyOnly = objective.value === '';
+        for (const part of ipParts) {
+            part.hidden = tallyOnly;
+            // A hidden field still blocks the submit when its value is out of range; a disabled one is not checked.
+            if (part instanceof HTMLInputElement) part.disabled = tallyOnly;
+        }
+    };
     follow();
     objective.addEventListener('change', follow);
 }
