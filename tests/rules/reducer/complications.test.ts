@@ -437,7 +437,8 @@ describe('a complication with IP', () => {
 
     it('earns no IP while it is not triggered, though a failure still alerts the house', () => {
         const state = play(quiet, [result('snapped', 'success'), result('snapped', 'failure')]);
-        expect(state.complications.snapped.ip).toBe(0);
+        expect(state.complications.snapped).toMatchObject({ ip: 0, timesResolved: 0 });
+        expect(state.log[0].changes).toEqual([]);
         expect(state.ap.total).toBe(2);
     });
 

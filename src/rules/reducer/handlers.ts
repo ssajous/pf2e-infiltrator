@@ -85,8 +85,8 @@ function adjustProgress({ objective, amount }: EventOf<'adjustProgress'>, replay
     replay.changes.push({ kind: 'offCard', objective, amount: after - before });
 }
 
-// Timers count the round that ends before the clock adds its points for it, so a timer that those points start
-// keeps its full length. The points are added before the round advances.
+// The clock's points are for the round that ends, so they are added before the round advances. A timer that those
+// points start by reaching its threshold starts once the event has settled, and so keeps its full length.
 function endRound(_event: EventOf<'endRound'>, replay: Replay): void {
     const { ledger } = replay;
     tickTimers(replay);
