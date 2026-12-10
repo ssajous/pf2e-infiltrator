@@ -1,4 +1,4 @@
-import { takenIds } from '../elements';
+import { definedIn, takenIds } from '../elements';
 import { describeDesignFields } from '../fields';
 import type { Field, FieldDescription, FieldOf } from '../fields/description';
 import { ownedIn } from '../fields/own-ids';
@@ -116,28 +116,24 @@ function rename(draft: Draft, place: Place, id: string): PropertyKey[] {
     const steps = place.shape?.control === 'id' ? place.steps.slice(0, -1) : place.steps;
     if (before === id) return steps;
     const isOption = field.owner === 'option';
-    const beside = isOption ? siblingsOf(draft, steps) : elementIdsOf(draft);
-    if (beside.includes(id)) throw new Refused('idTaken', { id });
+    const siblings = isOption ? siblingsOf(draft, steps) : [];
+    if ((isOption ? siblings : [...takenIds(draft.design)]).includes(id)) throw new Refused('idTaken', { id });
     holder[name] = id;
-    // When another one still has the old id, which of the two a pointer meant cannot be told. The pointers stay
-    // with the id they name, which still names something, and the one renamed starts with none.
-    if (beside.filter((other) => other === before).length > 1) return steps;
+    // What still has the old id, now that this one has not. A pointer that one of those may be meant by stays
+    // with the id it names: which of the two it meant cannot be told, and the id still names something.
+    const others = isOption ? { option: siblings.filter((other) => other === before).length - 1 } : undefined;
+    const stillDefined = definedIn(draft.design);
     const design = draft.design as unknown as Plain;
     for (const reference of references(draft.design)) {
         if (isOption) {
-            if (reference.option === before && reference.id === element && reference.optionPath) {
-                setAt(design, reference.optionPath, id);
-            }
+            const names = reference.option === before && reference.id === element && reference.optionPath;
+            if (names && others?.option === 0) setAt(design, names, id);
         } else if (reference.id === before && reference.expected.includes(field.owner as never)) {
-            setAt(design, reference.path, id);
+            if (!stillDefined({ expected: reference.expected, id: reference.id })) setAt(design, reference.path, id);
         }
     }
     return steps;
 }
-
-/** The id of every element of the draft, one for each element, so that an id two of them have is there twice. */
-const elementIdsOf = ({ description, design }: Draft): string[] =>
-    ownedIn(description, description.root, design).flatMap(({ owner, id }) => (owner === 'option' ? [] : [id]));
 
 /** The ids of the items of the list that the item at `steps` is in. */
 function siblingsOf({ description, design }: Draft, steps: PropertyKey[]): string[] {

@@ -130,6 +130,23 @@ describe('a design in which two elements of a list have the same id', () => {
         expect(fixed.obstacles[0].closedWhen).toEqual(waits);
     });
 
+    it('takes the pointers along when the other element with the id is of a kind they cannot mean', () => {
+        const opened = { when: { kind: 'flag' as const, flag: 'x' }, effects: [] };
+        const mixed = designOf({
+            flags: [{ id: 'x', label: 'X' }],
+            objectives: [{ id: 'in', name: 'In', obstacles: ['x'] }],
+            obstacles: [{ ...gate('Gate'), id: 'x', autoComplete: opened }],
+        });
+        const obstacle = edited(mixed, { kind: 'rename', path: 'obstacles.#0', id: 'gate' });
+        expect(obstacle.objectives[0].obstacles).toEqual(['gate']);
+        expect(obstacle.obstacles[0].autoComplete?.when).toEqual({ kind: 'flag', flag: 'x', value: true });
+        expect(checkDesign(obstacle)).toEqual([]);
+        const flag = edited(mixed, { kind: 'rename', path: 'flags.x', id: 'opened' });
+        expect(flag.obstacles[0].autoComplete?.when).toEqual({ kind: 'flag', flag: 'opened', value: true });
+        expect(flag.objectives[0].obstacles).toEqual(['x']);
+        expect(checkDesign(flag)).toEqual([]);
+    });
+
     it('takes a position for an item that could be named by its id too', () => {
         expect(edited(twice, set('obstacles.#2.name', 'Wall')).obstacles[2].name).toBe('Wall');
         expect(refusal(twice, set('obstacles.#3.name', 'x'))).toMatchObject([{ code: 'unknownPath' }]);
