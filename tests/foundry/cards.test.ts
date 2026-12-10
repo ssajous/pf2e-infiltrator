@@ -3,7 +3,7 @@ import { example } from '../ui/gm-view/helpers';
 import { stubLanguage } from '../ui/language-stub';
 
 const { posted } = vi.hoisted(() => ({ posted: vi.fn() }));
-vi.mock('../../src/foundry/chat/post', () => ({ postChatCards: posted }));
+vi.mock('../../src/foundry/chat/post', () => ({ postReported: posted }));
 vi.mock('../../src/foundry/settings', () => ({ chatCardsOn: () => true }));
 
 /** A journal's pages, with the `find` of Foundry's collection. */

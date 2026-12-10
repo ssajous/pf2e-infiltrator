@@ -38,3 +38,16 @@ async function post(card: ChatCard): Promise<void> {
 export async function postChatCards(cards: ChatCard[]): Promise<void> {
     for (const card of cards) await post(card);
 }
+
+/**
+ * Posts cards for a change that has already been made (an appended event, a card shown). A card that fails to post
+ * is reported to the GM and logged, and never makes the change look as if it failed.
+ */
+export async function postReported(cards: ChatCard[]): Promise<void> {
+    try {
+        await postChatCards(cards);
+    } catch (error) {
+        console.error(error);
+        ui.notifications.error(localize('Errors.ChatCardFailed'));
+    }
+}

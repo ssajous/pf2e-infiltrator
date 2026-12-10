@@ -8,7 +8,7 @@ import type { SchemaError } from '../rules/schema/errors';
 import type { EventStamp, LogEvent } from '../rules/schema/events';
 import type { Log, Run } from '../rules/schema/run';
 import { type ChatCard, chatCardsFor } from './chat/cards-model';
-import { postChatCards } from './chat/post';
+import { postReported } from './chat/post';
 import { RunPageModel } from './data-models';
 import { type DesignProblem, readDesign } from './design';
 import { PAGE_TYPES } from './page-types';
@@ -16,7 +16,6 @@ import { type PartyReading, membersOfParty, partyActorFor, partyOrNone, readPart
 import { mayWrite } from './permissions';
 import { withActed } from './has-acted';
 import { keyedQueue } from './write-queue';
-import { localize } from './i18n';
 import { activeRunId, chatCardsOn } from './settings';
 
 type JournalEntry = foundry.documents.JournalEntry;
@@ -133,19 +132,6 @@ export async function appendEvent(
     if (!appended) return undefined;
     await postReported(appended.cards);
     return appended.id;
-}
-
-/**
- * Posts the cards of an event that is already in the log. A card that fails to post is reported, and does not make
- * the append look as if it failed.
- */
-async function postReported(cards: ChatCard[]): Promise<void> {
-    try {
-        await postChatCards(cards);
-    } catch (error) {
-        console.error(error);
-        ui.notifications.error(localize('Errors.ChatCardFailed'));
-    }
 }
 
 /**
