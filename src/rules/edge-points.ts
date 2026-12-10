@@ -21,6 +21,17 @@ const SPEND_SUGGESTS: Record<EdgePointKind, Degree | undefined> = {
 
 export const spendSuggests = ({ kind }: Pick<EdgePoint, 'kind'>): Degree | undefined => SPEND_SUGGESTS[kind];
 
+/** The Edge Points of a list not spent yet: the one rule for "unspent", wherever a list of held ones is read. */
+export const unspent = <Held extends { spent: boolean }>(held: Held[]): Held[] => held.filter(({ spent }) => !spent);
+
+/**
+ * The unspent Edge Points that turn a failed check into a success when spent (a good or a leaky one, by
+ * `SPEND_SUGGESTS`): those the feasibility estimate counts, since a dud or a cursed one erases no failure.
+ */
+export const helpfulUnspent = <Held extends { spent: boolean; edgePoint: Pick<EdgePoint, 'kind'> }>(
+    held: Held[],
+): Held[] => unspent(held).filter(({ edgePoint }) => spendSuggests(edgePoint) === 'success');
+
 /** Every kind but a good one is poisoned: it looks the same to the players and is not what it seems. */
 export const isPoisoned = ({ kind }: Pick<EdgePoint, 'kind'>): boolean => kind !== 'good';
 

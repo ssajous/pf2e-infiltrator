@@ -35,7 +35,6 @@ import { showCardToPlayers } from '../foundry/show-card';
 import { openPreparation, opensInPreparation, startRun as startRunCommand } from '../foundry/start-run';
 import { checkDesign as checkRules } from '../rules/checker';
 import { migrateDesign } from '../rules/migrations';
-import { NO_PARTY } from '../rules/party';
 import type { RunState } from '../rules/reducer/state';
 import type { CardSubject } from '../rules/schema/card';
 import type { Degree } from '../rules/schema/common';
@@ -46,7 +45,7 @@ import type { ApPool } from '../rules/schema/effects';
 import { type SubsystemsConversion, convertSubsystemsExport } from '../rules/subsystems-import';
 import type { FeasibilityEstimate } from '../rules/feasibility';
 import { type ImportedEvent, importInfiltrations, readExport } from '../foundry/subsystems-import';
-import { readParty } from '../foundry/party';
+import { foundParty, partyOrNone, readParty } from '../foundry/party';
 import { defaultInputs, estimateFor, runInputs } from '../foundry/feasibility-inputs';
 import { EVENT_FOR } from '../ui/chat/apply-model';
 import { warningMessage } from '../ui/design-messages';
@@ -248,7 +247,7 @@ async function appended(write: Promise<string | undefined>): Promise<string> {
     return id ?? fail('notAppended');
 }
 
-const partyOf = ({ party }: RunView) => (party.found ? party.party : NO_PARTY);
+const partyOf = ({ party }: RunView) => partyOrNone(party);
 const playerIds = () => game.users.filter((user) => !user.isGM).map(({ id }) => id);
 
 /** The journal to import and the design in it, with the names Foundry needs when the source gives none. */
@@ -471,11 +470,10 @@ const api: InfiltratorApi = {
 function feasibilitySourceOf(design: unknown) {
     if (design === undefined) {
         const { view } = runAt(undefined);
-        const party = view.party.found ? view.party.party : undefined;
-        return { design: view.design, inputs: runInputs(party, view.state) };
+        return { design: view.design, inputs: runInputs(foundParty(view.party), view.state) };
     }
     const world = readParty(game.actors.party);
-    const inputs = defaultInputs(world.found ? world.party : undefined);
+    const inputs = defaultInputs(foundParty(world));
     if (typeof design === 'string') {
         const reading = readDesign(design);
         return { design: reading.ok ? reading.design : fail('unknownDesign', { id: design }), inputs };

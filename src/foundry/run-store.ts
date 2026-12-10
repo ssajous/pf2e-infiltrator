@@ -1,6 +1,6 @@
 import { nextSequence } from '../rules/events';
 import { withGrantSnapshot } from '../rules/grants';
-import { NO_PARTY, type PartyMember } from '../rules/party';
+import type { PartyMember } from '../rules/party';
 import { reduce } from '../rules/reducer';
 import type { RunState } from '../rules/reducer/state';
 import type { Design } from '../rules/schema/design';
@@ -12,7 +12,7 @@ import { postChatCards } from './chat/post';
 import { RunPageModel } from './data-models';
 import { type DesignProblem, readDesign } from './design';
 import { PAGE_TYPES } from './page-types';
-import { type PartyReading, partyActorFor, readParty } from './party';
+import { type PartyReading, membersOfParty, partyActorFor, partyOrNone, readParty } from './party';
 import { mayWrite } from './permissions';
 import { withActed } from './has-acted';
 import { keyedQueue } from './write-queue';
@@ -45,7 +45,7 @@ export function isRunJournal(entry: JournalEntry): boolean {
 }
 
 /** The PCs of a run as read now: its party's members, or none when there is no party. */
-export const membersOf = ({ party }: RunView): PartyMember[] => (party.found ? party.party.members : []);
+export const membersOf = ({ party }: RunView): PartyMember[] => membersOfParty(party);
 
 /** The design journal a run journal plays, if its run can be read. */
 export function designIdOfRun(runEntry: JournalEntry): string | undefined {
@@ -80,7 +80,7 @@ export function currentState(runPage: JournalEntryPage): RunReading {
     const design = readDesign(run.designId);
     if (!design.ok) return design;
     const party = readParty(partyActorFor(run.partyId));
-    const state = reduce(design.design, party.found ? party.party : NO_PARTY, run.log);
+    const state = reduce(design.design, partyOrNone(party), run.log);
     return { ok: true, view: { run, design: design.design, designEntry: design.entry, party, state } };
 }
 
@@ -143,7 +143,7 @@ async function postReported(cards: ChatCard[]): Promise<void> {
 function snapshotGrants(reading: RunReading, log: Log, event: LogEvent): LogEvent {
     if (!reading.ok) return event;
     const { design, party } = reading.view;
-    return withGrantSnapshot(design, party.found ? party.party : NO_PARTY, log, event);
+    return withGrantSnapshot(design, partyOrNone(party), log, event);
 }
 
 /** The chat cards an appended event posts: what changed between the run before it and after it. */

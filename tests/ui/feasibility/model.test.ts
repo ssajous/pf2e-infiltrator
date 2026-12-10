@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { estimateFeasibility } from '../../../src/rules/feasibility';
-import { boundedInput, defaultInputs, estimateFor, previewParty } from '../../../src/foundry/feasibility-inputs';
+import {
+    boundedInput,
+    defaultInputs,
+    estimateFor,
+    previewParty,
+    runInputs,
+} from '../../../src/foundry/feasibility-inputs';
 import { feasibilityPanelModel } from '../../../src/ui/feasibility/model';
-import { partyOf } from '../../rules/reducer/helpers';
+import { edgePointGrant, edgePointSpend, partyOf, start } from '../../rules/reducer/helpers';
+import { run } from '../gm-view/helpers';
 import { example } from '../gm-view/helpers';
 
 const inputs = (extra = {}) => ({ partySize: 4, level: 1, edgePoints: 0, startOption: '', ...extra });
@@ -84,5 +91,36 @@ describe('feasibilityPanelModel', () => {
         expect(panel.guide.levelDc).toBe(assumptions.levelDc);
         expect(panel.ownRules).toEqual([...assumptions.ownRules]);
         expect(panel.notModelled).toEqual([...assumptions.notModelled]);
+    });
+});
+
+describe('runInputs', () => {
+    const grant = (id: string) => {
+        const { id: libraryId, ...edgePoint } = example.edgeLibrary.find((entry) => entry.id === id)!;
+        return edgePointGrant(edgePoint, libraryId);
+    };
+
+    it("opens on the run's party, its start option, and the unspent Edge Points that would erase a failure", () => {
+        // A good and a leaky one count; a dud and a cursed one erase no failure; a spent one is gone.
+        const state = run(
+            start('house-on-edge'),
+            grant('dock-pass'),
+            grant('chatty-contact'),
+            grant('worthless-pass'),
+            grant('false-floor-plan'),
+            grant('forged-manifest'),
+            edgePointSpend('e6'),
+        );
+        expect(runInputs(partyOf(5, 3), state)).toEqual({
+            partySize: 5,
+            level: 3,
+            edgePoints: 2,
+            startOption: 'house-on-edge',
+        });
+        expect(runInputs(undefined, run(start('quiet-night')))).toMatchObject({
+            partySize: 4,
+            level: 1,
+            edgePoints: 0,
+        });
     });
 });

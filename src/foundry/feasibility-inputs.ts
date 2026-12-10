@@ -1,5 +1,6 @@
 // The feasibility estimate's inputs (party size and level, Edge Points, start option), their bounds and defaults, and
 // the estimate for them: shared by the panel, the design sheet, the GM view and the macro API. Pure.
+import { helpfulUnspent } from '../rules/edge-points';
 import { type FeasibilityEstimate, estimateFeasibility } from '../rules/feasibility';
 import type { Party } from '../rules/party';
 import type { RunState } from '../rules/reducer/state';
@@ -38,9 +39,12 @@ export function defaultInputs(party: Party | undefined, startOption = '', edgePo
     };
 }
 
-/** A run's inputs: its party, the start option it began with, and the Edge Points it holds unspent. */
+/**
+ * A run's inputs: its party, the start option it began with, and the unspent Edge Points it holds that would turn a
+ * failure into a success (the estimate is the GM's, so it knows a dud or a cursed one for what it is).
+ */
 export const runInputs = (party: Party | undefined, state: RunState): FeasibilityInputs =>
-    defaultInputs(party, state.startOption ?? '', state.edgePoints.filter(({ spent }) => !spent).length);
+    defaultInputs(party, state.startOption ?? '', helpfulUnspent(state.edgePoints).length);
 
 /** An input clamped to its control's bounds and made a whole number, so a typed value never breaks the estimate. */
 export function boundedInput(key: keyof typeof INPUT_BOUNDS, value: number): number {

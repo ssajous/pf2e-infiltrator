@@ -1,6 +1,6 @@
 import { MODULE_ID } from '../../constants';
 import { readDesignPage } from '../../foundry/design';
-import { type PartyReading, readParty } from '../../foundry/party';
+import { type PartyReading, foundParty, readParty } from '../../foundry/party';
 import { type FeasibilityInputs, defaultInputs } from '../../foundry/feasibility-inputs';
 import { mountFeasibilityPanel } from '../feasibility/panel';
 import { schemaErrorMessage } from '../../foundry/schema-messages';
@@ -28,7 +28,7 @@ function summary(design: Design) {
 const panelInputs = new Map<string, FeasibilityInputs>();
 
 function inputsOf(pageUuid: string, party: PartyReading): FeasibilityInputs {
-    const kept = panelInputs.get(pageUuid) ?? defaultInputs(party.found ? party.party : undefined);
+    const kept = panelInputs.get(pageUuid) ?? defaultInputs(foundParty(party));
     panelInputs.set(pageUuid, kept);
     return kept;
 }

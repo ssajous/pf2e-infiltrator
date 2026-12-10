@@ -4,6 +4,7 @@
 //
 // One secret travels outside these projections on purpose: a roll link carries its DC in its text, which pf2e keeps
 // off the screen for players (`showDC:gm`). `rollLink` builds it; nothing here does.
+import { unspent } from './edge-points';
 import { ownDifficulty } from './dc';
 import type { Party } from './party';
 import type { HeldEdgePoint, RunState } from './reducer/state';
@@ -92,7 +93,7 @@ export function statusStrip(design: Design, state: RunState, viewer: Viewer, opt
     return {
         ...(band && { band }),
         ...(options.showVisibleAp && { visibleAp: state.ap.visible }),
-        edgePoints: state.edgePoints.filter(({ spent }) => !spent).map((held) => playerEdgePoint(held, viewer)),
+        edgePoints: unspent(state.edgePoints).map((held) => playerEdgePoint(held, viewer)),
         timers: playerTimers(design, state),
     };
 }
