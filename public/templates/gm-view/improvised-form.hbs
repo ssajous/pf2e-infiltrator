@@ -1,0 +1,23 @@
+<div class="pf2e-infiltrator-improvised-form">
+    <div class="form-group">
+        <label>{{localize "PF2EInfiltrator.GmView.Improvised.Name"}}</label>
+        <input type="text" name="name" value="{{name}}" autofocus required>
+    </div>
+    <div class="form-group">
+        <label>{{localize "PF2EInfiltrator.GmView.Improvised.Objective"}}</label>
+        <select name="objective">
+            <option value="" {{#unless objective}}selected{{/unless}}>{{localize "PF2EInfiltrator.GmView.Improvised.TallyOnly"}}</option>
+            {{#each objectives}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+        </select>
+    </div>
+    {{#each degrees}}
+        <div class="form-group">
+            <label>{{label}}</label>
+            <input type="number" name="{{ipField}}" min="0" step="1" value="{{ip}}" aria-label="{{localize "PF2EInfiltrator.GmView.Improvised.IpFor"}} {{label}}">
+            <span>{{localize "PF2EInfiltrator.GmView.Improvised.Ip"}}</span>
+            <input type="number" name="{{apField}}" min="0" step="1" value="{{ap}}" aria-label="{{localize "PF2EInfiltrator.GmView.Improvised.ApFor"}} {{label}}">
+            <span>{{localize "PF2EInfiltrator.GmView.Improvised.Ap"}}</span>
+        </div>
+    {{/each}}
+    <p class="hint">{{localize "PF2EInfiltrator.GmView.Improvised.FormHint"}}</p>
+</div>

@@ -1,0 +1,102 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CORE_RESULTS } from '../../../src/rules/core-results';
+import { improvisedFormFields, improvisedModel } from '../../../src/ui/gm-view/models/improvised';
+import { improvisedCheck, improvisedCheckRemoved, improvisedResult, start } from '../../rules/reducer/helpers';
+import { example, inputOf, run } from './helpers';
+import { renderPart } from './render';
+
+const objective = example.objectives.find(({ completion }) => completion.kind === 'ipTarget')!.id;
+const check = (id: string, name: string, extra: { objective?: string } = {}) =>
+    improvisedCheck({ check: id, name, effects: structuredClone(CORE_RESULTS), ...extra });
+
+describe('improvisedModel', () => {
+    it('lists the checks in creation order and leaves out removed ones', () => {
+        const state = run(
+            start('quiet-night'),
+            check('abc', 'Bribe the lamplighter'),
+            check('def', 'Pick the lock'),
+            improvisedCheckRemoved('abc'),
+            check('ghi', 'Climb the wall', { objective }),
+        );
+        expect(improvisedModel(inputOf(state)).map(({ id }) => id)).toEqual(['def', 'ghi']);
+    });
+
+    it('counts critical successes with successes and critical failures with failures', () => {
+        const state = run(
+            start('quiet-night'),
+            check('abc', 'Bribe the lamplighter', { objective }),
+            improvisedResult({ check: 'abc', degree: 'criticalSuccess' }),
+            improvisedResult({ check: 'abc', degree: 'success' }),
+            improvisedResult({ check: 'abc', degree: 'criticalFailure' }),
+        );
+        const [row] = improvisedModel(inputOf(state));
+        expect(row.tally).toEqual({ successes: 2, failures: 1 });
+        expect(row.objectiveName).toBe(example.objectives.find(({ id }) => id === objective)!.name);
+    });
+
+    it('marks the picked PC, and accepts a result with none', () => {
+        const state = run(start('quiet-night'), check('abc', 'Bribe the lamplighter'));
+        const none = improvisedModel(inputOf(state))[0];
+        expect(none.pcs.some(({ picked }) => picked)).toBe(false);
+        const picked = improvisedModel(inputOf(state, { pickedPcs: new Map([['abc', 'pc2']]) }))[0];
+        expect(picked.pcs.filter(({ picked: on }) => on).map(({ id }) => id)).toEqual(['pc2']);
+    });
+});
+
+describe('improvisedFormFields', () => {
+    const numbers = {
+        'ip-criticalSuccess': 3,
+        'ap-criticalSuccess': 0,
+        'ip-success': 1,
+        'ap-success': 0,
+        'ip-failure': 0,
+        'ap-failure': 1,
+        'ip-criticalFailure': 0,
+        'ap-criticalFailure': 2,
+    };
+
+    it('is undefined without a name', () => {
+        expect(improvisedFormFields({ name: '  ', objective: '', ...numbers }, 'abc')).toBeUndefined();
+    });
+
+    it('reads the eight numbers, and an empty objective means a tally only', () => {
+        const counted = improvisedFormFields({ name: 'Bribe', objective, ...numbers }, 'abc');
+        expect(counted).toEqual({
+            check: 'abc',
+            name: 'Bribe',
+            objective,
+            effects: {
+                criticalSuccess: { ip: 3, ap: 0 },
+                success: { ip: 1, ap: 0 },
+                failure: { ip: 0, ap: 1 },
+                criticalFailure: { ip: 0, ap: 2 },
+            },
+        });
+        const tally = improvisedFormFields({ name: 'Bribe', objective: '', ...numbers }, 'abc')!;
+        expect(tally.objective).toBeUndefined();
+        expect(tally.effects.criticalSuccess).toEqual({ ip: 0, ap: 0 });
+    });
+});
+
+describe('the improvised section', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('shows each check with its tally, and a New improvised check button beside the Edge Point ones', async () => {
+        const state = run(
+            start('quiet-night'),
+            check('abc', 'Bribe the lamplighter'),
+            improvisedResult({ check: 'abc', degree: 'success' }),
+            improvisedResult({ check: 'abc', degree: 'failure' }),
+        );
+        const html = await renderPart('right', inputOf(state));
+        expect(html).toContain('gm-improvised');
+        expect(html).toContain('Bribe the lamplighter');
+        expect(html).toContain('1 success, 1 failure');
+        expect(html).toContain('data-action="newImprovisedCheck"');
+        expect(html).toContain('data-action="improvisedResult"');
+        expect(html).not.toMatch(/data-action="improvisedResult"[^>]*disabled/);
+        expect(html.indexOf('data-action="newEdgePoint" data-poisoned="true"')).toBeLessThan(
+            html.indexOf('data-action="newImprovisedCheck"'),
+        );
+    });
+});

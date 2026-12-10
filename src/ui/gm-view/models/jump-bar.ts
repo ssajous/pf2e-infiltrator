@@ -13,11 +13,13 @@ export function jumpBarModel({
     attention,
     timers,
     edgePoints,
-}: Record<'attention' | 'timers' | 'edgePoints', number>): JumpStop[] {
+    improvised,
+}: Record<'attention' | 'timers' | 'edgePoints' | 'improvised', number>): JumpStop[] {
     return [
         { section: 'gm-attention', label: 'attention', count: attention },
         ...(timers > 0 ? [{ section: 'gm-timers', label: 'timers', count: timers }] : []),
         { section: 'gm-edge-points', label: 'edgePoints', count: edgePoints },
+        { section: 'gm-improvised', label: 'improvised', count: improvised },
         { section: 'gm-has-acted', label: 'hasActed' },
         { section: 'gm-log', label: 'log' },
     ];

@@ -1,6 +1,6 @@
 // What each part of the GM view renders with: the pure view models, plus what only Foundry can supply (words from
 // the language file, pf2e's labels, enriched rich text). A new part is one entry here and one template.
-import { localize } from '../../foundry/i18n';
+import { format, localize } from '../../foundry/i18n';
 import { degreeSchema } from '../../rules/schema/common';
 import { apPoolSchema } from '../../rules/schema/effects';
 import { namedWarningMessages } from '../design-messages';
@@ -13,6 +13,7 @@ import { flagsModel, objectivesModel } from './models/objectives';
 import { opportunitiesModel } from './models/opportunities';
 import type { OptionRow } from './models/options';
 import { edgePointsModel, libraryModel } from './models/edge-points';
+import { improvisedModel } from './models/improvised';
 import { jumpBarModel } from './models/jump-bar';
 import { hasActedModel } from './models/party';
 import { preparationModel } from './models/preparation';
@@ -107,6 +108,21 @@ async function leftContext(input: GmViewInput): Promise<ApplicationRenderContext
     return { objectives, flags: flagsModel(input), opportunities, degrees: degrees() };
 }
 
+/** Each improvised check with what every degree does as its result button's tooltip. */
+const improvisedRows = (input: GmViewInput) =>
+    improvisedModel(input).map((row) => ({
+        ...row,
+        tips: Object.fromEntries(
+            degreeSchema.options.map((degree) => [
+                degree,
+                format(
+                    row.objectiveName ? 'GmView.Improvised.Effect' : 'GmView.Improvised.EffectApOnly',
+                    row.effects[degree],
+                ),
+            ]),
+        ),
+    }));
+
 async function rightContext(input: GmViewInput): Promise<ApplicationRenderContext> {
     const attention = attentionModel(input).map((row) => {
         if (row.kind === 'complication')
@@ -123,6 +139,7 @@ async function rightContext(input: GmViewInput): Promise<ApplicationRenderContex
     const designCheck = designCheckModel(input);
     const timers = activeTimers(input);
     const edgePoints = edgePointsModel(input);
+    const improvised = improvisedRows(input);
     return {
         attention,
         triggerChoices: triggerChoices(input),
@@ -138,7 +155,13 @@ async function rightContext(input: GmViewInput): Promise<ApplicationRenderContex
         openingText: wordAll('Change', opening),
         edgePoints,
         library: libraryModel(input),
-        jumpBar: jumpBarModel({ attention: attention.length, timers: timers.length, edgePoints: edgePoints.length }),
+        improvised,
+        jumpBar: jumpBarModel({
+            attention: attention.length,
+            timers: timers.length,
+            edgePoints: edgePoints.length,
+            improvised: improvised.length,
+        }),
         degrees: degrees(),
     };
 }

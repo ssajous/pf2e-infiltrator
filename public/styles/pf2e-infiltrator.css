@@ -448,6 +448,20 @@
     border-color: var(--color-level-error);
 }
 
+.pf2e-infiltrator .gm-improvised-check {
+    padding: 0.3rem 0;
+    border-top: 1px solid var(--color-border);
+}
+
+.pf2e-infiltrator-improvised-form .form-group input[type='number'] {
+    flex: 0 0 4rem;
+}
+
+.pf2e-infiltrator-improvised-form .hint {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-12);
+}
+
 .pf2e-infiltrator .gm-library h4 {
     margin: 0.4rem 0 0.1rem;
     border: none;

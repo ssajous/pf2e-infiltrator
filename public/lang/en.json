@@ -312,6 +312,30 @@
                 "preparation": "Preparation",
                 "estimate": "Estimate"
             },
+            "Improvised": {
+                "Title": "Improvised checks",
+                "New": "New improvised check",
+                "Edit": "Edit improvised check",
+                "Create": "Create",
+                "Save": "Save",
+                "Name": "Name",
+                "Objective": "Counts toward",
+                "TallyOnly": "Tally only",
+                "Ip": "IP",
+                "Ap": "AP",
+                "IpFor": "IP for",
+                "ApFor": "AP for",
+                "FormHint": "Defaults are the core obstacle results. IP goes only to an objective that counts IP.",
+                "NeedsName": "An improvised check needs a name.",
+                "Tally": "{successes} success, {failures} failure",
+                "Effect": "{ip} IP, {ap} AP",
+                "EffectApOnly": "{ap} AP",
+                "None": "No improvised checks yet.",
+                "EditButton": "Edit",
+                "RemoveButton": "Remove",
+                "RemoveTitle": "Remove this check?",
+                "RemoveConfirm": "It leaves the list and takes no more results. Results already logged stay; undo them in the log to take them back."
+            },
             "EdgePoints": {
                 "Title": "Edge Points",
                 "NewGood": "New Good EP",
@@ -393,6 +417,7 @@
                 "attention": "Needs attention",
                 "timers": "Timers",
                 "edgePoints": "Edge Points",
+                "improvised": "Improvised",
                 "hasActed": "Has acted",
                 "log": "Log"
             },

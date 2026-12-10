@@ -27,6 +27,12 @@ function pcFor(view: GmView, obstacle: string): { ok: boolean; pc?: string } {
     return decided;
 }
 
+/** The part a PC chip redraws: where the chip sits (`data-part`), the left column when it does not say. */
+const pickerPartOf = (target: HTMLElement) => {
+    const part = dataOf(target, 'part');
+    return part === 'preparation' || part === 'right' ? part : 'left';
+};
+
 /** The left column's buttons: objectives, obstacles, flags and opportunities. */
 export const OBJECTIVE_ACTIONS: Record<string, GmViewAction> = {
     async setObjectiveHidden(_event, target) {
@@ -53,7 +59,7 @@ export const OBJECTIVE_ACTIONS: Record<string, GmViewAction> = {
         await this.append((stamp) => markPcDoneEvent(stamp, mark));
     },
     async pickPc(_event, target) {
-        const part = dataOf(target, 'part') === 'preparation' ? 'preparation' : 'left';
+        const part = pickerPartOf(target);
         await toggleIn(this, this.pickedPcs, dataOf(target, 'element'), dataOf(target, 'pc'), part);
     },
     /** Names an option for the next result on the obstacle (spec section 8, "Naming the option"). */
