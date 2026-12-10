@@ -198,7 +198,6 @@ describe('replay against a changed design', () => {
     });
 
     it.each<[string, Step, object]>([
-        ['a start option', start('gone'), { expected: ['startOption'], id: 'gone' }],
         ['an obstacle given IP', adjustIp({ obstacle: 'gone', amount: 1 }), { expected: ['obstacle'], id: 'gone' }],
         ['an obstacle marked overcome', markObstacleOvercome('gone'), { expected: ['obstacle'], id: 'gone' }],
         ['an objective given progress', adjustProgress('gone', 1), { expected: ['objective'], id: 'gone' }],
@@ -233,6 +232,18 @@ describe('replay against a changed design', () => {
         expect(state.orphans).toEqual([state.log[0]]);
         expect(state.started).toBe(false);
         expect(state.ap.visible).toBe(1);
+    });
+
+    it('still starts the run when the start option of its start is gone, without what the option did', () => {
+        const prepared = { ...parts, preparation: { activities: [{ id: 'scout', name: 'Scout' }] } };
+        const state = play(prepared, [start('gone')]);
+        expect(state).toMatchObject({ started: true, phase: 'infiltration', ap: { total: 0 } });
+        expect('startOption' in state).toBe(false);
+        expect(state.log[0]).toMatchObject({
+            changes: [{ kind: 'phase', phase: 'infiltration' }],
+            missing: { expected: ['startOption'], id: 'gone' },
+        });
+        expect(state.orphans).toEqual([state.log[0]]);
     });
 
     it('does not list an undone orphan, which needs no attention', () => {

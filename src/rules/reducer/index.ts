@@ -4,7 +4,7 @@ import type { Design } from '../schema/design';
 import type { Log } from '../schema/run';
 import { withFacts } from './facts';
 import { applyEvent } from './handlers';
-import { missingReference } from './orphans';
+import { appliesWithoutIt, missingReference } from './orphans';
 import { openReplay } from './replay';
 import { NOTHING_YET, followThrough } from './aftermath';
 import type { LogEntry, RunState } from './state';
@@ -23,7 +23,8 @@ export function reduce(design: Design, party: Party, log: Log): RunState {
         const entry: LogEntry = { event, round: replay.ledger.round, changes: [] };
         if (event.undone) return entry;
         const missing = missingReference(replay, event);
-        if (missing) return { ...entry, missing };
+        if (missing) entry.missing = missing;
+        if (missing && !appliesWithoutIt(event)) return entry;
 
         replay.event = event;
         replay.changes = entry.changes;

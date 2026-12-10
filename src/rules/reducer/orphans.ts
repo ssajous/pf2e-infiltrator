@@ -49,3 +49,9 @@ export function missingReference({ design, ids }: Replay, event: LogEvent): Elem
     const elementExists = missing.expected.some((kind) => ids[kind].includes(missing.id));
     return elementExists ? missing : { expected: missing.expected, id: missing.id };
 }
+
+/**
+ * An orphan has no effect, with one exception: a start whose start option is gone still starts the run. The
+ * infiltration did begin, whatever became of the option it began with.
+ */
+export const appliesWithoutIt = (event: LogEvent): boolean => event.kind === 'start';
