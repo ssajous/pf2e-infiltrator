@@ -142,8 +142,8 @@ describe('event constructors', () => {
         ],
         [
             'complication dismissed',
-            events.complicationDismissedEvent(stamp, 'dog', 'e4'),
-            { kind: 'complicationDismissed', complication: 'dog', triggeredBy: 'e4' },
+            events.complicationDismissedEvent(stamp, 'dog', { active: true, triggeredBy: 'e4' }),
+            { kind: 'complicationDismissed', complication: 'dog', was: 'waiting', triggeredBy: 'e4' },
         ],
         [
             'complication resolved without a check',
@@ -173,13 +173,13 @@ describe('event constructors', () => {
         ['timer start', events.timerStartEvent(stamp, 'bell'), { kind: 'timerStart', timer: 'bell' }],
         [
             'timer effects applied',
-            events.timerEffectsAppliedEvent(stamp, 'bell'),
-            { kind: 'timerEffectsApplied', timer: 'bell' },
+            events.timerEffectsAppliedEvent(stamp, 'bell', { status: 'fired', startedBy: 'e2' }),
+            { kind: 'timerEffectsApplied', timer: 'bell', was: 'fired', startedBy: 'e2' },
         ],
         [
             'timer dismissed',
-            events.timerDismissedEvent(stamp, 'bell', 'fired'),
-            { kind: 'timerDismissed', timer: 'bell', was: 'fired' },
+            events.timerDismissedEvent(stamp, 'bell', { status: 'fired', startedBy: null }),
+            { kind: 'timerDismissed', timer: 'bell', was: 'fired', startedBy: null },
         ],
     ])('builds a %s event that the run schema stores unchanged', (_label, event, fields) => {
         expect(event).toStrictEqual({ ...stamp, undone: false, ...fields });

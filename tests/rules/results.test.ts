@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { checkDesign } from '../../src/rules/checker';
+import { runImpact } from '../../src/rules/editing';
 import { withGrantSnapshot } from '../../src/rules/grants';
 import { shownPreparationResult } from '../../src/rules/player-view';
 import { reduce } from '../../src/rules/reducer';
-import { degreeUsed, resultFor, shownDegree } from '../../src/rules/results';
+import { resultFor, shownDegree } from '../../src/rules/results';
 import { design as designOf, optionInput, twoOptions } from './helpers';
 import {
     complicationGroupResolved,
@@ -31,7 +32,6 @@ describe('the result that applies to a degree', () => {
     it('is that of the next less extreme degree for a critical degree that has none', () => {
         expect(resultFor(results, 'criticalSuccess')).toBe('yes');
         expect(resultFor(results, 'criticalFailure')).toBe('no');
-        expect(degreeUsed(results, 'criticalSuccess')).toBe('success');
     });
 
     it('is none for a success or a failure that has none, whatever the critical degrees have', () => {
@@ -139,8 +139,39 @@ describe('a critical degree with no result of its own, wherever results are read
         ]);
         const [event] = Object.values(logOf(by('criticalSuccess')));
         const recorded = withGrantSnapshot(designOf(design), partyOf(), {}, event);
-        expect(recorded.granted?.[0].origin).toEqual({ element: 'scout', list: 'result:success', grant: 0 });
+        expect(recorded.granted?.[0].origin).toEqual({ element: 'scout', list: 'result', grant: 0 });
         expect(reduce(designOf(design), partyOf(), { e1: recorded }).edgePoints).toHaveLength(1);
+    });
+
+    // An event has one degree, so its grant is recorded as its result's and not as one degree's list. An author who
+    // adds or removes a critical result during a run changes which result fires for the event, and the Edge Point
+    // it holds must not change or vanish for that (the invariant in `src/rules/grants.ts`).
+    it('keeps the Edge Point of a critical success when a critical result is added or removed during the run', () => {
+        const [event] = Object.values(
+            logOf(preparationResult({ activity: 'scout', degree: 'criticalSuccess', pc: 'pc1' })),
+        );
+        const log = { e1: withGrantSnapshot(designOf(design), partyOf(), {}, event) };
+        const [scout, rest] = design.preparation.activities;
+        const withCritical = (criticalSuccess: object) =>
+            designOf({
+                ...design,
+                preparation: {
+                    activities: [{ ...scout, results: { ...scout.results, criticalSuccess } as never }, rest],
+                },
+            });
+        const held = (against: ReturnType<typeof designOf>) =>
+            reduce(against, partyOf(), log).edgePoints.map(({ id, edgePoint }) => [id, edgePoint.name]);
+        const asRecorded = [['e1-1', 'Plan']];
+        expect(held(designOf(design))).toEqual(asRecorded);
+        const better = { name: 'Better Plan', kind: 'good' as const };
+        expect(held(withCritical({ effects: [{ kind: 'grantEdgePoint', edgePoint: better }] }))).toEqual(asRecorded);
+        expect(held(withCritical({ playerText: 'Nothing more.' }))).toEqual(asRecorded);
+        // And back again: the recorded log against the first design is where this began.
+        expect(runImpact(designOf(design), withCritical({}), log)).toEqual({
+            orphaned: [],
+            forgottenOptions: [],
+            orphanedIfRedone: [],
+        });
     });
 
     it('does nothing more when the author wrote an empty result for the critical degree', () => {

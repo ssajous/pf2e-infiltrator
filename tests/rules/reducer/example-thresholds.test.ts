@@ -131,7 +131,7 @@ describe('the example design played through every threshold', () => {
             { kind: 'timerStarted', timer: 'ledger-moved' },
             { kind: 'complicationTriggered', complication: 'roll-call' },
         ]);
-        expect(state.timers).toEqual({
+        expect(state.timers).toMatchObject({
             'watch-sergeant': { status: 'running', roundsLeft: 3 },
             'ledger-moved': { status: 'running', roundsLeft: 4 },
         });
@@ -165,7 +165,7 @@ describe('the example design played through every threshold', () => {
         expect(state.awareness).toMatchObject({ threshold: 'roused-2', dcIncrease: 2 });
         expect(state.awareness.track.every((step) => step.reached)).toBe(true);
         expect(state.complications['watch-patrol'].timesTriggered).toBe(0);
-        expect(state.timers).toEqual({
+        expect(state.timers).toMatchObject({
             'watch-sergeant': { status: 'fired' },
             'ledger-moved': { status: 'running', roundsLeft: 1 },
         });
@@ -173,7 +173,9 @@ describe('the example design played through every threshold', () => {
     });
 
     it('fails when the GM applies what the fired timer brings', () => {
-        const state = run(...late, timerEffectsApplied('watch-sergeant'));
+        const fired = run(...late).timers['watch-sergeant'];
+        if (fired.status !== 'fired') expect.fail('the timer has not fired');
+        const state = run(...late, timerEffectsApplied('watch-sergeant', fired.startedBy));
         expect(state).toMatchObject({ failed: true, succeeded: false, ap: { total: 16 } });
         expect(state.attention).toEqual([]);
         expect(state.orphans).toEqual([]);
@@ -215,7 +217,7 @@ describe('undoing the event that crossed a threshold', () => {
 
     it('takes back the timers it started and the complications it triggered, all at once', () => {
         const crossed = reduce(example, party, log);
-        expect(crossed.timers['watch-sergeant']).toEqual({ status: 'running', roundsLeft: 2 });
+        expect(crossed.timers['watch-sergeant']).toMatchObject({ status: 'running', roundsLeft: 2 });
         expect(waiting(crossed)).toEqual(['curious-porter', 'lamps-relit', 'roll-call']);
 
         const undone = reduce(example, party, undo(log, 'e2'));

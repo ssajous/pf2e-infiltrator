@@ -111,6 +111,34 @@ describe('describeDesignFields', () => {
         ]);
     });
 
+    it('takes the words the module already has for some values only, and for the kinds of a union', () => {
+        const roll = at('roll', definitions.CheckOption);
+        expect(roll.control === 'kindSwitch' && roll.kinds.map(({ label }) => label)).toEqual([
+            'Editor.CheckOption.roll.Kind.skill',
+            'Roll.Perception',
+            'Editor.CheckOption.roll.Kind.save',
+            'Editor.CheckOption.roll.Kind.lore',
+            'Roll.Flat',
+            'Editor.CheckOption.roll.Kind.action',
+            'Roll.Strike',
+        ]);
+        const difficulty = at('difficulty', definitions.CheckOption);
+        expect(difficulty.control === 'choice' && difficulty.choices.map(({ label }) => label)).toEqual([
+            'Card.Difficulty.easier',
+            'Card.Difficulty.harder',
+            'Editor.CheckOption.difficulty.Choice.none',
+            'Editor.CheckOption.difficulty.Choice.auto',
+        ]);
+        const rollers = at('complications.rollers');
+        expect(rollers.control === 'kindSwitch' && rollers.kinds.map(({ label }) => label)).toEqual([
+            'GmView.Rollers.onePc',
+            'GmView.Rollers.everyPc',
+            'GmView.Rollers.groupScored',
+        ]);
+        const blocks = at('complications.blocks');
+        expect(blocks.control === 'choice' && blocks.choices[2].label).toBe('GmView.Rollers.everyPc');
+    });
+
     it('marks the list of pointers whose elements belong to the element it is in', () => {
         expect(at('objectives.obstacles')).toMatchObject({ control: 'list', groups: true });
         expect('groups' in at('startOptions.skipObjectives')).toBe(false);

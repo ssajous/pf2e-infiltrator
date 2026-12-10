@@ -11,6 +11,7 @@ export function startTimer(replay: Replay, id: string): void {
     const timer = replay.timers.get(id);
     if (!timer || ledger.roundsLeft.has(id)) return;
     ledger.roundsLeft.set(id, timer.rounds);
+    ledger.startedBy.set(id, replay.event?.id ?? null);
     replay.changes.push({ kind: 'timerStarted', timer: id });
 }
 
@@ -30,25 +31,36 @@ export function tickTimers(replay: Replay): void {
 export function clearTimer(replay: Replay, timer: string): void {
     const { ledger } = replay;
     if (!ledger.roundsLeft.delete(timer)) return;
+    ledger.startedBy.delete(timer);
     ledger.attention = ledger.attention.filter((item) => !(item.kind === 'timer' && item.id === timer));
     replay.changes.push({ kind: 'timerCleared', timer });
 }
 
 /**
- * Ends a timer if it is as the GM saw it when dismissing it: fired, or still running. A timer in another state is
- * not the one that was dismissed, so the dismissal has nothing to do.
+ * Whether a timer is the one the GM acted on: in the state the GM saw, and started by the same event. A timer that
+ * was started again since is another firing, which the GM has not seen.
  */
-export function dismissTimer(replay: Replay, timer: string, was: 'running' | 'fired'): typeof DECLINED | void {
-    const definition = replay.timers.get(timer);
-    if (!definition || timerState(replay, definition).status !== was) return DECLINED;
-    clearTimer(replay, timer);
+export function isAsSeen(replay: Replay, id: string, was: TimerState['status'], startedBy: string | null): boolean {
+    const timer = replay.timers.get(id);
+    if (!timer) return false;
+    const now = timerState(replay, timer);
+    return now.status === was && now.status !== 'idle' && now.startedBy === startedBy;
 }
 
-/** Whether a timer has fired and still waits for the GM. */
-export const hasFired = ({ ledger }: Replay, timer: string): boolean => ledger.roundsLeft.get(timer) === FIRED;
+/** Ends a timer if it is as the GM saw it when dismissing it. Otherwise the dismissal has nothing to do. */
+export function dismissTimer(
+    replay: Replay,
+    timer: string,
+    was: TimerState['status'],
+    startedBy: string | null,
+): typeof DECLINED | void {
+    if (!isAsSeen(replay, timer, was, startedBy)) return DECLINED;
+    clearTimer(replay, timer);
+}
 
 export function timerState({ ledger }: Replay, { id }: Timer): TimerState {
     const roundsLeft = ledger.roundsLeft.get(id);
     if (roundsLeft === undefined) return { status: 'idle' };
-    return roundsLeft === FIRED ? { status: 'fired' } : { status: 'running', roundsLeft };
+    const startedBy = ledger.startedBy.get(id) ?? null;
+    return roundsLeft === FIRED ? { status: 'fired', startedBy } : { status: 'running', roundsLeft, startedBy };
 }

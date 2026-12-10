@@ -1,6 +1,7 @@
 import { complicationIpNeeded } from '../obstacle-ip';
 import type { Degree } from '../schema/common';
 import type { Complication } from '../schema/complications';
+import type { EventOf } from '../schema/events';
 import { dcIncreaseInForce } from './awareness';
 import { usableEdgePoints } from './edge-points';
 import { optionStates } from './options';
@@ -42,12 +43,16 @@ function standDown({ ledger }: Replay, id: string): boolean {
 const triggerOf = ({ by }: Activation): string | null => by ?? null;
 
 /**
- * Takes a waiting complication away without resolving it, when it waits because of the event the dismissal names:
- * a complication that waits because of another is not the one the GM dismissed.
+ * Takes a waiting complication away without resolving it, when it is the one the GM dismissed: it waited then, and
+ * it waits now because of the event the dismissal names. A dismissal made of a complication that was not waiting
+ * dismissed nothing, and one that waits because of another event is not the one the GM saw.
  */
-export function dismissComplication(replay: Replay, id: string, triggeredBy: string | null): typeof DECLINED | void {
+export function dismissComplication(
+    replay: Replay,
+    { complication: id, was, triggeredBy }: EventOf<'complicationDismissed'>,
+): typeof DECLINED | void {
     const waiting = replay.ledger.waiting.get(id);
-    if (!waiting || triggerOf(waiting) !== triggeredBy) return DECLINED;
+    if (was !== 'waiting' || !waiting || triggerOf(waiting) !== triggeredBy) return DECLINED;
     standDown(replay, id);
     replay.changes.push({ kind: 'complicationDismissed', complication: id });
 }
@@ -114,10 +119,9 @@ export function complicationState(replay: Replay, complication: Complication): C
     const need = ipNeeded(replay, complication);
     const raised = design.awareness.dcIncreaseAppliesTo === 'obstaclesAndComplications';
     return {
-        active: waiting !== undefined,
+        ...(waiting ? { active: true, triggeredBy: triggerOf(waiting) } : { active: false }),
         timesTriggered: ledger.timesTriggered.get(complication.id) ?? 0,
         timesResolved: ledger.timesResolved.get(complication.id) ?? 0,
-        ...(waiting && { triggeredBy: triggerOf(waiting) }),
         ...(waiting?.pc !== undefined && { pc: waiting.pc }),
         blocked: waiting ? BLOCKED[complication.blocks](replay, complication, waiting) : [],
         resolvedPcs: waiting?.resolvedPcs ?? [],

@@ -41,6 +41,8 @@ export interface FieldMeta {
     optionOf?: string;
     /** The values of a choice already have their words in the language file, under this key of the module. */
     choiceLabels?: string;
+    /** Some values of a choice already have their words elsewhere in the language file, under these keys. */
+    choiceWords?: Readonly<Record<string, string>>;
     /** Fields that an author fills in the same way share their labels under this name. */
     labels?: string;
     /** On a list of pointers: the elements it points at belong to the element the list is in. */
