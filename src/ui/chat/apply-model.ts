@@ -46,9 +46,9 @@ export interface ApplyInput {
 
 /**
  * Which event Apply appends: a result on an obstacle (or on a complication with IP, worked on like one), the
- * resolution of a complication, or an opportunity's result.
+ * resolution of a complication, an opportunity's result, or a preparation activity's result.
  */
-export type ApplyKind = 'result' | 'complication' | 'opportunity';
+export type ApplyKind = 'result' | 'complication' | 'opportunity' | 'preparation';
 
 export interface ApplyChoice {
     kind: ApplyKind;
@@ -117,6 +117,8 @@ function findElement({ design, state, target }: ApplyInput): Found | undefined {
     const opportunity = design.opportunities.find(({ id }) => id === target.element);
     if (opportunity)
         return { kind: 'opportunity', name: opportunity.name, options: opportunity.options, pcFor: anyone };
+    const activity = design.preparation.activities.find(({ id }) => id === target.element);
+    if (activity) return { kind: 'preparation', name: activity.name, options: activity.options, pcFor: anyone };
     return undefined;
 }
 

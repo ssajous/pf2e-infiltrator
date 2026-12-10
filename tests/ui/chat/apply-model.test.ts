@@ -71,6 +71,17 @@ describe('applyChoice', () => {
         });
     });
 
+    it('applies a preparation result, for whoever rolled', () => {
+        const gossip = example.preparation.activities.find(({ id }) => id === 'gossip')!;
+        const target = { run: 'run1', element: gossip.id, option: gossip.options[0].id };
+        expect(applyChoice(input({ state: run(), target }))).toMatchObject({
+            kind: 'preparation',
+            name: 'Gossip',
+            pc: 'pc1',
+        });
+        expect(applyChoice(input({ state: run(), target }))?.core).toBeUndefined();
+    });
+
     it('shows nothing for an element or option the design does not have', () => {
         expect(applyChoice(input({ target: { run: 'run1', element: 'gone', option: 'x' } }))).toBeUndefined();
         expect(

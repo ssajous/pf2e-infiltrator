@@ -1,7 +1,12 @@
 import { MODULE_ID } from '../../constants';
 import { format, localize } from '../../foundry/i18n';
 import { type RunReading, appendEvent, currentState, runPageOf } from '../../foundry/run-store';
-import { complicationResolvedEvent, opportunityResultEvent, resultEvent } from '../../rules/events';
+import {
+    complicationResolvedEvent,
+    opportunityResultEvent,
+    preparationResultEvent,
+    resultEvent,
+} from '../../rules/events';
 import type { EventStamp, LogEvent } from '../../rules/schema/events';
 import { type ApplyChoice, type ApplyKind, applyChoice, checkOf } from './apply-model';
 
@@ -16,6 +21,8 @@ const EVENT_FOR: Record<ApplyKind, (stamp: EventStamp, choice: ApplyChoice, mess
         complicationResolvedEvent(stamp, { complication: element, degree, option, pc, message }),
     opportunity: (stamp, { element, degree, option, pc }, message) =>
         opportunityResultEvent(stamp, { opportunity: element, degree, option, pc, message }),
+    preparation: (stamp, { element, degree, option, pc }, message) =>
+        preparationResultEvent(stamp, { activity: element, degree, option, pc, message }),
 };
 
 /** "Success: +1 IP, The Wharf Door (Talk your way past.)". */
