@@ -469,6 +469,7 @@
             },
             "Focus": {
                 "ListLabel": "Everything in this run",
+                "KindIn": "{kind}, {where}",
                 "Collapse": "Collapse {title}",
                 "Expand": "Expand {title}",
                 "Group": {

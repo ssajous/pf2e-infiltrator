@@ -150,6 +150,17 @@ describe('the focus part', () => {
         expect(buttons(html, 'markObstacleOvercome')).toHaveLength(1);
     });
 
+    it("names an obstacle's objective beside its kind", async () => {
+        const html = await focusOn({ kind: 'obstacle', id: 'wharf-door' });
+        const objective = example.objectives.find(({ obstacles }) => obstacles.includes('wharf-door'));
+        expect(html).toMatch(new RegExp(`gm-focus-kind">Obstacle, ${objective?.name}<`));
+    });
+
+    it('draws only the kind for an item that sits in no objective', async () => {
+        const html = await focusOn({ kind: 'log' });
+        expect(html).toMatch(/gm-focus-kind">[^,<]+</);
+    });
+
     it('draws a waiting complication with its attention controls', async () => {
         const html = await focusOn({ kind: 'complication', id: 'curious-porter' }, porterWaits());
         expect(html).toContain('data-action="dismissComplication" data-complication="curious-porter"');
