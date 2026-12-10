@@ -170,7 +170,10 @@
                 "applyOptionEffect": "Option effects applied on {target}",
                 "complicationGroupResolved": "{complication} resolved: {successes} of {rollers} succeeded",
                 "timerEffectsApplied": "{timer} effects applied",
-                "timerDismissed": "{timer} dismissed",
+                "timerDismissed": {
+                    "running": "{timer} cancelled",
+                    "fired": "{timer} dismissed"
+                },
                 "objectiveHidden": "{objective} hidden from the cards: {hidden}",
                 "edgePointHolder": "Holder of Edge Point {edgePoint} changed",
                 "extraDay": "Extra day of preparation taken",
@@ -390,7 +393,9 @@
                 "edgePoints": "Edge Points",
                 "hasActed": "Has acted",
                 "log": "Log"
-            }
+            },
+            "CancelTimer": "Cancel",
+            "CancelTimerHint": "Stop this timer before it fires"
         },
         "Card": {
             "Roll": "Roll",

@@ -7,7 +7,7 @@
             {{#if edgePoints.length}}<span class="gm-tag gm-usable" data-tooltip="{{localize "PF2EInfiltrator.GmView.EdgePoints.UsableHere"}}: {{#each edgePoints}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}"><i class="fa-solid fa-ticket"></i> {{#each edgePoints}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</span>{{/if}}
             {{#if ip}}<span class="gm-count">{{localize "PF2EInfiltrator.GmView.Ip"}} {{ip.earned}} / {{ip.need}}</span>{{/if}}
             {{> "modules/pf2e-infiltrator/templates/gm-view/show.hbs"}}
-            <button type="button" data-action="dismissComplication" data-complication="{{id}}" data-triggered-by="{{triggeredBy}}">{{localize "PF2EInfiltrator.GmView.Dismiss"}}</button>
+            <button type="button" data-action="dismissComplication" data-complication="{{id}}">{{localize "PF2EInfiltrator.GmView.Dismiss"}}</button>
         </div>
         {{#if gmText}}<p class="gm-gm-text">{{gmText}}</p>{{/if}}
         {{#if pcs.length}}
@@ -45,7 +45,7 @@
             <span class="gm-name">{{name}}</span>
             <span class="gm-tag">{{localize "PF2EInfiltrator.GmView.Fired"}}</span>
             <button type="button" data-action="applyTimer" data-timer="{{id}}">{{localize "PF2EInfiltrator.GmView.Apply"}}</button>
-            <button type="button" data-action="dismissTimer" data-timer="{{id}}" data-was="fired">{{localize "PF2EInfiltrator.GmView.Dismiss"}}</button>
+            <button type="button" data-action="dismissTimer" data-timer="{{id}}">{{localize "PF2EInfiltrator.GmView.Dismiss"}}</button>
         </div>
         {{#if gmText}}<p class="gm-gm-text">{{gmText}}</p>{{/if}}
         {{#if effectsText}}<p>{{effectsText}}</p>{{/if}}

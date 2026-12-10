@@ -6,9 +6,13 @@ import {
     apReasonEvent,
     edgePointGrantEvent,
     endRoundEvent,
+    complicationDismissedEvent,
     jumpEvent,
     startEvent,
+    timerDismissedEvent,
+    timerEffectsAppliedEvent,
 } from '../rules/events';
+import type { ComplicationState, TimerState } from '../rules/reducer/state';
 import type { EdgePoint } from '../rules/schema/edge-points';
 import type { ApPool } from '../rules/schema/effects';
 import { appendEvent } from './run-store';
@@ -30,6 +34,27 @@ export const addApForReason = (runPage: JournalEntryPage, reason: string): Appen
 /** The jump names the band it lands on, so it lands there whatever is undone before it. */
 export const jumpToBand = (runPage: JournalEntryPage, band: string): Appended =>
     appendEvent(runPage, (stamp) => jumpEvent(stamp, band));
+
+/*
+ * A dismissal or an Apply names the state the GM acted on (`seen`, from the state the GM view last drew), so that
+ * replay applies it only to that state: undoing what came before it never makes it act on something else.
+ */
+
+/** Applies a fired timer's effects. Replay declines it for a timer that is not fired. */
+export const applyTimer = (runPage: JournalEntryPage, timer: string): Appended =>
+    appendEvent(runPage, (stamp) => timerEffectsAppliedEvent(stamp, timer));
+
+/** Dismisses a fired timer's effects, or cancels a running timer: which, the state seen says. */
+export const dismissTimer = (runPage: JournalEntryPage, timer: string, seen: TimerState): Appended =>
+    appendEvent(runPage, (stamp) => timerDismissedEvent(stamp, timer, seen.status === 'running' ? 'running' : 'fired'));
+
+/** Takes a waiting complication away, naming the trigger it was seen waiting on. */
+export const dismissComplication = (
+    runPage: JournalEntryPage,
+    complication: string,
+    seen: ComplicationState,
+): Appended =>
+    appendEvent(runPage, (stamp) => complicationDismissedEvent(stamp, complication, seen.triggeredBy ?? null));
 
 /** A grant stores the whole Edge Point; `libraryId` records where it came from. */
 export const grantEdgePoint = (

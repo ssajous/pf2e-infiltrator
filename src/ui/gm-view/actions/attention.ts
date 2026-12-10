@@ -1,14 +1,11 @@
 import { localize } from '../../../foundry/i18n';
-import { resolveGroup } from '../../../foundry/commands';
+import { applyTimer, dismissComplication, dismissTimer, resolveGroup } from '../../../foundry/commands';
 import { setHasActed, setUndone } from '../../../foundry/run-store';
 import {
-    complicationDismissedEvent,
     complicationPcEvent,
     complicationResolvedEvent,
     complicationTriggeredEvent,
     resultEvent,
-    timerDismissedEvent,
-    timerEffectsAppliedEvent,
 } from '../../../rules/events';
 import { degreeSchema } from '../../../rules/schema/common';
 import { chosenTrigger } from '../models/input';
@@ -71,9 +68,9 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
     },
     async dismissComplication(_event, target) {
         const complication = dataOf(target, 'complication');
-        // The dismissal names the trigger the GM saw, so that it never clears a trigger that came after.
-        const triggeredBy = optionalOf(target, 'triggeredBy') ?? null;
-        await this.append((stamp) => complicationDismissedEvent(stamp, complication, triggeredBy));
+        const seen = this.seen?.complications[complication];
+        const runPage = this.runPage;
+        if (runPage && seen) await dismissComplication(runPage, complication, seen);
     },
     async triggerComplication() {
         const complication = chosenTrigger(this.design?.complications ?? [], this.triggerChoice);
@@ -81,13 +78,14 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
     },
     async applyTimer(_event, target) {
         const timer = dataOf(target, 'timer');
-        await this.append((stamp) => timerEffectsAppliedEvent(stamp, timer));
+        const runPage = this.runPage;
+        if (runPage) await applyTimer(runPage, timer);
     },
     async dismissTimer(_event, target) {
         const timer = dataOf(target, 'timer');
-        // Dismissing a fired timer's effects and cancelling a running timer are different acts; the button says which.
-        const was = dataOf(target, 'was') === 'running' ? 'running' : 'fired';
-        await this.append((stamp) => timerDismissedEvent(stamp, timer, was));
+        const seen = this.seen?.timers[timer];
+        const runPage = this.runPage;
+        if (runPage && seen) await dismissTimer(runPage, timer, seen);
     },
     async toggleHasActed(_event, target) {
         const runPage = this.runPage;

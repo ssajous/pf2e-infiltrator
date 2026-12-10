@@ -16,13 +16,13 @@ function wordedDetail(field: string, value: Detail): string | number {
     return wordedValue(field, value) ?? value;
 }
 
-/** A field whose value can pick the line: the language then has one line per value under the kind. */
-const VARIANT_FIELD = 'to';
+/** Fields whose value can pick the line: the language then has one line per value under the kind. */
+const VARIANT_FIELDS = ['to', 'was'];
 
 /** The language key of a record's line: its kind's, or the line for its variant when the language has one. */
 function lineKey(section: WordedSection, { kind, details }: Worded): string {
     const key = `GmView.${section}.${kind}`;
-    const variant = details[VARIANT_FIELD];
+    const variant = VARIANT_FIELDS.map((field) => details[field]).find((value) => typeof value === 'string');
     if (typeof variant !== 'string') return key;
     const variantKey = `${key}.${variant}`;
     return game.i18n.localize(langKey(variantKey)) === langKey(variantKey) ? key : variantKey;
