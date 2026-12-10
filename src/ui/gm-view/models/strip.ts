@@ -45,8 +45,11 @@ interface StripModel {
     ap: Record<ApPool, number>;
     total: number;
     failAt: number;
-    /** The band in force. Absent below a first threshold that starts above 0. */
-    band?: { name: string };
+    /**
+     * The band in force, with what it and the threshold in force mean for the GM (their GM texts, '' when none).
+     * Absent below a first threshold that starts above 0.
+     */
+    band?: { name: string; gmText: string; thresholdGmText: string };
     dcIncrease: number;
     /** Absent when the design offers no jump or there is no higher band. */
     jump?: JumpButton;
@@ -108,7 +111,13 @@ export function stripModel(input: GmViewInput): StripModel {
         ap: { visible: state.ap.visible, hidden: state.ap.hidden },
         total: state.ap.total,
         failAt: state.awareness.failAt,
-        ...(band && { band: { name: band.name } }),
+        ...(band && {
+            band: {
+                name: band.name,
+                gmText: band.gmText,
+                thresholdGmText: band.thresholds.find(({ id }) => id === state.awareness.threshold)?.gmText ?? '',
+            },
+        }),
         dcIncrease: state.awareness.dcIncrease,
         ...(jump && { jump }),
         track: trackOf(input),

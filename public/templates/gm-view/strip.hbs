@@ -49,6 +49,10 @@
                 </button>
             {{/if}}
         </div>
+        {{#if strip.band}}
+            {{#if strip.band.gmText}}<p class="gm-gm-text gm-band-text">{{strip.band.gmText}}</p>{{/if}}
+            {{#if strip.band.thresholdGmText}}<p class="gm-gm-text gm-band-text">{{strip.band.thresholdGmText}}</p>{{/if}}
+        {{/if}}
         {{> "modules/pf2e-infiltrator/templates/gm-view/shown-cards.hbs"}}
         {{#if strip.reasons.length}}
             <div class="gm-row gm-reasons">
