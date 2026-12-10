@@ -70,6 +70,10 @@ interface CommitOptions {
     refocus?: string;
 }
 
+/** What the GM entered for an edit that was not made, to show again in its field. */
+const attemptOf = (edit: Edit, attempt: unknown): Map<FieldPath, unknown> =>
+    new Map(attempt === undefined ? [] : [[edit.path, attempt]]);
+
 /** A mark of a whole design, which tells two designs apart: what a form would see of the design itself. */
 const markOf = (design: Design): string => formAt(design, OVERVIEW)?.seen ?? '';
 
@@ -336,6 +340,9 @@ export class DesignEditor {
         if (!result) {
             this.selected = before;
             ui.notifications.error(localize(`${UI}.NotSaved`));
+            // What the GM entered stays in the field, to try again, rather than the value the write did not replace.
+            this.#errors = new Map();
+            this.#attempts = attemptOf(edit, attempt);
             await this.sheet.render();
             return;
         }
@@ -347,7 +354,7 @@ export class DesignEditor {
             const shown = (field: FieldPath) => design !== undefined && formAt(design, field) !== undefined;
             const errors = attempt === undefined ? withoutTyping(result.errors) : result.errors;
             this.#errors = errorsByField(errors, edit.path, shown, foundryWords);
-            this.#attempts = new Map(attempt === undefined ? [] : [[edit.path, attempt]]);
+            this.#attempts = attemptOf(edit, attempt);
             await this.sheet.render();
             return;
         }
