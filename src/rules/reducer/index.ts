@@ -43,7 +43,8 @@ function replayOnce(design: Design, party: Party, events: LogEvent[], standingFo
         standing = followThrough(replay, standing);
         // What the event recorded as granted, and the design has since lost the grant effect for, stays held. That
         // holds for an orphan too, whose own element usually took the grant effect with it. An event that the run
-        // itself left with nothing to do grants nothing.
+        // left with nothing to do grants nothing, whether an undo took its ground away or a re-import did: the
+        // second loses what the event had granted, and what it acted on waits again (spec section 7).
         if (!isDeclined && grantWhatTheDesignLost(replay)) standing = followThrough(replay, standing);
         return entry;
     });

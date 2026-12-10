@@ -103,13 +103,16 @@ function grantAsRecorded(replay: Replay, origin: GrantOrigin, holder: string | u
 }
 
 /**
- * Grants what the event recorded, no grant effect gave, and the design has no grant effect for any more. A held
- * Edge Point never vanishes because the design was changed. True when it granted anything.
+ * Grants what the event recorded, no grant effect gave, and the design has no grant effect for any more: a held
+ * Edge Point stays held when the grant effect that gave it is edited or removed. True when it granted anything.
  *
- * A recorded Edge Point whose grant effect the design still has, and which did not fire, is not granted: the log
- * changed, an earlier event was undone, and this event no longer brings the grant about. The other side of that
- * is an event with no record that brings it about now, in the other's place. It grants from the design as it is,
- * because nothing was recorded for it, so that one Edge Point follows the design until its event is appended anew.
+ * A recorded Edge Point whose grant effect the design still has, and which did not fire, is not granted. Either
+ * the log changed (an earlier event was undone, and this event no longer brings the grant about) or the design did
+ * (a re-import kept the effect but stopped it firing here). Replay cannot tell the two apart, and for the first
+ * not granting is right, so the second loses the Edge Point: the exception that spec section 7 states. The other
+ * side of the first is an event with no record that brings the grant about now, in the other's place. It grants
+ * from the design as it is, because nothing was recorded for it, and an event that has a record gives nothing for
+ * a grant its record does not know.
  */
 export function grantWhatTheDesignLost(replay: Replay): boolean {
     const lost = replay.unclaimed.filter(
