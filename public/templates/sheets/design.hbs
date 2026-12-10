@@ -7,12 +7,7 @@
     {{else}}
         <h2>{{title}}</h2>
         <ul class="design-summary">
-            <li>{{localize "PF2EInfiltrator.Design.Objectives"}}: {{summary.objectives}}</li>
-            <li>{{localize "PF2EInfiltrator.Design.Obstacles"}}: {{summary.obstacles}}</li>
-            <li>{{localize "PF2EInfiltrator.Design.Complications"}}: {{summary.complications}}</li>
-            <li>{{localize "PF2EInfiltrator.Design.Opportunities"}}: {{summary.opportunities}}</li>
-            <li>{{localize "PF2EInfiltrator.Design.StartOptions"}}: {{summary.startOptions}}</li>
-            <li>{{localize "PF2EInfiltrator.Design.Activities"}}: {{summary.activities}}</li>
+            {{#each summary}}<li>{{label}}: {{count}}</li>{{/each}}
         </ul>
         <h3>{{localize "PF2EInfiltrator.Design.Warnings"}}</h3>
         {{#if warnings.length}}

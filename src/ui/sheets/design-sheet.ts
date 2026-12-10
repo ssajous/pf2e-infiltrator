@@ -6,28 +6,18 @@ import { mountFeasibilityPanel } from '../feasibility/panel';
 import { schemaErrorMessage } from '../../foundry/schema-messages';
 import { openPreparation, opensInPreparation, startRun } from '../../foundry/start-run';
 import { checkDesign } from '../../rules/checker';
-import type { Design } from '../../rules/schema/design';
+import { outlineOf } from '../../rules/editing';
 import { warningMessage } from '../design-messages';
 import { EDITOR_ACTIONS, keepPresses } from '../editor/actions';
 import { listenToRichText, markTyping, takeChange } from '../editor/changes';
 import { DesignEditor } from '../editor/design-editor';
+import { foundryWords } from '../editor/foundry-words';
+import { designSummary } from '../editor/models/summary';
 import { localize } from '../../foundry/i18n';
 import { EDITOR_PARTS, EDITOR_POSITION } from '../editor/parts';
 import { openGmView } from '../gm-view/gm-view';
 import { CANCELLED, chooseStartOption } from '../start-option-dialog';
 import { templatePath } from '../templates';
-
-/** How much of each kind of element the design has. */
-function summary(design: Design) {
-    return {
-        objectives: design.objectives.length,
-        obstacles: design.obstacles.length,
-        complications: design.complications.length,
-        opportunities: design.opportunities.length,
-        startOptions: design.startOptions.length,
-        activities: design.preparation.activities.length,
-    };
-}
 
 const { JournalEntryPageHandlebarsSheet } = foundry.applications.sheets.journal;
 
@@ -136,7 +126,7 @@ export class DesignPageSheet extends JournalEntryPageHandlebarsSheet {
             context.errors = (reading.errors ?? []).map(schemaErrorMessage);
             return;
         }
-        context.summary = summary(reading.design);
+        context.summary = designSummary(outlineOf(reading.design), foundryWords);
         context.warnings = checkDesign(reading.design).map(warningMessage);
         context.canStart = game.user.isGM;
     }

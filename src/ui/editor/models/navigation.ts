@@ -110,7 +110,7 @@ interface NavigationInput {
 }
 
 /** The lists of elements a top-level part holds: itself, or the lists among its own fields. */
-const listsOf = (node: OutlineNode): OutlineNode[] =>
+export const listsOf = (node: OutlineNode): OutlineNode[] =>
     node.elements !== undefined ? [node] : node.children.filter((child) => child.elements !== undefined);
 
 /** Every element id in an outline node, its own and those of the elements inside it. */
