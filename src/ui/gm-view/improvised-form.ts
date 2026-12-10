@@ -5,14 +5,14 @@ import { degreeSchema } from '../../rules/schema/common';
 import type { Design } from '../../rules/schema/design';
 import { localize } from '../../foundry/i18n';
 import { templatePath } from '../templates';
-import { effectFieldName, improvisedFormFields, ipTargetObjectives } from './models/improvised';
+import { effectFieldName, improvisedFormFields, objectiveChoices } from './models/improvised';
 
-/** Without an objective the check is a tally only and earns no IP, so the IP fields are not offered. */
+/** Without an objective the check is a tally only and earns no IP, so the IP fields are not offered (spec 5.8). */
 function offerIpOnlyWithObjective(element: HTMLElement): void {
     const objective = element.querySelector<HTMLSelectElement>('select[name=objective]');
-    const ipFields = element.querySelectorAll<HTMLInputElement>('input[name^="ip-"]');
+    const ipParts = element.querySelectorAll<HTMLElement>('.improvised-ip');
     if (!objective) return;
-    const follow = () => ipFields.forEach((field) => (field.disabled = objective.value === ''));
+    const follow = () => ipParts.forEach((part) => (part.hidden = objective.value === ''));
     follow();
     objective.addEventListener('change', follow);
 }
@@ -22,11 +22,7 @@ function formContext(design: Design, existing?: ImprovisedState) {
     return {
         name: existing?.name ?? '',
         objective: existing?.objective,
-        objectives: ipTargetObjectives(design).map(({ id, name }) => ({
-            id,
-            name,
-            selected: id === existing?.objective,
-        })),
+        objectives: objectiveChoices(design, existing?.objective),
         degrees: degreeSchema.options.map((degree) => ({
             label: localize(`Degree.${degree}`),
             ipField: effectFieldName('ip', degree),

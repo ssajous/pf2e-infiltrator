@@ -7,14 +7,14 @@
         <label>{{localize "PF2EInfiltrator.GmView.Improvised.Objective"}}</label>
         <select name="objective">
             <option value="" {{#unless objective}}selected{{/unless}}>{{localize "PF2EInfiltrator.GmView.Improvised.TallyOnly"}}</option>
-            {{#each objectives}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+            {{#each objectives}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{#if missing}}{{localize "PF2EInfiltrator.GmView.Missing" id=id}}{{else}}{{name}}{{/if}}</option>{{/each}}
         </select>
     </div>
     {{#each degrees}}
         <div class="form-group">
             <label>{{label}}</label>
-            <input type="number" name="{{ipField}}" min="0" step="1" value="{{ip}}" aria-label="{{localize "PF2EInfiltrator.GmView.Improvised.IpFor"}} {{label}}">
-            <span>{{localize "PF2EInfiltrator.GmView.Improvised.Ip"}}</span>
+            <input type="number" class="improvised-ip" name="{{ipField}}" min="0" step="1" value="{{ip}}" aria-label="{{localize "PF2EInfiltrator.GmView.Improvised.IpFor"}} {{label}}">
+            <span class="improvised-ip">{{localize "PF2EInfiltrator.GmView.Improvised.Ip"}}</span>
             <input type="number" name="{{apField}}" min="0" step="1" value="{{ap}}" aria-label="{{localize "PF2EInfiltrator.GmView.Improvised.ApFor"}} {{label}}">
             <span>{{localize "PF2EInfiltrator.GmView.Improvised.Ap"}}</span>
         </div>

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CORE_RESULTS } from '../../../src/rules/core-results';
-import { improvisedFormFields, improvisedModel } from '../../../src/ui/gm-view/models/improvised';
+import { improvisedFormFields, improvisedModel, objectiveChoices } from '../../../src/ui/gm-view/models/improvised';
 import { improvisedCheck, improvisedCheckRemoved, improvisedResult, start } from '../../rules/reducer/helpers';
 import { example, inputOf, run } from './helpers';
 import { renderPart } from './render';
@@ -43,6 +43,23 @@ describe('improvisedModel', () => {
     });
 });
 
+describe('objectiveChoices', () => {
+    const ipTargets = example.objectives.filter(({ completion }) => completion.kind === 'ipTarget');
+
+    it('offers the objectives that count IP, with the check its own selected', () => {
+        expect(objectiveChoices(example, objective)).toEqual(
+            ipTargets.map(({ id, name }) => ({ id, name, selected: id === objective })),
+        );
+        expect(objectiveChoices(example, undefined).some(({ selected }) => selected)).toBe(false);
+    });
+
+    it('keeps an objective the design lost, selected and marked missing, so saving the form keeps it', () => {
+        const choices = objectiveChoices(example, 'gone');
+        expect(choices.at(-1)).toEqual({ id: 'gone', selected: true, missing: true });
+        expect(choices.filter(({ selected }) => selected)).toHaveLength(1);
+    });
+});
+
 describe('improvisedFormFields', () => {
     const numbers = {
         'ip-criticalSuccess': 3,
@@ -75,6 +92,12 @@ describe('improvisedFormFields', () => {
         const tally = improvisedFormFields({ name: 'Bribe', objective: '', ...numbers }, 'abc')!;
         expect(tally.objective).toBeUndefined();
         expect(tally.effects.criticalSuccess).toEqual({ ip: 0, ap: 0 });
+    });
+
+    it('keeps an objective the design lost, with its IP, for when it comes back', () => {
+        const kept = improvisedFormFields({ name: 'Bribe', objective: 'gone', ...numbers }, 'abc')!;
+        expect(kept.objective).toBe('gone');
+        expect(kept.effects.criticalSuccess).toEqual({ ip: 3, ap: 0 });
     });
 });
 

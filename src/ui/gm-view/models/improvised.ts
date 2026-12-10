@@ -27,8 +27,21 @@ const improvisedDegreeEffects = (effects: ImprovisedEffects, countsIp: boolean):
     ) as Record<Degree, DegreeEffect>;
 
 /** The objectives an improvised check can count toward: those whose completion counts IP. */
-export const ipTargetObjectives = (design: Design) =>
+const ipTargetObjectives = (design: Design) =>
     design.objectives.filter(({ completion }) => completion.kind === 'ipTarget');
+
+/** An objective the improvised check form offers, or the check's own one that the design no longer has. */
+type ObjectiveChoice = { id: string; name: string; selected: boolean } | { id: string; selected: true; missing: true };
+
+/**
+ * What the form offers a check to count toward, with the check's own selected. An objective the design lost (a
+ * re-import) stays offered and selected, so that saving an edit keeps it rather than turning the check into a tally.
+ */
+export function objectiveChoices(design: Design, current: string | undefined): ObjectiveChoice[] {
+    const offered = ipTargetObjectives(design).map(({ id, name }) => ({ id, name, selected: id === current }));
+    const lost = current !== undefined && !offered.some(({ id }) => id === current);
+    return lost ? [...offered, { id: current, selected: true, missing: true }] : offered;
+}
 
 /** Checks the GM has not removed, in the order they were made, with their tally and the PC chips. */
 export function improvisedModel(input: GmViewInput): ImprovisedRow[] {

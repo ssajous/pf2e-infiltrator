@@ -508,6 +508,11 @@
     flex: 0 0 4rem;
 }
 
+/* A tally only earns no IP, so its IP fields are not offered at all. */
+.pf2e-infiltrator-improvised-form .improvised-ip[hidden] {
+    display: none;
+}
+
 .pf2e-infiltrator-improvised-form .hint {
     color: var(--color-text-secondary);
     font-size: var(--font-size-12);
