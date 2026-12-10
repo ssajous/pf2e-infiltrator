@@ -424,7 +424,7 @@ The rules here live in the reducer and are covered by tests; a few notes say how
   itself from the design and the current state. Only an `eachPcAnyOne` objective has a card of its own; other objectives
   appear as the heading on their obstacles' cards. A card's page is named as section 5 says, so its title never names a
   hidden objective.
-- The Preparation card lists the activities that are not hidden: name, a link to the compendium entry, cost,
+- The Preparation card lists the activities that are not hidden: name, traits, a link to the compendium entry, cost,
   requirements, and a Ways Through table with roll links. Secret activities roll as secret checks. What it shows is
   drawn from the design and the party, never the run (only the DCs inside its roll links follow the run), so it never
   shows results, attempts or availability, which could give a faked result away. Players learn a result from a chat card
@@ -444,10 +444,10 @@ The rules here live in the reducer and are covered by tests; a few notes say how
 - An `eachPcAnyOne` card lists every route, and each player sees whether their own character is done. Only characters in
   the run's party count: a player whose characters are all outside the party is told nothing about being done.
 - The status strip shows the current band's name and `playerText` in place of the AP number, and the party's unspent
-  Edge Points by name, holder and restriction. Poisoned ones look the same as good ones until one is revealed to that
-  player. An active timer that has `playerText` shows there too, by that text and never by its name, with its rounds
-  left. Three world settings choose what the strip shows (section 14): the band, the Edge Points, and the visible AP
-  number.
+  Edge Points by name, player text, holder and restriction. Poisoned ones look the same as good ones until one is
+  revealed to that player. An active timer that has `playerText` shows there too, by that text and never by its name,
+  with its rounds left. Three world settings choose what the strip shows (section 14): the band, the Edge Points, and
+  the visible AP number.
 - The GM sees the same card plus a GM-only footer with the DCs, each line naming its element (an Armor Class for a
   Strike).
 
@@ -601,7 +601,9 @@ design still imports. A change that older versions cannot read is a breaking cha
   time, every time, critical failure, round, `onlyIf`), group scoring, Edge Point grant, spend and reveal for each kind,
   preparation results and limits, undo of any entry, replay against a changed design, the design checker, the
   feasibility estimate, the converter, the editing rules, and migrations. The player projections are tested against a
-  run with a planted marker in every secret: none may reach a card, the status strip or a public chat card.
+  run with a planted marker in every secret: none may reach a card, the status strip or a public chat card. Every
+  free-text field of a design is marked for that, and each player-facing surface is held to an allowlist, the table in
+  `tests/rules/secrecy/players-may-see.ts`: a field reaches players only where a row names it.
 - Vitest against the pure parts of the other layers: the GM view's and the editor's view models, the chat card rules,
   the Apply model, card naming and ownership, and the API's argument checks.
 - Repository tests: the committed JSON Schema matches the schema source, `docs/format.md`'s minimal design imports and
