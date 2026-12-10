@@ -13,27 +13,26 @@ import type { Activity } from '../schema/preparation';
 import type { Timer } from '../schema/timers';
 import { type ElementKind, type ElementMappers, type ElementReference, mapElements } from '../elements';
 
-export type Target = ElementReference;
-
-const NO_TARGETS: Target[] = [];
-export const none = (): Target[] => NO_TARGETS;
-export const targets = (kind: ElementKind, ids: string[]): Target[] => ids.map((id) => ({ expected: [kind], id }));
+const NO_TARGETS: ElementReference[] = [];
+export const none = (): ElementReference[] => NO_TARGETS;
+export const targets = (kind: ElementKind, ids: string[]): ElementReference[] =>
+    ids.map((id) => ({ expected: [kind], id }));
 
 // An Edge Point is spent on a check to overcome an obstacle or a complication (GM Core pg. 196 to 199,
 // https://2e.aonprd.com/Rules.aspx?ID=3070), so those are what a restriction can name.
 const SPENDABLE_ON = ['obstacle', 'complication'] as const satisfies ElementKind[];
 
-export const restrictionTargets = ({ restriction }: EdgePoint): Target[] =>
+export const restrictionTargets = ({ restriction }: EdgePoint): ElementReference[] =>
     (restriction?.targets ?? []).map((id) => ({ expected: SPENDABLE_ON, id }));
 
-const triggerTargets = byKind<Trigger, [], Target[]>({
+const triggerTargets = byKind<Trigger, [], ElementReference[]>({
     thresholdFirstReached: ({ threshold }) => targets('threshold', [threshold]),
     thresholdEveryTime: ({ threshold }) => targets('threshold', [threshold]),
     criticalFailure: ({ obstacle, option }) => [{ expected: ['obstacle'], id: obstacle, option }],
     round: none,
 });
 
-const completionTargets = byKind<Completion, [], Target[]>({
+const completionTargets = byKind<Completion, [], ElementReference[]>({
     allObstacles: none,
     ipTarget: ({ required }) => targets('obstacle', required),
     pickN: none,
@@ -43,7 +42,7 @@ const completionTargets = byKind<Completion, [], Target[]>({
 /** What one element points at, in the three forms a design writes it. */
 interface Pointing {
     from: string;
-    targets?: Target[];
+    targets?: ElementReference[];
     conditions?: (Condition | undefined)[];
     effects?: Effect[];
 }
@@ -132,7 +131,7 @@ const pointersByKind: ElementMappers<Pointing> = {
 /** Everything one element points at. `conditions` lists every condition it wrote and every condition nested in them. */
 export interface Pointers {
     from: string;
-    targets: Target[];
+    targets: ElementReference[];
     conditions: Condition[];
     effects: Effect[];
 }

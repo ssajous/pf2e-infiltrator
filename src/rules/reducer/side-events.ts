@@ -46,9 +46,6 @@ function applyOutcome(replay: Replay, element: SideEvent, { degree, option, pc }
     applyEffects(replay, named.onSuccess, { pc });
 }
 
-const complicationOf = ({ design }: Replay, id: string): Complication | undefined =>
-    design.complications.find((complication) => complication.id === id);
-
 /**
  * A waiting complication that every PC must face takes one result from each party member and stays until all have
  * theirs. A second result for the same PC is a slip of the hand and applies nothing.
@@ -62,7 +59,7 @@ function facesItAlone(event: EventOf<'complicationResolved'>, replay: Replay, co
  * A result that names no PC resolves it for everyone, and the GM may resolve one that is not waiting.
  */
 export function complicationResolved(event: EventOf<'complicationResolved'>, replay: Replay): void {
-    const complication = complicationOf(replay, event.complication);
+    const complication = replay.complications.get(event.complication);
     if (!complication) return;
     if (event.pc !== undefined && facesItAlone(event, replay, complication)) {
         if (hasFaced(replay, complication.id, event.pc)) return;
@@ -74,7 +71,7 @@ export function complicationResolved(event: EventOf<'complicationResolved'>, rep
 
 /** Every PC rolled and the party is judged as one. A share the design has no rule for resolves with no result. */
 export function complicationGroupResolved(event: EventOf<'complicationGroupResolved'>, replay: Replay): void {
-    const complication = complicationOf(replay, event.complication);
+    const complication = replay.complications.get(event.complication);
     if (!complication) return;
     const rules = complication.rollers.kind === 'groupScored' ? complication.rollers.rules : [];
     const degree = groupDegree(rules, event.successes, event.rollers);
@@ -84,7 +81,7 @@ export function complicationGroupResolved(event: EventOf<'complicationGroupResol
 
 /** The GM changes the IP of a waiting complication by hand. Like a result, meeting its need resolves it. */
 export function adjustComplicationIp({ obstacle: id, amount }: EventOf<'adjustIp'>, replay: Replay): void {
-    const complication = complicationOf(replay, id);
+    const complication = replay.complications.get(id);
     if (complication && earnComplicationIp(replay, complication, amount)) resolveComplication(replay, id);
 }
 
@@ -94,7 +91,7 @@ export function adjustComplicationIp({ obstacle: id, amount }: EventOf<'adjustIp
  * means nothing.
  */
 export function resultOnComplication(event: EventOf<'result'>, replay: Replay): void {
-    const complication = complicationOf(replay, event.target);
+    const complication = replay.complications.get(event.target);
     if (!complication || complication.ip === undefined) return;
     const { ip, ap } = CORE_RESULTS[event.degree];
     const met = earnComplicationIp(replay, complication, ip);
@@ -108,7 +105,7 @@ export function resultOnComplication(event: EventOf<'result'>, replay: Replay): 
  * nothing else. It applies whether or not the opportunity is available, which is only a hint to the GM.
  */
 export function opportunityResult(event: EventOf<'opportunityResult'>, replay: Replay): void {
-    const opportunity = replay.design.opportunities.find(({ id }) => id === event.opportunity);
+    const opportunity = replay.opportunities.get(event.opportunity);
     if (!opportunity) return;
     noteUse(replay, opportunity, event.degree);
     applyOutcome(replay, opportunity, event);

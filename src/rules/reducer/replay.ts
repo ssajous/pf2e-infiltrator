@@ -5,8 +5,11 @@ import type { Party } from '../party';
 import type { Design } from '../schema/design';
 import type { ApPool } from '../schema/effects';
 import type { LogEvent, Phase } from '../schema/events';
+import type { Complication } from '../schema/complications';
 import type { Objective } from '../schema/objectives';
 import type { Obstacle } from '../schema/obstacles';
+import type { Opportunity } from '../schema/opportunities';
+import type { Timer } from '../schema/timers';
 import type { Change, HeldEdgePoint } from './state';
 
 /** The facts a replay accumulates. Everything else about a run is worked out from these and the design. */
@@ -42,14 +45,18 @@ export interface Ledger {
     succeededOpportunities: Set<string>;
     edgePoints: HeldEdgePoint[];
     /** Rounds left by timer. A timer that is not in the map is idle; one with no rounds left has fired. */
-    timers: Map<string, number>;
+    roundsLeft: Map<string, number>;
     /** The complications that wait for the GM, and how often each has been triggered and resolved. */
-    complications: Map<string, Activation>;
+    waiting: Map<string, Activation>;
     timesTriggered: Map<string, number>;
     timesResolved: Map<string, number>;
     /** What waits for the GM, oldest first. */
     attention: { kind: 'timer' | 'complication'; id: string }[];
-    /** Obstacles whose last result was a success that named no option. */
+    /**
+     * Obstacles whose last result was a success that named no option. One flag for the obstacle, not one for each
+     * success: it is a hint that an option's effects may be owed, and the GM can apply an option's effects at any
+     * time, so nothing depends on it being exact.
+     */
     unnamedSuccess: Set<string>;
 }
 
@@ -69,8 +76,12 @@ export interface Replay {
     party: Party;
     ids: Record<ElementKind, string[]>;
     track: TrackThreshold[];
+    /** The design's elements by id, for the kinds a replay looks up. */
     obstacles: Map<string, Obstacle>;
     objectives: Map<string, Objective>;
+    complications: Map<string, Complication>;
+    opportunities: Map<string, Opportunity>;
+    timers: Map<string, Timer>;
     ledger: Ledger;
     /** What conditions can ask, answered from the replay as it stands when they ask. */
     facts: ConditionFacts;
@@ -114,8 +125,8 @@ function openLedger(design: Design): Ledger {
         timesUsed: new Map(),
         succeededOpportunities: new Set(),
         edgePoints: [],
-        timers: new Map(),
-        complications: new Map(),
+        roundsLeft: new Map(),
+        waiting: new Map(),
         timesTriggered: new Map(),
         timesResolved: new Map(),
         attention: [],
@@ -134,12 +145,18 @@ export function openReplay(design: Design, party: Party): Omit<Replay, 'facts'> 
         track: thresholdTrack(design.awareness),
         obstacles: indexById(design.obstacles),
         objectives: indexById(design.objectives),
+        complications: indexById(design.complications),
+        opportunities: indexById(design.opportunities),
+        timers: indexById(design.timers),
         ledger: openLedger(design),
         changes: [],
         grantsByEffect: 0,
         beingCompleted: new Set(),
     };
 }
+
+/** The ids of the party's current members. */
+export const memberIds = ({ party }: Pick<Replay, 'party'>): string[] => party.members.map(({ id }) => id);
 
 /** The key of something recorded about a pair of ids. The first is a design id, which holds no colon. */
 export const pairKey = (first: string, second: string): string => `${first}:${second}`;

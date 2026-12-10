@@ -2,12 +2,12 @@ import { byKind } from '../kinds';
 import type { Condition } from '../schema/conditions';
 import type { Design } from '../schema/design';
 import type { Effect } from '../schema/effects';
-import { CHECKED_KINDS, checkedElements, elementIds } from '../elements';
-import { type Pointers, type Target, none, pointers, restrictionTargets, targets } from './pointers';
+import { CHECKED_KINDS, type ElementReference, checkedElements, elementIds } from '../elements';
+import { type Pointers, none, pointers, restrictionTargets, targets } from './pointers';
 import { type DesignWarning, warning } from './warnings';
 
 // Combinators point at nothing themselves. Their parts are visited one by one.
-const conditionTargets = byKind<Condition, [], Target[]>({
+const conditionTargets = byKind<Condition, [], ElementReference[]>({
     flag: ({ flag }) => targets('flag', [flag]),
     obstacleOvercome: ({ obstacle }) => targets('obstacle', [obstacle]),
     objectiveComplete: ({ objective }) => targets('objective', [objective]),
@@ -25,7 +25,7 @@ const conditionTargets = byKind<Condition, [], Target[]>({
     not: none,
 });
 
-const effectTargets = byKind<Effect, [], Target[]>({
+const effectTargets = byKind<Effect, [], ElementReference[]>({
     ap: none,
     jumpToNextBand: none,
     jumpToBand: ({ band }) => targets('band', [band]),
@@ -39,7 +39,7 @@ const effectTargets = byKind<Effect, [], Target[]>({
     encounterNote: none,
 });
 
-function allTargets({ targets, conditions, effects }: Pointers): Target[] {
+function allTargets({ targets, conditions, effects }: Pointers): ElementReference[] {
     return [
         ...targets,
         ...conditions.flatMap((condition) => conditionTargets(condition)),
@@ -54,7 +54,7 @@ export function referenceWarnings(design: Design): DesignWarning[] {
         checkedElements(design).map(({ id, options }) => [id, options.map((option) => option.id)]),
     );
 
-    const missing = (from: string, { expected, id, option }: Target): DesignWarning[] => {
+    const missing = (from: string, { expected, id, option }: ElementReference): DesignWarning[] => {
         if (!expected.some((kind) => ids[kind].includes(id)))
             return [warning('unknownReference', from, { expected, id })];
         if (option === undefined || optionIds.get(id)?.includes(option)) return [];

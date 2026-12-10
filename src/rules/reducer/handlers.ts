@@ -118,7 +118,7 @@ function apReason({ reason: id }: EventOf<'apReason'>, replay: Replay): void {
 // that fired it was undone, must apply nothing. The timer is cleared before its effects apply, so that an effect can
 // start the same timer again.
 function timerEffectsApplied({ timer: id }: EventOf<'timerEffectsApplied'>, replay: Replay): void {
-    const timer = replay.design.timers.find((candidate) => candidate.id === id);
+    const timer = replay.timers.get(id);
     if (!timer || !hasFired(replay, id)) return;
     clearTimer(replay, id);
     applyEffects(replay, timer.effects);

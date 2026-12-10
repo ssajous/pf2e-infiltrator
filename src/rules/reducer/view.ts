@@ -164,10 +164,10 @@ function hasSucceeded(replay: Replay): boolean {
     return counted.length > 0 && counted.every((objective) => isComplete(replay, objective));
 }
 
-function attentionItems({ design, ledger }: Replay): AttentionItem[] {
+function attentionItems({ timers, ledger }: Replay): AttentionItem[] {
     return ledger.attention.map(({ kind, id }) => {
         if (kind === 'complication') return { kind, complication: id };
-        return { kind, timer: id, effects: design.timers.find((timer) => timer.id === id)?.effects ?? [] };
+        return { kind, timer: id, effects: timers.get(id)?.effects ?? [] };
     });
 }
 
