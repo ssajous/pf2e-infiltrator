@@ -57,7 +57,7 @@ export const ownEffects = ({ id, effects }: { id: string; effects: Effect[] }): 
 });
 
 /** Every effect list that the options and the results of an element give it. */
-export function checkEffectLists(element: Checked): EffectList[] {
+function checkEffectLists(element: Checked): EffectList[] {
     return [
         ...(Object.keys(element.results) as Degree[]).map((degree) => resultEffects(element, degree)),
         automaticEffects(element),
