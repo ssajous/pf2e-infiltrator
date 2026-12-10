@@ -21,6 +21,9 @@ const edgePointShape = {
         .optional(),
 };
 
+/** The kinds of Edge Point have their words already, where the GM view names them. */
+const KIND_WORDS = { choiceLabels: 'GmView.EdgePoints.Kind' };
+
 /**
  * An Edge Point by kind. `good` works as the rules say (GM Core pg. 196 to 199, Edge Points,
  * https://2e.aonprd.com/Rules.aspx?ID=3070). Every other kind is poisoned and looks the same to players: a `dud`
@@ -29,11 +32,15 @@ const edgePointShape = {
  */
 function edgePointOfAnyKind<Extra extends z.ZodRawShape>(extra: Extra) {
     return z.discriminatedUnion('kind', [
-        z.strictObject({ ...extra, ...edgePointShape, kind: z.enum(['good', 'dud', 'cursed']).default('good') }),
         z.strictObject({
             ...extra,
             ...edgePointShape,
-            kind: z.literal('leaky'),
+            kind: z.enum(['good', 'dud', 'cursed']).register(fieldMeta, KIND_WORDS).default('good'),
+        }),
+        z.strictObject({
+            ...extra,
+            ...edgePointShape,
+            kind: z.literal('leaky').register(fieldMeta, KIND_WORDS),
             hiddenAp: z.strictObject({ amount: z.int(), when: z.enum(['gained', 'spent']) }),
         }),
     ]);

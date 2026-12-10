@@ -32,7 +32,7 @@ export const SKILLS = [
     'survival',
     'thievery',
 ] as const;
-const SAVES = ['fortitude', 'reflex', 'will'] as const;
+export const SAVES = ['fortitude', 'reflex', 'will'] as const;
 
 /** What a check option rolls. */
 const rollKinds = {
