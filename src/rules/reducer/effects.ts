@@ -1,5 +1,5 @@
 import { byKind } from '../kinds';
-import type { Effect } from '../schema/effects';
+import type { ApPool, Effect } from '../schema/effects';
 import { changeAp, jumpToBand, jumpToNextBand } from './awareness';
 import { triggerComplication } from './complications';
 import { grantByEffect } from './edge-points';
@@ -10,9 +10,13 @@ import { startTimer } from './timers';
 import type { Reminder } from './state';
 
 /** What an effect needs to know about the event that carries it. */
-interface EffectContext {
+export interface EffectContext {
     /** The PC the event belongs to, who receives IP that an effect gives to an individual obstacle. */
     pc?: string;
+    /** The PC who holds an Edge Point the effects grant. */
+    holder?: string;
+    /** The pool every Awareness Point change goes to, whatever pool the effect names. */
+    apPool?: ApPool;
 }
 
 /** A reminder is never applied. It is noted where it came up, for the GM to read. */
@@ -21,7 +25,7 @@ const remind = (reminder: Reminder, replay: Replay): void => {
 };
 
 const applyEffect = byKind<Effect, [replay: Replay, context: EffectContext], void>({
-    ap: ({ pool, amount }, replay) => changeAp(replay, pool, amount),
+    ap: ({ pool, amount }, replay, { apPool }) => changeAp(replay, apPool ?? pool, amount),
     jumpToNextBand: (_effect, replay) => jumpToNextBand(replay),
     jumpToBand: ({ band }, replay) => jumpToBand(replay, band),
     ip: ({ obstacle: id, amount }, replay, { pc }) => {
@@ -29,7 +33,7 @@ const applyEffect = byKind<Effect, [replay: Replay, context: EffectContext], voi
         if (obstacle) earnIp(replay, obstacle, amount, pc);
     },
     setFlag: ({ flag, value }, replay) => setFlag(replay, flag, value),
-    grantEdgePoint: ({ edgePoint }, replay) => grantByEffect(replay, edgePoint),
+    grantEdgePoint: ({ edgePoint }, replay, { holder }) => grantByEffect(replay, edgePoint, holder),
     startTimer: ({ timer }, replay) => startTimer(replay, timer),
     // A complication a result sets off falls on the PC of that result.
     triggerComplication: ({ complication }, replay, { pc }) => triggerComplication(replay, complication, pc),

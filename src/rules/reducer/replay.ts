@@ -5,7 +5,7 @@ import type { Party } from '../party';
 import type { Design } from '../schema/design';
 import type { EdgePoint } from '../schema/edge-points';
 import type { ApPool } from '../schema/effects';
-import type { LogEvent, Phase } from '../schema/events';
+import type { EventOf, LogEvent, Phase } from '../schema/events';
 import type { Complication } from '../schema/complications';
 import type { Objective } from '../schema/objectives';
 import type { Obstacle } from '../schema/obstacles';
@@ -45,6 +45,9 @@ export interface Ledger {
     timesUsed: Map<string, number>;
     succeededOpportunities: Set<string>;
     edgePoints: Held[];
+    /** The preparation results so far, in order, and the extra days the party took. */
+    preparationResults: EventOf<'preparationResult'>[];
+    extraDaysTaken: Set<string>;
     /** Rounds left by timer. A timer that is not in the map is idle; one with no rounds left has fired. */
     roundsLeft: Map<string, number>;
     /** The complications that wait for the GM, and how often each has been triggered and resolved. */
@@ -138,6 +141,8 @@ function openLedger(design: Design): Ledger {
         timesUsed: new Map(),
         succeededOpportunities: new Set(),
         edgePoints: [],
+        preparationResults: [],
+        extraDaysTaken: new Set(),
         roundsLeft: new Map(),
         waiting: new Map(),
         timesTriggered: new Map(),

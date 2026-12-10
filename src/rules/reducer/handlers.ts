@@ -13,7 +13,9 @@ import {
     adjustComplicationIp,
     complicationGroupResolved,
     complicationResolved,
+    extraDay,
     opportunityResult,
+    preparationResult,
     resultOnComplication,
 } from './side-events';
 import type { Change } from './state';
@@ -132,9 +134,6 @@ function mark(replay: Replay, marks: Set<string>, key: string, marked: boolean, 
     replay.changes.push(change);
 }
 
-/** An event kind the replay does not act on yet. It stays in the log and changes nothing. */
-const notReplayedYet = (): void => {};
-
 export const applyEvent = byKind<LogEvent, [replay: Replay], void>({
     start,
     phaseChange: ({ phase }, replay) => setPhase(replay, phase),
@@ -169,8 +168,8 @@ export const applyEvent = byKind<LogEvent, [replay: Replay], void>({
     complicationResolved,
     complicationGroupResolved,
     opportunityResult,
-    preparationResult: notReplayedYet,
-    extraDay: notReplayedYet,
+    preparationResult,
+    extraDay,
     timerStart: ({ timer }, replay) => startTimer(replay, timer),
     timerEffectsApplied,
     timerDismissed: ({ timer }, replay) => clearTimer(replay, timer),

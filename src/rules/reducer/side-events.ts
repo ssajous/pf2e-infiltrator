@@ -13,8 +13,9 @@ import {
     notePcFaced,
     resolveComplication,
 } from './complications';
-import { applyEffects } from './effects';
+import { type EffectContext, applyEffects } from './effects';
 import { noteUse } from './opportunities';
+import { noteResult } from './preparation';
 import { type Replay, pairKey } from './replay';
 
 /** A complication or an opportunity, as far as its check goes. */
@@ -36,14 +37,15 @@ interface Outcome {
  * Applies what the design gives for the outcome, in the same log entry, because here the context is known: the
  * result's effects, and on a success the effects of the option the result named.
  */
-function applyOutcome(replay: Replay, element: SideEvent, { degree, option, pc }: Outcome): void {
+function applyOutcome(replay: Replay, element: SideEvent, outcome: Outcome, context: EffectContext = {}): void {
+    const { degree, option, pc } = outcome;
     const result = degree === undefined ? element.automaticResult : element.results[degree];
-    applyEffects(replay, result?.effects ?? [], { pc });
+    applyEffects(replay, result?.effects ?? [], { pc, ...context });
     if (degree === undefined || !isSuccess(degree)) return;
     const named = element.options.find(({ id }) => id === option);
     if (!named) return;
     replay.ledger.successes.add(pairKey(element.id, named.id));
-    applyEffects(replay, named.onSuccess, { pc });
+    applyEffects(replay, named.onSuccess, { pc, ...context });
 }
 
 /**
@@ -109,4 +111,25 @@ export function opportunityResult(event: EventOf<'opportunityResult'>, replay: R
     if (!opportunity) return;
     noteUse(replay, opportunity, event.degree);
     applyOutcome(replay, opportunity, event);
+}
+
+/**
+ * A preparation result applies what the design gives for its degree, whether or not the activity is available. Its
+ * Awareness Points always go to the hidden pool, because the players must not read from a number what their
+ * preparation cost them, and an Edge Point it grants is held by the PC who rolled.
+ */
+export function preparationResult(event: EventOf<'preparationResult'>, replay: Replay): void {
+    const activity = replay.design.preparation.activities.find(({ id }) => id === event.activity);
+    if (!activity) return;
+    noteResult(replay, event);
+    applyOutcome(replay, activity, event, { apPool: 'hidden', holder: event.pc });
+}
+
+/** The party takes an extra day of preparation, once, and pays what the design says it costs. */
+export function extraDay({ extraDay: id }: EventOf<'extraDay'>, replay: Replay): void {
+    const day = replay.design.preparation.extraDays.find((candidate) => candidate.id === id);
+    if (!day || replay.ledger.extraDaysTaken.has(id)) return;
+    replay.ledger.extraDaysTaken.add(id);
+    replay.changes.push({ kind: 'extraDayTaken', extraDay: id });
+    applyEffects(replay, day.effects);
 }

@@ -16,6 +16,7 @@ import { complicationState } from './complications';
 import { heldEdgePointState, usableEdgePoints } from './edge-points';
 import { opportunityState } from './opportunities';
 import { holds, optionStates } from './options';
+import { preparationState } from './preparation';
 import {
     ipNeeded,
     isClosed,
@@ -191,6 +192,7 @@ export function runState(replay: Replay, opening: Change[], log: LogEntry[]): Ru
         complications: recordById(design.complications, (complication) => complicationState(replay, complication)),
         opportunities: recordById(design.opportunities, (opportunity) => opportunityState(replay, opportunity)),
         timers: recordById(design.timers, (timer) => timerState(replay, timer)),
+        preparation: preparationState(replay),
         edgePoints: ledger.edgePoints.map(heldEdgePointState),
         attention: attentionItems(replay),
         opening,

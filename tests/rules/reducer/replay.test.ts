@@ -258,7 +258,7 @@ describe('replay against a changed design', () => {
     });
 });
 
-describe('events whose handling comes later', () => {
+describe('events that find nothing to act on', () => {
     const later = {
         ...parts,
         complications: [{ id: 'dog', name: 'Dog', ip: 2, automaticResult: {} }],

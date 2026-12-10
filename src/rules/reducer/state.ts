@@ -176,6 +176,52 @@ export interface ComplicationState {
 export type AttentionItem =
     { kind: 'complication'; complication: string } | { kind: 'timer'; timer: string; effects: Effect[] };
 
+/** One result on a preparation activity. */
+export interface ActivityResultState {
+    /** The id of the result's event. */
+    event: string;
+    pc?: string;
+    /** What was really rolled. */
+    degree: Degree;
+    /** What the players are shown: the design's `fakeAs` for that degree, or the degree itself. */
+    shown: Degree;
+    option?: string;
+}
+
+export interface ActivityState {
+    /** A hint for the GM, not a gate: a result on an activity applies whether or not it is available. */
+    available: boolean;
+    /**
+     * Why it is not available: its most `attempts` are used, the party has reached its limit (`partyLimit`), or its
+     * `requirements` do not hold. The limit for one PC is not here but in `PreparationState.pcs`.
+     */
+    unavailable?: 'attempts' | 'partyLimit' | 'requirements';
+    attempts: number;
+    /** Present when the activity has a most number of attempts, which is for the whole party. */
+    attemptsLeft?: number;
+    /** The PCs who have attempted it, each once, in the order they first did. */
+    attemptedBy: string[];
+    /** A result on it was a success by its true degree. */
+    succeeded: boolean;
+    results: ActivityResultState[];
+    options: Record<string, OptionState>;
+}
+
+export interface PreparationState {
+    /** Preparation is over: the run has left the preparation phase. */
+    locked: boolean;
+    /** The days of preparation so far: the first, and each extra day taken. Limits are for one day each. */
+    days: number;
+    /** Every preparation result so far, whoever rolled. */
+    attempts: number;
+    /** What is left of the party's limit over the days so far. Absent when the design sets no party limit. */
+    attemptsLeft?: number;
+    /** Each party member's attempts, and what is left of the limit for one PC when the design sets one. */
+    pcs: Record<string, { attempts: number; attemptsLeft?: number }>;
+    activities: Record<string, ActivityState>;
+    extraDays: Record<string, { taken: boolean }>;
+}
+
 /** An Edge Point the party holds. Its id is stable across replays of the same log. */
 export interface HeldEdgePoint {
     /** The id of the grant event, or that of the event whose effect granted it, a hyphen and its number. */
@@ -224,6 +270,7 @@ export type Change =
     | { kind: 'edgePointHolder'; edgePoint: string; holder?: string }
     | { kind: 'edgePointSpent'; edgePoint: string }
     | { kind: 'edgePointRevealed'; edgePoint: string; to: 'everyone' | 'holder' }
+    | { kind: 'extraDayTaken'; extraDay: string }
     | { kind: 'timerStarted'; timer: string }
     | { kind: 'timerFired'; timer: string }
     | { kind: 'timerCleared'; timer: string }
@@ -270,6 +317,7 @@ export interface RunState {
     complications: Record<string, ComplicationState>;
     opportunities: Record<string, OpportunityState>;
     timers: Record<string, TimerState>;
+    preparation: PreparationState;
     /** The Edge Points the party holds, in the order they were granted. */
     edgePoints: HeldEdgePoint[];
     /** What waits for the GM, oldest first. Orphaned events are in `orphans`. */

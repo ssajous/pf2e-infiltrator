@@ -47,8 +47,11 @@ function nextEffectGrantId(replay: Replay): string {
  * Grants what an event recorded that its effects granted, under the ids it recorded. With a record, the event's
  * grant effects are passed over: the record is what was granted, whatever the design says now.
  */
-export function grantRecorded(replay: Replay, holder?: string): void {
-    for (const { id, edgePoint, libraryId } of replay.event?.granted ?? []) {
+export function grantRecorded(replay: Replay): void {
+    const { event } = replay;
+    // An Edge Point earned in preparation is held by the PC who rolled.
+    const holder = event?.kind === 'preparationResult' ? event.pc : undefined;
+    for (const { id, edgePoint, libraryId } of event?.granted ?? []) {
         hold(replay, { id, edgePoint, libraryId, holder });
     }
 }
