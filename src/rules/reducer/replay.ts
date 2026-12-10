@@ -51,6 +51,8 @@ export interface Ledger {
     attention: { kind: 'timer' | 'complication'; id: string }[];
     /** Obstacles whose last result was a success that named no option. */
     unnamedSuccess: Set<string>;
+    /** Objectives the GM has hidden or shown, overriding the design's `hidden`. */
+    hiddenObjectives: Map<string, boolean>;
 }
 
 /** A complication that has been triggered and waits for the GM. */
@@ -120,6 +122,7 @@ function openLedger(design: Design): Ledger {
         timesResolved: new Map(),
         attention: [],
         unnamedSuccess: new Set(),
+        hiddenObjectives: new Map(),
     };
 }
 

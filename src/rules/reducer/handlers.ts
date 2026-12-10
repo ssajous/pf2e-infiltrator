@@ -7,6 +7,7 @@ import { dismissComplication, triggerByHand } from './complications';
 import { applyEffects } from './effects';
 import { grantByEvent } from './edge-points';
 import { setFlag } from './flags';
+import { setObjectiveHidden } from './objective-visibility';
 import { earnIp } from './progress';
 import { type Replay, pairKey } from './replay';
 import {
@@ -154,6 +155,7 @@ export const applyEvent = byKind<LogEvent, [replay: Replay], void>({
     apReason,
     jump: ({ band }, replay) => jumpToBand(replay, band),
     flagChange: ({ flag, value }, replay) => setFlag(replay, flag, value),
+    objectiveHidden: ({ objective, hidden }, replay) => setObjectiveHidden(replay, objective, hidden),
     applyOptionEffect,
     edgePointGrant: (event, replay) => grantByEvent(replay, event),
     edgePointSpend: notReplayedYet,

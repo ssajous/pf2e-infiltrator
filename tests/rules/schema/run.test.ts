@@ -156,6 +156,7 @@ describe('runJsonSchema', () => {
             'apReason',
             'jump',
             'flagChange',
+            'objectiveHidden',
             'applyOptionEffect',
             'edgePointGrant',
             'edgePointSpend',

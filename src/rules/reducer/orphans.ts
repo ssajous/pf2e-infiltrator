@@ -25,6 +25,7 @@ const referencesOf = byKind<LogEvent, [], ElementReference[]>({
     apReason: ({ reason }) => one('reason', reason),
     jump: ({ band }) => one('band', band),
     flagChange: ({ flag }) => one('flag', flag),
+    objectiveHidden: ({ objective }) => one('objective', objective),
     applyOptionEffect: ({ target, option }) => [{ expected: ['obstacle'], id: target, option }],
     // A granted Edge Point is a copy, so it outlives the library entry it came from.
     edgePointGrant: nothing,

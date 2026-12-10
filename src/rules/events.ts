@@ -61,6 +61,9 @@ export const jumpEvent = (stamp: EventStamp, band: string) => event('jump', stam
 export const flagChangeEvent = (stamp: EventStamp, flag: string, value: boolean) =>
     event('flagChange', stamp, { flag, value });
 
+export const objectiveHiddenEvent = (stamp: EventStamp, objective: string, hidden: boolean) =>
+    event('objectiveHidden', stamp, { objective, hidden });
+
 export const applyOptionEffectEvent = (stamp: EventStamp, target: string, option: string) =>
     event('applyOptionEffect', stamp, { target, option });
 

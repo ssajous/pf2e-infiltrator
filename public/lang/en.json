@@ -138,7 +138,8 @@
                     "applyOptionEffect": "Option effects applied on {target}",
                     "complicationGroupResolved": "{complication} resolved: {successes} of {rollers} succeeded",
                     "timerEffectsApplied": "{timer} effects applied",
-                    "timerDismissed": "{timer} dismissed"
+                    "timerDismissed": "{timer} dismissed",
+                    "objectiveHidden": "{objective} hidden from the cards: {hidden}"
                 }
             }
         },

@@ -71,6 +71,8 @@ const eventKinds = {
      */
     jump: { band: idSchema },
     flagChange: { flag: idSchema, value: z.boolean() },
+    /** The GM hides an objective's heading from the cards, or shows it again. The design gives the starting value. */
+    objectiveHidden: { objective: idSchema, hidden: z.boolean() },
     /**
      * Applies the `onSuccess` effects of one option of an obstacle on their own, for a success whose result did not
      * name the option.

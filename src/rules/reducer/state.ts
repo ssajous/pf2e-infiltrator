@@ -109,6 +109,8 @@ export interface ObstacleState {
 
 export interface ObjectiveState {
     complete: boolean;
+    /** Its heading is left off the cards. The design gives the starting value, and the GM can change it. */
+    hidden: boolean;
     skipped: boolean;
     /**
      * How far along it is, in the unit of its completion kind: obstacles overcome (`allObstacles`, `pickN`), IP with
@@ -197,6 +199,7 @@ export type Change =
     | { kind: 'pcMarked'; objective: string; pc: string; marked: boolean }
     | { kind: 'obstacleMarked'; obstacle: string; marked: boolean }
     | { kind: 'objectiveMarked'; objective: string; marked: boolean }
+    | { kind: 'objectiveHidden'; objective: string; hidden: boolean }
     | { kind: 'obstacleOvercome'; obstacle: string }
     | { kind: 'objectiveComplete'; objective: string }
     | { kind: 'thresholdReached'; threshold: string }

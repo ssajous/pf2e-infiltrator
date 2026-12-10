@@ -41,6 +41,7 @@ import type {
     RunState,
     TrackStep,
 } from './state';
+import { isObjectiveHidden } from './objective-visibility';
 
 /** A record of what `state` gives for each element, keyed by the element's id. */
 const recordById = <Element extends { id: string }, State>(elements: Element[], state: (element: Element) => State) =>
@@ -148,6 +149,7 @@ function objectiveState(replay: Replay, objective: Objective): ObjectiveState {
     const tracked = objective.completion.kind === 'eachPcAnyOne' ? replay.party.members : [];
     return {
         complete: isComplete(replay, objective),
+        hidden: isObjectiveHidden(replay, objective),
         skipped: replay.ledger.skippedObjectives.has(objective.id),
         progress,
         target,
