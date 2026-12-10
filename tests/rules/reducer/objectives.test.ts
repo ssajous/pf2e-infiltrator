@@ -196,6 +196,25 @@ describe('completing an objective another way', () => {
     });
 });
 
+describe('an obstacle and an objective that share an id', () => {
+    // The checker warns about a shared id, but the design still parses, so the replay must keep the two apart.
+    const design = {
+        flags: [{ id: 'alarm', label: 'Alarm' }],
+        obstacles: [obstacle('same')],
+        objectives: [
+            objective('same', [], { autoComplete: { kind: 'flag', flag: 'alarm' } }),
+            objective('in', ['same']),
+        ],
+    };
+
+    it('does not overcome the obstacle because the objective completed itself', () => {
+        const state = play(design, [flagChange('alarm', true)]);
+        expect(state.objectives.same.complete).toBe(true);
+        expect(state.obstacles.same.status).toBe('open');
+        expect(state.objectives.in.complete).toBe(false);
+    });
+});
+
 describe('the outcome of the run', () => {
     const design = {
         awareness: { failAt: 4 },
