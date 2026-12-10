@@ -36,6 +36,11 @@ export interface ActivityRow {
     attemptedBy: string[];
     options: OptionRow[];
     pcs: PcChip[];
+    /**
+     * A result is for one PC: it counts against their limit and makes them the holder of what it grants (spec
+     * section 8). Its buttons wait until a party member is picked.
+     */
+    needsPc: boolean;
     results: ActivityResultRow[];
 }
 
@@ -75,6 +80,7 @@ function activityRow(input: GmViewInput, activity: Activity, name: NameOf): Acti
         attemptedBy: state.attemptedBy.map(name),
         options: optionRows(activity.options, state.options),
         pcs: input.members.map(({ id, name: pcName }) => ({ id, name: pcName, picked: id === picked })),
+        needsPc: picked === undefined,
         results: state.results.map(({ pc, degree, shown }) => ({
             ...(pc !== undefined && { pcName: name(pc) }),
             degree,

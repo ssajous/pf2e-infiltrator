@@ -6,11 +6,12 @@ import { type GmViewAction, dataOf } from './data';
 
 /** The Preparation tab's buttons. */
 export const PREPARATION_ACTIONS: Record<string, GmViewAction> = {
-    /** A result on an activity, for the PC picked on it when one is. The rules let an attempt have no PC. */
+    /** A result on an activity, for the PC picked on it. Without one there is nothing to append (see `needsPc`). */
     async preparationResult(_event, target) {
         const activity = dataOf(target, 'activity');
         const degree = degreeSchema.parse(dataOf(target, 'degree'));
         const pc = pickedMember(this.members, this.pickedPcs, activity);
+        if (pc === undefined) return;
         this.pickedPcs.delete(activity);
         await this.append((stamp) => preparationResultEvent(stamp, { activity, degree, pc }));
     },

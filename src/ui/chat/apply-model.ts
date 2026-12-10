@@ -118,7 +118,10 @@ function findElement({ design, state, target }: ApplyInput): Found | undefined {
     if (opportunity)
         return { kind: 'opportunity', name: opportunity.name, options: opportunity.options, pcFor: anyone };
     const activity = design.preparation.activities.find(({ id }) => id === target.element);
-    if (activity) return { kind: 'preparation', name: activity.name, options: activity.options, pcFor: anyone };
+    // A preparation result is always one PC's: it counts against their limit and they hold what it grants.
+    const pcFor = (roller: string | undefined) =>
+        roller === undefined ? { useGmView: 'needsPc' as const } : { pc: roller };
+    if (activity) return { kind: 'preparation', name: activity.name, options: activity.options, pcFor };
     return undefined;
 }
 

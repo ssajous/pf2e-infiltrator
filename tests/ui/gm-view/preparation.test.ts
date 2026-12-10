@@ -55,6 +55,14 @@ describe('preparationModel', () => {
         expect(model.extraDays[0]).toMatchObject({ id: 'second-day', taken: true });
     });
 
+    it('needs a PC picked before a result can be given', () => {
+        expect(activity(preparationModel(inputOf(run())), 'gossip').needsPc).toBe(true);
+        const picked = preparationModel(inputOf(run(), { pickedPcs: new Map([['gossip', 'pc3']]) }));
+        expect(activity(picked, 'gossip').needsPc).toBe(false);
+        const gone = preparationModel(inputOf(run(), { pickedPcs: new Map([['gossip', 'stranger']]) }));
+        expect(activity(gone, 'gossip').needsPc).toBe(true);
+    });
+
     it('marks the PC picked on an activity', () => {
         const model = preparationModel(inputOf(run(), { pickedPcs: new Map([['gossip', 'pc3']]) }));
         expect(activity(model, 'gossip').pcs.find(({ picked }) => picked)?.id).toBe('pc3');

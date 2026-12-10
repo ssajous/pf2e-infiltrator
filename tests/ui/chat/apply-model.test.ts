@@ -80,6 +80,8 @@ describe('applyChoice', () => {
             pc: 'pc1',
         });
         expect(applyChoice(input({ state: run(), target }))?.core).toBeUndefined();
+        expect(applyChoice(input({ state: run(), target, actor: 'stranger' }))).toMatchObject({ useGmView: 'needsPc' });
+        expect(applyChoice(input({ state: run(), target, actor: 'stranger' }))?.pc).toBeUndefined();
     });
 
     it('shows nothing for an element or option the design does not have', () => {
