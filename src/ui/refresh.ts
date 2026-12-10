@@ -2,6 +2,7 @@ import { isDesignJournal } from '../foundry/design';
 import { RunPageModel } from '../foundry/data-models';
 import { isRunJournal, runPageOf } from '../foundry/run-store';
 import { changesParty } from '../foundry/party-changes';
+import { STRIP_SETTING_KEYS } from '../foundry/settings';
 import { refreshChecksOf } from './chat/apply-button';
 import { openGmViews } from './gm-view/gm-view';
 
@@ -82,9 +83,12 @@ export function registerRefresh(): void {
     });
     // A run plays the active party when the party it started with is gone, so a change of active party matters to
     // those runs. pf2e keeps it in this world setting (`src/module/system/settings/index.ts` in pf2e 8.7.0).
-    const activePartyChanged = (setting: foundry.documents.Setting) => {
+    // The status strip settings change what every card draws.
+    const settingChanged = (setting: foundry.documents.Setting) => {
         if (setting.key === 'pf2e.activeParty') partyChanged();
+        if (STRIP_SETTING_KEYS.includes(setting.key))
+            game.journal.filter(isRunJournal).forEach((run) => rerender(run.sheet));
     };
-    Hooks.on('createSetting', activePartyChanged);
-    Hooks.on('updateSetting', activePartyChanged);
+    Hooks.on('createSetting', settingChanged);
+    Hooks.on('updateSetting', settingChanged);
 }
