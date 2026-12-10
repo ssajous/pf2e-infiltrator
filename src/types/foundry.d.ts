@@ -358,6 +358,8 @@ declare namespace foundry {
                     window: { title: string };
                     content: string;
                     ok: { label: string };
+                    /** Called on every render (`dialog.mjs:420`). */
+                    render?: (event: Event, dialog: ApplicationV2) => void;
                 }): Promise<Record<string, unknown> | null>;
                 /** Resolves to true for Yes, false for No, or null if the dialog was closed. */
                 static confirm(config: { window: { title: string }; content: string }): Promise<boolean | null>;
