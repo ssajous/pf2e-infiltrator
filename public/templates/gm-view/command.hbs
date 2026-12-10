@@ -6,7 +6,7 @@
         <div class="gm-row gm-command-main">
             <span class="gm-band">
                 <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Band"}}</span>
-                <button type="button" class="gm-inline gm-band-name" data-action="focusItem" data-key="awareness" data-tooltip="{{localize "PF2EInfiltrator.GmView.Party.OpenAwareness"}}">{{#if strip.band}}{{strip.band.name}}{{else}}{{localize "PF2EInfiltrator.GmView.NoBand"}}{{/if}}</button>
+                <strong class="gm-band-name">{{#if strip.band}}{{strip.band.name}}{{else}}{{localize "PF2EInfiltrator.GmView.NoBand"}}{{/if}}</strong>
                 <span class="gm-tag">{{localize "PF2EInfiltrator.GmView.DcIncrease"}} +{{strip.dcIncrease}}</span>
             </span>
             {{> "modules/pf2e-infiltrator/templates/gm-view/ap-pools.hbs"}}
@@ -44,7 +44,6 @@
             <span class="gm-group gm-shown-count">
                 <span class="gm-label"><i class="fa-solid fa-eye"></i> {{localize "PF2EInfiltrator.GmView.PlayersSee"}}</span>
                 <span class="gm-count">{{localize (ifThen (eq party.shownCount 1) "PF2EInfiltrator.GmView.Party.Cards.one" "PF2EInfiltrator.GmView.Party.Cards.other") count=party.shownCount}}</span>
-                <button type="button" data-action="focusItem" data-key="shown">{{localize "PF2EInfiltrator.GmView.Party.Manage"}}</button>
             </span>
         </div>
     {{/if}}

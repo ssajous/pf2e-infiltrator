@@ -425,9 +425,7 @@
                 "Cards": {
                     "one": "{count} card",
                     "other": "{count} cards"
-                },
-                "Manage": "Manage",
-                "OpenAwareness": "Open the Awareness item"
+                }
             },
             "JumpBar": {
                 "Label": "Go to",

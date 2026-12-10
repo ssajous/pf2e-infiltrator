@@ -70,10 +70,6 @@ describe('the command part', () => {
         expect(html).not.toContain('<select');
     });
 
-    it('focuses the awareness item from the band name', async () => {
-        expect(await render()).toMatch(/data-action="focusItem"[^>]*data-key="awareness"/);
-    });
-
     it('draws one chip per PC with its status in words', async () => {
         const html = await render({ hasActed: ['pc2'] });
         expect(buttons(html, 'toggleHasActed')).toHaveLength(4);
@@ -96,7 +92,7 @@ describe('the command part', () => {
         const html = await render({ shown });
         expect(html).toContain('Players see');
         expect(html).toContain('1 card');
-        expect(html).toMatch(/data-action="focusItem"[^>]*data-key="shown"/);
+        expect(html).not.toContain('focusItem');
     });
 
     it('shows the failure banner with its text', async () => {
