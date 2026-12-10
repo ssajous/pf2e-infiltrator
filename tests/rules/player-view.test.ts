@@ -1,10 +1,6 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { withGrantSnapshot } from '../../src/rules/grants';
 import { preparationCard, shownPreparationResult, statusStrip } from '../../src/rules/player-view';
-import { reduce } from '../../src/rules/reducer';
-import type { Design, DesignInput } from '../../src/rules/schema/design';
-import type { Log } from '../../src/rules/schema/run';
+import type { Design } from '../../src/rules/schema/design';
 import { design as designOf, optionInput } from './helpers';
 import {
     type Step,
@@ -19,77 +15,23 @@ import {
     start,
     timerStart,
 } from './reducer/helpers';
+import {
+    SECRET,
+    SECRET_DC,
+    SECRET_HIDDEN_AP,
+    everyone,
+    example,
+    nobody,
+    notShown,
+    party,
+    journal,
+    play,
+    shown,
+    underway,
+} from './planted-secrets';
 
 // Everything a player surface shows goes through these three projections. The tests below try to get a secret
 // through them: GM text, an Edge Point's truth, hidden Awareness Points, DCs, true degrees and hidden activities.
-const party = partyOf(4, 5);
-const everyone = { pcs: ['pc1', 'pc2', 'pc3', 'pc4'] };
-const nobody = { pcs: [] };
-const shown = { showVisibleAp: true };
-const notShown = { showVisibleAp: false };
-
-function logOf(design: Design, ...steps: Step[]): Log {
-    return steps.reduce<Log>((log, step, index) => {
-        const id = `e${index + 1}`;
-        const event = step({ id, seq: index + 1, time: 1000 + index, user: 'gm' });
-        return { ...log, [id]: withGrantSnapshot(design, party, log, event) };
-    }, {});
-}
-const play = (design: Design, ...steps: Step[]) => reduce(design, party, logOf(design, ...steps));
-
-const SECRET = 'ZZSECRET';
-/** Numbers that appear nowhere else, so that finding one in the output means a secret number got through. */
-const SECRET_DC = 90417;
-const SECRET_HIDDEN_AP = 70913;
-const GM_ONLY_TEXT = new Set(['gmText', 'gmTruth', 'successText', 'twists', 'payoff']);
-
-/** The example design with a marker in every GM-only text, a telltale number in every DC and hidden amount. */
-function plantSecrets(value: unknown, key = ''): unknown {
-    if (typeof value === 'string') return GM_ONLY_TEXT.has(key) ? `${SECRET} ${key}` : value;
-    if (Array.isArray(value)) return value.map((item) => plantSecrets(item, key));
-    if (typeof value !== 'object' || value === null) return value;
-    const node = value as Record<string, unknown>;
-    if (key === 'dc') return { kind: 'fixed', value: SECRET_DC };
-    if (key === 'hiddenAp') return { ...node, amount: SECRET_HIDDEN_AP };
-    if (node.kind === 'ap' && node.pool === 'hidden') return { ...node, amount: SECRET_HIDDEN_AP };
-    return Object.fromEntries(Object.entries(node).map(([name, child]) => [name, plantSecrets(child, name)]));
-}
-
-const journal = JSON.parse(readFileSync(new URL('../../examples/example-infiltration.json', import.meta.url), 'utf8'));
-const planted = plantSecrets(journal.pages[0].system) as DesignInput;
-// One activity is hidden, the library ids carry the marker, and every option has a DC to give away.
-planted.preparation!.activities![3] = {
-    ...planted.preparation!.activities![3],
-    hidden: true,
-    name: `${SECRET} hidden activity`,
-};
-const example = designOf({
-    ...planted,
-    edgeLibrary: planted.edgeLibrary!.map((entry) => ({ ...entry, id: `zzsecret-${entry.id}` })),
-    preparation: JSON.parse(JSON.stringify(planted.preparation).replaceAll('"edgePoint":"', '"edgePoint":"zzsecret-')),
-});
-
-const prepared = [
-    preparationResult({ activity: 'gain-contact', degree: 'success', pc: 'pc1' }),
-    preparationResult({ activity: 'bribe-contact', degree: 'criticalFailure', pc: 'pc2' }),
-    preparationResult({ activity: 'forge-documents', degree: 'failure', pc: 'pc3' }),
-    preparationResult({ activity: 'scout-location', degree: 'criticalFailure', pc: 'pc4' }),
-    preparationResult({ activity: 'gossip', degree: 'criticalFailure', pc: 'pc1' }),
-];
-const underway = [
-    ...prepared,
-    start('quiet-night'),
-    edgePointGrant({
-        name: 'Loose Lips',
-        playerText: 'He knows a way',
-        gmTruth: `${SECRET} he talks`,
-        kind: 'leaky',
-        hiddenAp: { amount: SECRET_HIDDEN_AP, when: 'spent' },
-    }),
-    timerStart('watch-sergeant'),
-    timerStart('ledger-moved'),
-    endRound(),
-];
 
 const everyProjection = (design: Design, steps: Step[], viewer = everyone, options = shown) => {
     const state = play(design, ...steps);
