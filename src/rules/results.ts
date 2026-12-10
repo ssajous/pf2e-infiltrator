@@ -12,7 +12,7 @@ const NEXT_LESS_EXTREME: Partial<Record<Degree, Degree>> = { criticalSuccess: 's
  * less extreme degree when that has one. None when neither has. An author who wants a critical degree to do
  * nothing writes an empty result for it.
  */
-export function degreeUsed<Result>(results: ByDegree<Result>, degree: Degree): Degree | undefined {
+function degreeUsed<Result>(results: ByDegree<Result>, degree: Degree): Degree | undefined {
     if (results[degree] !== undefined) return degree;
     const lesser = NEXT_LESS_EXTREME[degree];
     return lesser !== undefined && results[lesser] !== undefined ? lesser : undefined;

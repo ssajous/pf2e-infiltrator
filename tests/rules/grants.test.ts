@@ -169,7 +169,7 @@ describe('replaying an event that recorded what it granted', () => {
         const success = events.resultEvent(stamp('e1', 1), { target: 'door', degree: 'success', option: 'pick' });
         const picked = withGrantSnapshot(door([grant('pass')]), party, {}, success);
         expect(picked.granted?.map(({ id, origin }) => [id, origin.list])).toEqual([
-            ['e1-1', 'result:success'],
+            ['e1-1', 'result'],
             ['e1-2', 'option:pick'],
         ]);
         expect(reduce(door([]), party, { e1: picked }).edgePoints.map(({ id }) => id)).toEqual(['e1-1', 'e1-2']);
