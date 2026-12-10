@@ -4,7 +4,6 @@ import type { ApPool } from './schema/effects';
 import type { EventKind, EventOf, EventStamp, LogEvent, Phase } from './schema/events';
 import type { Log } from './schema/run';
 
-/** The fields of an event that belong to its kind. */
 /**
  * What an event that acts on a timer or a complication is built from: its entry in the state the GM was looking at
  * (`RunState.timers[id]`, `RunState.complications[id]`), in the state in which the control for it is shown. The
@@ -24,10 +23,12 @@ export interface WaitingComplicationSeen {
     triggeredBy: string | null;
 }
 
-// A caller in plain JavaScript can pass an entry the types refuse. What it shows is stored as it is, so that replay
-// declines the event instead of taking a missing start or trigger for the opening of the run.
+// A caller in plain JavaScript can pass an entry the types refuse, one with no start. That reads here as null, the
+// same as a start at the opening of the run. It is the status stored beside it (`was`) that makes replay decline
+// such an event, not this.
 const startOf = (seen: { startedBy?: string | null }): string | null => seen.startedBy ?? null;
 
+/** The fields of an event that belong to its kind. */
 type Fields<Kind extends EventKind> = Omit<EventOf<Kind>, keyof EventStamp | 'undone' | 'granted' | 'kind'>;
 
 // A field left out and a field set to `undefined` would be stored differently, so only the first form is built.
