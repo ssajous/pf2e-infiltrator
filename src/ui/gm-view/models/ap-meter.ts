@@ -4,7 +4,7 @@ import type { StripModel } from './strip';
 export interface ApMeter {
     visiblePct: number;
     hiddenPct: number;
-    ticks: { name: string; pct: number; reached: boolean }[];
+    ticks: { name: string; pct: number }[];
 }
 
 const percentOf = (amount: number, failAt: number): number =>
@@ -15,10 +15,8 @@ export function apMeterModel({ ap, failAt, track }: Pick<StripModel, 'ap' | 'fai
     return {
         visiblePct,
         hiddenPct: Math.min(100 - visiblePct, percentOf(ap.hidden, failAt)),
-        ticks: track.flatMap(({ name, reached, thresholds }) =>
-            thresholds.length && thresholds[0].from > 0
-                ? [{ name, pct: percentOf(thresholds[0].from, failAt), reached }]
-                : [],
+        ticks: track.flatMap(({ name, thresholds }) =>
+            thresholds.length && thresholds[0].from > 0 ? [{ name, pct: percentOf(thresholds[0].from, failAt) }] : [],
         ),
     };
 }

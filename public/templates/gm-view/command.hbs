@@ -16,7 +16,7 @@
                 <span class="gm-meter" role="img" aria-label="{{localize "PF2EInfiltrator.GmView.Track"}}: {{strip.total}} / {{strip.failAt}}">
                     <span class="gm-meter-visible" style="width: {{meter.visiblePct}}%"></span>
                     <span class="gm-meter-hidden" style="left: {{meter.visiblePct}}%; width: {{meter.hiddenPct}}%"></span>
-                    {{#each meter.ticks}}<span class="gm-meter-tick {{ifThen reached "is-reached" ""}}" style="left: {{pct}}%" title="{{name}}"></span>{{/each}}
+                    {{#each meter.ticks}}<span class="gm-meter-tick" style="left: {{pct}}%" title="{{name}}"></span>{{/each}}
                 </span>
             </span>
             {{> "modules/pf2e-infiltrator/templates/gm-view/round-clock.hbs"}}

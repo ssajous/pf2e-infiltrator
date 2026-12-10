@@ -1,7 +1,7 @@
 # GM view focus mode: design
 
 Status: implemented. Date: 2026-12-10. Amends section 10 (GM view) of
-`docs/design/2026-12-09-infiltration-module-design.md`, and adds two log events to its section 7. Read that document
+`docs/design/2026-12-09-infiltration-module-design.md`, and adds three log events to its section 7. Read that document
 first; this one only describes what changes.
 
 Mockup: the Claude Design canvas "Infiltrator GM view focus mode" (https://claude.ai/artifact/24gDFjwWERVVKY337J3FCR,
