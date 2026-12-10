@@ -55,7 +55,7 @@ import {
 import { foundParty, partyOrNone, readParty } from '../foundry/party';
 import { defaultInputs, estimateFor, runInputs } from '../foundry/feasibility-inputs';
 import { EVENT_FOR } from '../ui/chat/apply-model';
-import { warningMessage } from '../ui/design-messages';
+import { namedWarningMessages } from '../ui/design-messages';
 import { openGmView as openGmViewWindow } from '../ui/gm-view/gm-view';
 import { libraryEdgePoint } from '../ui/gm-view/models/edge-points';
 import {
@@ -290,11 +290,11 @@ function designCheckOf(raw: unknown, smallestParty: number | undefined): DesignC
 const withMessages = (errors: SchemaError[] = []) =>
     errors.map((error) => ({ ...error, message: schemaErrorMessage(error) }));
 
-const warningsOf = (design: Design, smallestParty: number | undefined) =>
-    checkRules(design, smallestParty === undefined ? {} : { smallestParty }).map((warning) => ({
-        ...warning,
-        message: warningMessage(warning),
-    }));
+function warningsOf(design: Design, smallestParty: number | undefined) {
+    const warnings = checkRules(design, smallestParty === undefined ? {} : { smallestParty });
+    const messages = namedWarningMessages(design, warnings);
+    return warnings.map((warning, index) => ({ ...warning, message: messages[index] }));
+}
 
 const invalid = (errors: { message: string }[]) =>
     fail('designInvalid', { errors: errors.map(({ message }) => message).join('; ') });

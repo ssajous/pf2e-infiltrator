@@ -3,7 +3,7 @@
 import { localize } from '../../foundry/i18n';
 import { degreeSchema } from '../../rules/schema/common';
 import { apPoolSchema } from '../../rules/schema/effects';
-import { warningMessage } from '../design-messages';
+import { namedWarningMessages } from '../design-messages';
 import { rollLabel, targetLabel } from '../roll-labels';
 import { activeTimers, attentionModel, idleTimerChoices, triggerChoices } from './models/attention';
 import { designCheckModel } from './models/design-check';
@@ -89,7 +89,10 @@ async function rightContext(input: GmViewInput): Promise<ApplicationRenderContex
         activeTimers: timers,
         hasActed: hasActedModel(input),
         reminders: remindersModel(input),
-        designCheck: { noParty: designCheck.noParty, warnings: designCheck.warnings.map(warningMessage) },
+        designCheck: {
+            noParty: designCheck.noParty,
+            warnings: namedWarningMessages(input.design, designCheck.warnings),
+        },
         log: entries.map((entry) => ({ ...entry, ...logLine(entry.event, entry.changes) })),
         openingText: wordAll('Change', opening),
         edgePoints,
