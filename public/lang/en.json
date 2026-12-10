@@ -146,7 +146,7 @@
                 "timerDismissed": "{timer} dismissed",
                 "objectiveHidden": "{objective} hidden from the cards: {hidden}",
                 "edgePointHolder": "Holder of Edge Point {edgePoint} changed",
-                "extraDay": "Extra day of preparation: {extraDay}",
+                "extraDay": "Extra day of preparation taken",
                 "complicationPc": "{complication} falls on {pc}"
             },
             "With": {
@@ -185,7 +185,7 @@
                 "edgePointHolder": "Holder of Edge Point {edgePoint} changed",
                 "edgePointSpent": "Edge Point {edgePoint} spent",
                 "edgePointRevealed": "Edge Point {edgePoint} revealed to {to}",
-                "extraDayTaken": "extra day taken: {extraDay}",
+                "extraDayTaken": "Extra day of preparation taken",
                 "complicationPc": "{complication} falls on {pc}"
             },
             "Effect": {

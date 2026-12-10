@@ -51,7 +51,7 @@ describe('preparationModel', () => {
 
     it('takes an extra day, and locks once the infiltration starts', () => {
         const model = preparationModel(inputOf(run(extraDay('second-day'), start('quiet-night'))));
-        expect(model).toMatchObject({ locked: true, days: 2 });
+        expect(model).toMatchObject({ locked: true, days: 2, partyLimit: 10 });
         expect(model.extraDays[0]).toMatchObject({ id: 'second-day', taken: true });
     });
 

@@ -57,7 +57,10 @@ export interface EdgePointRow {
     holderName?: string;
     spent: boolean;
     revealedTo?: 'everyone' | 'holder';
-    /** The open obstacles and waiting complications it is meant for, by name. A hint, never a block. */
+    /**
+     * The open obstacles and waiting complications its restriction names, by name. A hint, never a block. Empty for
+     * one with no named targets, which is meant for any of them.
+     */
     usableOn: string[];
     /** Once spent: the result to apply next and where it can go. Absent for a dud, or before it is spent. */
     followUp?: { degree: Degree; targets: FollowUpTarget[]; selectedKey?: string };
@@ -123,7 +126,7 @@ function edgePointRow(input: GmViewInput, held: HeldEdgePoint, name: NameOf): Ed
         ...(held.holder !== undefined && { holder: held.holder, holderName: name(held.holder) }),
         spent: held.spent,
         ...(held.revealedTo && { revealedTo: held.revealedTo }),
-        usableOn: held.spent ? [] : usableOn(input, held.id),
+        usableOn: held.spent || !edgePoint.restriction?.targets.length ? [] : usableOn(input, held.id),
         ...(held.spent &&
             held.suggests &&
             !input.followedUp.has(held.id) && { followUp: followUpOf(input, held, held.suggests) }),

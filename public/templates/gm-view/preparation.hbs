@@ -7,7 +7,7 @@
                 <button type="button" data-action="lockPreparation"><i class="fa-solid fa-lock"></i> {{localize "PF2EInfiltrator.GmView.Preparation.Done"}}</button>
             {{/if}}
             <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Preparation.Days"}}</span> <span class="gm-count">{{preparation.days}}</span>
-            <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Preparation.Attempts"}}</span> <span class="gm-count">{{preparation.attempts}}{{#if preparation.limits.perParty}} / {{preparation.limits.perParty}}{{/if}}</span>
+            <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Preparation.Attempts"}}</span> <span class="gm-count">{{preparation.attempts}}{{#if preparation.partyLimit}} / {{preparation.partyLimit}}{{/if}}</span>
             {{#if preparation.limits.perPc}}<span class="gm-label">{{localize "PF2EInfiltrator.GmView.Preparation.PerPc" count=preparation.limits.perPc}}</span>{{/if}}
             {{#each preparation.pcs}}<span class="gm-tag">{{name}} {{attempts}}{{#if (ne attemptsLeft undefined)}} ({{localize "PF2EInfiltrator.GmView.Preparation.Left" count=attemptsLeft}}){{/if}}</span>{{/each}}
         </div>

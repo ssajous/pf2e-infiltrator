@@ -35,6 +35,8 @@ describe('edgePointsModel', () => {
             inputOf(run(start('quiet-night'), adjustAp('visible', 4), grant('forged-manifest'))),
         );
         expect(manifest.usableOn).toEqual(['A Curious Porter', 'The Wharf Door', 'The Night Clerks']);
+        const [pass] = edgePointsModel(inputOf(run(start('quiet-night'), grant('dock-pass'))));
+        expect(pass.usableOn).toEqual([]);
     });
 
     it('offers the follow-up a spent Edge Point suggests, and none for a dud', () => {

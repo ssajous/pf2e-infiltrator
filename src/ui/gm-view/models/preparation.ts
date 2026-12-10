@@ -45,6 +45,8 @@ export interface PreparationModel {
     limits: { perPc?: number; perParty?: number };
     attempts: number;
     attemptsLeft?: number;
+    /** What the party may attempt over the days so far: its limit for a day, once per day. */
+    partyLimit?: number;
     pcs: { id: string; name: string; attempts: number; attemptsLeft?: number }[];
     activities: ActivityRow[];
     extraDays: { id: string; gmText: string; playerText: string; taken: boolean }[];
@@ -89,7 +91,10 @@ export function preparationModel(input: GmViewInput): PreparationModel {
         days: preparation.days,
         limits: design.preparation.limits,
         attempts: preparation.attempts,
-        ...(preparation.attemptsLeft !== undefined && { attemptsLeft: preparation.attemptsLeft }),
+        ...(preparation.attemptsLeft !== undefined && {
+            attemptsLeft: preparation.attemptsLeft,
+            partyLimit: preparation.attempts + preparation.attemptsLeft,
+        }),
         pcs: members.map(({ id, name: pcName }) => ({
             id,
             name: pcName,
