@@ -17,12 +17,15 @@ import {
     adjustIp,
     complicationDismissed,
     complicationTriggered,
+    edgePointGrant,
+    edgePointSpend,
     improvisedCheck,
     improvisedCheckRemoved,
     markObjectiveComplete,
     result,
     start,
 } from '../../rules/reducer/helpers';
+import { libraryEdgePoint } from '../../../src/ui/gm-view/models/edge-points';
 import { example, inputOf, run } from './helpers';
 
 const none = new Set<string>();
@@ -92,6 +95,18 @@ describe('focusGroups', () => {
         const group = focusGroups(inputOf(state), log, none).find(({ id }) => id === 'improvised')!;
         expect(group.adds).toBe('newImprovisedCheck');
         expect(group.rows.map(({ key }) => key)).toEqual(['improvised:b']);
+    });
+
+    it('counts on the Edge Points row only the ones still held, not those spent', () => {
+        const dockPass = libraryEdgePoint({ design: example }, 'dock-pass')!;
+        const grant = () => edgePointGrant(dockPass, 'dock-pass', 'pc1');
+        // The grants are e2 and e3; spending e2 leaves one held.
+        const state = run(start('quiet-night'), grant(), grant(), edgePointSpend('e2'));
+        const row = focusGroups(inputOf(state), log, none)
+            .at(-1)!
+            .rows.find(({ kind }) => kind === 'edgePoints');
+        expect(state.edgePoints).toHaveLength(2);
+        expect(row?.detail.held).toBe(1);
     });
 
     it('ends with the run rows and marks the focused one', () => {

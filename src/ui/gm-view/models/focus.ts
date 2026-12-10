@@ -1,3 +1,4 @@
+import { unspent } from '../../../rules/edge-points';
 import { activeTimers, attentionModel } from './attention';
 import { designCheckModel } from './design-check';
 import { improvisedModel } from './improvised';
@@ -105,7 +106,7 @@ function objectiveGroups(input: GmViewInput): FocusGroup[] {
 function runRows(input: GmViewInput): FocusRow[] {
     return [
         row('awareness', undefined, '', ''),
-        row('edgePoints', undefined, '', '', { held: input.state.edgePoints.length }),
+        row('edgePoints', undefined, '', '', { held: unspent(input.state.edgePoints).length }),
         row('timers', undefined, '', '', { running: activeTimers(input).length }),
         row('flags', undefined, '', '', { count: input.design.flags.length }),
         row('shown', undefined, '', '', { count: shownCardsModel(input).length }),
