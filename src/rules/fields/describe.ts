@@ -56,7 +56,8 @@ function listedValues(schema: Schema): string[] {
 
 function choicesOf(schema: Schema, meta: FieldMeta, stem: string, under: string): Choice[] {
     const labelOf = (value: string) =>
-        meta.choiceLabels ? `${meta.choiceLabels}.${value}` : `${stem}.${under}.${value}`;
+        meta.choiceWords?.[value] ??
+        (meta.choiceLabels ? `${meta.choiceLabels}.${value}` : `${stem}.${under}.${value}`);
     return listedValues(schema).map((value) => ({ value, label: labelOf(value) }));
 }
 

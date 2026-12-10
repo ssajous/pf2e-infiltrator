@@ -1,8 +1,9 @@
 import { z } from 'zod';
+import { DEFINITIONS } from './definitions';
 import { longTextSchema, nameSchema, ownIdSchema, pointerTo, requiredTextSchema } from './common';
 import { fieldMeta } from './field-meta';
 
-const EDGE_POINT = 'EdgePoint';
+const EDGE_POINT = DEFINITIONS.edgePoint;
 
 const edgePointShape = {
     name: nameSchema,

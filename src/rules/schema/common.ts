@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEFINITIONS } from './definitions';
 import { type ElementKind, type IdOwner, fieldMeta } from './field-meta';
 
 /**
@@ -47,7 +48,7 @@ export const positiveCountSchema = z.int().min(1);
 /** A plain number, or one that grows with the party: `base`, plus `add` for each PC beyond `beyond`. */
 export const scaledNumberSchema = z
     .union([countSchema, z.strictObject({ base: countSchema, add: z.int(), beyond: countSchema })])
-    .meta({ id: 'ScaledNumber' });
+    .meta({ id: DEFINITIONS.scaledNumber });
 export type ScaledNumber = z.infer<typeof scaledNumberSchema>;
 
 const DEGREES = ['criticalSuccess', 'success', 'failure', 'criticalFailure'] as const;

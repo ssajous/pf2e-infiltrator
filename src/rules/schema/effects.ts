@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEFINITIONS } from './definitions';
 import { kindUnion } from '../kinds';
 import { flagValueShape, pointerTo, requiredTextSchema } from './common';
 import { edgePointSchema } from './edge-points';
@@ -25,7 +26,7 @@ const effectKinds = {
     encounterNote: { text: requiredTextSchema },
 };
 
-const effectSchema = kindUnion(effectKinds).meta({ id: 'Effect' });
+const effectSchema = kindUnion(effectKinds).meta({ id: DEFINITIONS.effect });
 export type Effect = z.infer<typeof effectSchema>;
 
 export const effectsSchema = z.array(effectSchema).default([]);

@@ -9,10 +9,30 @@ import { DESIGN_SCHEMA_VERSION } from '../migrations';
 
 type Plain = Record<string, unknown>;
 
+/**
+ * The codes with which the editing rules refuse an edit of their own accord, before the parser sees it. A refusal
+ * with a code not listed here does not compile, so an interface that words each of these words every refusal.
+ */
+export const REFUSAL_CODES = [
+    'unknownPath',
+    'notAnItem',
+    'alreadyThere',
+    'nothingToPointAt',
+    'unknownKind',
+    'notSwitchable',
+    'idTaken',
+    'nothingToRename',
+    'notASingleValue',
+    'notAPosition',
+    'stale',
+] as const;
+
+export type RefusalCode = (typeof REFUSAL_CODES)[number];
+
 /** Why a value could not be made or an edit could not be carried out, when it is not the parser that says so. */
 export class Refused extends Error {
     constructor(
-        readonly code: string,
+        readonly code: RefusalCode,
         readonly data: Record<string, unknown> = {},
     ) {
         super(code);

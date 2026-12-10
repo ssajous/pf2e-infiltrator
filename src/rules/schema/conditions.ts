@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEFINITIONS } from './definitions';
 import { kindUnion } from '../kinds';
 import { countSchema, flagValueShape, longTextSchema, optionOf, pointerTo } from './common';
 import { CHECKED_KINDS } from './field-meta';
@@ -43,7 +44,7 @@ const notSchema = z.strictObject({
 
 export const conditionSchema = z
     .discriminatedUnion('kind', [allSchema, anySchema, notSchema, ...kindUnion(factConditionKinds).options])
-    .meta({ id: 'Condition' });
+    .meta({ id: DEFINITIONS.condition });
 export type Condition = z.infer<typeof conditionSchema>;
 
 /** What must be true before an element can be attempted: text for people, and a condition the module can check. */

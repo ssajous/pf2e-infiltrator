@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { blankDesign, elementPath, formAt, pointerChoices } from '../../../src/rules/editing';
+import {
+    blankDesign,
+    dcAt,
+    describeDesignFields,
+    elementPath,
+    formAt,
+    pointerChoices,
+} from '../../../src/rules/editing';
+import { DEFINITIONS } from '../../../src/rules/schema/definitions';
 import { design as designOf, optionInput, twoOptions } from '../helpers';
 import { edited, exampleDesign } from './helpers';
 
@@ -58,6 +66,20 @@ describe('pointerChoices', () => {
     it('offers nothing where there is no pointer, or no such place', () => {
         expect(pointerChoices(design, 'obstacles.gate.name')).toEqual([]);
         expect(pointerChoices(design, 'obstacles.nowhere.name')).toEqual([]);
+    });
+});
+
+describe('dcAt', () => {
+    it('reads the DC at a path, and nothing where there is no DC', () => {
+        expect(dcAt(design, 'obstacles.door.options.pick.dc')).toEqual({ kind: 'level', adjustment: 'standard' });
+        expect(dcAt(design, 'obstacles.door.options.pick.approach')).toBeUndefined();
+        expect(dcAt(design, 'obstacles.nowhere.options.pick.dc')).toBeUndefined();
+    });
+});
+
+describe('DEFINITIONS', () => {
+    it('names exactly the shapes the description lists once', () => {
+        expect(Object.keys(describeDesignFields().definitions).sort()).toEqual(Object.values(DEFINITIONS).sort());
     });
 });
 
