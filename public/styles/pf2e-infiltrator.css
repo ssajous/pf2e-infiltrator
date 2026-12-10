@@ -1206,7 +1206,24 @@
     background: var(--color-text-primary);
 }
 
-/* A party chip's status shows in its words and icon; the border only echoes it. */
+/* A party chip's status shows in its words and icon; the border only echoes it. Every chip is one width on one line,
+   so a status change (to a long "Held up by" line) never moves the chips after it or wraps the bar under the cursor.
+   What does not fit is cut short; the chip's tooltip has it in full. */
+.pf2e-infiltrator .gm-party-bar .gm-pc {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.25rem;
+    width: 11rem;
+    white-space: nowrap;
+}
+
+.pf2e-infiltrator .gm-pc-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .pf2e-infiltrator .gm-pc.is-held {
     border-color: var(--color-level-warning);
 }

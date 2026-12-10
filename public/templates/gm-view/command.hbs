@@ -29,8 +29,8 @@
             {{else}}
                 <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Party.Label"}}</span>
                 {{#each party.members}}
-                    <button type="button" class="gm-pc is-{{status}}" data-action="toggleHasActed" data-pc="{{id}}" data-acted="{{acted}}" aria-pressed="{{acted}}" {{#if blocked}}data-tooltip="{{localize "PF2EInfiltrator.GmView.BlockedBy" complications=blockedBy}}"{{/if}}>
-                        {{#if acted}}<i class="fa-solid fa-check"></i> {{/if}}{{#if blocked}}<i class="fa-solid fa-ban"></i> {{/if}}<strong>{{name}}</strong>: {{localize (concat "PF2EInfiltrator.GmView.Party.Status." status) complications=blockedBy}}
+                    <button type="button" class="gm-pc is-{{status}}" data-action="toggleHasActed" data-pc="{{id}}" data-acted="{{acted}}" aria-pressed="{{acted}}" data-tooltip="{{name}}: {{statusText}}">
+                        {{#if acted}}<i class="fa-solid fa-check"></i>{{/if}}{{#if blocked}}<i class="fa-solid fa-ban"></i>{{/if}}<span class="gm-pc-text"><strong>{{name}}</strong>: {{statusText}}</span>
                     </button>
                 {{/each}}
                 <span class="gm-count">{{localize "PF2EInfiltrator.GmView.Party.ToActCount" count=party.toAct}}</span>
@@ -43,7 +43,7 @@
             </span>
             <span class="gm-group gm-shown-count">
                 <span class="gm-label"><i class="fa-solid fa-eye"></i> {{localize "PF2EInfiltrator.GmView.PlayersSee"}}</span>
-                <span class="gm-count">{{localize (ifThen (eq party.shownCount 1) "PF2EInfiltrator.GmView.Party.Cards.one" "PF2EInfiltrator.GmView.Party.Cards.other") count=party.shownCount}}</span>
+                <span class="gm-count">{{party.shownText}}</span>
                 <button type="button" class="gm-inline" data-action="focusItem" data-key="shown">{{localize "PF2EInfiltrator.GmView.Focus.Manage"}}</button>
             </span>
         </div>

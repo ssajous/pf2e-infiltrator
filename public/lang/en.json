@@ -418,8 +418,7 @@
                 "Label": "Party:",
                 "Status": {
                     "toAct": "To act",
-                    "acted": "Acted",
-                    "held": "Held by {complications}"
+                    "acted": "Acted"
                 },
                 "ToActCount": "{count} to act",
                 "New": "New:",
@@ -487,13 +486,9 @@
                 },
                 "Status": {
                     "waiting": "Waiting",
-                    "fired": "Fired",
                     "resolved": "Resolved",
                     "idle": "Not triggered",
-                    "available": "Available",
-                    "unavailable": "Unavailable",
-                    "complete": "Complete",
-                    "skipped": "Skipped"
+                    "unavailable": "Unavailable"
                 },
                 "Progress": "{progress} / {target} {unit}",
                 "Ip": "{ip} / {need} IP",

@@ -15,6 +15,7 @@ import {
     result,
     start,
 } from '../../rules/reducer/helpers';
+import { language } from '../language-stub';
 import { example, inputOf, run } from './helpers';
 import { renderPart } from './render';
 
@@ -85,6 +86,18 @@ describe('the list part', () => {
         expect(html).toContain('Bribe the lamplighter');
         expect(html).toContain('Awareness');
         expect(html).toContain('Design check');
+    });
+
+    it('words a status the rest of the view already words with that same line', () => {
+        const { GmView } = language.PF2EInfiltrator;
+        for (const status of ['fired', 'available', 'complete', 'skipped'])
+            expect(GmView.Focus.Status).not.toHaveProperty(status);
+        expect([GmView.Fired, GmView.Available, GmView.Complete, GmView.Skipped]).toEqual([
+            'Fired',
+            'Available',
+            'Complete',
+            'Skipped',
+        ]);
     });
 
     it('words the states that only come later: resolved, complete, unavailable, fired', async () => {

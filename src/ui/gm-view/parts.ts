@@ -37,7 +37,7 @@ import type { OptionRow } from './models/options';
 import { edgePointsModel, libraryModel } from './models/edge-points';
 import { improvisedModel } from './models/improvised';
 import { jumpBarModel } from './models/jump-bar';
-import { hasActedModel } from './models/party';
+import { type PartyStatus, hasActedModel } from './models/party';
 import { partyBarModel } from './models/party-bar';
 import { preparationModel } from './models/preparation';
 import { shownCardsModel } from './models/show';
@@ -128,9 +128,28 @@ async function stripContext(input: GmViewInput): Promise<ApplicationRenderContex
     return { strip, pools: apPools(strip), shownCards: shownCardsModel(input) };
 }
 
+/** A count in words, from the singular and plural lines under `key`. */
+const counted = (key: string, count: number): string => format(`${key}.${count === 1 ? 'one' : 'other'}`, { count });
+
+/** A party chip's status in words. A held PC is worded as an obstacle's PC chip words it. */
+const partyStatusText = ({ status, blockedBy }: { status: PartyStatus; blockedBy?: string }): string =>
+    status === 'held'
+        ? format('GmView.BlockedBy', { complications: blockedBy ?? '' })
+        : localize(`GmView.Party.Status.${status}`);
+
+/** The party bar in words: each chip's status, and how many cards players see. */
+function partyContext(input: GmViewInput) {
+    const party = partyBarModel(input);
+    return {
+        ...party,
+        members: party.members.map((member) => ({ ...member, statusText: partyStatusText(member) })),
+        shownText: counted('GmView.Party.Cards', party.shownCount),
+    };
+}
+
 async function commandContext(input: GmViewInput): Promise<ApplicationRenderContext> {
     const strip = stripModel(input);
-    return { strip, pools: apPools(strip), meter: apMeterModel(strip), party: partyBarModel(input) };
+    return { strip, pools: apPools(strip), meter: apMeterModel(strip), party: partyContext(input) };
 }
 
 /** An obstacle as its partial draws it: options rolled, results and owed effects worded, twists enriched. */
@@ -236,11 +255,16 @@ async function layoutContext({ layout }: GmViewInput): Promise<ApplicationRender
     };
 }
 
-/** A count in words, from the singular and plural lines under `key`. */
-const counted = (key: string, count: number): string => format(`${key}.${count === 1 ? 'one' : 'other'}`, { count });
-
 const kindWord = (kind: FocusKind): string => localize(`GmView.Focus.Kind.${kind}`);
-const statusWord = (status: string): string => localize(`GmView.Focus.Status.${status}`);
+/** Statuses the rest of the GM view already words keep that one line; the list's own are under `Focus.Status`. */
+const SHARED_STATUS_KEYS: Record<string, string> = {
+    fired: 'GmView.Fired',
+    available: 'GmView.Available',
+    complete: 'GmView.Complete',
+    skipped: 'GmView.Skipped',
+};
+
+const statusWord = (status: string): string => localize(SHARED_STATUS_KEYS[status] ?? `GmView.Focus.Status.${status}`);
 const numberIn = (row: FocusRow, key: string): number => Number(row.detail[key] ?? 0);
 
 /** How far an objective is, in its own unit, after its state when that is not open. */

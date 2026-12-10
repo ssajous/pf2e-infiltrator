@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hasActedModel } from '../../../src/ui/gm-view/models/party';
 import { partyBarModel } from '../../../src/ui/gm-view/models/party-bar';
 import { adjustAp, start } from '../../rules/reducer/helpers';
+import { language } from '../language-stub';
 import { example, inputOf, run } from './helpers';
 import { renderPart } from './render';
 
@@ -77,7 +78,24 @@ describe('the command part', () => {
         expect(html).toContain('To act');
         expect(html).toContain('3 to act');
         const heldHtml = await renderPart('command', inputOf(held()));
-        expect(heldHtml).toContain('Held by Roll Call');
+        expect(heldHtml).toContain('Held up by Roll Call');
+    });
+
+    it('gives every chip its full words as a tooltip, since a long status is cut short to keep the bar still', async () => {
+        const chips = buttons(await renderPart('command', inputOf(held(), { hasActed: ['pc2'] })), 'toggleHasActed');
+        expect(chips).toHaveLength(4);
+        for (const chip of chips) expect(chip).toMatch(/data-tooltip="[^"]+: Held up by Roll Call"/);
+        const quietChips = buttons(await render({ hasActed: ['pc2'] }), 'toggleHasActed');
+        expect(quietChips.filter((chip) => chip.includes(': To act"'))).toHaveLength(3);
+        expect(quietChips.filter((chip) => chip.includes(': Acted"'))).toHaveLength(1);
+    });
+
+    it('words a held chip and the card count from the lines the rest of the view uses', async () => {
+        const { BlockedBy, Party } = language.PF2EInfiltrator.GmView;
+        expect(Party.Status).not.toHaveProperty('held');
+        expect(BlockedBy).toBe('Held up by {complications}');
+        const shown = [{ subject: { kind: 'preparation' as const }, to: 'everyone' as const }];
+        expect(await render({ shown: [...shown, ...shown] })).toContain('2 cards');
     });
 
     it('has the three New buttons, with the actions the right column used', async () => {
