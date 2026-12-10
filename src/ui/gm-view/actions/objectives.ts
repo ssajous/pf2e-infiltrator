@@ -16,6 +16,7 @@ import type { GmView } from '../gm-view';
 import { namedOptionOf } from '../models/input';
 import { pcForObstacle } from './decisions';
 import { type GmViewAction, dataOf, flagOf, numberOf, optionalOf, toggleIn } from './data';
+import { noteResolved } from './focus';
 
 /**
  * The PC an individual obstacle's result or IP belongs to. The buttons stay disabled until one is picked; this is
@@ -81,6 +82,8 @@ export const OBJECTIVE_ACTIONS: Record<string, GmViewAction> = {
         const { ok, pc } = pcFor(this, obstacle);
         if (!ok) return;
         const amount = numberOf(target, 'amount');
+        // The same buttons sit on a waiting complication with IP, which meeting its need resolves.
+        noteResolved(this, { kind: 'complication', id: obstacle });
         await this.append((stamp) => adjustIpEvent(stamp, { obstacle, amount, pc }));
     },
     async applyOptionEffect(_event, target) {

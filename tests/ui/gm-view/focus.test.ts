@@ -14,6 +14,7 @@ import {
 import { CORE_RESULTS } from '../../../src/rules/core-results';
 import {
     adjustAp,
+    adjustIp,
     complicationDismissed,
     complicationTriggered,
     improvisedCheck,
@@ -249,6 +250,24 @@ describe('settleFocus and moveFocus', () => {
             run(start('quiet-night'), adjustAp('visible', 7), complicationDismissed('curious-porter', 'e2')),
         );
         expect(settleFocus(porterDone, memory)).toEqual({ focused: lamps, beforeNeeds: door });
+    });
+
+    it('moves on when an IP change meets the need of a waiting complication', () => {
+        const pick: FocusKey = { kind: 'complication', id: 'snapped-pick' };
+        const steps = [start('quiet-night'), complicationTriggered('curious-porter', 'pc2')];
+        const pickWaits = inputOf(run(...steps, result('strongroom-door', 'criticalFailure')));
+        expect(isWaiting(pickWaits, pick)).toBe(true);
+        const memory = { focused: pick, resolvedFromFocus: pick, beforeNeeds: door };
+        expect(settleFocus(pickWaits, memory)).toEqual(memory);
+        const met = inputOf(
+            run(
+                ...steps,
+                result('strongroom-door', 'criticalFailure'),
+                adjustIp({ obstacle: 'snapped-pick', amount: 1 }),
+            ),
+        );
+        expect(isWaiting(met, pick)).toBe(false);
+        expect(settleFocus(met, memory)).toEqual({ focused: porter, beforeNeeds: door });
     });
 
     it('goes back to the item before the Needs you items once nothing waits', () => {
