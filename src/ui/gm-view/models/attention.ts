@@ -1,0 +1,146 @@
+import type { Complication } from '../../../rules/schema/complications';
+import type { Effect } from '../../../rules/schema/effects';
+import { type Worded, worded } from './details';
+import type { GmViewInput, PcChip } from './input';
+import { type NameOf, nameLookup } from './names';
+import { type OptionRow, optionRows } from './options';
+
+export interface ComplicationAttention {
+    kind: 'complication';
+    id: string;
+    name: string;
+    gmText: string;
+    rollers: Complication['rollers']['kind'];
+    /**
+     * One PC: the chips name who it falls on. Every PC: pick a PC, then a result; `resolved` marks who has had theirs.
+     */
+    pcs: (PcChip & { resolved: boolean })[];
+    /** A result needs a PC: one PC still unnamed, or every PC with none picked. */
+    needsPc: boolean;
+    /** The PC the next result belongs to: the one it falls on, or the one picked. */
+    pc?: string;
+    options: OptionRow[];
+    /** It has no check: resolving it applies its automatic result. */
+    automatic: boolean;
+    /** For a complication with IP, worked on like an obstacle through results. */
+    ip?: { earned: number; need: number };
+    /** For a group-scored complication: how many PCs roll, and each count of successes the GM can pick. */
+    group?: { rollers: number; counts: number[] };
+}
+
+export interface TimerAttention {
+    kind: 'timer';
+    id: string;
+    name: string;
+    gmText: string;
+    /** What Apply does. */
+    effects: Worded[];
+}
+
+export interface OrphanAttention {
+    kind: 'orphan';
+    /** The event's id, so that it can be undone from here. */
+    id: string;
+    round: number;
+    event: Worded;
+    /** The id the design no longer has. */
+    missing: string;
+}
+
+export type AttentionRow = ComplicationAttention | TimerAttention | OrphanAttention;
+
+function complicationPcs(input: GmViewInput, complication: Complication): ComplicationAttention['pcs'] {
+    const state = input.state.complications[complication.id];
+    const kind = complication.rollers.kind;
+    if (kind === 'groupScored') return [];
+    const picked = kind === 'onePc' ? state.pc : input.pickedPcs.get(complication.id);
+    return input.members.map(({ id, name }) => ({
+        id,
+        name,
+        picked: id === picked,
+        resolved: state.resolvedPcs.includes(id),
+    }));
+}
+
+const counts = (rollers: number): number[] => Array.from({ length: rollers + 1 }, (_, count) => count);
+
+function complicationRow(input: GmViewInput, complication: Complication): ComplicationAttention {
+    const state = input.state.complications[complication.id];
+    const pcs = complicationPcs(input, complication);
+    const picked = pcs.find((chip) => chip.picked);
+    const rollers = complication.rollers.kind;
+    return {
+        kind: 'complication',
+        id: complication.id,
+        name: complication.name,
+        gmText: complication.gmText,
+        rollers,
+        pcs,
+        needsPc: rollers !== 'groupScored' && !picked,
+        ...(picked && { pc: picked.id }),
+        options: optionRows(complication.options, state.options),
+        automatic: complication.options.length === 0,
+        ...(state.ip !== undefined && state.need !== undefined && { ip: { earned: state.ip, need: state.need } }),
+        ...(rollers === 'groupScored' && {
+            group: { rollers: input.members.length, counts: counts(input.members.length) },
+        }),
+    };
+}
+
+function timerRow(input: GmViewInput, timer: string, effects: Effect[], name: NameOf): TimerAttention | undefined {
+    const design = input.design.timers.find(({ id }) => id === timer);
+    if (!design) return undefined;
+    return {
+        kind: 'timer',
+        id: timer,
+        name: design.name,
+        gmText: design.gmText,
+        effects: effects.map((effect) => worded(effect, name)),
+    };
+}
+
+/**
+ * "Needs attention" (spec section 10): triggered complications and fired timers in the order they came up, then
+ * events orphaned by a re-import.
+ */
+export function attentionModel(input: GmViewInput): AttentionRow[] {
+    const name = nameLookup(input);
+    const waiting = input.state.attention.flatMap((item): AttentionRow[] => {
+        if (item.kind === 'timer') {
+            const timer = timerRow(input, item.timer, item.effects, name);
+            return timer ? [timer] : [];
+        }
+        const complication = input.design.complications.find(({ id }) => id === item.complication);
+        return complication ? [complicationRow(input, complication)] : [];
+    });
+    const orphans = input.state.orphans.flatMap(({ event, round, missing }): OrphanAttention[] =>
+        missing ? [{ kind: 'orphan', id: event.id, round, event: worded(event, name), missing: missing.id }] : [],
+    );
+    return [...waiting, ...orphans];
+}
+
+export interface TriggerChoice {
+    id: string;
+    name: string;
+    /** It is waiting already: triggering it again by hand names its PC instead. */
+    active: boolean;
+}
+
+/** Every complication, for the GM's button that triggers one by hand. */
+export function triggerChoices({ design, state }: GmViewInput): TriggerChoice[] {
+    return design.complications.map(({ id, name }) => ({ id, name, active: state.complications[id].active }));
+}
+
+export interface ActiveTimer {
+    id: string;
+    name: string;
+    roundsLeft: number;
+}
+
+/** Timers that are counting down. */
+export function activeTimers({ design, state }: GmViewInput): ActiveTimer[] {
+    return design.timers.flatMap(({ id, name }) => {
+        const { status, roundsLeft } = state.timers[id];
+        return status === 'running' && roundsLeft !== undefined ? [{ id, name, roundsLeft }] : [];
+    });
+}
