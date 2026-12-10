@@ -1,7 +1,9 @@
 // The macro API on `game.modules.get('pf2e-infiltrator').api` (spec section 13). This file is the one place its calls,
 // their arguments and what they return are documented. Every call is for GMs only, acts on the active run unless it is
 // given a run journal's id, checks every id against the design and the run before it writes, and then calls the same
-// function the GM view's button calls. A call rejects with an `InfiltratorApiError` whose `code` says why.
+// function the GM view's button calls. A call rejects with an `InfiltratorApiError` whose `code` says why. Every option
+// of every call is checked: a call given an unknown option, or a run id instead of `{ run }`, is refused rather than
+// acting on the active run.
 import type { z } from 'zod';
 import starterDesign from '../../designs/starter-design.json';
 import { cardPageName } from '../foundry/card-names';
@@ -138,17 +140,15 @@ export interface InfiltratorApi {
         options?: RunOption & { users?: string[] },
     ): Promise<{ reached: 'everyone' | string[] | null }>;
     /**
-     * Undoes an event by id, or takes the undo back with `{ undone: false }`. The event stays in the log. Rejects when
-     * the update did not land.
+     * Undoes an event by id, or takes the undo back with `{ undone: false }`. The event stays in the log. Resolves to
+     * whether anything changed (nothing does when the event is already as asked); rejects when the update did not land.
      */
-    undo(eventId: string, options?: RunOption & { undone?: boolean }): Promise<void>;
+    undo(eventId: string, options?: RunOption & { undone?: boolean }): Promise<{ changed: boolean }>;
     /** The run's current state, replayed from its log: plain data, GM eyes only. */
     state(options?: RunOption): Promise<RunState>;
     /**
      * Checks a design: a design journal's id, a design object (a design page's `system`) or a whole exported journal.
      * Left out, the active run's design. Resolves to the checker's warnings, or the schema errors when it does not parse.
-     * Every option of every call is checked: a call given an unknown option, or a run id instead of `{ run }`, is
-     * refused rather than acting on the active run.
      */
     checkDesign(design?: string | object, options?: { smallestParty?: number }): Promise<DesignCheck>;
     /** Converts a PF2e Subsystems export (its parsed JSON) into designs, one per infiltration it holds. */
@@ -287,7 +287,8 @@ async function newDesignJournal(source: unknown, options: unknown) {
         (error: unknown) => fail('importFailed', { message: error instanceof Error ? error.message : String(error) }),
     );
     if (!created) return fail('notAppended');
-    if (!created.ok) return invalid(withMessages(created.errors));
+    if (!created.ok && created.problem === 'invalid') return invalid(withMessages(created.errors));
+    if (!created.ok) return fail('designPageMissing');
     return { journalId: created.entry.id };
 }
 
@@ -397,7 +398,11 @@ const api: InfiltratorApi = {
         const { run, undone = true } = optionsOf(OPTIONS.undo, options);
         const { page, view } = runAt(run);
         refuseIf(eventProblem(view.state, eventId));
+        // Already as asked: nothing to write, and Foundry would answer an empty update with nothing.
+        const event = view.state.log.find((entry) => entry.event.id === eventId)?.event;
+        if ((event?.undone ?? false) === undone) return { changed: false };
         if (!(await setUndone(page, eventId, undone))) fail('notAppended');
+        return { changed: true };
     },
 
     async state(options) {
@@ -409,10 +414,13 @@ const api: InfiltratorApi = {
         asGm();
         const { smallestParty } = optionsOf(OPTIONS.check, options);
         if (design === undefined) {
-            const { reading } = runEntryAt(undefined);
+            const { entry, reading } = runEntryAt(undefined);
             if (reading.ok) return { ok: true, warnings: warningsOf(reading.view.design, smallestParty) };
-            const designId = activeRunDesignId();
-            return designId === undefined ? fail('runUnreadable', { id: '' }) : checkOfJournal(designId, smallestParty);
+            // The run cannot be replayed; its design's own check says why, when the run still names one.
+            const designId = designIdOfRun(entry);
+            return designId === undefined
+                ? fail('runUnreadable', { id: entry.id })
+                : checkOfJournal(designId, smallestParty);
         }
         if (typeof design === 'string') return checkOfJournal(design, smallestParty);
         return designCheckOf(designSourceOf(design).design, smallestParty);
@@ -491,12 +499,6 @@ function tookEffect(page: JournalEntryPage, eventId: string): { eventId: string;
     const entry = reading.ok ? reading.view.state.log.find(({ event }) => event.id === eventId) : undefined;
     return { eventId, tookEffect: entry !== undefined && !entry.declined && !entry.missing };
 }
-
-/** The design journal the active run plays, even when the run cannot be replayed. */
-const activeRunDesignId = (): string | undefined => {
-    const entry = runEntryOf();
-    return entry ? designIdOfRun(entry) : undefined;
-};
 
 /** The API object the module sets on itself during `init`. */
 export const infiltratorApi = (): InfiltratorApi => api;

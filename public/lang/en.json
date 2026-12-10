@@ -553,7 +553,8 @@
                 "showFailed": "The card could not be shown: Foundry did not save the page or its ownership.",
                 "notJson": "The export is not JSON.",
                 "unknownInfiltration": "The export has no infiltration event {id}.",
-                "noCheck": "{id} has no check: leave the degree out to apply its automatic result."
+                "noCheck": "{id} has no check: leave the degree out to apply its automatic result.",
+                "designPageMissing": "Foundry imported the journal but kept no design page: the source has no page of the design type."
             },
             "DesignPageName": "Design"
         },

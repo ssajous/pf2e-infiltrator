@@ -72,7 +72,9 @@ export async function importInfiltrations(
                 ? [localize('Import.NotPermitted')]
                 : 'thrown' in created
                   ? [created.thrown]
-                  : created.errors.map(schemaErrorMessage);
+                  : created.errors.length > 0
+                    ? created.errors.map(schemaErrorMessage)
+                    : [localize('Api.Error.designPageMissing')];
             imported.push({ sourceId, name, ok: false, errors });
         }
     }

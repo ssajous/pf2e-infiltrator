@@ -33,5 +33,7 @@ describe('the macro API', () => {
             Promise<{ eventId: string; tookEffect: boolean }>
         >();
         expectTypeOf<ReturnType<InfiltratorApi['grantEdgePoint']>>().toEqualTypeOf<Promise<string>>();
+        // An undo says whether it changed anything: undoing an undone event changes nothing and is no failure.
+        expectTypeOf<ReturnType<InfiltratorApi['undo']>>().toEqualTypeOf<Promise<{ changed: boolean }>>();
     });
 });
