@@ -182,9 +182,9 @@ describe('event constructors', () => {
         ],
     ])('builds a %s event that the run schema stores unchanged', (_label, event, fields) => {
         expect(event).toStrictEqual({ ...stamp, undone: false, ...fields });
-        expect(parseRun({ schemaVersion: 1, designId: 'journal1', log: { e1: event } })).toStrictEqual({
+        expect(parseRun({ schemaVersion: 2, designId: 'journal1', log: { e1: event } })).toStrictEqual({
             ok: true,
-            run: { schemaVersion: 1, designId: 'journal1', partyId: null, hasActed: [], log: { e1: event } },
+            run: { schemaVersion: 2, designId: 'journal1', partyId: null, hasActed: [], log: { e1: event } },
         });
     });
 });

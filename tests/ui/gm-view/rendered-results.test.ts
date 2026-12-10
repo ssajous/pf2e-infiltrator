@@ -4,7 +4,7 @@ import { reduce } from '../../../src/rules/reducer';
 import type { Design } from '../../../src/rules/schema/design';
 import { adjustAp, logOf, start } from '../../rules/reducer/helpers';
 import { example, inputOf, party, run } from './helpers';
-import { renderPart } from './render';
+import { type PartId, renderPart } from './render';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -66,5 +66,39 @@ describe('the authored results the GM view draws', () => {
         expect(readable(left)).toContain('The character arrives coughing');
         const preparing = await renderPart('preparation', inputOf(run()));
         expect(readable(preparing)).toContain('A scullery hand agrees to help.');
+    });
+});
+
+describe('what each result button says it does (focus mode spec section 5.5)', () => {
+    /** A degree button's visible words, without its tooltip. */
+    const buttonText = (html: string, action: string, id: string, degree: string): string => {
+        const tags = html.match(new RegExp(`<button[^>]*data-action="${action}"[^>]*>[\\s\\S]*?</button>`, 'g')) ?? [];
+        const button = tags.find((tag) => tag.includes(`"${id}"`) && tag.includes(`data-degree="${degree}"`)) ?? '';
+        return readable(button.replace(/data-tooltip="[^"]*"/, '')).trim();
+    };
+
+    // The Coal Chute's author adds effects to a critical failure only; the core result is the rest.
+    it.each<[PartId, object]>([
+        ['left', {}],
+        ['focus', { focused: { kind: 'obstacle', id: 'coal-chute' } }],
+    ])('on an obstacle in the %s part: the core IP or AP, and the authored effects', async (part, extra) => {
+        const html = await renderPart(part, inputOf(run(start('quiet-night')), extra));
+        const said = (degree: string) => buttonText(html, 'result', 'coal-chute', degree);
+        expect(said('criticalSuccess')).toBe('Critical success +2 IP');
+        expect(said('success')).toBe('Success +1 IP');
+        expect(said('failure')).toBe('Failure +1 AP');
+        expect(said('criticalFailure')).toBe('Critical failure +2 AP, effects');
+    });
+
+    it('on a complication without IP: only its authored effects, nothing for a result with none', async () => {
+        const html = await renderPart('right', inputOf(run(start('quiet-night'), adjustAp('visible', 4))));
+        expect(buttonText(html, 'resolveComplication', 'curious-porter', 'success')).toBe('Success');
+        expect(buttonText(html, 'resolveComplication', 'curious-porter', 'failure')).toBe('Failure effects');
+    });
+
+    it('on an opportunity: its authored effects, no core result', async () => {
+        const html = await renderPart('left', inputOf(run(start('quiet-night'))));
+        expect(buttonText(html, 'opportunityResult', 'listen-at-the-stair', 'success')).toBe('Success effects');
+        expect(buttonText(html, 'opportunityResult', 'listen-at-the-stair', 'failure')).toBe('Failure');
     });
 });

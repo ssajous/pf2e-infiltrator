@@ -4,10 +4,10 @@ import { SETTING_KEYS } from '../../src/foundry/settings';
 
 const language = JSON.parse(readFileSync(new URL('../../public/lang/en.json', import.meta.url), 'utf8'));
 
-describe('the world settings', () => {
-    it('are the five of spec section 14', () => {
+describe('the module settings', () => {
+    it('are the five world settings of spec section 14 and the GM view layout', () => {
         expect([...SETTING_KEYS].sort()).toEqual(
-            ['activeRun', 'chatCards', 'stripBand', 'stripEdgePoints', 'stripVisibleAp'].sort(),
+            ['activeRun', 'chatCards', 'stripBand', 'stripEdgePoints', 'stripVisibleAp', 'gmViewLayout'].sort(),
         );
     });
 

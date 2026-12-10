@@ -16,6 +16,7 @@ import type { GmView } from '../gm-view';
 import { namedOptionOf } from '../models/input';
 import { pcForObstacle } from './decisions';
 import { type GmViewAction, dataOf, flagOf, numberOf, optionalOf, toggleIn } from './data';
+import { noteResolved } from './focus';
 
 /**
  * The PC an individual obstacle's result or IP belongs to. The buttons stay disabled until one is picked; this is
@@ -26,6 +27,12 @@ function pcFor(view: GmView, obstacle: string): { ok: boolean; pc?: string } {
     if (!decided.ok) ui.notifications.warn(localize('GmView.PickPcFirst'));
     return decided;
 }
+
+/** The part a PC chip redraws: where the chip sits (`data-part`), the left column when it does not say. */
+const pickerPartOf = (target: HTMLElement) => {
+    const part = dataOf(target, 'part');
+    return part === 'preparation' || part === 'right' ? part : 'left';
+};
 
 /** The left column's buttons: objectives, obstacles, flags and opportunities. */
 export const OBJECTIVE_ACTIONS: Record<string, GmViewAction> = {
@@ -53,7 +60,7 @@ export const OBJECTIVE_ACTIONS: Record<string, GmViewAction> = {
         await this.append((stamp) => markPcDoneEvent(stamp, mark));
     },
     async pickPc(_event, target) {
-        const part = dataOf(target, 'part') === 'preparation' ? 'preparation' : 'left';
+        const part = pickerPartOf(target);
         await toggleIn(this, this.pickedPcs, dataOf(target, 'element'), dataOf(target, 'pc'), part);
     },
     /** Names an option for the next result on the obstacle (spec section 8, "Naming the option"). */
@@ -75,6 +82,8 @@ export const OBJECTIVE_ACTIONS: Record<string, GmViewAction> = {
         const { ok, pc } = pcFor(this, obstacle);
         if (!ok) return;
         const amount = numberOf(target, 'amount');
+        // The same buttons sit on a waiting complication with IP, which meeting its need resolves.
+        noteResolved(this, { kind: 'complication', id: obstacle });
         await this.append((stamp) => adjustIpEvent(stamp, { obstacle, amount, pc }));
     },
     async applyOptionEffect(_event, target) {

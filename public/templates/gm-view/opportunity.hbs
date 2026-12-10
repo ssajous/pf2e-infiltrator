@@ -16,7 +16,7 @@
         {{#if automatic}}
             <button type="button" class="{{ifThen subdued "is-subdued" ""}}" data-action="opportunityResult" data-opportunity="{{id}}" {{#if automaticTip}}data-tooltip="{{automaticTip}}"{{/if}}>{{localize "PF2EInfiltrator.GmView.ApplyAutomatic"}}</button>
         {{else}}
-            {{> "modules/pf2e-infiltrator/templates/gm-view/degrees.hbs" action="opportunityResult" idKey="opportunity" id=id subdued=subdued tips=tips}}
+            {{> "modules/pf2e-infiltrator/templates/gm-view/degrees.hbs" action="opportunityResult" idKey="opportunity" id=id subdued=subdued tips=tips details=details}}
         {{/if}}
     </div>
     {{> "modules/pf2e-infiltrator/templates/gm-view/results.hbs"}}

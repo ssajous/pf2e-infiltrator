@@ -90,7 +90,7 @@ describe('withGrantSnapshot', () => {
     });
 
     it('gives an event that the run schema stores unchanged', () => {
-        const run = { schemaVersion: 1, designId: 'journal1', partyId: null, hasActed: [], log: { e1: recorded } };
+        const run = { schemaVersion: 2, designId: 'journal1', partyId: null, hasActed: [], log: { e1: recorded } };
         expect(parseRun(run)).toStrictEqual({ ok: true, run });
     });
 });

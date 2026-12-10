@@ -101,6 +101,16 @@ export function missingRequired(replay: Replay, { completion }: Objective): stri
     });
 }
 
+/** Adds progress to an objective that no obstacle of the design carries, never below 0. */
+export function addOffCard(replay: Replay, objective: string, amount: number): void {
+    const { offCard } = replay.ledger;
+    const before = offCard.get(objective) ?? 0;
+    const after = Math.max(0, before + amount);
+    if (after === before) return;
+    offCard.set(objective, after);
+    replay.changes.push({ kind: 'offCard', objective, amount: after - before });
+}
+
 export const offCardProgress = ({ ledger }: Replay, objective: Objective): number =>
     ledger.offCard.get(objective.id) ?? 0;
 

@@ -1,20 +1,71 @@
 /* Only Foundry's semantic theme variables, which switch between the light and dark themes (public/css/foundry2.css). */
 
-/* GM view: a strip across the top, and two columns that scroll on their own. Dense on purpose: the GM glances at it
-   mid-session. Colour is never the only cue: every state also has an icon or words. */
+/* GM view: the tabs and the layout toggle, a bar across the top that never scrolls, and two areas below that scroll on
+   their own. Full view: the strip, and two equal columns. Focus: the command bar, the list, and the focused item. Parts
+   are placed by area, not by order, since a part new to the window is added after the others. Dense on purpose: the GM
+   glances at it mid-session. Colour is never the only cue: every state also has an icon or words.
+   In every layout the tabs take the top row up to the layout toggle, which sits in a last column sized to it. Full
+   view's left column is half the width less half a gap, so its two columns stay equal across the toggle's column. */
 .pf2e-infiltrator.gm-view .window-content {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: calc(50% - 0.25rem) minmax(0, 1fr) auto;
     grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas:
+        'tabs tabs layout'
+        'bar bar bar'
+        'main side side';
     gap: 0.5rem;
     padding: 0.5rem;
     overflow: hidden;
     font-size: var(--font-size-13);
 }
 
-/* The tab navigation and the Preparation tab span the window; the run tab is the strip and two columns. */
+/* The list is about 280px. */
+.pf2e-infiltrator.gm-view.is-focus-layout .window-content {
+    grid-template-columns: 17.5rem minmax(0, 1fr) auto;
+}
+
 .pf2e-infiltrator.gm-view .window-content > nav.tabs {
-    grid-column: 1 / -1;
+    grid-area: tabs;
+}
+
+.pf2e-infiltrator .gm-strip,
+.pf2e-infiltrator .gm-command {
+    grid-area: bar;
+}
+
+.pf2e-infiltrator .gm-left,
+.pf2e-infiltrator .gm-list {
+    grid-area: main;
+}
+
+.pf2e-infiltrator .gm-right,
+.pf2e-infiltrator .gm-focus {
+    grid-area: side;
+}
+
+/* The layout toggle continues the tab bar's lines to the window's edge. */
+.pf2e-infiltrator .gm-layout {
+    grid-area: layout;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.3rem;
+    border-top: 1px solid var(--color-tabs-border);
+    border-bottom: 1px solid var(--color-tabs-border);
+}
+
+.pf2e-infiltrator .gm-layout button {
+    flex: none;
+    width: auto;
+    padding: 0.1rem 0.5rem;
+    font-size: var(--font-size-12);
+}
+
+.pf2e-infiltrator .gm-layout button[aria-pressed='true'] {
+    border-color: var(--color-text-accent);
+    color: var(--color-text-emphatic);
+    font-weight: bold;
 }
 
 /* Core hides inactive tabs inside a CSS layer, which these unlayered display rules would override. */
@@ -27,8 +78,8 @@
     grid-row: 2 / span 2;
 }
 
-.pf2e-infiltrator .gm-strip {
-    grid-column: 1 / -1;
+.pf2e-infiltrator .gm-strip,
+.pf2e-infiltrator .gm-command {
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
@@ -328,6 +379,12 @@
     border-left-color: var(--color-level-error);
 }
 
+/* What a degree does ("+1 IP"), set apart from the degree's name. */
+.pf2e-infiltrator .gm-degree-effect {
+    color: var(--color-text-secondary);
+    font-weight: normal;
+}
+
 .pf2e-infiltrator .gm-opportunity {
     padding: 0.3rem 0;
     border-top: 1px solid var(--color-border);
@@ -446,6 +503,25 @@
 
 .pf2e-infiltrator .gm-tag.is-poisoned {
     border-color: var(--color-level-error);
+}
+
+.pf2e-infiltrator .gm-improvised-check {
+    padding: 0.3rem 0;
+    border-top: 1px solid var(--color-border);
+}
+
+.pf2e-infiltrator-improvised-form .form-group input[type='number'] {
+    flex: 0 0 4rem;
+}
+
+/* A tally only earns no IP, so its IP fields are not offered at all. */
+.pf2e-infiltrator-improvised-form .improvised-ip[hidden] {
+    display: none;
+}
+
+.pf2e-infiltrator-improvised-form .hint {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-12);
 }
 
 .pf2e-infiltrator .gm-library h4 {
@@ -1104,4 +1180,160 @@
     padding: 0.25rem 0.5rem;
     border: 1px solid var(--color-border, currentColor);
     border-radius: 4px;
+}
+
+/* The command bar's compact track: visible AP solid, hidden AP hatched (so colour is not the only cue), a tick per band. */
+.pf2e-infiltrator .gm-meter {
+    position: relative;
+    display: inline-block;
+    width: 8rem;
+    height: 0.7rem;
+    border: 1px solid var(--color-border);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.pf2e-infiltrator .gm-meter-visible,
+.pf2e-infiltrator .gm-meter-hidden {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+}
+
+.pf2e-infiltrator .gm-meter-visible {
+    left: 0;
+    background: var(--color-text-accent);
+}
+
+.pf2e-infiltrator .gm-meter-hidden {
+    background: repeating-linear-gradient(45deg, var(--color-text-accent) 0 2px, transparent 2px 4px);
+}
+
+.pf2e-infiltrator .gm-meter-tick {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--color-text-primary);
+}
+
+/* A party chip's status shows in its words and icon; the border only echoes it. Every chip is one width on one line,
+   so a status change (to a long "Held up by" line) never moves the chips after it or wraps the bar under the cursor.
+   What does not fit is cut short; the chip's tooltip has it in full. */
+.pf2e-infiltrator .gm-party-bar .gm-pc {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.25rem;
+    width: 11rem;
+    white-space: nowrap;
+}
+
+.pf2e-infiltrator .gm-pc-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pf2e-infiltrator .gm-pc.is-held {
+    border-color: var(--color-level-warning);
+}
+
+.pf2e-infiltrator .gm-pc.is-acted {
+    color: var(--color-text-subtle);
+}
+
+/* The focus layout's list: one tab stop, rows that say their state in words, the focused row outlined. */
+.pf2e-infiltrator .gm-list-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+}
+
+.pf2e-infiltrator .gm-list ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pf2e-infiltrator .gm-list-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin: 0.25rem 0 0;
+    border: none;
+    font-size: var(--font-size-13);
+}
+
+.pf2e-infiltrator .gm-list-group.is-hidden .gm-list-heading {
+    opacity: 0.6;
+}
+
+.pf2e-infiltrator .gm-list-title {
+    flex: 1;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-12);
+}
+
+.pf2e-infiltrator .gm-list button {
+    min-height: 0;
+    height: auto;
+    line-height: 1.4;
+    font-size: var(--font-size-12);
+}
+
+.pf2e-infiltrator .gm-list button.gm-list-toggle {
+    flex: none;
+    width: 1.4rem;
+    padding: 0;
+}
+
+.pf2e-infiltrator .gm-list-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.1rem 0.35rem;
+    text-align: left;
+}
+
+.pf2e-infiltrator .gm-list-heading .gm-list-row {
+    flex: 1;
+    font-weight: bold;
+}
+
+.pf2e-infiltrator .gm-list-state {
+    flex: none;
+    max-width: 55%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-11);
+}
+
+.pf2e-infiltrator .gm-list-row.is-current {
+    outline: 2px solid var(--color-text-accent);
+    outline-offset: -2px;
+    color: var(--color-text-emphatic);
+}
+
+.pf2e-infiltrator .gm-list button.gm-list-add {
+    align-self: flex-start;
+    width: auto;
+    padding: 0.1rem 0.4rem;
+}
+
+.pf2e-infiltrator .gm-focus-kind {
+    margin: 0;
+    font-size: var(--font-size-11);
+    text-transform: uppercase;
+}
+
+/* The band name opens the Awareness item, and still reads as the band first. */
+.pf2e-infiltrator .gm-command button.gm-band-name {
+    font-size: var(--font-size-18);
+    color: var(--color-text-emphatic);
 }

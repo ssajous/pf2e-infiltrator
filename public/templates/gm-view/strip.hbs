@@ -2,66 +2,20 @@
     {{#if problem}}
         <p class="gm-notice">{{problem}}</p>
     {{else}}
-        {{#if strip.outcome.failed}}
-            <details class="gm-outcome is-failed" data-banner="failed">
-                <summary><i class="fa-solid fa-triangle-exclamation"></i> <strong>{{localize "PF2EInfiltrator.GmView.Failed"}}</strong></summary>
-                {{strip.outcome.failed.gmText}}
-            </details>
-        {{/if}}
-        {{#if strip.outcome.succeeded}}
-            <details class="gm-outcome is-succeeded" data-banner="succeeded">
-                <summary><i class="fa-solid fa-flag-checkered"></i> <strong>{{localize "PF2EInfiltrator.GmView.Succeeded"}}</strong></summary>
-                {{strip.outcome.succeeded.gmText}} {{strip.outcome.succeeded.bandText}}
-            </details>
-        {{/if}}
+        {{> "modules/pf2e-infiltrator/templates/gm-view/outcome-banners.hbs"}}
         <div class="gm-row gm-strip-main">
-            <span class="gm-band">
-                <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Band"}}</span>
-                <strong class="gm-band-name">{{#if strip.band}}{{strip.band.name}}{{else}}{{localize "PF2EInfiltrator.GmView.NoBand"}}{{/if}}</strong>
-                <span class="gm-tag">{{localize "PF2EInfiltrator.GmView.DcIncrease"}} +{{strip.dcIncrease}}</span>
-            </span>
-            <span class="gm-group">
-                <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Round"}}</span>
-                <span class="gm-count">{{strip.round}}</span>
-                {{#if strip.roundLength}}<span class="gm-label">({{localize "PF2EInfiltrator.GmView.RoundLength" length=strip.roundLength}})</span>{{/if}}
-                <button type="button" data-action="endRound">{{localize "PF2EInfiltrator.GmView.EndRound"}}</button>
-                <button type="button" data-action="togglePause" data-paused="{{strip.paused}}" aria-pressed="{{strip.paused}}">
-                    {{#if strip.paused}}<i class="fa-solid fa-play"></i> {{localize "PF2EInfiltrator.GmView.Resume"}}{{else}}<i class="fa-solid fa-pause"></i> {{localize "PF2EInfiltrator.GmView.Pause"}}{{/if}}
-                </button>
-                <span class="gm-label">{{localize "PF2EInfiltrator.GmView.NextClock"}} +{{strip.nextClock}}</span>
-            </span>
-            {{#each pools}}
-                <span class="gm-group">
-                    <span class="gm-label">{{label}}</span>
-                    <button type="button" class="gm-step" data-action="adjustAp" data-pool="{{pool}}" data-amount="-1" aria-label="-1">&minus;</button>
-                    <span class="gm-count">{{value}}</span>
-                    <button type="button" class="gm-step" data-action="adjustAp" data-pool="{{pool}}" data-amount="1" aria-label="+1">+</button>
-                </span>
-            {{/each}}
+            {{> "modules/pf2e-infiltrator/templates/gm-view/band.hbs"}}
+            {{> "modules/pf2e-infiltrator/templates/gm-view/round-clock.hbs"}}
+            {{> "modules/pf2e-infiltrator/templates/gm-view/ap-pools.hbs"}}
             <span class="gm-group">
                 <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Total"}}</span>
                 <span class="gm-count">{{strip.total}} / {{strip.failAt}}</span>
             </span>
-            {{#if strip.jump}}
-                <button type="button" class="gm-jump" data-action="jump" data-band="{{strip.jump.band}}" data-confirm="{{strip.jump.needsConfirmation}}">
-                    <i class="fa-solid fa-forward"></i>
-                    {{localize "PF2EInfiltrator.GmView.Jump.Button" band=strip.jump.name ap=strip.jump.ap}}
-                </button>
-            {{/if}}
+            {{> "modules/pf2e-infiltrator/templates/gm-view/jump-button.hbs"}}
         </div>
-        {{#if strip.band}}
-            {{#if strip.band.gmText}}<p class="gm-gm-text gm-band-text">{{strip.band.gmText}}</p>{{/if}}
-            {{#if strip.band.thresholdGmText}}<p class="gm-gm-text gm-band-text">{{strip.band.thresholdGmText}}</p>{{/if}}
-        {{/if}}
+        {{> "modules/pf2e-infiltrator/templates/gm-view/band-text.hbs"}}
         {{> "modules/pf2e-infiltrator/templates/gm-view/shown-cards.hbs"}}
-        {{#if strip.reasons.length}}
-            <div class="gm-row gm-reasons">
-                <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Reasons"}}</span>
-                {{#each strip.reasons}}
-                    <button type="button" data-action="apReason" data-reason="{{id}}">{{#if fight}}<i class="fa-solid fa-hand-fist"></i> {{/if}}{{label}}</button>
-                {{/each}}
-            </div>
-        {{/if}}
+        {{> "modules/pf2e-infiltrator/templates/gm-view/reasons.hbs"}}
         {{> "modules/pf2e-infiltrator/templates/gm-view/track.hbs"}}
     {{/if}}
 </section>

@@ -74,6 +74,16 @@ interface HandlebarsApplication extends foundry.applications.api.ApplicationV2 {
         options: ApplicationRenderOptions,
     ): Promise<ApplicationRenderContext>;
     /**
+     * `client/applications/api/handlebars-application.mjs:88`: the parts this render may draw, from a copy of `PARTS`.
+     * Called before `options.parts` is defaulted to every part returned, so clearing it there draws them all.
+     */
+    _configureRenderParts(options: ApplicationRenderOptions): Record<string, HandlebarsTemplatePart>;
+    /**
+     * `client/applications/api/handlebars-application.mjs:191`: puts the rendered parts into the window's content,
+     * replacing each part's old element or appending a new one. Parts not rendered are left in place.
+     */
+    _replaceHTML(result: Record<string, HTMLElement>, content: HTMLElement, options: ApplicationRenderOptions): void;
+    /**
      * `client/applications/api/handlebars-application.mjs:236`: reads a part's state (its focused control, by id or
      * name) before the new part replaces it.
      */

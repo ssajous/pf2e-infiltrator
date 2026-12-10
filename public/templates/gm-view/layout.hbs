@@ -1,0 +1,8 @@
+<div class="gm-layout" role="group" aria-label="{{localize "PF2EInfiltrator.GmView.Layout.Label"}}">
+    {{#unless problem}}
+        <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Layout.Label"}}</span>
+        {{#each layouts}}
+            <button type="button" class="gm-inline" data-action="setLayout" data-layout="{{id}}" aria-pressed="{{current}}">{{label}}</button>
+        {{/each}}
+    {{/unless}}
+</div>

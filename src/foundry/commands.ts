@@ -6,6 +6,10 @@ import {
     apReasonEvent,
     edgePointGrantEvent,
     endRoundEvent,
+    improvisedCheckEvent,
+    improvisedCheckRemovedEvent,
+    improvisedResultEvent,
+    type Fields,
     complicationDismissedEvent,
     jumpEvent,
     startEvent,
@@ -82,3 +86,14 @@ export const resolveGroup = (
 /** The infiltration begins, which locks preparation (Prep done), with the start option chosen. */
 export const beginInfiltration = (runPage: JournalEntryPage, startOption?: string): Appended =>
     appendEvent(runPage, (stamp) => startEvent(stamp, startOption));
+
+/** Defines an improvised check, or replaces the definition under the same id (an edit). */
+export const createImprovisedCheck = (runPage: JournalEntryPage, fields: Fields<'improvisedCheck'>): Appended =>
+    appendEvent(runPage, (stamp) => improvisedCheckEvent(stamp, fields));
+
+/** A result on an improvised check, for a PC when one is named. */
+export const resolveImprovised = (runPage: JournalEntryPage, fields: Fields<'improvisedResult'>): Appended =>
+    appendEvent(runPage, (stamp) => improvisedResultEvent(stamp, fields));
+
+export const removeImprovisedCheck = (runPage: JournalEntryPage, check: string): Appended =>
+    appendEvent(runPage, (stamp) => improvisedCheckRemovedEvent(stamp, check));

@@ -1,0 +1,51 @@
+<section class="gm-command tab {{tab.cssClass}}" data-group="primary" data-tab="run">
+    {{#if problem}}
+        <p class="gm-notice">{{problem}}</p>
+    {{else}}
+        {{> "modules/pf2e-infiltrator/templates/gm-view/outcome-banners.hbs"}}
+        <div class="gm-row gm-command-main">
+            <span class="gm-band">
+                <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Band"}}</span>
+                <button type="button" class="gm-inline gm-band-name" data-action="focusItem" data-key="awareness" data-tooltip="{{localize "PF2EInfiltrator.GmView.Focus.OpenAwareness"}}">{{#if strip.band}}{{strip.band.name}}{{else}}{{localize "PF2EInfiltrator.GmView.NoBand"}}{{/if}}</button>
+                <span class="gm-tag">{{localize "PF2EInfiltrator.GmView.DcIncrease"}} +{{strip.dcIncrease}}</span>
+            </span>
+            {{> "modules/pf2e-infiltrator/templates/gm-view/ap-pools.hbs"}}
+            <span class="gm-group">
+                <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Total"}}</span>
+                <span class="gm-count">{{strip.total}} / {{strip.failAt}}</span>
+                <span class="gm-meter" role="img" aria-label="{{localize "PF2EInfiltrator.GmView.Track"}}: {{strip.total}} / {{strip.failAt}}">
+                    <span class="gm-meter-visible" style="width: {{meter.visiblePct}}%"></span>
+                    <span class="gm-meter-hidden" style="left: {{meter.visiblePct}}%; width: {{meter.hiddenPct}}%"></span>
+                    {{#each meter.ticks}}<span class="gm-meter-tick" style="left: {{pct}}%" title="{{name}}"></span>{{/each}}
+                </span>
+            </span>
+            {{> "modules/pf2e-infiltrator/templates/gm-view/round-clock.hbs"}}
+            {{> "modules/pf2e-infiltrator/templates/gm-view/jump-button.hbs"}}
+            {{> "modules/pf2e-infiltrator/templates/gm-view/reasons.hbs"}}
+        </div>
+        <div class="gm-row gm-party-bar">
+            {{#if party.noParty}}
+                <p class="gm-notice">{{localize "PF2EInfiltrator.GmView.NoParty"}}</p>
+            {{else}}
+                <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Party.Label"}}</span>
+                {{#each party.members}}
+                    <button type="button" class="gm-pc is-{{status}}" data-action="toggleHasActed" data-pc="{{id}}" data-acted="{{acted}}" aria-pressed="{{acted}}" data-tooltip="{{name}}: {{statusText}}">
+                        {{#if acted}}<i class="fa-solid fa-check"></i>{{/if}}{{#if blocked}}<i class="fa-solid fa-ban"></i>{{/if}}<span class="gm-pc-text"><strong>{{name}}</strong>: {{statusText}}</span>
+                    </button>
+                {{/each}}
+                <span class="gm-count">{{localize "PF2EInfiltrator.GmView.Party.ToActCount" count=party.toAct}}</span>
+            {{/if}}
+            <span class="gm-group gm-new">
+                <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Party.New"}}</span>
+                <button type="button" data-action="newEdgePoint" data-poisoned="false"><i class="fa-solid fa-plus"></i> {{localize "PF2EInfiltrator.GmView.EdgePoints.NewGood"}}</button>
+                <button type="button" data-action="newEdgePoint" data-poisoned="true"><i class="fa-solid fa-skull"></i> {{localize "PF2EInfiltrator.GmView.EdgePoints.NewPoisoned"}}</button>
+                <button type="button" data-action="newImprovisedCheck"><i class="fa-solid fa-dice-d20"></i> {{localize "PF2EInfiltrator.GmView.Improvised.New"}}</button>
+            </span>
+            <span class="gm-group gm-shown-count">
+                <span class="gm-label"><i class="fa-solid fa-eye"></i> {{localize "PF2EInfiltrator.GmView.PlayersSee"}}</span>
+                <span class="gm-count">{{party.shownText}}</span>
+                <button type="button" class="gm-inline" data-action="focusItem" data-key="shown">{{localize "PF2EInfiltrator.GmView.Focus.Manage"}}</button>
+            </span>
+        </div>
+    {{/if}}
+</section>

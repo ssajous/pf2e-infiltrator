@@ -3,6 +3,8 @@ import { ATTENTION_ACTIONS } from './attention';
 import type { GmViewAction } from './data';
 import { CARD_ACTIONS } from './cards';
 import { EDGE_POINT_ACTIONS } from './edge-points';
+import { FOCUS_ACTIONS } from './focus';
+import { IMPROVISED_ACTIONS } from './improvised';
 import { OBJECTIVE_ACTIONS } from './objectives';
 import { PREPARATION_ACTIONS } from './preparation';
 import { STRIP_ACTIONS } from './strip';
@@ -24,9 +26,11 @@ export const reported = (action: GmViewAction): GmViewAction =>
 /** Every GM view button, by its `data-action`, grouped by the part of the window it sits in. */
 const ACTIONS: Record<string, GmViewAction> = {
     ...STRIP_ACTIONS,
+    ...FOCUS_ACTIONS,
     ...OBJECTIVE_ACTIONS,
     ...ATTENTION_ACTIONS,
     ...EDGE_POINT_ACTIONS,
+    ...IMPROVISED_ACTIONS,
     ...PREPARATION_ACTIONS,
     ...CARD_ACTIONS,
 };

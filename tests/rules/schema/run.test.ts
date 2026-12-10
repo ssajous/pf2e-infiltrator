@@ -4,7 +4,7 @@ import { parseRun, runJsonSchema } from '../../../src/rules/schema/run';
 
 const stamp = { id: 'e1', seq: 1, time: 1000, user: 'gm' };
 const byResult = (grant: number) => ({ element: 'scout', list: 'result', grant });
-const runInput = (log: Record<string, unknown> = {}) => ({ schemaVersion: 1, designId: 'journal1', log });
+const runInput = (log: Record<string, unknown> = {}) => ({ schemaVersion: 2, designId: 'journal1', log });
 
 function parsed(raw: unknown) {
     const result = parseRun(raw);
@@ -20,8 +20,8 @@ function errorsOf(raw: unknown) {
 
 describe('parseRun', () => {
     it('fills a new run with defaults', () => {
-        expect(parsed({ schemaVersion: 1, designId: 'journal1' })).toEqual({
-            schemaVersion: 1,
+        expect(parsed({ schemaVersion: 2, designId: 'journal1' })).toEqual({
+            schemaVersion: 2,
             designId: 'journal1',
             partyId: null,
             hasActed: [],
@@ -168,8 +168,8 @@ describe('parseRun', () => {
     });
 
     it('rejects another schema version, a missing design and a value that is no run', () => {
-        expect(errorsOf({ ...runInput(), schemaVersion: 2 })[0].path).toEqual(['schemaVersion']);
-        expect(errorsOf({ schemaVersion: 1 })[0].path).toEqual(['designId']);
+        expect(errorsOf({ ...runInput(), schemaVersion: 3 })[0].path).toEqual(['schemaVersion']);
+        expect(errorsOf({ schemaVersion: 2 })[0].path).toEqual(['designId']);
         expect(errorsOf(null)).toEqual([{ path: [], code: 'invalid_type', data: { expected: 'object' } }]);
     });
 });
@@ -216,14 +216,17 @@ describe('runJsonSchema', () => {
             'timerStart',
             'timerEffectsApplied',
             'timerDismissed',
+            'improvisedCheck',
+            'improvisedResult',
+            'improvisedCheckRemoved',
         ]);
     });
 });
 
 describe('migrateRun', () => {
-    it('is the identity while version 1 is the only version', () => {
+    it('leaves the current version untouched', () => {
         const raw = runInput();
-        expect(RUN_SCHEMA_VERSION).toBe(1);
+        expect(RUN_SCHEMA_VERSION).toBe(2);
         expect(migrateRun(raw)).toBe(raw);
     });
 });

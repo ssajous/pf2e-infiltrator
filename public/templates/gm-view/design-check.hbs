@@ -1,0 +1,5 @@
+<section class="gm-panel gm-design-check">
+    <h3>{{localize "PF2EInfiltrator.Design.Warnings"}}</h3>
+    {{#if designCheck.noParty}}<p class="gm-notice">{{localize "PF2EInfiltrator.GmView.NoParty"}}</p>{{/if}}
+    {{#each designCheck.warnings}}<p class="gm-notice">{{this}}</p>{{else}}<p class="gm-quiet">{{localize "PF2EInfiltrator.Design.NoWarnings"}}</p>{{/each}}
+</section>

@@ -1,0 +1,8 @@
+{{#if reminders.length}}
+    <section class="gm-panel gm-reminders">
+        <h3><i class="fa-solid fa-note-sticky"></i> {{localize "PF2EInfiltrator.GmView.Reminders"}}</h3>
+        <ul>
+            {{#each reminders}}<li>{{#if round}}<span class="gm-label">{{localize "PF2EInfiltrator.GmView.Log.Round"}} {{round}}</span> {{/if}}{{text}}</li>{{/each}}
+        </ul>
+    </section>
+{{/if}}

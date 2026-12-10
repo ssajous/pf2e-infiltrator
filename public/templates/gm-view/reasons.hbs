@@ -1,0 +1,8 @@
+{{#if strip.reasons.length}}
+    <div class="gm-row gm-reasons">
+        <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Reasons"}}</span>
+        {{#each strip.reasons}}
+            <button type="button" data-action="apReason" data-reason="{{id}}">{{#if fight}}<i class="fa-solid fa-hand-fist"></i> {{/if}}{{label}}</button>
+        {{/each}}
+    </div>
+{{/if}}

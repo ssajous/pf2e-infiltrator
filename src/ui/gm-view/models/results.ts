@@ -58,6 +58,36 @@ export function resultTips({ results }: WithResults, name: NameOf): Partial<Reco
     );
 }
 
+/** What pressing a degree does, in short, for its button: the IP and AP it brings, and whether more effects follow. */
+export interface DegreeEffect {
+    ip: number;
+    ap: number;
+    /** The author's result adds effects of its own, which the button's tooltip words in full. */
+    authored: boolean;
+}
+
+/** The core result a degree brings on an element, or none for an element with no core result. */
+export type CoreResultOf = (degree: Degree) => { ip: number; ap: number } | undefined;
+
+const NO_CORE = { ip: 0, ap: 0 };
+
+/**
+ * What each degree button of an element does, in short: its core result (`CORE_RESULTS` on an obstacle,
+ * `coreResultOnComplication` on a complication, none on an opportunity), and whether the result its tip words adds
+ * effects.
+ */
+export function degreeEffects(
+    core: CoreResultOf,
+    tips: Partial<Record<Degree, ResultLine>>,
+): Record<Degree, DegreeEffect> {
+    return Object.fromEntries(
+        degreeSchema.options.map((degree) => [
+            degree,
+            { ...(core(degree) ?? NO_CORE), authored: (tips[degree]?.effects.length ?? 0) > 0 },
+        ]),
+    ) as Record<Degree, DegreeEffect>;
+}
+
 /** The automatic result's line, for the tooltip of the button that applies it. */
 export const automaticTip = ({ automaticResult }: WithResults, name: NameOf): ResultLine | undefined =>
     automaticResult && lineOf(automaticResult, name);

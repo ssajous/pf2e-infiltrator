@@ -18,7 +18,7 @@ describe('the chat message a result came from', () => {
             ),
         ];
         const parsed = parseRun({
-            schemaVersion: 1,
+            schemaVersion: 2,
             designId: 'd',
             log: Object.fromEntries(events.map((e) => [e.id, e])),
         });

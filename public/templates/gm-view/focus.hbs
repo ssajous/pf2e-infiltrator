@@ -1,0 +1,26 @@
+<section class="gm-column gm-focus tab {{tab.cssClass}}" data-group="primary" data-tab="run">
+    {{#unless problem}}
+    {{#if lost}}
+        <div class="gm-focus-lost">
+            <p class="gm-notice">{{localize "PF2EInfiltrator.GmView.Focus.Lost"}}</p>
+            <button type="button" data-action="focusItem" data-key="{{instead.key}}">{{localize "PF2EInfiltrator.GmView.Focus.GoTo" name=instead.name}}</button>
+        </div>
+    {{else}}
+        <p class="gm-label gm-focus-kind">{{kindLabel}}</p>
+        {{#with obstacle}}{{> "modules/pf2e-infiltrator/templates/gm-view/obstacle.hbs"}}{{/with}}
+        {{#with objective}}{{> "modules/pf2e-infiltrator/templates/gm-view/objective.hbs"}}{{/with}}
+        {{#with opportunity}}{{> "modules/pf2e-infiltrator/templates/gm-view/opportunity.hbs"}}{{/with}}
+        {{#with attention}}{{> "modules/pf2e-infiltrator/templates/gm-view/attention.hbs"}}{{/with}}
+        {{#with complication}}{{> "modules/pf2e-infiltrator/templates/gm-view/complication.hbs"}}{{/with}}
+        {{#if (eq kind "improvised")}}{{> "modules/pf2e-infiltrator/templates/gm-view/improvised.hbs"}}{{/if}}
+        {{#if (eq kind "awareness")}}{{> "modules/pf2e-infiltrator/templates/gm-view/awareness.hbs"}}{{/if}}
+        {{#if (eq kind "edgePoints")}}{{> "modules/pf2e-infiltrator/templates/gm-view/edge-points.hbs"}}{{/if}}
+        {{#if (eq kind "timers")}}{{> "modules/pf2e-infiltrator/templates/gm-view/timers.hbs"}}{{/if}}
+        {{#if (eq kind "flags")}}{{> "modules/pf2e-infiltrator/templates/gm-view/flags.hbs"}}{{/if}}
+        {{#if (eq kind "shown")}}{{> "modules/pf2e-infiltrator/templates/gm-view/shown-cards.hbs"}}{{/if}}
+        {{#if (eq kind "designCheck")}}{{> "modules/pf2e-infiltrator/templates/gm-view/design-check.hbs"}}{{/if}}
+        {{#if (eq kind "log")}}{{> "modules/pf2e-infiltrator/templates/gm-view/reminders.hbs"}}{{> "modules/pf2e-infiltrator/templates/gm-view/log.hbs"}}{{/if}}
+        {{#if quiet}}<p class="gm-quiet">{{quiet}}</p>{{/if}}
+    {{/if}}
+    {{/unless}}
+</section>

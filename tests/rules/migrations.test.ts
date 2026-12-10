@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { parseRun } from '../../src/rules/schema/run';
 import {
     CARD_SCHEMA_VERSION,
     DESIGN_SCHEMA_VERSION,
+    RUN_SCHEMA_VERSION,
     type Migration,
     migrateCard,
     migrateDesign,
+    migrateRun,
     runMigrations,
 } from '../../src/rules/migrations';
 
@@ -65,5 +68,25 @@ describe('migrateCard', () => {
     it('leaves partial update data without a version alone', () => {
         const partial = { id: 'wharf-door' };
         expect(migrateCard(partial)).toBe(partial);
+    });
+});
+
+describe('migrateRun', () => {
+    it('a version 1 run migrates to version 2 unchanged', () => {
+        const raw = { schemaVersion: 1, designId: 'journal1', log: {} };
+        expect(RUN_SCHEMA_VERSION).toBe(2);
+        expect(migrateRun(raw)).toEqual({ ...raw, schemaVersion: 2 });
+        expect(parseRun(migrateRun(raw)).ok).toBe(true);
+    });
+
+    it('a run holding improvised events parses', () => {
+        const stamp = { id: 'e1', seq: 1, time: 1000, user: 'gm', undone: false };
+        const log = {
+            e1: { ...stamp, kind: 'improvisedCheck', check: 'c1', name: 'Charm', effects: undefined },
+            e2: { ...stamp, id: 'e2', seq: 2, kind: 'improvisedResult', check: 'c1', degree: 'success' },
+            e3: { ...stamp, id: 'e3', seq: 3, kind: 'improvisedCheckRemoved', check: 'c1' },
+        };
+        const parsed = parseRun({ schemaVersion: 2, designId: 'journal1', log });
+        expect(parsed.ok && parsed.run.log.e1).toMatchObject({ effects: { success: { ip: 1, ap: 0 } } });
     });
 });

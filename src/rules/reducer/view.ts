@@ -194,6 +194,7 @@ export function runState(replay: Replay, opening: Change[], log: LogEntry[]): Ru
         timers: recordById(design.timers, (timer) => timerState(replay, timer)),
         preparation: preparationState(replay),
         edgePoints: ledger.edgePoints.map(heldEdgePointState),
+        improvised: [...ledger.improvised.values()].map((check) => ({ ...check, tally: { ...check.tally } })),
         attention: attentionItems(replay),
         opening,
         log,

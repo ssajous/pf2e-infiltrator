@@ -3,6 +3,7 @@
     <div class="gm-row">
         <button type="button" data-action="newEdgePoint" data-poisoned="false"><i class="fa-solid fa-plus"></i> {{localize "PF2EInfiltrator.GmView.EdgePoints.NewGood"}}</button>
         <button type="button" data-action="newEdgePoint" data-poisoned="true"><i class="fa-solid fa-skull"></i> {{localize "PF2EInfiltrator.GmView.EdgePoints.NewPoisoned"}}</button>
+        <button type="button" data-action="newImprovisedCheck"><i class="fa-solid fa-dice-d20"></i> {{localize "PF2EInfiltrator.GmView.Improvised.New"}}</button>
     </div>
     {{#each edgePoints}}
         <div class="gm-edge-point kind-{{kind}} {{ifThen spent "is-spent" ""}}">

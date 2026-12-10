@@ -1,0 +1,20 @@
+<nav class="gm-column gm-list tab {{tab.cssClass}}" data-group="primary" data-tab="run" aria-label="{{localize "PF2EInfiltrator.GmView.Focus.ListLabel"}}">
+    {{#unless problem}}
+    {{#if nothingWaits}}<p class="gm-quiet">{{localize "PF2EInfiltrator.GmView.NothingWaits"}}</p>{{/if}}
+    {{#each groups}}
+        <section class="gm-list-group {{ifThen heading.dimmed "is-hidden" ""}}">
+            <h3 class="gm-list-heading">
+                <button type="button" class="gm-list-toggle" data-action="toggleGroup" data-group="{{id}}" aria-expanded="{{ifThen collapsed "false" "true"}}" aria-label="{{localize (ifThen collapsed "PF2EInfiltrator.GmView.Focus.Expand" "PF2EInfiltrator.GmView.Focus.Collapse") title=title}}"><i class="fa-solid {{ifThen collapsed "fa-caret-right" "fa-caret-down"}}"></i></button>
+                {{#with heading}}{{> "modules/pf2e-infiltrator/templates/gm-view/list-row.hbs"}}{{else}}<span class="gm-list-title">{{title}}</span>{{/with}}
+                {{#if count}}<span class="gm-count">{{count}}</span>{{/if}}
+            </h3>
+            {{#unless collapsed}}
+                <ul>
+                    {{#each rows}}<li>{{> "modules/pf2e-infiltrator/templates/gm-view/list-row.hbs"}}</li>{{/each}}
+                </ul>
+                {{#if adds}}<button type="button" class="gm-list-add" data-action="newImprovisedCheck"><i class="fa-solid fa-plus"></i> {{localize "PF2EInfiltrator.GmView.Improvised.New"}}</button>{{/if}}
+            {{/unless}}
+        </section>
+    {{/each}}
+    {{/unless}}
+</nav>

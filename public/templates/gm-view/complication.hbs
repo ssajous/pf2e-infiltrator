@@ -1,0 +1,14 @@
+<div class="gm-complication">
+    <div class="gm-row">
+        <i class="fa-solid fa-bolt"></i>
+        <span class="gm-name">{{name}}</span>
+        <span class="gm-tag">{{status}}</span>
+        <span class="gm-tag">{{localize (concat "PF2EInfiltrator.GmView.Rollers." rollers)}}</span>
+        {{> "modules/pf2e-infiltrator/templates/gm-view/usable-edge-points.hbs"}}
+        {{> "modules/pf2e-infiltrator/templates/gm-view/show.hbs"}}
+        <button type="button" data-action="triggerComplication" data-complication="{{id}}">{{localize "PF2EInfiltrator.GmView.Trigger"}}</button>
+    </div>
+    {{#if gmText}}<p class="gm-gm-text">{{gmText}}</p>{{/if}}
+    {{> "modules/pf2e-infiltrator/templates/gm-view/options.hbs"}}
+    {{> "modules/pf2e-infiltrator/templates/gm-view/results.hbs"}}
+</div>

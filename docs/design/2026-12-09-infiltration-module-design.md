@@ -323,6 +323,11 @@ resolved, and resolved for the whole party (successes out of rollers), opportuni
 of preparation, timer start, and a timer's effects applied or the timer dismissed. A timer's Apply or dismissal, and a
 complication's dismissal, name the state the GM saw (section 8).
 
+Three more kinds keep the improvised checks the GM makes up at the table: `improvisedCheck` (the check's id, name,
+optional objective and what each degree does; the same id again replaces the definition), `improvisedResult` (the id,
+the degree and an optional PC) and `improvisedCheckRemoved`. They are described in
+`docs/design/2026-12-10-gm-view-focus-mode-design.md`, section 5.8.
+
 ## 8. Rules behaviour
 
 The rules here live in the reducer and are covered by tests; a few notes say how the GM view presents them.
@@ -333,6 +338,16 @@ The rules here live in the reducer and are covered by tests; a few notes say how
 - **Off-card progress:** each objective has a counter the GM can change directly, for improvised checks. It counts
   toward an `ipTarget`. For `eachPcAnyOne` the GM can mark a PC done directly. The GM can also mark any obstacle
   overcome or any objective complete directly (the party got past it some other way).
+- **Improvised checks:** a result applies the definition in force at that point in the log, so a later edit never
+  rewrites earlier results. Its IP goes to the named objective's off-card progress, the ledger above, and its AP is
+  gained as an obstacle result's AP is, so thresholds, bands and first-time complications follow as for any failure.
+  With no objective the check only keeps a tally. Removing a check leaves its logged results as they were. Details in
+  `docs/design/2026-12-10-gm-view-focus-mode-design.md`, section 5.8.
+- **A result marks the PC:** during the infiltration, a result that names a PC (a GM view button in either layout, a
+  chat Apply, or an improvised result) also marks that PC as having acted, since attempting a check takes the PC's turn
+  (AoN 3059). It does not mark anyone in preparation, which has no rounds, and undoing the result leaves the mark, as
+  with every change to "has acted" (section 7). Details in `docs/design/2026-12-10-gm-view-focus-mode-design.md`,
+  section 5.9.
 - **Locks never block the GM** (section 2). A locked or closed obstacle, an unavailable opportunity, an activity whose
   requirements are unmet or whose limit is used up, and a complication that is not waiting all still take results, in
   any phase and after failure or success. Their controls look subdued but stay enabled, the result applies, and its log
@@ -468,7 +483,16 @@ The rules here live in the reducer and are covered by tests; a few notes say how
 
 One ApplicationV2 window per run, opened by "Start run", from a control on the run journal, a keybinding (Alt+I by
 default, for the active run), or the API. It has three tabs: Run, Preparation and Estimate. A new window opens on
-Preparation while the run prepares and on Run otherwise. Nothing that changes a count is inside a collapsed panel.
+Preparation while the run prepares and on Run otherwise. The AP pools, the round and its controls, and the party's
+has-acted state are always visible in both layouts; in focus mode every other count-changing control is in the focused
+item's pane, one click from the list.
+
+The Run tab has two layouts, chosen per user with a toggle in the title row (focus by default, remembered per user).
+**Focus** is described in `docs/design/2026-12-10-gm-view-focus-mode-design.md`: a command bar and party bar that never
+scroll, a list of everything in the run with "Needs you" first, and one focused item with its controls. **Full view** is
+the layout described below, plus an Improvised section in the right column and a New improvised check button beside the
+Edge Point ones, so nothing is focus-only. Everything below describes Full view; the focus design says where each
+control goes in focus mode.
 
 - **Top strip:** the failure and success banners with their GM texts (collapsible, and never disabling anything); the
   round with End round, pause, and what the next End round adds; visible AP and hidden AP, each with minus and plus; the
@@ -587,7 +611,7 @@ returns.
 World settings: the active run (what the GM view's keybinding and the API target by default; set by Start run, not shown
 in the settings window); chat cards on or off (on by default); and three for the status strip on player cards: the band
 line (on), the party's Edge Points (on), and the visible AP number (off). A change to a strip setting redraws open
-cards.
+cards. One user setting holds the GM view layout (focus or full, section 10).
 
 ## 15. Versioning
 
