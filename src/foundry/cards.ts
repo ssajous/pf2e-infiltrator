@@ -43,7 +43,9 @@ export async function showCard(runEntry: JournalEntry, subject: CardSubject, nam
     if (!mayWrite()) return;
     const ownership = { default: OBSERVER };
     const existing = cardPageFor(runEntry, subject);
-    if (existing) await existing.update({ name, ownership: _replace(ownership) });
+    // An update with nothing to change resolves to nothing too, so only a needed update can fail.
+    const needsUpdate = existing !== undefined && (existing.name !== name || !isShown(existing));
+    if (existing && needsUpdate && !(await existing.update({ name, ownership: _replace(ownership) }))) return;
     const [page] = existing
         ? [existing]
         : await runEntry.createEmbeddedDocuments('JournalEntryPage', [

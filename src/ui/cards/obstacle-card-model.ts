@@ -38,6 +38,8 @@ export interface CardRow {
 export interface CardDc {
     option: string;
     roll: Roll;
+    /** Tells apart two options that roll the same thing. */
+    approach: string;
     dc: number;
 }
 
@@ -97,7 +99,12 @@ export function obstacleCard(input: ObstacleCardInput): ObstacleCard {
         ...(done !== undefined && { viewerDone: done }),
         rows: open.map((option) => cardRow(option, input)),
         ...(viewer.isGm && {
-            dcs: obstacle.options.map(({ id, roll }) => ({ option: id, roll, dc: state.options[id].dc.value })),
+            dcs: obstacle.options.map(({ id, roll, approach }) => ({
+                option: id,
+                roll,
+                approach,
+                dc: state.options[id].dc.value,
+            })),
         }),
     };
 }

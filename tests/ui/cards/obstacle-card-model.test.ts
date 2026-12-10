@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { RunState } from '../../src/rules/reducer/state';
-import { type CardViewer, obstacleCard } from '../../src/ui/cards/obstacle-card-model';
-import { design, optionInput } from '../rules/helpers';
-import { adjustAp, adjustIp, endRound, partyOf, play, result, start } from '../rules/reducer/helpers';
+import type { RunState } from '../../../src/rules/reducer/state';
+import { type CardViewer, obstacleCard } from '../../../src/ui/cards/obstacle-card-model';
+import { design, optionInput } from '../../rules/helpers';
+import { adjustAp, adjustIp, endRound, partyOf, play, result, start } from '../../rules/reducer/helpers';
 
 const sluggify = (text: string): string => text.trim().toLowerCase().replace(/\s+/g, '-');
 
@@ -123,11 +123,11 @@ describe('obstacleCard', () => {
     it('gives players no DC anywhere, and the GM a footer of DCs', () => {
         expect(cardFor(fresh, player()).dcs).toBeUndefined();
         expect(cardFor(fresh, gm).dcs).toEqual([
-            { option: 'talk', roll: { kind: 'skill', skill: 'deception' }, dc: 18 },
-            { option: 'sneak', roll: { kind: 'skill', skill: 'stealth' }, dc: 16 },
-            { option: 'force', roll: { kind: 'strike' }, dc: 20 },
-            { option: 'know', roll: { kind: 'lore', name: 'Gate Lore' }, dc: 15 },
-            { option: 'climb', roll: { kind: 'skill', skill: 'stealth' }, dc: 15 },
+            { option: 'talk', roll: { kind: 'skill', skill: 'deception' }, approach: '', dc: 18 },
+            { option: 'sneak', roll: { kind: 'skill', skill: 'stealth' }, approach: '', dc: 16 },
+            { option: 'force', roll: { kind: 'strike' }, approach: '', dc: 20 },
+            { option: 'know', roll: { kind: 'lore', name: 'Gate Lore' }, approach: '', dc: 15 },
+            { option: 'climb', roll: { kind: 'skill', skill: 'stealth' }, approach: '', dc: 15 },
         ]);
     });
 

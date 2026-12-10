@@ -32,7 +32,7 @@ async function displayed(card: ObstacleCard, page: JournalEntryPage) {
                 link: row.link.kind === 'check' ? await enrich(row.link.text, page) : '',
             })),
         ),
-        dcs: card.dcs?.map(({ roll, dc }) => ({ rolled: rollLabel(roll), dc })),
+        dcs: card.dcs?.map(({ roll, approach, dc }) => ({ rolled: rollLabel(roll), approach, dc })),
     };
 }
 
