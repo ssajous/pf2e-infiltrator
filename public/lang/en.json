@@ -147,7 +147,10 @@
                 "flagChange": "{flag}: {value}",
                 "edgePointGrant": "Edge Point granted",
                 "edgePointSpend": "Edge Point {edgePoint} spent",
-                "edgePointReveal": "Edge Point {edgePoint} revealed to {to}",
+                "edgePointReveal": {
+                    "everyone": "Edge Point {edgePoint} revealed to everyone",
+                    "holder": "Edge Point {edgePoint} revealed to its holder"
+                },
                 "complicationTriggered": "{complication} triggered",
                 "complicationDismissed": "{complication} dismissed",
                 "complicationResolved": "{complication} resolved",
@@ -198,7 +201,10 @@
                 "complicationIp": "{amount} IP on {complication}",
                 "edgePointHolder": "Holder of Edge Point {edgePoint} changed",
                 "edgePointSpent": "Edge Point {edgePoint} spent",
-                "edgePointRevealed": "Edge Point {edgePoint} revealed to {to}",
+                "edgePointRevealed": {
+                    "everyone": "Edge Point {edgePoint} revealed to everyone",
+                    "holder": "Edge Point {edgePoint} revealed to {pc}"
+                },
                 "extraDayTaken": "Extra day of preparation taken",
                 "complicationPc": "{complication} falls on {pc}"
             },
@@ -287,10 +293,6 @@
             "PickPc": {
                 "onePc": "Pick the PC it falls on first.",
                 "everyPc": "Pick whose result this is first."
-            },
-            "Reveal": {
-                "everyone": "everyone",
-                "holder": "its holder"
             },
             "Tab": {
                 "run": "Run",

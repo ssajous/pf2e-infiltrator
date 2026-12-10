@@ -27,6 +27,16 @@ describe('word', () => {
             word('Event', { kind: 'complicationResolved', details: { complication: 'Porter', degree: 'failure' } }),
         ).toBe('Porter resolved (Failure)');
     });
+
+    it('words a reveal by whom it reached: everyone, or the PC who holds the Edge Point', () => {
+        const revealed = (to: string, extra: object = {}) =>
+            word('Change', { kind: 'edgePointRevealed', details: { edgePoint: 'A Key', to, ...extra } });
+        expect(revealed('everyone')).toBe('Edge Point A Key revealed to everyone');
+        expect(revealed('holder', { pc: 'Borin Dev' })).toBe('Edge Point A Key revealed to Borin Dev');
+        expect(word('Event', { kind: 'edgePointReveal', details: { edgePoint: 'A Key', to: 'holder' } })).toBe(
+            'Edge Point A Key revealed to its holder',
+        );
+    });
 });
 
 describe('logLine', () => {

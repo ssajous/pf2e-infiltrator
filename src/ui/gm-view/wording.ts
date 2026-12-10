@@ -16,9 +16,22 @@ function wordedDetail(field: string, value: Detail): string | number {
     return wordedValue(field, value) ?? value;
 }
 
-/** One line: the record's kind worded by the language file, filled in with its details. */
-export function word(section: WordedSection, { kind, details }: Worded): string {
+/** A field whose value can pick the line: the language then has one line per value under the kind. */
+const VARIANT_FIELD = 'to';
+
+/** The language key of a record's line: its kind's, or the line for its variant when the language has one. */
+function lineKey(section: WordedSection, { kind, details }: Worded): string {
     const key = `GmView.${section}.${kind}`;
+    const variant = details[VARIANT_FIELD];
+    if (typeof variant !== 'string') return key;
+    const variantKey = `${key}.${variant}`;
+    return game.i18n.localize(langKey(variantKey)) === langKey(variantKey) ? key : variantKey;
+}
+
+/** One line: the record's kind worded by the language file, filled in with its details. */
+export function word(section: WordedSection, worded: Worded): string {
+    const { details } = worded;
+    const key = lineKey(section, worded);
     const words = Object.fromEntries(
         Object.entries(details).map(([field, value]) => [field, wordedDetail(field, value)]),
     );
