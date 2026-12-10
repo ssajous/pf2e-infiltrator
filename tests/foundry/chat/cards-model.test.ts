@@ -24,9 +24,10 @@ import {
     undo,
 } from '../../rules/reducer/helpers';
 import { HOLDER, MARKED_RUNS, VIEWERS, VIEWER_NAMES, type ViewerName } from '../../rules/secrecy/marked-run';
-import { PLAYERS_MAY_SEE, SHOWN_BUT_NOT_DECIDED } from '../../rules/secrecy/players-may-see';
+import { PLAYERS_MAY_SEE } from '../../rules/secrecy/players-may-see';
 import {
     type Shown,
+    bandsToldWhilePreparing,
     chatSurface,
     hiddenApPrinted,
     isChat,
@@ -353,12 +354,13 @@ describe('what the public chat cards show a player', () => {
             entry ? chatCardsFor({ design, before, after, entry }).map((card) => ({ design, after, entry, card })) : [],
         ),
     );
+    const CHOSEN = ['a-player'];
     /** The card of every complication, as it is posted when shown to everyone and when shown to chosen players. */
     const announced = MARKED_RUNS.flatMap(({ design, moments }) =>
         design.complications
             .flatMap(({ id }) => [
                 ...complicationShownCard(design, id, 'everyone'),
-                ...complicationShownCard(design, id, ['a-player']),
+                ...complicationShownCard(design, id, CHOSEN),
             ])
             .map((card) => ({ design, after: moments[0].after, card })),
     );
@@ -384,7 +386,24 @@ describe('what the public chat cards show a player', () => {
 
     it('is only what the table lets that card show, for the holder, for another PC and for nobody', () => {
         expect(leaks(shown)).toEqual([]);
-        expect(neverShown(shown, rowsFor(SHOWN_BUT_NOT_DECIDED, isChat))).toEqual([]);
+    });
+
+    it('tells only the GMs of a band while the run prepares, and everyone of it when the infiltration begins', () => {
+        expect(bandsToldWhilePreparing(shown)).toEqual([]);
+        const bandCards = posted.filter(({ card }) => card.kind === 'bandChanged');
+        const whilePreparing = bandCards.filter(({ after }) => after.phase === 'preparation');
+        expect(whilePreparing.length).toBeGreaterThan(0);
+        expect(whilePreparing.filter(isPublic)).toEqual([]);
+        const atTheStart = bandCards.filter(({ entry }) => entry.event.kind === 'start');
+        expect(atTheStart.filter(isPublic).length).toBeGreaterThan(0);
+    });
+
+    it('whispers a complication shown to chosen players to them alone, with what everyone would have read', () => {
+        const toChosen = announced.filter(({ card }) => card.whisper !== undefined);
+        const toEveryone = announced.filter(({ card }) => card.whisper === undefined);
+        expect(toChosen.length).toBe(toEveryone.length);
+        expect(toChosen.every(({ card }) => JSON.stringify(card.whisper) === JSON.stringify(CHOSEN))).toBe(true);
+        expect(toChosen.map(({ card: { whisper, ...rest } }) => rest)).toEqual(toEveryone.map(({ card }) => card));
     });
 
     it('is nothing of what is hidden, no text of a faked result, and no truth nobody revealed to that viewer', () => {
@@ -422,7 +441,7 @@ describe('what the public chat cards show a player', () => {
             edgePointSpent: ['edgePoint'],
             failed: [],
             preparationResult: ['activity', 'degree'],
-            roundEnded: ['round'],
+            roundEnded: ['length', 'round'],
             succeeded: [],
             timerFired: [],
             timerStarted: [],

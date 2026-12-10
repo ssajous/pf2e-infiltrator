@@ -5,7 +5,8 @@
 // that turns up on a surface without a row here. So a new field is secret until someone adds a row, and adding a
 // row is a decision about what players learn, to be made on purpose and reviewed as one.
 //
-// The rows are written from the design document (sections 9 and 11), not from what the code shows today.
+// The rows are written from the design document (sections 9 and 11), not from what the code shows today. Whatever
+// a row allows beyond it was decided and written into the document.
 //
 // A field is named by its path in the design, with `[]` for every item of a list. `*` at the start stands for any
 // place in the design that the rest of the path is found at: an Edge Point can be written into any effect, and every
@@ -17,6 +18,8 @@ export interface Row {
     on: string;
     /** Left out, every player may see it. With it, only a player the truth of an Edge Point was revealed to. */
     to?: 'a player it was revealed to';
+    /** Left out, at any time. With it, never while the run prepares: a band then tells how a secret roll went. */
+    once?: 'the infiltration has begun';
     fields: string[];
     /** The telltale numbers the surface may carry. Only a roll link carries one: the DC, inside its own markup. */
     numbers?: Telltale[];
@@ -36,7 +39,7 @@ const waysThrough = (element: string): string[] => of(`${element}.options[]`, 'a
 const OBSTACLE = [...of('obstacles[]', 'name', 'art', 'sizeNote', 'playerText'), ...waysThrough('obstacles[]')];
 const OBJECTIVE_HEADING = of('objectives[]', 'name', 'playerText');
 const ACTIVITY = [
-    ...of('preparation.activities[]', 'name', 'uuid', 'cost', 'requirements.text'),
+    ...of('preparation.activities[]', 'name', 'uuid', 'traits[]', 'cost', 'requirements.text'),
     ...waysThrough('preparation.activities[]'),
 ];
 /** The text of the degree players are shown, which is every degree but one faked as another. */
@@ -49,9 +52,13 @@ const SHOWN_RESULT = of(
 );
 
 export const PLAYERS_MAY_SEE: Row[] = [
-    // The strip at the top of a card: the band in words, the party's unspent Edge Points by name and restriction,
-    // and a running timer by its player text.
-    { on: 'statusStrip', fields: [...BAND, ...ofAnEdgePoint('name', 'restriction.text'), 'timers[].playerText'] },
+    // The strip at the top of a card: the band in words, the party's unspent Edge Points as they look, and a running
+    // timer by its player text.
+    { on: 'statusStrip', once: 'the infiltration has begun', fields: BAND },
+    {
+        on: 'statusStrip',
+        fields: [...ofAnEdgePoint('name', 'playerText', 'restriction.text'), 'timers[].playerText'],
+    },
     { on: 'statusStrip', to: 'a player it was revealed to', fields: ofAnEdgePoint('gmTruth') },
 
     // The cards. An obstacle's card carries its objective as a heading, and an objective's card lists its obstacles.
@@ -86,8 +93,9 @@ export const PLAYERS_MAY_SEE: Row[] = [
 
     // The public chat cards. A card names what it is about by the name players already see on a card or the strip.
     { on: 'chat preparationResult', fields: ['preparation.activities[].name', ...SHOWN_RESULT] },
-    { on: 'chat bandChanged', fields: BAND },
-    { on: 'chat roundEnded', fields: [] },
+    { on: 'chat bandChanged', once: 'the infiltration has begun', fields: BAND },
+    // A new round is told with how long a round is in the fiction, when the design says.
+    { on: 'chat roundEnded', fields: ['round'] },
     { on: 'chat timerStarted', fields: ['timers[].playerText'] },
     { on: 'chat timerFired', fields: ['timers[].playerText'] },
     { on: 'chat edgePointSpent', fields: ofAnEdgePoint('name', 'playerText') },
@@ -97,29 +105,25 @@ export const PLAYERS_MAY_SEE: Row[] = [
     { on: 'chat complicationShown', fields: of('complications[]', 'name', 'playerText') },
 ];
 
-/**
- * What reaches players today that the design document does not name for that surface. These are no rows of the
- * table: each one is an open question, kept here so that the tests stay honest about it. Settle one by moving it into
- * the table (the document then says so too) or by taking the field off the surface.
- */
-export const SHOWN_BUT_NOT_DECIDED: Row[] = [
-    // Section 9 lists an Edge Point on the strip "by name, holder and restriction".
-    { on: 'statusStrip', fields: ofAnEdgePoint('playerText') },
-    // Section 9 lists an activity's name, link, cost, requirements and ways through.
-    { on: 'playerCard preparation', fields: ['preparation.activities[].traits[]'] },
-    { on: 'preparationCard', fields: ['preparation.activities[].traits[]'] },
-];
-
 /** Whether a field path of a row names a field of the design. */
 export const matches = (pattern: string, field: string): boolean =>
     pattern.startsWith('*') ? field.endsWith(pattern.slice(1)) : pattern === field;
 
-/** Whether some of the rows let a surface show a field. `told` says the viewer was told an Edge Point's truth. */
-export const letsShow = (rows: Row[], surface: string, told: boolean, field: string): boolean =>
-    rows.some(
+/** When and to whom something is shown, as far as a row of the table asks. */
+export interface Showing {
+    /** The truth of some Edge Point has been revealed to the viewer. */
+    told: boolean;
+    /** The run is still in its preparation phase. */
+    preparing: boolean;
+}
+
+/** Whether the table lets a surface show a field of the design. */
+export const mayShow = (surface: string, { told, preparing }: Showing, field: string): boolean =>
+    PLAYERS_MAY_SEE.some(
         (row) =>
             row.on === surface &&
             (row.to === undefined || told) &&
+            (row.once === undefined || !preparing) &&
             row.fields.some((pattern) => matches(pattern, field)),
     );
 

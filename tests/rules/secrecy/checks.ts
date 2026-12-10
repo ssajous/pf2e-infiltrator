@@ -13,10 +13,10 @@ import {
     numbersIn,
     withheldFrom,
 } from './marked-run';
-import { PLAYERS_MAY_SEE, type Row, SHOWN_BUT_NOT_DECIDED, letsShow, matches, mayCarry } from './players-may-see';
+import { type Row, type Showing, matches, mayCarry, mayShow } from './players-may-see';
 
 /** One thing a player is shown. */
-export interface Shown {
+export interface Shown extends Showing {
     surface: string;
     viewer: ViewerName;
     text: string;
@@ -24,8 +24,6 @@ export interface Shown {
     state: RunState;
     /** The texts this viewer must not be shown at that moment, whatever their fields. */
     withheld: string[];
-    /** Whether the truth of some Edge Point has been revealed to this viewer by then. */
-    told: boolean;
 }
 
 /** Records what one viewer is shown at one moment of a run. */
@@ -39,6 +37,7 @@ export function shownTo(design: Design, state: RunState, viewer: ViewerName) {
         state,
         withheld,
         told,
+        preparing: state.phase === 'preparation',
     });
 }
 
@@ -49,25 +48,28 @@ export const ofTheRules = (surface: string): boolean => !isChat(surface);
 
 const unique = (lines: string[]): string[] => [...new Set(lines)].sort();
 
-/** Every marked field a surface shows that the table has no row for, as `surface: field`. */
-function shownWithoutARow(shown: Shown[]): { surface: string; field: string }[] {
-    const found = new Map<string, { surface: string; field: string }>();
-    for (const { surface, told, text } of shown) {
-        for (const field of fieldsIn(text)) {
-            if (!letsShow(PLAYERS_MAY_SEE, surface, told, field)) found.set(`${surface}: ${field}`, { surface, field });
-        }
-    }
-    return [...found.values()];
-}
-
-/** What reaches a player with no row for it and no open question about it either: a secret that got out. */
+/** Every marked field that a surface shows without a row of the table that lets it, as `surface: field`. */
 export const leaks = (shown: Shown[]): string[] =>
     unique(
-        shownWithoutARow(shown)
-            .filter(({ surface, field }) => !letsShow(SHOWN_BUT_NOT_DECIDED, surface, true, field))
-            .map(({ surface, field }) => `${surface}: ${field}`),
+        shown.flatMap((one) =>
+            fieldsIn(one.text)
+                .filter((field) => !mayShow(one.surface, one, field))
+                .map((field) => `${one.surface}: ${field}`),
+        ),
     );
 
+const BANDS = 'awareness.bands[]';
+
+/**
+ * The surfaces that say something of a band while the run prepares. Hidden Awareness Points from a secret result
+ * move the band then, so its name or its text would tell players how the roll went.
+ */
+export const bandsToldWhilePreparing = (shown: Shown[]): string[] =>
+    unique(
+        shown
+            .filter(({ preparing, text }) => preparing && fieldsIn(text).some((field) => field.startsWith(BANDS)))
+            .map(({ surface, viewer }) => `${surface} @${viewer}`),
+    );
 /** The texts withheld from a viewer at some moment that a surface showed them all the same. */
 export const withheldShown = (shown: Shown[]): string[] =>
     unique(
@@ -106,10 +108,7 @@ export const hiddenApPrinted = (shown: Shown[]): string[] =>
 export const libraryIdsShown = (shown: Shown[]): string[] =>
     unique(shown.filter(({ text }) => text.toLowerCase().includes(LIBRARY_ID_MARK)).map(({ surface }) => surface));
 
-/**
- * The fields of some rows that no surface showed. For the table, a row that the runs never use allows something
- * nobody has looked at; for the open questions, one that is no longer shown is settled and is to be removed.
- */
+/** The fields of some rows that no surface showed: a row the runs never use allows something nobody looked at. */
 export function neverShown(shown: Shown[], rows: Row[]): string[] {
     const seen = new Map<string, Set<string>>();
     for (const { surface, text } of shown) {
@@ -124,6 +123,6 @@ export function neverShown(shown: Shown[], rows: Row[]): string[] {
     );
 }
 
-/** The rows of the table and of the open questions for the surfaces that `isSurface` picks. */
+/** The rows for the surfaces that `isSurface` picks. */
 export const rowsFor = (rows: Row[], isSurface: (surface: string) => boolean): Row[] =>
     rows.filter(({ on }) => isSurface(on));

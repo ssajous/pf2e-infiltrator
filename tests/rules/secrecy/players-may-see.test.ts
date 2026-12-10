@@ -19,8 +19,9 @@ import {
     markedFields,
     numbersIn,
 } from './marked-run';
-import { PLAYERS_MAY_SEE, SHOWN_BUT_NOT_DECIDED, matches } from './players-may-see';
+import { PLAYERS_MAY_SEE, matches } from './players-may-see';
 import {
+    bandsToldWhilePreparing,
     hiddenApPrinted,
     leaks,
     libraryIdsShown,
@@ -134,6 +135,21 @@ describe('the marked run', () => {
         expect(moments.some(({ after }) => after.succeeded)).toBe(true);
     });
 
+    it('reaches a band above the first while it prepares, by the hidden Awareness Points of a faked result', () => {
+        const [first] = design.awareness.bands;
+        const crossings = moments.filter(
+            ({ before, after }) => after.phase === 'preparation' && before.awareness.band !== after.awareness.band,
+        );
+        expect(crossings.map(({ before }) => before.awareness.band)).toEqual([first.id]);
+        const { event } = crossings[0].entry ?? {};
+        const result =
+            event?.kind === 'preparationResult'
+                ? design.preparation.activities.find(({ id }) => id === event.activity)?.results[event.degree]
+                : undefined;
+        expect(result?.fakeAs).toBeDefined();
+        expect(result?.effects.some((effect) => effect.kind === 'ap' && effect.pool === 'hidden')).toBe(true);
+    });
+
     it('goes through every band', () => {
         const reached = new Set(moments.map(({ after }) => after.awareness.band));
         expect(design.awareness.bands.filter(({ id }) => !reached.has(id))).toEqual([]);
@@ -196,8 +212,13 @@ describe('what the rules show a player', () => {
         expect(leaks(shown)).toEqual([]);
     });
 
-    it('still holds each field an open question is about: remove the question once it is settled', () => {
-        expect(neverShown(shown, rowsFor(SHOWN_BUT_NOT_DECIDED, ofTheRules))).toEqual([]);
+    it('says nothing of a band while the run prepares, and names the band once the infiltration has begun', () => {
+        expect(bandsToldWhilePreparing(shown)).toEqual([]);
+        const strips = shown.filter(({ surface }) => surface === 'statusStrip');
+        const withABandLine = ({ text }: { text: string }): boolean => text.includes('"band"');
+        expect(strips.some(({ preparing }) => preparing)).toBe(true);
+        expect(strips.filter(({ preparing }) => preparing).some(withABandLine)).toBe(false);
+        expect(strips.filter(({ preparing }) => !preparing).every(withABandLine)).toBe(true);
     });
 
     it('is nothing of what is hidden or closed, no text of a faked result, and no truth nobody revealed', () => {
@@ -277,9 +298,9 @@ describe('what a player surface is made of', () => {
 });
 
 describe('the table of what players may see', () => {
-    it('names only fields the marked design has, in its rows and in its open questions', () => {
+    it('names only fields the marked design has', () => {
         const fields = markedFields();
-        const unknown = [...PLAYERS_MAY_SEE, ...SHOWN_BUT_NOT_DECIDED].flatMap(({ on, fields: patterns }) =>
+        const unknown = PLAYERS_MAY_SEE.flatMap(({ on, fields: patterns }) =>
             patterns
                 .filter((pattern) => !fields.some((field) => matches(pattern, field)))
                 .map((pattern) => `${on}: ${pattern}`),
