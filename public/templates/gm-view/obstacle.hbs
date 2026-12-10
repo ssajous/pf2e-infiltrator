@@ -17,7 +17,7 @@
     <div class="gm-row gm-pcs">
         {{#if needsPc}}<span class="gm-label">{{localize "PF2EInfiltrator.GmView.PickPcFirst"}}</span>{{/if}}
         {{#each pcs}}
-        <button type="button" class="gm-pc {{ifThen picked 'is-picked' ''}} {{ifThen done 'is-done' ''}}" data-action="pickPc" data-obstacle="{{../id}}" data-pc="{{id}}">{{name}} {{ip}}/{{../need}}</button>
+        <button type="button" class="gm-pc {{ifThen picked "is-picked" ""}} {{ifThen done "is-done" ""}}" data-action="pickPc" data-obstacle="{{../id}}" data-pc="{{id}}">{{name}} {{ip}}/{{../need}}</button>
         {{/each}}
     </div>
     {{/if}}
