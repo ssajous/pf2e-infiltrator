@@ -1,5 +1,6 @@
 import { describeDesignFields } from '../fields';
 import type { Field, FieldDescription } from '../fields/description';
+import { nameOf } from '../fields/own-ids';
 import { fieldsOf, ownIdOf, shapeOf } from '../fields/walk';
 import type { Design } from '../schema/design';
 import type { ElementKind } from '../schema/field-meta';
@@ -26,10 +27,6 @@ export interface OutlineNode {
     /** The lists of elements in a part, the elements of a list, and the lists of elements in an element. */
     children: OutlineNode[];
 }
-
-const NAMED_BY = ['name', 'label'];
-const nameOf = (value: Plain, id: string): string =>
-    NAMED_BY.map((field) => value[field]).find((name): name is string => typeof name === 'string' && name !== '') ?? id;
 
 class Outliner {
     constructor(private readonly description: FieldDescription) {}

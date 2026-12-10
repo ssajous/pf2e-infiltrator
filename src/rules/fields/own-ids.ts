@@ -21,9 +21,10 @@ export interface Owned {
     element?: string;
 }
 
+// What a person calls a thing with an id: an element's name or label, a check option's approach, or else its id.
 const NAMED_BY = ['name', 'label', 'approach'];
 
-const nameOf = (value: Plain, id: string): string =>
+export const nameOf = (value: Plain, id: string): string =>
     NAMED_BY.map((field) => value[field]).find((name): name is string => typeof name === 'string' && name !== '') ?? id;
 
 /** Everything with an id of its own in a value that `field` describes, outermost first. */
