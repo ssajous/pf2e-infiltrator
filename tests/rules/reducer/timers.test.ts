@@ -1,0 +1,201 @@
+import { describe, expect, it } from 'vitest';
+import { reduce } from '../../../src/rules/reducer';
+import { design as designOf } from '../helpers';
+import {
+    adjustAp,
+    apReason,
+    endRound,
+    logOf,
+    partyOf,
+    play,
+    timerDismissed,
+    timerEffectsApplied,
+    timerStart,
+    undo,
+} from './helpers';
+
+const alarm = [
+    { kind: 'ap', amount: 3 },
+    { kind: 'encounterNote', text: 'The watch arrives' },
+];
+const reason = (id: string, effects: object[]) => ({ id, label: id, effects: effects as never });
+const design = {
+    flags: [{ id: 'flooded', label: 'Flooded' }],
+    awareness: {
+        failAt: 30,
+        bands: [
+            { id: 'calm', name: 'Calm', thresholds: [{ id: 'calm-0', from: 0 }] },
+            { id: 'roused', name: 'Roused', thresholds: [{ id: 'roused-1', from: 5 }] },
+        ],
+        reasons: [
+            reason('ring', [{ kind: 'startTimer', timer: 'bell' }]),
+            reason('wave', [{ kind: 'startTimer', timer: 'tide' }]),
+            reason('odd', [{ kind: 'startTimer', timer: 'nowhere' }]),
+        ],
+    },
+    timers: [
+        { id: 'bell', name: 'Bell', rounds: 2, effects: alarm as never, startsWhen: { threshold: 'roused-1' } },
+        { id: 'tide', name: 'Tide', rounds: 1, effects: [{ kind: 'setFlag' as const, flag: 'flooded' }] },
+        { id: 'loop', name: 'Loop', rounds: 1, effects: [{ kind: 'startTimer' as const, timer: 'loop' }] },
+    ],
+};
+
+describe('starting a timer', () => {
+    it('has every timer idle and nothing needing attention before anything starts one', () => {
+        const state = play(design, []);
+        expect(state.timers).toEqual({ bell: { status: 'idle' }, tide: { status: 'idle' }, loop: { status: 'idle' } });
+        expect(state.attention).toEqual([]);
+    });
+
+    it('starts by an effect with its full length', () => {
+        const state = play(design, [apReason('wave')]);
+        expect(state.timers.tide).toEqual({ status: 'running', roundsLeft: 1 });
+        expect(state.log[0].changes).toEqual([{ kind: 'timerStarted', timer: 'tide' }]);
+    });
+
+    it('starts by the hand of the GM', () => {
+        expect(play(design, [timerStart('bell')]).timers.bell).toEqual({ status: 'running', roundsLeft: 2 });
+    });
+
+    it('starts by itself as part of the event that first reaches its threshold', () => {
+        expect(play(design, [adjustAp('visible', 4)]).timers.bell.status).toBe('idle');
+        const state = play(design, [adjustAp('visible', 5)]);
+        expect(state.timers.bell).toEqual({ status: 'running', roundsLeft: 2 });
+        expect(state.log[0].changes).toEqual([
+            { kind: 'ap', pool: 'visible', amount: 5 },
+            { kind: 'thresholdReached', threshold: 'roused-1' },
+            { kind: 'timerStarted', timer: 'bell' },
+        ]);
+    });
+
+    it('does not start again when the total returns to the threshold', () => {
+        const state = play(design, [
+            adjustAp('visible', 5),
+            timerDismissed('bell'),
+            adjustAp('visible', -5),
+            adjustAp('visible', 5),
+        ]);
+        expect(state.timers.bell.status).toBe('idle');
+    });
+
+    it('leaves a running timer alone when something starts it again', () => {
+        const state = play(design, [timerStart('bell'), endRound(), apReason('ring'), timerStart('bell')]);
+        expect(state.timers.bell).toEqual({ status: 'running', roundsLeft: 1 });
+        expect(state.log[2].changes).toEqual([]);
+        expect(state.log[3].changes).toEqual([]);
+    });
+
+    it('ignores an effect that starts a timer the design lacks', () => {
+        expect(play(design, [apReason('odd')]).log[0].changes).toEqual([]);
+    });
+});
+
+describe('a timer counting down', () => {
+    it('loses a round on each End round and fires at none left, waiting for the GM with its effects listed', () => {
+        const running = play(design, [timerStart('bell'), endRound()]);
+        expect(running.timers.bell).toEqual({ status: 'running', roundsLeft: 1 });
+        expect(running.attention).toEqual([]);
+
+        const fired = play(design, [timerStart('bell'), endRound(), endRound()]);
+        expect(fired.timers.bell).toEqual({ status: 'fired' });
+        expect(fired.attention).toEqual([
+            {
+                kind: 'timer',
+                timer: 'bell',
+                effects: [{ kind: 'ap', amount: 3, pool: 'visible' }, alarm[1]],
+            },
+        ]);
+        expect(fired.log[2].changes).toContainEqual({ kind: 'timerFired', timer: 'bell' });
+    });
+
+    it('applies nothing when it fires', () => {
+        const state = play({ ...design, clock: { enabled: false } }, [timerStart('bell'), endRound(), endRound()]);
+        expect(state.ap.total).toBe(0);
+    });
+
+    it('keeps waiting, without counting further, until the GM deals with it', () => {
+        const state = play(design, [timerStart('tide'), endRound(), endRound(), endRound()]);
+        expect(state.timers.tide).toEqual({ status: 'fired' });
+        expect(state.attention).toHaveLength(1);
+    });
+
+    it('does not lose a round to the End round whose own clock started it', () => {
+        const state = play(design, [adjustAp('visible', 4), endRound()]);
+        expect(state.ap.total).toBe(5);
+        expect(state.timers.bell).toEqual({ status: 'running', roundsLeft: 2 });
+    });
+
+    it('lists fired timers in the order they fired', () => {
+        const state = play(design, [timerStart('bell'), endRound(), timerStart('tide'), endRound()]);
+        expect(state.attention.map((item) => item.kind === 'timer' && item.timer)).toEqual(['bell', 'tide']);
+    });
+});
+
+describe('dealing with a fired timer', () => {
+    const fired = [timerStart('bell'), endRound(), endRound()];
+    const quiet = { ...design, clock: { enabled: false } };
+
+    it('applies its effects when the GM says so, shows its reminders, and clears it', () => {
+        const state = play(quiet, [...fired, timerEffectsApplied('bell')]);
+        expect(state.ap.total).toBe(3);
+        expect(state.timers.bell).toEqual({ status: 'idle' });
+        expect(state.attention).toEqual([]);
+        expect(state.log[3].changes).toEqual([
+            { kind: 'timerCleared', timer: 'bell' },
+            { kind: 'ap', pool: 'visible', amount: 3 },
+            { kind: 'encounterNote', text: 'The watch arrives' },
+        ]);
+    });
+
+    it('clears it without applying anything when the GM dismisses it', () => {
+        const state = play(quiet, [...fired, timerDismissed('bell')]);
+        expect(state.ap.total).toBe(0);
+        expect(state.timers.bell).toEqual({ status: 'idle' });
+        expect(state.attention).toEqual([]);
+        expect(state.log[3].changes).toEqual([{ kind: 'timerCleared', timer: 'bell' }]);
+    });
+
+    it('lets the GM stop a timer that is still running', () => {
+        const state = play(quiet, [timerStart('bell'), timerDismissed('bell'), endRound(), endRound()]);
+        expect(state.timers.bell).toEqual({ status: 'idle' });
+        expect(state.attention).toEqual([]);
+    });
+
+    it('lets the GM apply the effects early, which also stops the countdown', () => {
+        const state = play(quiet, [timerStart('tide'), timerEffectsApplied('tide')]);
+        expect(state.flags.flooded).toBe(true);
+        expect(state.timers.tide).toEqual({ status: 'idle' });
+    });
+
+    it('can start again once cleared, even by its own effects', () => {
+        const again = play(quiet, [...fired, timerDismissed('bell'), timerStart('bell')]);
+        expect(again.timers.bell).toEqual({ status: 'running', roundsLeft: 2 });
+        const looping = play(quiet, [timerStart('loop'), endRound(), timerEffectsApplied('loop')]);
+        expect(looping.timers.loop).toEqual({ status: 'running', roundsLeft: 1 });
+    });
+
+    it('records nothing for a dismissal of a timer that is not running', () => {
+        expect(play(quiet, [timerDismissed('bell')]).log[0].changes).toEqual([]);
+    });
+});
+
+describe('timers under undo and a changed design', () => {
+    it('never started when the event that reached its threshold is undone', () => {
+        const log = logOf(adjustAp('visible', 5), endRound(), endRound());
+        expect(reduce(designOf(design), partyOf(), log).timers.bell.status).toBe('fired');
+        const undone = reduce(designOf(design), partyOf(), undo(log, 'e1'));
+        expect(undone.timers.bell.status).toBe('idle');
+        expect(undone.attention).toEqual([]);
+    });
+
+    it('lists the events of a timer the design no longer has as orphans', () => {
+        const without = { ...design, timers: [design.timers[1]] };
+        const state = play(without, [timerStart('bell'), timerEffectsApplied('bell'), timerDismissed('bell')]);
+        expect(state.orphans.map((entry) => entry.missing)).toEqual([
+            { expected: ['timer'], id: 'bell' },
+            { expected: ['timer'], id: 'bell' },
+            { expected: ['timer'], id: 'bell' },
+        ]);
+        expect(Object.keys(state.timers)).toEqual(['tide']);
+    });
+});

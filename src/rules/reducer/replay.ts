@@ -1,12 +1,13 @@
 import { type TrackThreshold, thresholdTrack } from '../awareness';
+import type { ConditionFacts } from '../conditions';
 import { type ElementKind, elementIds } from '../elements';
 import type { Party } from '../party';
 import type { Design } from '../schema/design';
 import type { ApPool } from '../schema/effects';
-import type { Phase } from '../schema/events';
+import type { LogEvent, Phase } from '../schema/events';
 import type { Objective } from '../schema/objectives';
 import type { Obstacle } from '../schema/obstacles';
-import type { Change } from './state';
+import type { Change, HeldEdgePoint } from './state';
 
 /** The facts a replay accumulates. Everything else about a run is worked out from these and the design. */
 export interface Ledger {
@@ -32,9 +33,34 @@ export interface Ledger {
     markedObjectives: Set<string>;
     /** PCs marked done, as `objective:pc`. */
     markedPcs: Set<string>;
-    /** Obstacles and objectives whose `autoComplete` has held once. They stay complete. */
-    autoCompleted: Set<string>;
+    /** Obstacles whose `autoComplete` has held once, and objectives likewise. They stay complete. */
+    autoCompletedObstacles: Set<string>;
+    autoCompletedObjectives: Set<string>;
     fightSinceLastUse: Map<string, boolean>;
+    /** How often each opportunity has been attempted, and the ones that have succeeded. */
+    timesUsed: Map<string, number>;
+    succeededOpportunities: Set<string>;
+    edgePoints: HeldEdgePoint[];
+    /** Rounds left by timer. A timer that is not in the map is idle; one with no rounds left has fired. */
+    timers: Map<string, number>;
+    /** The complications that wait for the GM, and how often each has been triggered and resolved. */
+    complications: Map<string, Activation>;
+    timesTriggered: Map<string, number>;
+    timesResolved: Map<string, number>;
+    /** What waits for the GM, oldest first. */
+    attention: { kind: 'timer' | 'complication'; id: string }[];
+    /** Obstacles whose last result was a success that named no option. */
+    unnamedSuccess: Set<string>;
+}
+
+/** A complication that has been triggered and waits for the GM. */
+export interface Activation {
+    /** The PC it falls on, when that is known. */
+    pc?: string;
+    /** IP earned on it since it was triggered, for a complication that has IP. */
+    ip: number;
+    /** The PCs who have had their result, for a complication every PC must face. */
+    resolvedPcs: string[];
 }
 
 /** A replay in progress: the design and party it runs against, the ledger, and what the current event changed. */
@@ -46,7 +72,15 @@ export interface Replay {
     obstacles: Map<string, Obstacle>;
     objectives: Map<string, Objective>;
     ledger: Ledger;
+    /** What conditions can ask, answered from the replay as it stands when they ask. */
+    facts: ConditionFacts;
+    /** The event being replayed. None while the run is opened, before the first event. */
+    event?: LogEvent;
     changes: Change[];
+    /** How many Edge Points the effects of the current event have granted. */
+    grantsByEffect: number;
+    /** The objectives whose completion is being worked out right now, to stop a condition from asking in circles. */
+    beingCompleted: Set<string>;
 }
 
 const FIRST_ROUND = 1;
@@ -74,24 +108,36 @@ function openLedger(design: Design): Ledger {
         markedObstacles: new Set(),
         markedObjectives: new Set(),
         markedPcs: new Set(),
-        autoCompleted: new Set(),
+        autoCompletedObstacles: new Set(),
+        autoCompletedObjectives: new Set(),
         fightSinceLastUse: new Map(design.opportunities.map(({ id }) => [id, false])),
+        timesUsed: new Map(),
+        succeededOpportunities: new Set(),
+        edgePoints: [],
+        timers: new Map(),
+        complications: new Map(),
+        timesTriggered: new Map(),
+        timesResolved: new Map(),
+        attention: [],
+        unnamedSuccess: new Set(),
     };
 }
 
-const byId = <Element extends { id: string }>(elements: Element[]) =>
+const indexById = <Element extends { id: string }>(elements: Element[]) =>
     new Map(elements.map((element) => [element.id, element]));
 
-export function openReplay(design: Design, party: Party): Replay {
+export function openReplay(design: Design, party: Party): Omit<Replay, 'facts'> {
     return {
         design,
         party,
         ids: elementIds(design),
         track: thresholdTrack(design.awareness),
-        obstacles: byId(design.obstacles),
-        objectives: byId(design.objectives),
+        obstacles: indexById(design.obstacles),
+        objectives: indexById(design.objectives),
         ledger: openLedger(design),
         changes: [],
+        grantsByEffect: 0,
+        beingCompleted: new Set(),
     };
 }
 

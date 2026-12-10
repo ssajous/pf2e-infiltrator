@@ -1,4 +1,5 @@
 import type { Degree } from './schema/common';
+import type { EdgePoint } from './schema/edge-points';
 import type { ApPool } from './schema/effects';
 import type { EventKind, EventOf, EventStamp, LogEvent, Phase } from './schema/events';
 import type { Log } from './schema/run';
@@ -54,11 +55,42 @@ export const clockPauseEvent = (stamp: EventStamp, paused: boolean) => event('cl
 
 export const apReasonEvent = (stamp: EventStamp, reason: string) => event('apReason', stamp, { reason });
 
-/** A jump to the named band, or to the next band when none is named. */
-export const jumpEvent = (stamp: EventStamp, band?: string) => event('jump', stamp, { band });
+/** A jump to the start of the band named, which is the band the GM's jump button showed. */
+export const jumpEvent = (stamp: EventStamp, band: string) => event('jump', stamp, { band });
 
 export const flagChangeEvent = (stamp: EventStamp, flag: string, value: boolean) =>
     event('flagChange', stamp, { flag, value });
+
+export const applyOptionEffectEvent = (stamp: EventStamp, target: string, option: string) =>
+    event('applyOptionEffect', stamp, { target, option });
+
+/** A grant stores the whole Edge Point. `libraryId` only notes which library entry it was copied from. */
+export const edgePointGrantEvent = (stamp: EventStamp, edgePoint: EdgePoint, libraryId?: string) =>
+    event('edgePointGrant', stamp, { edgePoint, libraryId });
+
+export const complicationTriggeredEvent = (stamp: EventStamp, complication: string, pc?: string) =>
+    event('complicationTriggered', stamp, { complication, pc });
+
+export const complicationDismissedEvent = (stamp: EventStamp, complication: string) =>
+    event('complicationDismissed', stamp, { complication });
+
+/** Without a degree it applies the automatic result of a complication that has no check. */
+export const complicationResolvedEvent = (stamp: EventStamp, resolution: Fields<'complicationResolved'>) =>
+    event('complicationResolved', stamp, resolution);
+
+export const complicationGroupResolvedEvent = (stamp: EventStamp, count: Fields<'complicationGroupResolved'>) =>
+    event('complicationGroupResolved', stamp, count);
+
+/** Without a degree it applies the automatic result of an opportunity that has no check. */
+export const opportunityResultEvent = (stamp: EventStamp, result: Fields<'opportunityResult'>) =>
+    event('opportunityResult', stamp, result);
+
+export const timerStartEvent = (stamp: EventStamp, timer: string) => event('timerStart', stamp, { timer });
+
+export const timerEffectsAppliedEvent = (stamp: EventStamp, timer: string) =>
+    event('timerEffectsApplied', stamp, { timer });
+
+export const timerDismissedEvent = (stamp: EventStamp, timer: string) => event('timerDismissed', stamp, { timer });
 
 const FIRST_SEQUENCE = 1;
 

@@ -198,7 +198,6 @@ describe('replay against a changed design', () => {
     });
 
     it.each<[string, Step, object]>([
-        ['a start option', start('gone'), { expected: ['startOption'], id: 'gone' }],
         ['an obstacle given IP', adjustIp({ obstacle: 'gone', amount: 1 }), { expected: ['obstacle'], id: 'gone' }],
         ['an obstacle marked overcome', markObstacleOvercome('gone'), { expected: ['obstacle'], id: 'gone' }],
         ['an objective given progress', adjustProgress('gone', 1), { expected: ['objective'], id: 'gone' }],
@@ -235,6 +234,18 @@ describe('replay against a changed design', () => {
         expect(state.ap.visible).toBe(1);
     });
 
+    it('still starts the run when the start option of its start is gone, without what the option did', () => {
+        const prepared = { ...parts, preparation: { activities: [{ id: 'scout', name: 'Scout' }] } };
+        const state = play(prepared, [start('gone')]);
+        expect(state).toMatchObject({ started: true, phase: 'infiltration', ap: { total: 0 } });
+        expect('startOption' in state).toBe(false);
+        expect(state.log[0]).toMatchObject({
+            changes: [{ kind: 'phase', phase: 'infiltration' }],
+            missing: { expected: ['startOption'], id: 'gone' },
+        });
+        expect(state.orphans).toEqual([state.log[0]]);
+    });
+
     it('does not list an undone orphan, which needs no attention', () => {
         const log = logOf(flagChange('gone', true));
         const state = reduce(design(parts), party, undo(log, 'e1'));
@@ -254,26 +265,9 @@ describe('events whose handling comes later', () => {
     };
 
     it.each<[string, Record<string, unknown>]>([
-        [
-            'an Edge Point grant',
-            {
-                kind: 'edgePointGrant',
-                edgePoint: { name: 'Pass', playerText: '', gmTruth: '', kind: 'good' },
-                libraryId: 'gone',
-            },
-        ],
         ['an Edge Point spend', { kind: 'edgePointSpend', edgePoint: 'e9' }],
         ['an Edge Point reveal', { kind: 'edgePointReveal', edgePoint: 'e9', to: 'everyone' }],
-        ['a complication triggered', { kind: 'complicationTriggered', complication: 'dog' }],
-        ['a complication dismissed', { kind: 'complicationDismissed', complication: 'dog' }],
-        ['a complication resolved', { kind: 'complicationResolved', complication: 'dog', degree: 'failure' }],
-        [
-            'a result on a complication with IP',
-            { kind: 'result', target: 'dog', degree: 'criticalFailure', source: 'button' },
-        ],
-        ['an opportunity result', { kind: 'opportunityResult', opportunity: 'hide', degree: 'success' }],
         ['a preparation result', { kind: 'preparationResult', activity: 'scout', degree: 'criticalFailure' }],
-        ['a timer start', { kind: 'timerStart', timer: 'bell' }],
     ])('keeps %s in the log and changes nothing', (_label, fields) => {
         const state = play(later, [raw(fields)]);
         expect(state.log).toHaveLength(1);
@@ -298,7 +292,7 @@ describe('reduce as a pure function', () => {
         apReason('noise'),
         endRound(),
         flagChange('warned', true),
-        jump(),
+        jump('uneasy'),
     ];
 
     function deepFreeze<Value>(value: Value): Value {

@@ -758,8 +758,8 @@
                     {
                         "id": "snapped-pick",
                         "name": "A Snapped Pick",
-                        "gmText": "The pick breaks off in the lock and must be drawn out before anyone tries it again.",
-                        "playerText": "The pick snaps, and half of it stays in the lock.",
+                        "gmText": "A tool breaks off in the lock and must be drawn out before anyone tries it again.",
+                        "playerText": "Something snaps, and half of it stays in the lock.",
                         "options": [
                             {
                                 "id": "tease-it-out",
@@ -782,8 +782,7 @@
                         "triggers": [
                             {
                                 "kind": "criticalFailure",
-                                "obstacle": "strongroom-door",
-                                "option": "pick-the-lock"
+                                "obstacle": "strongroom-door"
                             }
                         ]
                     }

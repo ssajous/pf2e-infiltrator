@@ -41,7 +41,13 @@ describe('the example design played to success', () => {
 
     it('begins preparing, with nothing known and every way in open', () => {
         const state = run();
-        expect(state).toMatchObject({ phase: 'preparation', status: 'running', started: false, round: 1 });
+        expect(state).toMatchObject({
+            phase: 'preparation',
+            succeeded: false,
+            failed: false,
+            started: false,
+            round: 1,
+        });
         expect(state.obstacles['wharf-door'].status).toBe('open');
         expect(state.obstacles['counting-floor']).toMatchObject({ status: 'locked', lock: { by: 'requirements' } });
         expect(state.obstacles['strongroom-door']).toMatchObject({
@@ -68,7 +74,8 @@ describe('the example design played to success', () => {
             phase: 'infiltration',
             round: 2,
             ap: { visible: 2, hidden: 0, total: 2 },
-            status: 'running',
+            succeeded: false,
+            failed: false,
         });
         expect(state.obstacles['wharf-door'].pcs).toMatchObject({
             pc1: { done: true },
@@ -108,7 +115,7 @@ describe('the example design played to success', () => {
             target: 5,
             missingRequired: [],
         });
-        expect(state.status).toBe('succeeded');
+        expect(state).toMatchObject({ succeeded: true, failed: false });
         expect(state.ap.total).toBe(3);
         expect(state.awareness).toMatchObject({ band: 'calm', dcIncrease: 0 });
         expect(state.orphans).toEqual([]);
@@ -159,13 +166,18 @@ describe('the example design played to failure', () => {
             { kind: 'thresholdReached', threshold: 'uneasy-1' },
             { kind: 'thresholdReached', threshold: 'uneasy-2' },
             { kind: 'thresholdReached', threshold: 'roused-1' },
+            { kind: 'timerStarted', timer: 'watch-sergeant' },
+            { kind: 'timerStarted', timer: 'ledger-moved' },
+            { kind: 'complicationTriggered', complication: 'curious-porter' },
+            { kind: 'complicationTriggered', complication: 'lamps-relit' },
+            { kind: 'complicationTriggered', complication: 'roll-call' },
         ]);
     });
 
     it('fails when the clock carries the total to the failure threshold', () => {
-        expect(run(...blown, ...sixRounds.slice(0, 5)).status).toBe('running');
+        expect(run(...blown, ...sixRounds.slice(0, 5)).failed).toBe(false);
         const state = run(...blown, ...sixRounds);
-        expect(state).toMatchObject({ status: 'failed', round: 7, ap: { total: 16 } });
+        expect(state).toMatchObject({ failed: true, succeeded: false, round: 7, ap: { total: 16 } });
         expect(state.awareness).toMatchObject({ threshold: 'roused-2', dcIncrease: 2, failAt: 16 });
     });
 

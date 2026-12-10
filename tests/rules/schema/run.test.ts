@@ -61,7 +61,6 @@ describe('parseRun', () => {
         [{ kind: 'endRound' }],
         [{ kind: 'clockPause', paused: true }],
         [{ kind: 'apReason', reason: 'fight' }],
-        [{ kind: 'jump' }],
         [{ kind: 'jump', band: 'roused' }],
         [{ kind: 'flagChange', flag: 'warned', value: true }],
         [
@@ -70,13 +69,19 @@ describe('parseRun', () => {
         ],
         [{ kind: 'edgePointSpend', edgePoint: 'e7' }],
         [{ kind: 'edgePointReveal', edgePoint: 'e7', to: 'holder' }],
+        [{ kind: 'applyOptionEffect', target: 'gate', option: 'force' }],
         [{ kind: 'complicationTriggered', complication: 'dog' }],
+        [{ kind: 'complicationTriggered', complication: 'dog', pc: 'pc1' }],
         [{ kind: 'complicationDismissed', complication: 'dog' }],
         [{ kind: 'complicationResolved', complication: 'dog' }],
         [{ kind: 'complicationResolved', complication: 'dog', degree: 'failure', option: 'run', pc: 'pc1' }],
+        [{ kind: 'complicationGroupResolved', complication: 'dog', successes: 2, rollers: 4 }],
         [{ kind: 'opportunityResult', opportunity: 'keys', degree: 'success' }],
+        [{ kind: 'opportunityResult', opportunity: 'keys' }],
         [{ kind: 'preparationResult', activity: 'scout', degree: 'criticalFailure', option: 'watch', pc: 'pc1' }],
         [{ kind: 'timerStart', timer: 'bell' }],
+        [{ kind: 'timerEffectsApplied', timer: 'bell' }],
+        [{ kind: 'timerDismissed', timer: 'bell' }],
     ])('accepts the event %j', (event, defaults = {}) => {
         const run = parsed(runInput({ e1: { ...stamp, ...event } }));
         expect(run.log.e1).toEqual({ ...stamp, undone: false, ...event, ...defaults });
@@ -101,10 +106,21 @@ describe('parseRun', () => {
         ]);
     });
 
-    it('rejects an event id with a dot, which Foundry would read as a path', () => {
-        const [error] = errorsOf(runInput({ 'a.b': { ...stamp, id: 'a.b', kind: 'endRound' } }));
-        expect(error.path.slice(0, 2)).toEqual(['log', 'a.b']);
+    // A dot would be read by Foundry as a path, and a hyphen is what separates an event id from the number of an
+    // Edge Point it granted.
+    it.each(['a.b', 'a-b', 'a:b', 'a b'])('rejects the event id %j, which is not only letters and digits', (id) => {
+        const [error] = errorsOf(runInput({ [id]: { ...stamp, id, kind: 'endRound' } }));
+        expect(error.path.slice(0, 2)).toEqual(['log', id]);
         expect(JSON.stringify(error)).not.toMatch(/message|Invalid/);
+    });
+
+    it('rejects a jump that names no band', () => {
+        expect(errorsOf(runInput({ e1: { ...stamp, kind: 'jump' } }))[0].path).toEqual(['log', 'e1', 'band']);
+    });
+
+    it('rejects a group resolution with a negative count', () => {
+        const event = { ...stamp, kind: 'complicationGroupResolved', complication: 'dog', successes: -1, rollers: 4 };
+        expect(errorsOf(runInput({ e1: event }))[0].path).toEqual(['log', 'e1', 'successes']);
     });
 
     it('rejects another schema version, a missing design and a value that is no run', () => {
@@ -140,15 +156,19 @@ describe('runJsonSchema', () => {
             'apReason',
             'jump',
             'flagChange',
+            'applyOptionEffect',
             'edgePointGrant',
             'edgePointSpend',
             'edgePointReveal',
             'complicationTriggered',
             'complicationDismissed',
             'complicationResolved',
+            'complicationGroupResolved',
             'opportunityResult',
             'preparationResult',
             'timerStart',
+            'timerEffectsApplied',
+            'timerDismissed',
         ]);
     });
 });

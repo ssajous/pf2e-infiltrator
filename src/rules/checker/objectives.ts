@@ -8,6 +8,17 @@ function ipOffered(obstacle: Obstacle, partySize: number): number {
     return obstacle.scope === 'individual' ? ip * partySize : ip;
 }
 
+/** Required obstacles that have a `closedWhen`: closing one before it is overcome leaves its objective out of reach. */
+export function requiredObstacleWarnings(design: Design): DesignWarning[] {
+    const canClose = new Set(design.obstacles.filter(({ closedWhen }) => closedWhen !== undefined).map(({ id }) => id));
+    return design.objectives.flatMap(({ id, completion }) => {
+        if (completion.kind !== 'ipTarget') return [];
+        return completion.required
+            .filter((obstacle) => canClose.has(obstacle))
+            .map((obstacle) => warning('requiredObstacleCanClose', id, { obstacle }));
+    });
+}
+
 /** Objectives whose obstacles offer less IP than the target asks of a party of `partySize`. */
 export function ipTargetWarnings(design: Design, partySize: number): DesignWarning[] {
     return design.objectives.flatMap((objective) => {

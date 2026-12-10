@@ -89,7 +89,6 @@ describe('core results on an individual obstacle', () => {
         ]);
         expect(state.obstacles.wall).toMatchObject({
             need: 2,
-            ip: 3,
             status: 'open',
             pcs: {
                 pc1: { ip: 2, done: true },
@@ -116,13 +115,13 @@ describe('core results on an individual obstacle', () => {
 
     it('gives no IP for a success with no PC named, since the IP would belong to nobody', () => {
         const state = play(design, [result('wall', 'criticalSuccess')]);
-        expect(state.obstacles.wall.ip).toBe(0);
+        expect(Object.values(state.obstacles.wall.pcs).map(({ ip }) => ip)).toEqual([0, 0, 0, 0]);
         expect(state.log[0].changes).toEqual([]);
     });
 
     it('keeps the IP of a PC who has left the party out of the count', () => {
         const state = play(design, [result('wall', 'criticalSuccess', { pc: 'pc9' })], partyOf(2));
-        expect(state.obstacles.wall).toMatchObject({ ip: 0, pcs: { pc1: { ip: 0 }, pc2: { ip: 0 } } });
+        expect(state.obstacles.wall).toMatchObject({ pcs: { pc1: { ip: 0 }, pc2: { ip: 0 } } });
         expect(Object.keys(state.obstacles.wall.pcs)).toEqual(['pc1', 'pc2']);
     });
 

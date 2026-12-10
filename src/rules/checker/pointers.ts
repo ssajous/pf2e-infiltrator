@@ -13,10 +13,7 @@ import type { Activity } from '../schema/preparation';
 import type { Timer } from '../schema/timers';
 import { type ElementKind, type ElementMappers, type ElementReference, mapElements } from '../elements';
 
-/** A reference that, when it names an option, must also find that option on the element. */
-export interface Target extends ElementReference {
-    option?: string;
-}
+export type Target = ElementReference;
 
 const NO_TARGETS: Target[] = [];
 export const none = (): Target[] => NO_TARGETS;

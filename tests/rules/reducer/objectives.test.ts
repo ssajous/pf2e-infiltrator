@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { twoOptions } from '../helpers';
+import { reduce } from '../../../src/rules/reducer';
+import { design as designOf, twoOptions } from '../helpers';
 import {
     adjustAp,
     adjustProgress,
     flagChange,
+    logOf,
     markObjectiveComplete,
     markObstacleOvercome,
     markPcDone,
@@ -11,6 +13,7 @@ import {
     play,
     result,
     start,
+    undo,
 } from './helpers';
 
 const obstacle = (id: string, extra: object = {}) => ({
@@ -193,35 +196,67 @@ describe('completing an objective another way', () => {
     });
 });
 
-describe('the status of the run', () => {
+describe('an obstacle and an objective that share an id', () => {
+    // The checker warns about a shared id, but the design still parses, so the replay must keep the two apart.
+    const design = {
+        flags: [{ id: 'alarm', label: 'Alarm' }],
+        obstacles: [obstacle('same')],
+        objectives: [
+            objective('same', [], { autoComplete: { kind: 'flag', flag: 'alarm' } }),
+            objective('in', ['same']),
+        ],
+    };
+
+    it('does not overcome the obstacle because the objective completed itself', () => {
+        const state = play(design, [flagChange('alarm', true)]);
+        expect(state.objectives.same.complete).toBe(true);
+        expect(state.obstacles.same.status).toBe('open');
+        expect(state.objectives.in.complete).toBe(false);
+    });
+});
+
+describe('the outcome of the run', () => {
     const design = {
         awareness: { failAt: 4 },
         startOptions: [{ id: 'short', label: 'Short', skipObjectives: ['out'] }],
         obstacles: [obstacle('gate'), obstacle('door')],
         objectives: [objective('in', ['gate']), objective('out', ['door'])],
     };
+    const outcome = (steps: Parameters<typeof play>[1], parts: Parameters<typeof play>[0] = design) => {
+        const { succeeded, failed } = play(parts, steps);
+        return { succeeded, failed };
+    };
 
-    it('is running until every objective is complete', () => {
-        expect(play(design, []).status).toBe('running');
-        expect(play(design, [win('gate')]).status).toBe('running');
-        expect(play(design, [win('gate'), win('door')]).status).toBe('succeeded');
+    it('has not succeeded until every objective is complete', () => {
+        expect(outcome([])).toEqual({ succeeded: false, failed: false });
+        expect(outcome([win('gate')]).succeeded).toBe(false);
+        expect(outcome([win('gate'), win('door')])).toEqual({ succeeded: true, failed: false });
     });
 
     it('does not wait for an objective the start option skipped', () => {
-        expect(play(design, [start('short'), win('gate')]).status).toBe('succeeded');
+        expect(outcome([start('short'), win('gate')]).succeeded).toBe(true);
     });
 
-    it('is never succeeded for a design with no objectives', () => {
-        expect(play({}, []).status).toBe('running');
+    it('has never succeeded for a design with no objectives', () => {
+        expect(outcome([], {}).succeeded).toBe(false);
     });
 
-    it('fails when the total reaches the failure threshold, hidden points included', () => {
-        expect(play(design, [adjustAp('visible', 3)]).status).toBe('running');
-        expect(play(design, [adjustAp('visible', 3), adjustAp('hidden', 1)]).status).toBe('failed');
+    it('has failed when the total reaches the failure threshold, hidden points included', () => {
+        expect(outcome([adjustAp('visible', 3)]).failed).toBe(false);
+        expect(outcome([adjustAp('visible', 3), adjustAp('hidden', 1)])).toEqual({ succeeded: false, failed: true });
     });
 
-    it('shows success when the party completes everything after the house has caught on', () => {
-        expect(play(design, [adjustAp('visible', 9), win('gate'), win('door')]).status).toBe('succeeded');
+    it('says both when the party completes everything after the house has caught on', () => {
+        expect(outcome([adjustAp('visible', 9), win('gate'), win('door')])).toEqual({ succeeded: true, failed: true });
+    });
+
+    it('has failed once the failure threshold was reached, even after the total drops below it again', () => {
+        expect(outcome([adjustAp('visible', 4), adjustAp('visible', -1)]).failed).toBe(true);
+    });
+
+    it('has not failed any more once the event that reached the threshold is undone', () => {
+        const log = undo(logOf(adjustAp('visible', 4), adjustAp('visible', -1)), 'e1');
+        expect(reduce(designOf(design), partyOf(), log).failed).toBe(false);
     });
 
     it('locks nothing: events keep applying after failure and after success', () => {

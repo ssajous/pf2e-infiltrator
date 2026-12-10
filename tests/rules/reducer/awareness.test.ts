@@ -37,13 +37,19 @@ const to = (total: number) => adjustAp('visible', total);
 
 describe('Awareness Point pools, thresholds and bands', () => {
     it('starts in the first band with nothing reached beyond it', () => {
+        const ahead = { reached: false, current: false, firstTime: [] };
         expect(play({ awareness: awareness() }, []).awareness).toEqual({
             track: [
-                { id: 'calm-0', band: 'calm', from: 0, dcIncrease: 0, reached: true, current: true },
-                { id: 'uneasy-1', band: 'uneasy', from: 6, dcIncrease: 0, reached: false, current: false },
-                { id: 'uneasy-2', band: 'uneasy', from: 9, dcIncrease: 1, reached: false, current: false },
-                { id: 'roused-1', band: 'roused', from: 12, dcIncrease: 1, reached: false, current: false },
-                { id: 'roused-2', band: 'roused', from: 15, dcIncrease: 2, reached: false, current: false },
+                { id: 'calm-0', band: 'calm', from: 0, dcIncrease: 0, reached: true, current: true, firstTime: [] },
+                { id: 'uneasy-1', band: 'uneasy', from: 6, dcIncrease: 0, ...ahead },
+                { id: 'uneasy-2', band: 'uneasy', from: 9, dcIncrease: 1, ...ahead },
+                { id: 'roused-1', band: 'roused', from: 12, dcIncrease: 1, ...ahead },
+                { id: 'roused-2', band: 'roused', from: 15, dcIncrease: 2, ...ahead },
+            ],
+            bands: [
+                { id: 'calm', from: 0, reached: true, current: true, firstTime: [] },
+                { id: 'uneasy', from: 6, ...ahead },
+                { id: 'roused', from: 12, ...ahead },
             ],
             threshold: 'calm-0',
             band: 'calm',
@@ -103,9 +109,11 @@ describe('Awareness Point pools, thresholds and bands', () => {
             failAt: 9,
             bands: [{ id: 'uneasy', name: 'Uneasy', thresholds: [{ id: 'uneasy-1', from: 3 }] }],
         };
+        const ahead = { reached: false, current: false, firstTime: [] };
         const state = play({ awareness: late }, []);
         expect(state.awareness).toEqual({
-            track: [{ id: 'uneasy-1', band: 'uneasy', from: 3, dcIncrease: 0, reached: false, current: false }],
+            track: [{ id: 'uneasy-1', band: 'uneasy', from: 3, dcIncrease: 0, ...ahead }],
+            bands: [{ id: 'uneasy', from: 3, ...ahead }],
             dcIncrease: 0,
             failAt: 9,
             jump: { target: { band: 'uneasy', ap: 3 }, needsConfirmation: false },
@@ -189,11 +197,19 @@ describe('jumps', () => {
             ],
         }),
     });
+    const strict = design({ oncePerEncounter: true });
+    const asks = (steps: Parameters<typeof play>[1], parts = strict) =>
+        play(parts, steps).awareness.jump.needsConfirmation;
 
-    it('adds the visible AP that reaches the start of the next band, as in the spec: from 7 to 12', () => {
-        const state = play(design(), [to(7), jump()]);
+    it('names the band the jump button goes to and what it adds, counting hidden points', () => {
+        expect(play(design(), [to(2), adjustAp('hidden', 1)]).awareness.jump.target).toEqual({ band: 'uneasy', ap: 3 });
+        expect(play(design(), [to(7)]).awareness.jump.target).toEqual({ band: 'roused', ap: 5 });
+    });
+
+    it('adds the visible AP that reaches the start of the band it names, as in the spec: from 7 to 12', () => {
+        const state = play(design(), [to(7), jump('roused')]);
         expect(state.ap).toMatchObject({ visible: 12, total: 12 });
-        expect(state.awareness).toMatchObject({ band: 'roused', jump: {} });
+        expect(state.awareness.band).toBe('roused');
         expect(state.log[1].changes).toEqual([
             { kind: 'ap', pool: 'visible', amount: 5 },
             { kind: 'thresholdReached', threshold: 'uneasy-2' },
@@ -201,53 +217,47 @@ describe('jumps', () => {
         ]);
     });
 
-    it('names the band the next jump goes to and what it adds, counting hidden points', () => {
-        expect(play(design(), [to(2), adjustAp('hidden', 1)]).awareness.jump.target).toEqual({ band: 'uneasy', ap: 3 });
+    it('has no target in the last band', () => {
+        expect('target' in play(design(), [to(13)]).awareness.jump).toBe(false);
     });
 
-    it('has no target in the last band, where a jump changes nothing', () => {
-        const state = play(design(), [to(13), jump()]);
-        expect('target' in state.awareness.jump).toBe(false);
-        expect(state.ap.total).toBe(13);
-        expect(state.log[1].changes).toEqual([]);
-    });
-
-    it('jumps to a named band, and does nothing when the total is already there', () => {
-        expect(play(design(), [to(2), jump('roused')]).ap.total).toBe(12);
+    it('does nothing when the total is already in the band it names, or beyond', () => {
         const there = play(design(), [to(14), jump('roused')]);
         expect(there.ap.total).toBe(14);
         expect(there.log[1].changes).toEqual([]);
+        expect(play(design(), [to(14), jump('uneasy')]).ap.total).toBe(14);
     });
 
-    it('applies jump effects the same way', () => {
+    it('applies jump effects: to the next band from wherever the total stands, or to a named band', () => {
         expect(play(design(), [to(7), apReason('stir')]).ap.total).toBe(12);
+        expect(play(design(), [to(2), apReason('stir')]).ap.total).toBe(6);
+        expect(play(design(), [to(13), apReason('stir')]).ap.total).toBe(13);
         expect(play(design(), [to(7), apReason('alarm')]).ap.total).toBe(12);
         expect(play(design(), [to(13), apReason('alarm')]).ap.total).toBe(13);
     });
 
     it('asks before a second jump in the same round when the design says one jump per encounter', () => {
-        const strict = design({ oncePerEncounter: true });
-        expect(play(strict, []).awareness.jump.needsConfirmation).toBe(false);
-        expect(play(strict, [jump()]).awareness.jump.needsConfirmation).toBe(true);
-        expect(play(strict, [jump(), endRound()]).awareness.jump.needsConfirmation).toBe(false);
+        expect(asks([])).toBe(false);
+        expect(asks([jump('uneasy')])).toBe(true);
+        expect(asks([jump('uneasy'), endRound()])).toBe(false);
     });
 
-    it('does not count a jump that moved nothing: in the last band, or to a band already reached', () => {
-        const strict = design({ oncePerEncounter: true });
-        expect(play(strict, [to(13), jump()]).awareness.jump.needsConfirmation).toBe(false);
-        expect(play(strict, [to(13), jump('roused')]).awareness.jump.needsConfirmation).toBe(false);
-        expect(play(strict, [to(2), jump('roused')]).awareness.jump.needsConfirmation).toBe(true);
+    it('counts a jump an effect made the same as one the GM made', () => {
+        expect(asks([apReason('stir')])).toBe(true);
+        expect(asks([apReason('alarm')])).toBe(true);
     });
 
-    it('still applies a second jump that is in the log', () => {
-        expect(play(design({ oncePerEncounter: true }), [jump(), jump()]).ap.total).toBe(12);
+    it('does not count a jump that moved nothing', () => {
+        expect(asks([to(13), jump('roused')])).toBe(false);
+        expect(asks([to(13), apReason('stir')])).toBe(false);
     });
 
-    it('never asks when the design allows any number of jumps, and does not count a jump made by an effect', () => {
-        expect(play(design(), [jump()]).awareness.jump.needsConfirmation).toBe(false);
-        expect(play(design({ oncePerEncounter: true }), [apReason('stir')]).awareness.jump.needsConfirmation).toBe(
-            false,
-        );
+    it('still applies a second jump that is in the log, since asking is for the button', () => {
+        expect(play(strict, [jump('uneasy'), jump('roused')]).ap.total).toBe(12);
+    });
+
+    it('never asks when the design allows any number of jumps', () => {
+        expect(asks([jump('uneasy')], design())).toBe(false);
     });
 });
 
@@ -318,7 +328,7 @@ describe('AP reasons and fights', () => {
     });
 
     it('knows for each opportunity whether a fight has happened since it was last used', () => {
-        expect(play(design, []).opportunities).toEqual({
+        expect(play(design, []).opportunities).toMatchObject({
             hide: { fightSinceLastUse: false },
             keys: { fightSinceLastUse: false },
         });
@@ -395,6 +405,7 @@ describe('effects of results and of obstacles that complete themselves', () => {
         expect(loud.log[0].changes).toEqual([
             { kind: 'ip', obstacle: 'gate', amount: 1 },
             { kind: 'ap', pool: 'visible', amount: 1 },
+            { kind: 'bonusNote', text: 'Everyone heard that' },
         ]);
     });
 

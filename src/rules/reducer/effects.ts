@@ -1,9 +1,13 @@
 import { byKind } from '../kinds';
 import type { Effect } from '../schema/effects';
 import { changeAp, jumpToBand, jumpToNextBand } from './awareness';
+import { triggerComplication } from './complications';
+import { grantByEffect } from './edge-points';
 import { setFlag } from './flags';
 import { earnIp } from './progress';
 import type { Replay } from './replay';
+import { startTimer } from './timers';
+import type { Reminder } from './state';
 
 /** What an effect needs to know about the event that carries it. */
 interface EffectContext {
@@ -11,11 +15,10 @@ interface EffectContext {
     pc?: string;
 }
 
-/** Shown to the GM as a reminder. The rules never apply it. */
-const reminderOnly = (): void => {};
-
-/** An effect kind the replay does not apply yet. */
-const notAppliedYet = (): void => {};
+/** A reminder is never applied. It is noted where it came up, for the GM to read. */
+const remind = (reminder: Reminder, replay: Replay): void => {
+    replay.changes.push(reminder);
+};
 
 const applyEffect = byKind<Effect, [replay: Replay, context: EffectContext], void>({
     ap: ({ pool, amount }, replay) => changeAp(replay, pool, amount),
@@ -26,11 +29,11 @@ const applyEffect = byKind<Effect, [replay: Replay, context: EffectContext], voi
         if (obstacle) earnIp(replay, obstacle, amount, pc);
     },
     setFlag: ({ flag, value }, replay) => setFlag(replay, flag, value),
-    grantEdgePoint: notAppliedYet,
-    startTimer: notAppliedYet,
-    triggerComplication: notAppliedYet,
-    bonusNote: reminderOnly,
-    encounterNote: reminderOnly,
+    grantEdgePoint: ({ edgePoint }, replay) => grantByEffect(replay, edgePoint),
+    startTimer: ({ timer }, replay) => startTimer(replay, timer),
+    triggerComplication: ({ complication }, replay) => triggerComplication(replay, complication),
+    bonusNote: remind,
+    encounterNote: remind,
 });
 
 export function applyEffects(replay: Replay, effects: Effect[], context: EffectContext = {}): void {

@@ -2,14 +2,12 @@ import type { TrackThreshold } from '../awareness';
 import type { ResolvedDc } from '../dc';
 import type { ElementReference } from '../elements';
 import type { DifficultyTag } from '../schema/checks';
-import type { ApPool } from '../schema/effects';
+import type { EdgePoint } from '../schema/edge-points';
+import type { ApPool, Effect } from '../schema/effects';
 import type { LogEvent, Phase } from '../schema/events';
 
 // Everything here is plain data that survives JSON: no maps, no sets, and no key that is present but undefined. A
 // field that does not apply is left out.
-
-/** `succeeded` and `failed` are what the GM is shown. Neither stops later events from applying. */
-export type RunStatus = 'running' | 'succeeded' | 'failed';
 
 export interface ClockState {
     paused: boolean;
@@ -31,17 +29,34 @@ export interface TrackStep extends TrackThreshold {
     reached: boolean;
     /** It is the threshold in force: the last one at or below the total. */
     current: boolean;
+    /** The complications that trigger the first time this threshold is reached. */
+    firstTime: string[];
+}
+
+/** A band on the Awareness track. */
+export interface BandState {
+    id: string;
+    /** Where it starts: its first threshold. Absent for a band with no threshold. */
+    from?: number;
+    reached: boolean;
+    current: boolean;
+    /** The complications that trigger the first time any of its thresholds is reached. */
+    firstTime: string[];
 }
 
 export interface JumpState {
     /** Where the jump button goes and the visible AP it adds. Absent in the last band. */
     target?: { band: string; ap: number };
-    /** With one jump per encounter on: a jump has already been made this round, so the next one asks first. */
+    /**
+     * With one jump per encounter on: a jump, by the GM or by an effect, has already moved the total this round, so
+     * the jump button should ask first. It informs the button only: a jump in the log always applies.
+     */
     needsConfirmation: boolean;
 }
 
 export interface AwarenessState {
     track: TrackStep[];
+    bands: BandState[];
     /** The threshold in force and its band. Absent while the total is below the first threshold. */
     threshold?: string;
     band?: string;
@@ -65,7 +80,7 @@ export type ObstacleLock = { by: 'requirements' } | { by: 'order'; after: string
 
 export interface PcProgress {
     ip: number;
-    /** The PC has earned the IP the obstacle needs. */
+    /** The PC has earned the IP the obstacle needs, or the obstacle was overcome outright, which is for everyone. */
     done: boolean;
 }
 
@@ -74,13 +89,22 @@ export interface ObstacleState {
     status: 'locked' | 'open' | 'overcome' | 'closed';
     /** Present while the status is `locked`. */
     lock?: ObstacleLock;
-    /** The IP it needs, for this party: from the pool for a group obstacle, from each PC for an individual one. */
+    scope: 'group' | 'individual';
+    /** The IP it needs, for this party: in its pool for a group obstacle, from each PC for an individual one. */
     need: number;
-    /** The IP earned: the pool of a group obstacle, or every party member's IP on an individual one together. */
-    ip: number;
+    /**
+     * The IP in the pool of a group obstacle. An individual obstacle has no pool and so no `ip`: its IP is each
+     * PC's own, in `pcs`, and each is measured against `need`.
+     */
+    ip?: number;
     /** For an individual obstacle, each party member's progress by PC id. Empty for a group obstacle. */
     pcs: Record<string, PcProgress>;
     options: Record<string, OptionState>;
+    /**
+     * The open options whose `onSuccess` effects may be owed: the last result on the obstacle was a success that
+     * named no option, so none of them was applied. Empty otherwise. An `applyOptionEffect` event applies one.
+     */
+    pendingOptionEffects: string[];
 }
 
 export interface ObjectiveState {
@@ -101,9 +125,65 @@ export interface ObjectiveState {
 }
 
 export interface OpportunityState {
+    /** A hint for the GM, not a gate: a result on an opportunity applies whether or not it is available. */
+    available: boolean;
+    /**
+     * Why it is not available: it comes `once` and was `used`, it repeats until it `succeeded`, it is once per
+     * fight and there has been `noFight` since its last use, or its `requirements` do not hold.
+     */
+    unavailable?: 'used' | 'succeeded' | 'noFight' | 'requirements';
+    timesUsed: number;
+    /** An attempt at it has succeeded. */
+    succeeded: boolean;
     /** A fight has happened since the opportunity was last attempted. False until the first fight. */
     fightSinceLastUse: boolean;
+    options: Record<string, OptionState>;
 }
+
+export interface TimerState {
+    /** `fired` waits for the GM to apply its effects or dismiss it. */
+    status: 'idle' | 'running' | 'fired';
+    /** Present while the timer is running. */
+    roundsLeft?: number;
+}
+
+export interface ComplicationState {
+    /** It has been triggered and waits for the GM to resolve or dismiss it. */
+    active: boolean;
+    timesTriggered: number;
+    timesResolved: number;
+    /** The PC it falls on, when that is known. */
+    pc?: string;
+    /** The PCs who cannot work on obstacles while it waits. */
+    blocked: string[];
+    /** For a complication every PC must face: the PCs who have had their result since it was triggered. */
+    resolvedPcs: string[];
+    /** For a complication with IP: what has been earned on it since it was triggered, and what it needs. */
+    ip?: number;
+    need?: number;
+    options: Record<string, OptionState>;
+}
+
+/**
+ * Something waiting for the GM, in the order it came up. A triggered complication is not shown to players until the
+ * GM chooses. A fired timer lists the effects the GM can apply.
+ */
+export type AttentionItem =
+    { kind: 'complication'; complication: string } | { kind: 'timer'; timer: string; effects: Effect[] };
+
+/** An Edge Point the party holds. Its id is stable across replays of the same log. */
+export interface HeldEdgePoint {
+    /** The id of the grant event, or that of the event whose effect granted it, a hyphen and its number. */
+    id: string;
+    edgePoint: EdgePoint;
+    /** The library entry it was copied from. */
+    libraryId?: string;
+    /** The event that granted it. Absent when it was granted before any event. */
+    grantedBy?: string;
+}
+
+/** A reminder effect: shown to the GM where it came up, never applied. */
+export type Reminder = Extract<Effect, { kind: 'bonusNote' | 'encounterNote' }>;
 
 /** One thing an event changed, as it happened: amounts are what was really applied, after caps and the floor. */
 export type Change =
@@ -119,7 +199,16 @@ export type Change =
     | { kind: 'objectiveMarked'; objective: string; marked: boolean }
     | { kind: 'obstacleOvercome'; obstacle: string }
     | { kind: 'objectiveComplete'; objective: string }
-    | { kind: 'thresholdReached'; threshold: string };
+    | { kind: 'thresholdReached'; threshold: string }
+    | { kind: 'edgePointGranted'; edgePoint: string }
+    | { kind: 'timerStarted'; timer: string }
+    | { kind: 'timerFired'; timer: string }
+    | { kind: 'timerCleared'; timer: string }
+    | { kind: 'complicationTriggered'; complication: string; pc?: string }
+    | { kind: 'complicationDismissed'; complication: string }
+    | { kind: 'complicationResolved'; complication: string }
+    | { kind: 'complicationIp'; complication: string; amount: number }
+    | Reminder;
 
 export interface LogEntry {
     event: LogEvent;
@@ -127,14 +216,23 @@ export interface LogEntry {
     round: number;
     /** Empty for an undone event, an orphaned one, and one that changed nothing. */
     changes: Change[];
-    /** The event points at an id the design no longer has, so it had no effect. */
+    /**
+     * The event points at an id the design no longer has, so it had no effect. The one exception is a start, which
+     * still starts the run without its start option.
+     */
     missing?: ElementReference;
 }
 
 /** Everything about a run that is derived from its log. Never stored. */
 export interface RunState {
     phase: Phase;
-    status: RunStatus;
+    /** Every objective that was not skipped is complete. Shown to the GM; it stops nothing. */
+    succeeded: boolean;
+    /**
+     * The total has reached the failure threshold at some point, even if it has dropped since. It can hold together
+     * with `succeeded`, and it stops nothing.
+     */
+    failed: boolean;
     started: boolean;
     startOption?: string;
     round: number;
@@ -145,7 +243,18 @@ export interface RunState {
     /** By id. The design gives the order. */
     objectives: Record<string, ObjectiveState>;
     obstacles: Record<string, ObstacleState>;
+    complications: Record<string, ComplicationState>;
     opportunities: Record<string, OpportunityState>;
+    timers: Record<string, TimerState>;
+    /** The Edge Points the party holds, in the order they were granted. */
+    edgePoints: HeldEdgePoint[];
+    /** What waits for the GM, oldest first. Orphaned events are in `orphans`. */
+    attention: AttentionItem[];
+    /**
+     * What already held when the run opened, before any event: conditions that completed something at once, the
+     * first threshold reached, timers and complications it set off. No log entry can note these.
+     */
+    opening: Change[];
     /** Every event in replay order, undone ones included. */
     log: LogEntry[];
     /** The entries of `log` whose event is live and orphaned. */

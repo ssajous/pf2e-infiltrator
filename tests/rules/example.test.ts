@@ -139,12 +139,10 @@ describe('the example design exercises', () => {
         expect(automaticResult?.effects).not.toEqual([]);
     });
 
-    it('a complication triggered by a round, by a critical failure on a named option, and one with IP', () => {
+    it('a complication triggered by a round, by a critical failure on an obstacle, and one with IP', () => {
         expect(byId(design.complications, 'watch-patrol').triggers).toEqual([{ kind: 'round', round: 4 }]);
         const snapped = byId(design.complications, 'snapped-pick');
-        expect(snapped.triggers).toEqual([
-            { kind: 'criticalFailure', obstacle: 'strongroom-door', option: 'pick-the-lock' },
-        ]);
+        expect(snapped.triggers).toEqual([{ kind: 'criticalFailure', obstacle: 'strongroom-door' }]);
         expect(snapped.ip).toBe(1);
     });
 

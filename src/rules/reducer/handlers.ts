@@ -1,13 +1,22 @@
 import { CORE_RESULTS, isSuccess } from '../core-results';
 import { byKind } from '../kinds';
 import type { EventOf, LogEvent, Phase } from '../schema/events';
-import { adjustApByHand, changeAp, jumpToBand, jumpToNextBand, totalAp } from './awareness';
+import { adjustApByHand, changeAp, jumpToBand } from './awareness';
 import { clockAmount } from './clock';
+import { dismissComplication, triggerByHand } from './complications';
 import { applyEffects } from './effects';
+import { grantByEvent } from './edge-points';
 import { setFlag } from './flags';
 import { earnIp } from './progress';
 import { type Replay, pairKey } from './replay';
+import {
+    complicationGroupResolved,
+    complicationResolved,
+    opportunityResult,
+    resultOnComplication,
+} from './side-events';
 import type { Change } from './state';
+import { clearTimer, startTimer, tickTimers } from './timers';
 
 function setPhase(replay: Replay, phase: Phase): void {
     if (replay.ledger.phase === phase) return;
@@ -31,10 +40,9 @@ function start({ startOption }: EventOf<'start'>, replay: Replay): void {
     for (const objective of option.skipObjectives) ledger.skippedObjectives.add(objective);
 }
 
-// A result on a complication that has IP reaches this handler too. It is not replayed yet, so only obstacles count.
 function result(event: EventOf<'result'>, replay: Replay): void {
     const obstacle = replay.obstacles.get(event.target);
-    if (!obstacle) return;
+    if (!obstacle) return resultOnComplication(event, replay);
     const { ip, ap } = CORE_RESULTS[event.degree];
     const context = { pc: event.pc };
     earnIp(replay, obstacle, ip, event.pc);
@@ -42,13 +50,25 @@ function result(event: EventOf<'result'>, replay: Replay): void {
     changeAp(replay, 'visible', ap);
     applyEffects(replay, obstacle.results[event.degree]?.effects ?? [], context);
 
+    replay.ledger.unnamedSuccess.delete(obstacle.id);
     if (!isSuccess(event.degree)) return;
     replay.ledger.successes.add(obstacle.id);
     // An option the design no longer has leaves a result on the obstacle alone.
     const option = obstacle.options.find(({ id }) => id === event.option);
-    if (!option) return;
+    if (!option) {
+        replay.ledger.unnamedSuccess.add(obstacle.id);
+        return;
+    }
     replay.ledger.successes.add(pairKey(obstacle.id, option.id));
     applyEffects(replay, option.onSuccess, context);
+}
+
+// The effects of one option on their own. It is no result: it earns nothing and records no success.
+function applyOptionEffect({ target, option: id }: EventOf<'applyOptionEffect'>, replay: Replay): void {
+    const option = replay.obstacles.get(target)?.options.find((candidate) => candidate.id === id);
+    if (!option) return;
+    replay.ledger.unnamedSuccess.delete(target);
+    applyEffects(replay, option.onSuccess);
 }
 
 function adjustIp({ obstacle: id, amount, pc }: EventOf<'adjustIp'>, replay: Replay): void {
@@ -65,9 +85,11 @@ function adjustProgress({ objective, amount }: EventOf<'adjustProgress'>, replay
     replay.changes.push({ kind: 'offCard', objective, amount: after - before });
 }
 
-// The clock's points are for the round that ends, so they are added before the round advances.
+// The clock's points are for the round that ends, so they are added before the round advances. A timer that those
+// points start by reaching its threshold starts once the event has settled, and so keeps its full length.
 function endRound(_event: EventOf<'endRound'>, replay: Replay): void {
     const { ledger } = replay;
+    tickTimers(replay);
     changeAp(replay, 'visible', clockAmount(replay));
     ledger.round += 1;
     ledger.jumpedThisRound = false;
@@ -90,18 +112,12 @@ function apReason({ reason: id }: EventOf<'apReason'>, replay: Replay): void {
     }
 }
 
-// Only a jump the GM makes counts toward one jump per encounter, and only when it moved the total: a jump made by
-// an effect is the design's doing, and a jump with nowhere to go has no effect at all.
-function jump({ band }: EventOf<'jump'>, replay: Replay): void {
-    const before = totalAp(replay.ledger);
-    if (band === undefined) jumpToNextBand(replay);
-    else jumpToBand(replay, band);
-    if (totalAp(replay.ledger) > before) replay.ledger.jumpedThisRound = true;
-}
-
-// The opportunity itself is not replayed yet. Its use is noted, so that a fight can make it available again.
-function opportunityResult({ opportunity }: EventOf<'opportunityResult'>, replay: Replay): void {
-    replay.ledger.fightSinceLastUse.set(opportunity, false);
+// The timer is cleared before its effects apply, so that an effect can start the same timer again.
+function timerEffectsApplied({ timer: id }: EventOf<'timerEffectsApplied'>, replay: Replay): void {
+    const timer = replay.design.timers.find((candidate) => candidate.id === id);
+    if (!timer) return;
+    clearTimer(replay, id);
+    applyEffects(replay, timer.effects);
 }
 
 /** Adds a mark to a set or takes it away, and records the change when the set really changed. */
@@ -136,15 +152,19 @@ export const applyEvent = byKind<LogEvent, [replay: Replay], void>({
     endRound,
     clockPause,
     apReason,
-    jump,
+    jump: ({ band }, replay) => jumpToBand(replay, band),
     flagChange: ({ flag, value }, replay) => setFlag(replay, flag, value),
-    edgePointGrant: notReplayedYet,
+    applyOptionEffect,
+    edgePointGrant: (event, replay) => grantByEvent(replay, event),
     edgePointSpend: notReplayedYet,
     edgePointReveal: notReplayedYet,
-    complicationTriggered: notReplayedYet,
-    complicationDismissed: notReplayedYet,
-    complicationResolved: notReplayedYet,
+    complicationTriggered: ({ complication, pc }, replay) => triggerByHand(replay, complication, pc),
+    complicationDismissed: ({ complication }, replay) => dismissComplication(replay, complication),
+    complicationResolved,
+    complicationGroupResolved,
     opportunityResult,
     preparationResult: notReplayedYet,
-    timerStart: notReplayedYet,
+    timerStart: ({ timer }, replay) => startTimer(replay, timer),
+    timerEffectsApplied,
+    timerDismissed: ({ timer }, replay) => clearTimer(replay, timer),
 });

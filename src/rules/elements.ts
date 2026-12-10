@@ -25,10 +25,19 @@ type ElementLists = ReturnType<typeof elementLists>;
 
 export type ElementKind = keyof ElementLists;
 
-/** An id that must name an element of one of the `expected` kinds. */
+/** An id that must name an element of one of the `expected` kinds, and an option of that element when one is given. */
 export interface ElementReference {
     expected: readonly ElementKind[];
     id: string;
+    option?: string;
+}
+
+/** Whether the design has what a reference names. */
+export function isDefined(design: Design, { expected, id, option }: ElementReference): boolean {
+    const ids = elementIds(design);
+    if (!expected.some((kind) => ids[kind].includes(id))) return false;
+    if (option === undefined) return true;
+    return checkedElements(design).some((element) => element.id === id && element.options.some((o) => o.id === option));
 }
 
 /** One function for each kind of element. A kind without one does not compile. */

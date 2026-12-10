@@ -4,10 +4,20 @@ import type { Ledger, Replay } from './replay';
 
 export const totalAp = ({ ap }: Ledger): number => ap.visible + ap.hidden;
 
+/**
+ * Whether the run has reached a total: the total has been at or above it at some point, even if it has dropped
+ * since. Bands, thresholds and failure are all reached in this one sense.
+ */
+export const hasReached = ({ highestTotalAp }: Pick<Ledger, 'highestTotalAp'>, total: number): boolean =>
+    highestTotalAp >= total;
+
 /** The threshold in force: the last one at or below the total. */
 export function currentStep({ track, ledger }: Replay): TrackThreshold | undefined {
     return track.filter((step) => step.from <= totalAp(ledger)).at(-1);
 }
+
+/** The DC increase in force: that of the threshold in force. The design says which checks it applies to. */
+export const dcIncreaseInForce = (replay: Replay): number => currentStep(replay)?.dcIncrease ?? 0;
 
 /** Where each band starts: its first threshold. */
 function bandStarts(track: TrackThreshold[]): TrackThreshold[] {
@@ -21,7 +31,7 @@ export function bandStart({ track }: Replay, band: string): number | undefined {
 /** The start of the highest band the total has ever reached. */
 export function highestBandStep({ track, ledger }: Replay): TrackThreshold | undefined {
     return bandStarts(track)
-        .filter((step) => step.from <= ledger.highestTotalAp)
+        .filter((step) => hasReached(ledger, step.from))
         .at(-1);
 }
 
@@ -59,8 +69,13 @@ export function changeAp(replay: Replay, pool: ApPool, amount: number): void {
     setAp(replay, pool, ledger.ap[pool] - Math.min(-amount, room, ledger.ap[pool]));
 }
 
+// Any jump that moves the total counts toward one jump per encounter, whoever made it. That count only tells the GM
+// when the jump button should ask first; it never holds a jump back.
 function raiseTotalApTo(replay: Replay, total: number): void {
-    changeAp(replay, 'visible', Math.max(0, total - totalAp(replay.ledger)));
+    const { ledger } = replay;
+    if (total <= totalAp(ledger)) return;
+    changeAp(replay, 'visible', total - totalAp(ledger));
+    ledger.jumpedThisRound = true;
 }
 
 /** Adds the visible AP that brings the total to the start of the next band. Does nothing in the last band. */

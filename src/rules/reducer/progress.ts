@@ -1,3 +1,4 @@
+import { evaluateCondition } from '../conditions';
 import { byKind } from '../kinds';
 import { resolveScaled } from '../scaled';
 import type { Completion, Objective } from '../schema/objectives';
@@ -32,16 +33,18 @@ export function earnIp(replay: Replay, obstacle: Obstacle, amount: number, pc?: 
     replay.changes.push({ kind: 'ip', obstacle: obstacle.id, amount: after - before, ...whose });
 }
 
+/** Overcome whatever its IP: by the GM's mark, or by the obstacle's own condition. */
+const overcomeOutright = ({ ledger }: Replay, { id }: Obstacle): boolean =>
+    ledger.markedObstacles.has(id) || ledger.autoCompletedObstacles.has(id);
+
+/** A PC's own progress on an individual obstacle. An obstacle overcome outright is done for every PC. */
 export function pcProgress(replay: Replay, obstacle: Obstacle, pc: string): PcProgress {
     const ip = ipOf(replay, obstacle, pc);
-    return { ip, done: ip >= ipNeeded(replay, obstacle) };
+    return { ip, done: overcomeOutright(replay, obstacle) || ip >= ipNeeded(replay, obstacle) };
 }
 
-/** The IP earned on an obstacle: its pool, or what the party's members have each earned on it, together. */
-export function ipEarned(replay: Replay, obstacle: Obstacle): number {
-    if (obstacle.scope === 'group') return ipOf(replay, obstacle, PARTY_POOL);
-    return memberIds(replay).reduce((total, pc) => total + ipOf(replay, obstacle, pc), 0);
-}
+/** The IP in the pool of a group obstacle. */
+export const pooledIp = (replay: Replay, obstacle: Obstacle): number => ipOf(replay, obstacle, PARTY_POOL);
 
 /**
  * A group obstacle is overcome when its pool is full. An individual one is overcome when every member of the party
@@ -49,11 +52,31 @@ export function ipEarned(replay: Replay, obstacle: Obstacle): number {
  * https://2e.aonprd.com/Rules.aspx?ID=3062). The GM's mark and the obstacle's own `autoComplete` overcome either.
  */
 export function isOvercome(replay: Replay, obstacle: Obstacle): boolean {
-    const { ledger } = replay;
-    if (ledger.markedObstacles.has(obstacle.id) || ledger.autoCompleted.has(obstacle.id)) return true;
-    if (obstacle.scope === 'group') return ipEarned(replay, obstacle) >= ipNeeded(replay, obstacle);
+    if (overcomeOutright(replay, obstacle)) return true;
+    if (obstacle.scope === 'group') return pooledIp(replay, obstacle) >= ipNeeded(replay, obstacle);
     const members = memberIds(replay);
     return members.length > 0 && members.every((pc) => pcProgress(replay, obstacle, pc).done);
+}
+
+/**
+ * What an obstacle counts for toward a pooled IP target: the IP earned on it, or all the IP it needs once it is
+ * overcome, however it was overcome. An individual obstacle counts PC by PC.
+ */
+function ipTowardTarget(replay: Replay, obstacle: Obstacle): number {
+    const need = ipNeeded(replay, obstacle);
+    if (obstacle.scope === 'group') return isOvercome(replay, obstacle) ? need : pooledIp(replay, obstacle);
+    return memberIds(replay)
+        .map((pc) => pcProgress(replay, obstacle, pc))
+        .reduce((total, { ip, done }) => total + (done ? need : ip), 0);
+}
+
+/**
+ * A closed obstacle is one the party can no longer attempt: its `closedWhen` holds. It is removed from what an
+ * objective still needs. An obstacle that is overcome is never closed, whenever it was overcome.
+ */
+export function isClosed(replay: Replay, obstacle: Obstacle): boolean {
+    const { closedWhen } = obstacle;
+    return closedWhen !== undefined && !isOvercome(replay, obstacle) && evaluateCondition(closedWhen, replay.facts);
 }
 
 const obstaclesOf = (replay: Replay, objective: Objective): Obstacle[] =>
@@ -90,14 +113,18 @@ interface ObjectiveTally {
 }
 
 const tallyByCompletion = byKind<Completion, [replay: Replay, objective: Objective], ObjectiveTally>({
-    // An objective with no obstacles is not complete by default: only a mark or its own condition completes it.
+    // Closed obstacles are no longer needed. An objective with no obstacles left to need is not complete by that
+    // alone: only a mark or its own condition completes it.
     allObstacles: (_completion, replay, objective) => {
-        const target = obstaclesOf(replay, objective).length;
+        const target = obstaclesOf(replay, objective).filter((obstacle) => !isClosed(replay, obstacle)).length;
         const progress = overcomeCount(replay, objective);
         return { progress, target, met: target > 0 && progress === target };
     },
     ipTarget: ({ target: scaled }, replay, objective) => {
-        const earned = obstaclesOf(replay, objective).reduce((sum, obstacle) => sum + ipEarned(replay, obstacle), 0);
+        const earned = obstaclesOf(replay, objective).reduce(
+            (sum, obstacle) => sum + ipTowardTarget(replay, obstacle),
+            0,
+        );
         const progress = earned + offCardProgress(replay, objective);
         const target = resolveScaled(scaled, replay.party.members.length);
         return { progress, target, met: progress >= target && missingRequired(replay, objective).length === 0 };
@@ -116,8 +143,18 @@ const tallyByCompletion = byKind<Completion, [replay: Replay, objective: Objecti
 export const objectiveTally = (replay: Replay, objective: Objective): ObjectiveTally =>
     tallyByCompletion(objective.completion, replay, objective);
 
+/**
+ * Whether an objective is complete. A condition on one of its own obstacles may ask this very question (an obstacle
+ * that closes once its objective is complete), so while the answer is being worked out, the answer is no.
+ */
 export function isComplete(replay: Replay, objective: Objective): boolean {
-    const { ledger } = replay;
-    if (ledger.markedObjectives.has(objective.id) || ledger.autoCompleted.has(objective.id)) return true;
-    return objectiveTally(replay, objective).met;
+    const { ledger, beingCompleted } = replay;
+    if (ledger.markedObjectives.has(objective.id) || ledger.autoCompletedObjectives.has(objective.id)) return true;
+    if (beingCompleted.has(objective.id)) return false;
+    beingCompleted.add(objective.id);
+    try {
+        return objectiveTally(replay, objective).met;
+    } finally {
+        beingCompleted.delete(objective.id);
+    }
 }

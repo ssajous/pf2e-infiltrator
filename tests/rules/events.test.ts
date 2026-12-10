@@ -59,13 +59,78 @@ describe('event constructors', () => {
         ['end round', events.endRoundEvent(stamp), { kind: 'endRound' }],
         ['clock pause', events.clockPauseEvent(stamp, true), { kind: 'clockPause', paused: true }],
         ['AP reason', events.apReasonEvent(stamp, 'fight'), { kind: 'apReason', reason: 'fight' }],
-        ['jump to the next band', events.jumpEvent(stamp), { kind: 'jump' }],
         ['jump to a named band', events.jumpEvent(stamp, 'roused'), { kind: 'jump', band: 'roused' }],
         [
             'flag change',
             events.flagChangeEvent(stamp, 'warned', true),
             { kind: 'flagChange', flag: 'warned', value: true },
         ],
+        [
+            'option effect',
+            events.applyOptionEffectEvent(stamp, 'gate', 'force'),
+            { kind: 'applyOptionEffect', target: 'gate', option: 'force' },
+        ],
+        [
+            'Edge Point grant',
+            events.edgePointGrantEvent(stamp, { name: 'Pass', playerText: '', gmTruth: '', kind: 'good' }),
+            { kind: 'edgePointGrant', edgePoint: { name: 'Pass', playerText: '', gmTruth: '', kind: 'good' } },
+        ],
+        [
+            'Edge Point grant from the library',
+            events.edgePointGrantEvent(stamp, { name: 'Pass', playerText: '', gmTruth: '', kind: 'dud' }, 'pass'),
+            {
+                kind: 'edgePointGrant',
+                edgePoint: { name: 'Pass', playerText: '', gmTruth: '', kind: 'dud' },
+                libraryId: 'pass',
+            },
+        ],
+        [
+            'complication triggered',
+            events.complicationTriggeredEvent(stamp, 'dog'),
+            { kind: 'complicationTriggered', complication: 'dog' },
+        ],
+        [
+            'complication triggered for a PC',
+            events.complicationTriggeredEvent(stamp, 'dog', 'pc1'),
+            { kind: 'complicationTriggered', complication: 'dog', pc: 'pc1' },
+        ],
+        [
+            'complication dismissed',
+            events.complicationDismissedEvent(stamp, 'dog'),
+            { kind: 'complicationDismissed', complication: 'dog' },
+        ],
+        [
+            'complication resolved without a check',
+            events.complicationResolvedEvent(stamp, { complication: 'dog' }),
+            { kind: 'complicationResolved', complication: 'dog' },
+        ],
+        [
+            'complication resolved by a check',
+            events.complicationResolvedEvent(stamp, {
+                complication: 'dog',
+                degree: 'failure',
+                option: 'run',
+                pc: 'pc1',
+            }),
+            { kind: 'complicationResolved', complication: 'dog', degree: 'failure', option: 'run', pc: 'pc1' },
+        ],
+        [
+            'group-scored complication resolved',
+            events.complicationGroupResolvedEvent(stamp, { complication: 'dog', successes: 2, rollers: 4 }),
+            { kind: 'complicationGroupResolved', complication: 'dog', successes: 2, rollers: 4 },
+        ],
+        [
+            'opportunity result',
+            events.opportunityResultEvent(stamp, { opportunity: 'keys', degree: 'success', pc: 'pc1' }),
+            { kind: 'opportunityResult', opportunity: 'keys', degree: 'success', pc: 'pc1' },
+        ],
+        ['timer start', events.timerStartEvent(stamp, 'bell'), { kind: 'timerStart', timer: 'bell' }],
+        [
+            'timer effects applied',
+            events.timerEffectsAppliedEvent(stamp, 'bell'),
+            { kind: 'timerEffectsApplied', timer: 'bell' },
+        ],
+        ['timer dismissed', events.timerDismissedEvent(stamp, 'bell'), { kind: 'timerDismissed', timer: 'bell' }],
     ])('builds a %s event that the run schema stores unchanged', (_label, event, fields) => {
         expect(event).toStrictEqual({ ...stamp, undone: false, ...fields });
         expect(parseRun({ schemaVersion: 1, designId: 'journal1', log: { e1: event } })).toStrictEqual({
