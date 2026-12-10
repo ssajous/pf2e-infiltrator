@@ -250,6 +250,28 @@ describe("the order of an event's cards", () => {
     });
 });
 
+describe('band cards from a correction, and a band entered at its first threshold', () => {
+    it('tells only the GMs of a band the GM lowered by hand, and everyone of one raised by hand', () => {
+        const down = cardsOf([start('quiet-night'), adjustAp('visible', 4), adjustAp('visible', -1)]);
+        expect(down.filter(({ kind }) => kind === 'bandChanged').map(({ audience }) => audience)).toEqual(['gm']);
+        const up = cardsOf([
+            start('quiet-night'),
+            adjustAp('visible', 4),
+            adjustAp('visible', -1),
+            adjustAp('visible', 1),
+        ]);
+        expect(up.filter(({ kind }) => kind === 'bandChanged').map(({ audience }) => audience)).toEqual([
+            'public',
+            'gm',
+        ]);
+    });
+
+    it('posts no threshold card for the first threshold of a band just entered', () => {
+        const roused = cardsOf([start('quiet-night'), adjustAp('visible', 10)]);
+        expect(roused.map(({ kind }) => kind)).not.toContain('thresholdCrossed');
+    });
+});
+
 describe('cards worded for what really happened', () => {
     it('gives a real preparation result the plain heading and a faked one the truth line', () => {
         const real = cardsOf([preparationResult({ activity: 'gossip', degree: 'success', pc: 'pc1' })]);

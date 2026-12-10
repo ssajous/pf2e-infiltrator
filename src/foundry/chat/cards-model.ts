@@ -39,19 +39,31 @@ const card = (audience: Audience, kind: ChatCardKind, data: ChatCard['data'], te
     text,
 });
 
-/** Players see a band by its name and its player text: the band is what they are told (spec section 8). */
-function bandChanged({ design, before, after }: CardContext): ChatCard[] {
+const bandIndex = (design: Design, band: string | undefined): number =>
+    design.awareness.bands.findIndex(({ id }) => id === band);
+
+/**
+ * Players see a band by its name and its player text: the band is what they are told (spec section 8). A band the GM
+ * lowered by hand (a correction to the AP) is told to the GMs only. The GM card also carries the text of the band's
+ * threshold the run landed on, which gets no card of its own when it is the band's first.
+ */
+function bandChanged({ design, before, after, entry }: CardContext): ChatCard[] {
     const band = design.awareness.bands.find(({ id }) => id === after.awareness.band);
     if (!band || before.awareness.band === after.awareness.band) return [];
-    return [
-        card('public', 'bandChanged', { band: band.name }, band.playerText),
-        card(
-            'gm',
-            'bandChanged',
-            { band: band.name, total: after.ap.total, hidden: after.ap.hidden, dcIncrease: after.awareness.dcIncrease },
-            band.gmText,
-        ),
-    ];
+    const loweredByHand =
+        entry.event.kind === 'adjustAp' &&
+        bandIndex(design, after.awareness.band) < bandIndex(design, before.awareness.band);
+    const threshold = band.thresholds.find(({ id }) => id === after.awareness.threshold);
+    const gmText = [band.gmText, threshold?.id === band.thresholds[0]?.id ? threshold?.gmText : undefined]
+        .filter(Boolean)
+        .join(' ');
+    const gm = card(
+        'gm',
+        'bandChanged',
+        { band: band.name, total: after.ap.total, hidden: after.ap.hidden, dcIncrease: after.awareness.dcIncrease },
+        gmText,
+    );
+    return loweredByHand ? [gm] : [card('public', 'bandChanged', { band: band.name }, band.playerText), gm];
 }
 
 const trackIndex = ({ awareness }: RunState): number =>
@@ -59,16 +71,15 @@ const trackIndex = ({ awareness }: RunState): number =>
 
 /**
  * A threshold reached on the way up changes nothing players are told, so only the GM hears of it, with its DC
- * increase and its text. Falling back to a lower one is no news. When the band changes too, the band's card says what
- * its first threshold would, unless that threshold has text of its own.
+ * increase and its text. Falling back to a lower one is no news. A band's first threshold is told on the band's card.
  */
 function thresholdCrossed({ design, before, after }: CardContext): ChatCard[] {
     const { threshold, band, dcIncrease } = after.awareness;
     if (threshold === undefined || trackIndex(after) <= trackIndex(before)) return [];
     const designBand = design.awareness.bands.find(({ id }) => id === band);
     const reached = designBand?.thresholds.find(({ id }) => id === threshold);
-    const newBand = band !== before.awareness.band;
-    if (newBand && designBand?.thresholds[0]?.id === threshold && !reached?.gmText) return [];
+    // A band's first threshold is told with the band itself.
+    if (band !== before.awareness.band && designBand?.thresholds[0]?.id === threshold) return [];
     const step = after.awareness.track.find(({ id }) => id === threshold);
     const data = { band: designBand?.name ?? '', from: step?.from ?? 0, dcIncrease };
     return [card('gm', 'thresholdCrossed', data, reached?.gmText ?? '')];
