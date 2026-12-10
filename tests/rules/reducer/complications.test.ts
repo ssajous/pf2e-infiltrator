@@ -252,6 +252,24 @@ describe('triggers', () => {
         expect(attention([apReason('spook')])).toEqual(['porter']);
     });
 
+    it('falls on the PC of the result whose effect triggered it', () => {
+        const trips = {
+            criticalFailure: { effects: [{ kind: 'triggerComplication' as const, complication: 'porter' }] },
+        };
+        const trapped = {
+            ...design,
+            obstacles: [{ ...design.obstacles[0], results: trips }],
+            complications: [design.complications[0]],
+        };
+        const state = play(trapped, [result('door', 'criticalFailure', { pc: 'pc3' })]);
+        expect(state.complications.porter).toMatchObject({ active: true, pc: 'pc3', blocked: ['pc3'] });
+        expect(state.log[0].changes).toContainEqual({
+            kind: 'complicationTriggered',
+            complication: 'porter',
+            pc: 'pc3',
+        });
+    });
+
     it('triggers at once what a run already meets when it opens, and notes it in the opening', () => {
         const early = {
             id: 'early',

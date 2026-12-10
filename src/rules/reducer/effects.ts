@@ -31,7 +31,8 @@ const applyEffect = byKind<Effect, [replay: Replay, context: EffectContext], voi
     setFlag: ({ flag, value }, replay) => setFlag(replay, flag, value),
     grantEdgePoint: ({ edgePoint }, replay) => grantByEffect(replay, edgePoint),
     startTimer: ({ timer }, replay) => startTimer(replay, timer),
-    triggerComplication: ({ complication }, replay) => triggerComplication(replay, complication),
+    // A complication a result sets off falls on the PC of that result.
+    triggerComplication: ({ complication }, replay, { pc }) => triggerComplication(replay, complication, pc),
     bonusNote: remind,
     encounterNote: remind,
 });
