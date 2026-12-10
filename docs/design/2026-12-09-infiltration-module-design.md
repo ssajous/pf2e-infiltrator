@@ -640,15 +640,21 @@ The editor is the edit mode section 17 asks for: every design field, with the de
 
 **Where it lives.** The editor is the edit mode of the `design` page's own sheet. Foundry already gives every journal
 page a view mode and an edit mode and a control to switch between them, so the module adds no second window and no
-separate "editor" concept. A GM can edit the design. Players never can, even one who owns the journal.
+separate "editor" concept. A GM can edit the design. Players never can, even one who owns the journal, and view mode
+shows such a player only a notice that the design is the GM's.
 
 **What it writes.** The design page's `system`, and nothing else. There is no draft copy: each committed field change is
 one document update, so every open GM view replays the run against the new design at once, exactly as it does after a
 re-import. An edit is refused, with the reason shown at the field, when the result would not parse. Each edit also
 carries what the form showed at that place; when the stored design has changed there since (another GM, a re-import),
-the edit is refused as out of date and the form redraws with the design as it is. Section 10's warning about "save to
-library" applies to every edit: a re-import replaces the design, so changes last only if they are also made in the
-source file, and the editor says so once, at the top. Foundry's own Export Data gets the edited design back out.
+the edit is refused as out of date, and what the GM typed stays in the field beside the reason, to check against the
+change and enter again. An edit that only the GM's own earlier commits put out of date, such as a second field of the
+same item or a button pressed right after typing, is made at once. The guard sees changes that are stored: two GMs, or a
+GM and a re-import, writing inside one update's round trip each write whole top-level fields, so the last write wins.
+Any redraw, including one that another GM's edit causes, saves and closes an open rich text editor. Section 10's warning
+about "save to library" applies to every edit: a re-import replaces the design, so changes last only if they are also
+made in the source file, and the editor says so once, at the top. Foundry's own Export Data gets the edited design back
+out.
 
 **One schema source still holds.** The form is not written field by field. It is generated from the same schema that
 gives the types, the validation and the JSON Schema: a pure description of the design's fields (kind of control, whether
