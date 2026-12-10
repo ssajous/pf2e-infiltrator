@@ -93,6 +93,7 @@ interface ItemView {
 
 interface LinkView {
     path: FieldPath;
+    domId: string;
     title: string;
     warned: boolean;
 }
@@ -272,6 +273,7 @@ class FormViews {
         if (this.context.navigated.has(node.path)) {
             const links = node.items.map((item, position) => ({
                 path: item.path,
+                domId: this.context.domId(item.path),
                 title: itemTitle(item, position, this.context.words),
                 warned: this.warnedItem(item),
             }));

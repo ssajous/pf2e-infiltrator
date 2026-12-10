@@ -3,7 +3,7 @@
         {{#each editor.navigation.parts}}
             <section class="editor-part{{#if selected}} is-selected{{/if}}">
                 <button type="button" class="editor-link editor-part-title{{#if warned}} is-warned{{/if}}"
-                        data-action="pf2eInfiltratorEditorSelect" data-path="{{path}}">
+                        id="{{domId}}-part" data-action="pf2eInfiltratorEditorSelect" data-path="{{path}}">
                     {{#if warned}}<i class="fa-solid fa-triangle-exclamation" inert></i>{{/if}}
                     {{label}}
                 </button>

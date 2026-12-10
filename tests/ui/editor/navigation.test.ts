@@ -47,6 +47,12 @@ describe('navigationModel', () => {
         expect(navigation().overview).toEqual(['round', 'clock', 'success', 'howItWorks']);
     });
 
+    it('gives each part an id of its own, for the focus to come back to its title', () => {
+        const ids = navigation().parts.map(({ domId }) => domId);
+        expect(new Set(ids).size).toBe(ids.length);
+        expect(partAt(navigation(), 'obstacles')?.domId).toBe('editor-obstacles');
+    });
+
     it('lists the elements of each list a part holds, under a heading when it holds more than one', () => {
         const awareness = partAt(navigation(), 'awareness');
         expect(awareness?.headed).toBe(true);
@@ -168,9 +174,9 @@ describe('warningLinks', () => {
             { elementId: 'uneasy-2', message: 'drops' },
             { elementId: 'nowhere', message: 'lost' },
         ];
-        expect(warningLinks(warnings, navigation())).toEqual([
-            { message: 'drops', path: 'awareness.bands.uneasy' },
-            { message: 'lost' },
+        expect(warningLinks(warnings, navigation(), (index) => `warning-${index}`)).toEqual([
+            { domId: 'warning-0', message: 'drops', path: 'awareness.bands.uneasy' },
+            { domId: 'warning-1', message: 'lost' },
         ]);
         expect(warnedIds(warnings)).toEqual(new Set(['uneasy-2', 'nowhere']));
     });

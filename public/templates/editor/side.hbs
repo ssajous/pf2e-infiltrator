@@ -10,7 +10,7 @@
                     {{#each editor.warnings}}
                         <li>
                             {{#if path}}
-                                <button type="button" class="editor-link" data-action="pf2eInfiltratorEditorSelect"
+                                <button type="button" class="editor-link" id="{{domId}}" data-action="pf2eInfiltratorEditorSelect"
                                         data-path="{{path}}">{{message}}</button>
                             {{else}}
                                 {{message}}

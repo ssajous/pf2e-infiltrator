@@ -3,6 +3,8 @@ import type { NavigationModel } from './navigation';
 
 /** A design check warning, worded, with the element of the navigation it is about. */
 export interface WarningLink {
+    /** The id of its line, so that focus comes back to it after a redraw. */
+    domId: string;
     message: string;
     /** None when no element the navigation lists holds what the warning names. */
     path?: FieldPath;
@@ -15,10 +17,14 @@ interface WordedWarning {
 }
 
 /** The design check panel: each warning, linked to the element that holds what it is about. */
-export function warningLinks(warnings: WordedWarning[], navigation: Pick<NavigationModel, 'holderOf'>): WarningLink[] {
-    return warnings.map(({ elementId, message }) => {
+export function warningLinks(
+    warnings: WordedWarning[],
+    navigation: Pick<NavigationModel, 'holderOf'>,
+    domIdOf: (index: number) => string,
+): WarningLink[] {
+    return warnings.map(({ elementId, message }, index) => {
         const path = navigation.holderOf.get(elementId);
-        return { message, ...(path !== undefined && { path }) };
+        return { domId: domIdOf(index), message, ...(path !== undefined && { path }) };
     });
 }
 

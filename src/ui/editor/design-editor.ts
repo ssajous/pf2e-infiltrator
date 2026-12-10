@@ -129,6 +129,7 @@ export class DesignEditor {
     }
 
     #domId = (path: FieldPath): string => `${this.sheet.id}-field-${path}`;
+    #warningId = (index: number): string => `${this.sheet.id}-warning-${index}`;
 
     async model(): Promise<EditorModel> {
         // A drawing that failed half way left no field being replaced.
@@ -158,7 +159,7 @@ export class DesignEditor {
         this.#shown = design;
         this.#selectionChanged = this.#drawnSelection !== undefined && this.#drawnSelection !== this.selected;
         this.#drawnSelection = this.selected;
-        return { state: 'ready', navigation, main, warnings: warningLinks(worded, navigation) };
+        return { state: 'ready', navigation, main, warnings: warningLinks(worded, navigation, this.#warningId) };
     }
 
     /** The navigation, with the selection moved back to its part when what it named is gone. */

@@ -33,6 +33,8 @@ interface NavList {
 
 interface NavPart {
     path: FieldPath;
+    /** Where the id of its title starts, so that focus comes back to it after a redraw. */
+    domId: string;
     label: string;
     selected: boolean;
     warned: boolean;
@@ -198,7 +200,13 @@ export function navigationModel(input: NavigationInput): NavigationModel {
     const navigator = new Navigator(input, allLists);
     const parts: NavPart[] = holding.map((node) => {
         const lists = listsOf(node).map((list) => navigator.list(list));
-        const part = { path: node.path, label: words.text(node.label), lists, headed: lists.length > 1 };
+        const part = {
+            path: node.path,
+            domId: input.domId(node.path),
+            label: words.text(node.label),
+            lists,
+            headed: lists.length > 1,
+        };
         const entries = entriesOf({ ...part, selected: false, warned: false });
         return {
             ...part,
@@ -208,6 +216,7 @@ export function navigationModel(input: NavigationInput): NavigationModel {
     });
     const overviewPart: NavPart = {
         path: OVERVIEW,
+        domId: input.domId(OVERVIEW),
         label: words.text(`${UI}.Overview`),
         selected: selected === OVERVIEW,
         warned: false,

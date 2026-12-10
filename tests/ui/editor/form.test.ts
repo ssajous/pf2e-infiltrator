@@ -120,6 +120,7 @@ describe('fieldView', () => {
             'awareness.bands.uneasy',
             'awareness.bands.roused',
         ]);
+        expect(view.links[0]?.domId).toBe('editor-awareness.bands.calm');
     });
 
     it('marks an item the checker warns about', () => {
