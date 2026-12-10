@@ -25,6 +25,13 @@ describe('logModel', () => {
         ]);
     });
 
+    it('names an option by its approach line, within the element that offers it', () => {
+        const { entries } = logModel(
+            inputOf(run(start('quiet-night'), result('strongroom-door', 'success', { option: 'force-the-hinges' }))),
+        );
+        expect(entries[0].event.details).toMatchObject({ target: 'The Strongroom Door', option: 'Force the hinges.' });
+    });
+
     it('marks undone and orphaned events, which changed nothing', () => {
         const state = reduce(
             example,

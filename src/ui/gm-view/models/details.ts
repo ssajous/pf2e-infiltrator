@@ -1,4 +1,4 @@
-import type { NameOf } from './names';
+import { type NameOf, optionKey } from './names';
 
 export type Detail = string | number | boolean;
 
@@ -23,6 +23,15 @@ const NAMED_FIELDS = new Set([
 /** Fields every event carries, which say nothing about what it did. */
 const STAMP_FIELDS = new Set(['id', 'seq', 'time', 'user', 'undone', 'kind']);
 
+/** Fields that name the element an `option` belongs to. */
+const ELEMENT_FIELDS = ['target', 'obstacle', 'complication', 'opportunity', 'activity'];
+
+/** An option is named within its element, which is another field of the same record. */
+function optionName(record: Record<string, unknown>, option: string, name: NameOf): string {
+    const element = ELEMENT_FIELDS.map((field) => record[field]).find((value) => typeof value === 'string');
+    return typeof element === 'string' ? name(optionKey(element, option)) : option;
+}
+
 function detailOf(field: string, value: unknown, name: NameOf): Detail | undefined {
     if (typeof value === 'string') return NAMED_FIELDS.has(field) ? name(value) : value;
     if (typeof value === 'number' || typeof value === 'boolean') return value;
@@ -41,6 +50,7 @@ export function detailsOf(record: { kind: string }, name: NameOf): Record<string
     return Object.fromEntries(
         Object.entries(record).flatMap(([field, value]): [string, Detail][] => {
             if (STAMP_FIELDS.has(field)) return [];
+            if (field === 'option' && typeof value === 'string') return [[field, optionName(record, value, name)]];
             const detail = detailOf(field, value, name);
             return detail === undefined ? [] : [[field, detail]];
         }),

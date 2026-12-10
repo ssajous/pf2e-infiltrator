@@ -142,7 +142,7 @@
                 "startOption": "({startOption})",
                 "degree": "({degree})",
                 "band": "to {band}",
-                "option": "with option {option}",
+                "option": "({option})",
                 "pc": "for {pc}"
             },
             "Change": {
