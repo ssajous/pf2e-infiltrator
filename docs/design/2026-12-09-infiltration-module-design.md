@@ -280,7 +280,10 @@ are log events, so they can be undone like anything else.
 - The start option is chosen when the infiltration phase begins, not when the run is created, because preparation can
   change it (a botched contact can warn the house). The "prep done" lock asks for it.
 - An Edge Point grant stores the full Edge Point in the event, with the library id kept only for reference. A held Edge
-  Point therefore never changes or disappears when the design is re-imported.
+  Point's own content is therefore a copy that a re-import never changes, and it stays held when its library entry or
+  the grant effect that gave it is edited or removed. It is lost when a re-import makes the event that granted it no
+  longer apply, or keeps its grant effect but stops it firing in that event; whatever that event acted on then waits
+  again, so the GM gets it back by doing the thing again.
 
 Each log event has an id, a timestamp, the user, the round it happened in, a type, a payload and an `undone` mark.
 Types: start, result (target, option if known, PC if individual, degree, and whether it came from a button or a chat

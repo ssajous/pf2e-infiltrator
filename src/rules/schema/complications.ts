@@ -1,14 +1,22 @@
 import { z } from 'zod';
 import { kindUnion } from '../kinds';
 import { sideEventShape } from './checks';
-import { degreeSchema, optionOf, ownIdSchema, pointerTo, positiveCountSchema, scaledNumberSchema } from './common';
-import { fieldMeta } from './field-meta';
+import {
+    awaitedThreshold,
+    degreeSchema,
+    optionOf,
+    ownIdSchema,
+    pointerTo,
+    positiveCountSchema,
+    scaledNumberSchema,
+} from './common';
+import { withChoiceWords } from './field-meta';
 import { conditionSchema } from './conditions';
 
 /** What flags a complication for the GM by itself. The GM can always trigger one by hand. */
 const triggerKinds = {
-    thresholdFirstReached: { threshold: pointerTo('threshold') },
-    thresholdEveryTime: { threshold: pointerTo('threshold') },
+    thresholdFirstReached: { threshold: awaitedThreshold() },
+    thresholdEveryTime: { threshold: awaitedThreshold() },
     /** A critical failure on the obstacle, or only on one of its options when `option` is given. */
     criticalFailure: { obstacle: pointerTo('obstacle'), option: optionOf('obstacle').optional() },
     round: { round: positiveCountSchema },
@@ -50,9 +58,8 @@ export const complicationSchema = z.strictObject({
      * The PCs who cannot work on obstacles until it is resolved. The default follows the core rule that the PCs
      * involved must overcome it first (GM Core pg. 196 to 199, https://2e.aonprd.com/Rules.aspx?ID=3067).
      */
-    blocks: z
-        .enum(['none', 'rollers', 'everyPc'])
-        .register(fieldMeta, { choiceWords: { everyPc: 'GmView.Rollers.everyPc' } })
-        .default('rollers'),
+    blocks: withChoiceWords(z.enum(['none', 'rollers', 'everyPc']), { everyPc: 'GmView.Rollers.everyPc' }).default(
+        'rollers',
+    ),
 });
 export type Complication = z.infer<typeof complicationSchema>;

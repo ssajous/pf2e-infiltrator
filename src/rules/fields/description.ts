@@ -1,4 +1,4 @@
-import type { ElementKind, IdOwner } from '../schema/field-meta';
+import type { ElementKind, IdOwner, StartRule } from '../schema/field-meta';
 
 /** The words for one value of a choice: the value, and the language key of its label. */
 export interface Choice {
@@ -17,6 +17,10 @@ interface FieldBase {
     optional: boolean;
     /** What the field holds when the author leaves it out. Absent when it has no default. */
     default?: unknown;
+    /** The value of the field tells an element that has no name from the others of its kind. */
+    marks?: true;
+    /** The rule by which a new value of the field starts, where the least that parses would take effect at once. */
+    starts?: StartRule;
 }
 
 /** One line of text, text of several lines, text that Foundry enriches, and the path of an image. */

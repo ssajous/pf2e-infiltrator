@@ -48,7 +48,7 @@ describe('pointerChoices', () => {
     it('offers the options of the element that the field beside an option pointer names', () => {
         expect(pointerChoices(design, 'obstacles.gate.closedWhen.option')).toEqual([
             { id: 'pick', name: 'Pick the lock', owner: 'option' },
-            { id: 'force', name: 'force', owner: 'option' },
+            { id: 'force', name: 'force', owner: 'option', unnamed: { within: 'The door' } },
         ]);
         expect(pointerChoices(design, 'obstacles.gate.closedWhen.element').map(({ id }) => id)).toEqual([
             'gate',
@@ -129,6 +129,14 @@ describe('formAt', () => {
         });
     });
 
+    it('hands a leaf what its control says and nothing that only the rules read', () => {
+        const banded = edited(blankDesign(), { kind: 'add', path: 'awareness.bands', text: 'Calm' });
+        const from = formAt(banded, 'awareness.bands.calm.thresholds.threshold.from');
+        expect(Object.keys(from ?? {}).sort()).toEqual(
+            ['control', 'hint', 'integer', 'label', 'min', 'optional', 'path', 'seen', 'value'].sort(),
+        );
+    });
+
     it('lists the items of a list by their own paths, and the kinds a new item can be', () => {
         const obstacles = formAt(design, 'obstacles');
         expect(obstacles).toMatchObject({ control: 'list', keyed: 'obstacle', min: 0 });
@@ -161,7 +169,7 @@ describe('formAt', () => {
             value: 'pick',
             pointsAt: [
                 { id: 'pick', name: 'Pick the lock', owner: 'option' },
-                { id: 'force', name: 'force', owner: 'option' },
+                { id: 'force', name: 'force', owner: 'option', unnamed: { within: 'The door' } },
             ],
         });
     });

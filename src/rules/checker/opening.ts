@@ -13,8 +13,9 @@ const partyOf = (size: number): Party => ({
 
 /**
  * Edge Points the design grants when a run opens, before any event. Only an event can record what it granted, so
- * such an Edge Point has no record: it changes or vanishes when the design is imported again, which a held Edge
- * Point should never do. The run is opened here to find them, so every way the design can bring one about counts.
+ * such an Edge Point has no record: it follows the design, and changes or goes when the design is imported again
+ * with its library entry or its grant effect edited, which one that an event granted does not. The run is opened
+ * here to find them, so every way the design can bring one about counts.
  */
 export function openingGrantWarnings(design: Design, partySize: number): DesignWarning[] {
     return reduce(design, partyOf(partySize), {}).edgePoints.flatMap(({ origin, edgePoint }) =>

@@ -3,7 +3,7 @@ import { RUN_SCHEMA_VERSION, migrateRun } from '../../../src/rules/migrations';
 import { parseRun, runJsonSchema } from '../../../src/rules/schema/run';
 
 const stamp = { id: 'e1', seq: 1, time: 1000, user: 'gm' };
-const byResult = (grant: number) => ({ element: 'scout', list: 'result:failure', grant });
+const byResult = (grant: number) => ({ element: 'scout', list: 'result', grant });
 const runInput = (log: Record<string, unknown> = {}) => ({ schemaVersion: 1, designId: 'journal1', log });
 
 function parsed(raw: unknown) {

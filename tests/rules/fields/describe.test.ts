@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { type Field, type FieldDescription, describeDesignFields } from '../../../src/rules/fields';
 import { fieldKeys } from '../../../src/rules/fields/keys';
+import { kindUnion } from '../../../src/rules/kinds';
 import { designJsonSchema } from '../../../src/rules/schema/design';
+import { fieldMeta, withChoiceWords } from '../../../src/rules/schema/field-meta';
 
 const description = describeDesignFields();
 const { root, definitions } = description;
@@ -144,6 +147,25 @@ describe('describeDesignFields', () => {
         expect(blocks.control === 'choice' && blocks.choices[2].label).toBe('GmView.Rollers.everyPc');
     });
 
+    it('takes the words for when a leaky Edge Point leaks from where the GM view has them', () => {
+        const when = at('<leaky>.hiddenAp.when', definitions.EdgePoint);
+        expect(when.control === 'choice' && when.choices.map(({ label }) => label)).toEqual([
+            'GmView.EdgePoints.When.gained',
+            'GmView.EdgePoints.When.spent',
+        ]);
+    });
+
+    it('says by which rule a new value starts, where the least that parses would take effect at once', () => {
+        expect(at('obstacles.closedWhen')).toMatchObject({ starts: 'neverHolds' });
+        expect(at('obstacles.autoComplete')).toMatchObject({ starts: 'neverCompletes' });
+        expect(at('objectives.autoComplete')).toMatchObject({ starts: 'neverHolds' });
+        expect(at('objectives.completion')).toMatchObject({ starts: 'reachableTarget' });
+        expect(at('closedWhen', definitions.CheckOption)).toMatchObject({ starts: 'neverHolds' });
+        expect(at('dcOverrides', definitions.CheckOption)).toMatchObject({ item: { starts: 'optionsOwnDc' } });
+        expect(at('clock.changes')).toMatchObject({ item: { starts: 'nextClockChange' } });
+        expect('starts' in at('obstacles.requirements.condition')).toBe(false);
+    });
+
     it('marks the list of pointers whose elements belong to the element it is in', () => {
         expect(at('objectives.obstacles')).toMatchObject({ control: 'list', groups: true });
         expect('groups' in at('startOptions.skipObjectives')).toBe(false);
@@ -274,6 +296,7 @@ describe('describeDesignFields', () => {
             control: 'definition',
             name: 'ScaledNumber',
             optional: false,
+            starts: 'one',
         });
         expect(at('complications.ip')).toMatchObject({ control: 'definition', name: 'ScaledNumber', optional: true });
         expect(at('obstacles.options.dc')).toMatchObject({
@@ -404,6 +427,20 @@ function describedFields({ root: design, definitions: named }: FieldDescription)
     for (const [name, definition] of Object.entries(named)) walk(definition, name);
     return found.sort();
 }
+
+describe('words taken from elsewhere for the values of a choice', () => {
+    it('can only be given for a value the choice has, by the types', () => {
+        const upOrDown = z.enum(['up', 'down']);
+        expect(fieldMeta.get(withChoiceWords(upOrDown, { up: 'Words.up' }))).toEqual({
+            choiceWords: { up: 'Words.up' },
+        });
+        // @ts-expect-error `sideways` is no value of the choice
+        withChoiceWords(upOrDown, { sideways: 'Words.sideways' });
+        kindUnion({ one: {}, other: {} }, { choiceWords: { one: 'Words.one' } });
+        // @ts-expect-error `third` is no kind of the union
+        kindUnion({ one: {}, other: {} }, { choiceWords: { third: 'Words.third' } });
+    });
+});
 
 describe('the description and the JSON Schema', () => {
     it('describe the same fields, so that a field added to the schema cannot be left out of the editor', () => {

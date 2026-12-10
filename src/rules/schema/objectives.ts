@@ -27,7 +27,7 @@ export const objectiveSchema = z.strictObject({
     order: z.enum(['any', 'strict']).default('any'),
     /** The obstacles of the objective, which the editor lists under it. */
     obstacles: z.array(pointerTo('obstacle')).register(fieldMeta, { groups: true }),
-    completion: completionSchema.prefault({ kind: 'allObstacles' }),
-    autoComplete: conditionSchema.optional(),
+    completion: completionSchema.prefault({ kind: 'allObstacles' }).register(fieldMeta, { starts: 'reachableTarget' }),
+    autoComplete: conditionSchema.optional().register(fieldMeta, { starts: 'neverHolds' }),
 });
 export type Objective = z.infer<typeof objectiveSchema>;

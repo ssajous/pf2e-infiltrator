@@ -15,6 +15,13 @@ export const ownIdSchema = (owner: IdOwner) => newIdSchema().register(fieldMeta,
 /** The id of another element, of one of the kinds named. */
 export const pointerTo = (...kinds: ElementKind[]) => newIdSchema().register(fieldMeta, { pointsAt: kinds });
 
+/**
+ * The id of a threshold that something waits for: a trigger, or a timer's start. A new one starts at the highest
+ * threshold, since the first is usually the one the run opens on.
+ */
+export const awaitedThreshold = () =>
+    newIdSchema().register(fieldMeta, { pointsAt: ['threshold'], starts: 'highestThreshold' });
+
 /** The id of a check option of the element that the field `element`, beside this one, points at. */
 export const optionOf = (element: string) => newIdSchema().register(fieldMeta, { optionOf: element });
 
@@ -41,14 +48,19 @@ export const richTextSchema = z.string().register(fieldMeta, { text: 'rich' }).d
 /** The path of an image file. */
 export const imagePathSchema = z.string().register(fieldMeta, { text: 'image' }).default('');
 
-export const countSchema = z.int().min(0);
+const newCountSchema = () => z.int().min(0);
+export const countSchema = newCountSchema();
+
+/** A count that tells an element with no name from the others of its kind, such as where a threshold starts. */
+export const markingCountSchema = newCountSchema().register(fieldMeta, { marks: true });
 
 export const positiveCountSchema = z.int().min(1);
 
 /** A plain number, or one that grows with the party: `base`, plus `add` for each PC beyond `beyond`. */
 export const scaledNumberSchema = z
     .union([countSchema, z.strictObject({ base: countSchema, add: z.int(), beyond: countSchema })])
-    .meta({ id: DEFINITIONS.scaledNumber });
+    .meta({ id: DEFINITIONS.scaledNumber })
+    .register(fieldMeta, { starts: 'one' });
 export type ScaledNumber = z.infer<typeof scaledNumberSchema>;
 
 const DEGREES = ['criticalSuccess', 'success', 'failure', 'criticalFailure'] as const;

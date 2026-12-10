@@ -18,7 +18,7 @@ export interface CheckOptions {
     smallestParty?: number;
 }
 
-const LONE_PC = 1;
+export const LONE_PC = 1;
 
 /** Warnings about a design that parses but will not play as written. An empty list means nothing was found. */
 export function checkDesign(design: Design, { smallestParty = LONE_PC }: CheckOptions = {}): DesignWarning[] {

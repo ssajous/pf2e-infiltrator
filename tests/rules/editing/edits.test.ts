@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkDesign } from '../../../src/rules/checker';
+import { reduce } from '../../../src/rules/reducer';
 import {
     type Edit,
     applyEdit,
@@ -173,6 +174,32 @@ describe('a design in which two elements of a list have the same id', () => {
         expect(obstacle.complications[0].triggers[0]).toEqual({ ...fumbled, option: 'c' });
         expect(obstacle.objectives[0].autoComplete).toEqual(waits);
         expect(checkDesign(obstacle).filter(({ code }) => code.startsWith('unknown'))).toEqual([]);
+    });
+
+    it('takes a pointer narrowed to an option along with the element that has that option', () => {
+        const waits = (option: string) => ({ kind: 'successOnOption' as const, element: 'x', option });
+        const both = (option: string) =>
+            designOf({
+                objectives: [{ id: 'in', name: 'In', obstacles: [], autoComplete: waits(option) }],
+                obstacles: [{ ...gate('X'), id: 'x', options: [optionInput('a'), optionInput('b')] }],
+                complications: [{ id: 'x', name: 'X', options: [optionInput('c')] }],
+            });
+        const unknown = (design: Design) => checkDesign(design).filter(({ code }) => code.startsWith('unknown'));
+        // Only the obstacle has option `a`, so the pointer meant the obstacle and follows it.
+        const obstacle = edited(both('a'), { kind: 'rename', path: 'obstacles.x', id: 'y' });
+        expect(obstacle.objectives[0].autoComplete).toEqual({ ...waits('a'), element: 'y' });
+        expect(unknown(obstacle)).toEqual([]);
+        // Only the complication has option `c`, so that pointer follows the complication.
+        const complication = edited(both('c'), { kind: 'rename', path: 'complications.x', id: 'y' });
+        expect(complication.objectives[0].autoComplete).toEqual({ ...waits('c'), element: 'y' });
+        expect(unknown(complication)).toEqual([]);
+        // And each stays put when it is the other element that is renamed.
+        expect(
+            edited(both('a'), { kind: 'rename', path: 'complications.x', id: 'y' }).objectives[0].autoComplete,
+        ).toEqual(waits('a'));
+        expect(edited(both('c'), { kind: 'rename', path: 'obstacles.x', id: 'y' }).objectives[0].autoComplete).toEqual(
+            waits('c'),
+        );
     });
 
     it('gives an item one path only: a position does not name an item that its id names', () => {
@@ -383,7 +410,7 @@ describe('remove', () => {
 
     it('takes away an optional field, and puts a field with a default back to it', () => {
         const closing = edited(blank, add('obstacles', 'Gate'), add('obstacles.gate.closedWhen'));
-        expect(closing.obstacles[0].closedWhen).toEqual({ kind: 'all', conditions: [] });
+        expect(closing.obstacles[0].closedWhen).toEqual({ kind: 'any', conditions: [] });
         expect(
             'closedWhen' in edited(closing, { kind: 'remove', path: 'obstacles.gate.closedWhen' }).obstacles[0],
         ).toBe(false);
@@ -486,13 +513,122 @@ describe('add', () => {
             add('obstacles.gate.autoComplete'),
         );
         expect(gate.obstacles[0].results).toEqual({ failure: { gmText: '', playerText: '', effects: [] } });
-        expect(gate.obstacles[0].autoComplete).toEqual({ when: { kind: 'all', conditions: [] }, effects: [] });
+        expect(gate.obstacles[0].autoComplete).toEqual({ when: { kind: 'any', conditions: [] }, effects: [] });
         expect(refusal(gate, add('obstacles.gate.autoComplete'))[0]).toMatchObject({ code: 'alreadyThere' });
     });
 
     it('puts a new item before the position asked for', () => {
         const two = edited(blank, add('flags', 'B'), { ...add('flags', 'A'), at: 0 });
         expect(two.flags.map(({ id }) => id)).toEqual(['a', 'b']);
+    });
+});
+
+describe('a new value that would take effect at once', () => {
+    // A design is live as soon as it is stored. What the least that parses would do at once, a new value must not.
+    const start = edited(blank, add('obstacles', 'Gate'), add('obstacles', 'Wall'), add('objectives', 'In'));
+    const reduced = (design: Design) => reduce(design, { level: 3, members: [{ id: 'pc1', name: '' }] }, {});
+
+    it('starts a condition that closes or completes something as one that never holds', () => {
+        const never = { kind: 'any', conditions: [] };
+        const edits = [
+            add('obstacles.gate.closedWhen'),
+            add('obstacles.gate.autoComplete'),
+            add('objectives.in.autoComplete'),
+        ];
+        const guarded = edited(start, ...edits, add('obstacles.gate.options.option.closedWhen'));
+        expect(guarded.obstacles[0]).toMatchObject({ closedWhen: never, autoComplete: { when: never } });
+        expect(guarded.obstacles[0].options[0].closedWhen).toEqual(never);
+        expect(guarded.objectives[0].autoComplete).toEqual(never);
+        const state = reduced(guarded);
+        expect(state.obstacles.gate.status).toBe('open');
+        expect(state.obstacles.gate.options.option.closed).toBe(false);
+        expect(state.objectives.in.complete).toBe(false);
+        // A condition that only allows something starts as one that holds, which changes nothing either.
+        const allowed = edited(start, add('obstacles.gate.requirements.condition'));
+        expect(reduced(allowed).obstacles.gate.status).toBe('open');
+    });
+
+    it('starts a DC override at the DC the option has, so that it changes nothing until it is edited', () => {
+        const fixed = edited(
+            start,
+            { kind: 'switch', path: 'obstacles.gate.options.option.dc', to: 'fixed' },
+            set('obstacles.gate.options.option.dc.value', 23),
+        );
+        const overridden = edited(fixed, add('obstacles.gate.options.option.dcOverrides'));
+        expect(overridden.obstacles[0].options[0].dcOverrides).toEqual([
+            { when: { kind: 'any', conditions: [] }, dc: { kind: 'fixed', value: 23 } },
+        ]);
+        expect(reduced(overridden).obstacles.gate.options.option.dc.value).toBe(23);
+        // It never holds, so it neither hides a later change of the option's own DC nor an override it is put before.
+        const changed = edited(overridden, set('obstacles.gate.options.option.dc.value', 27));
+        expect(reduced(changed).obstacles.gate.options.option.dc.value).toBe(27);
+        const real = edited(
+            overridden,
+            { kind: 'switch', path: 'obstacles.gate.options.option.dcOverrides.0.when', to: 'all' },
+            set('obstacles.gate.options.option.dcOverrides.0.dc.value', 15),
+            { ...add('obstacles.gate.options.option.dcOverrides'), at: 0 },
+        );
+        expect(reduced(real).obstacles.gate.options.option.dc.value).toBe(15);
+    });
+
+    it('starts an IP target at what the objective can reach for the smallest party, or at 1 with no obstacles', () => {
+        const toTarget = { kind: 'switch' as const, path: 'objectives.in.completion', to: 'ipTarget' };
+        expect(edited(start, toTarget).objectives[0].completion).toEqual({ kind: 'ipTarget', target: 1, required: [] });
+        const listed = edited(
+            start,
+            set('obstacles.gate.ip', 4),
+            set('obstacles.wall.scope', 'individual'),
+            set('obstacles.wall.ip', 2),
+            add('objectives.in.obstacles'),
+            add('objectives.in.obstacles'),
+            set('objectives.in.obstacles.1', 'wall'),
+            toTarget,
+        );
+        expect(listed.objectives[0].completion).toMatchObject({ kind: 'ipTarget', target: 6 });
+        expect(reduced(listed).objectives.in.complete).toBe(false);
+        expect(checkDesign(listed)).toEqual([]);
+    });
+
+    it('starts a change of the clock after every other, at the amount the clock adds then', () => {
+        const once = edited(blank, set('clock.amount', 2), add('clock.changes'));
+        expect(once.clock.changes).toEqual([{ fromRound: 2, amount: 2 }]);
+        const again = edited(
+            once,
+            set('clock.changes.0.fromRound', 5),
+            set('clock.changes.0.amount', 3),
+            add('clock.changes'),
+        );
+        expect(again.clock.changes[1]).toEqual({ fromRound: 6, amount: 3 });
+    });
+
+    it('starts a scaled number at 1, wherever one is new and in whichever form', () => {
+        const dog = edited(blank, add('complications', 'Dog'), add('complications.dog.ip'));
+        expect(dog.complications[0].ip).toBe(1);
+        expect(start.obstacles[0].ip).toBe(1);
+        const scaled = edited(blank, add('complications', 'Dog'), add('complications.dog.ip', '', 'group'));
+        expect(scaled.complications[0].ip).toEqual({ base: 1, add: 0, beyond: 0 });
+    });
+
+    it('starts what waits for a threshold at the highest one, not the one the run opens on', () => {
+        const banded = edited(
+            blank,
+            add('awareness.bands', 'Calm'),
+            add('awareness.bands', 'Roused'),
+            add('complications', 'Dog'),
+            add('complications.dog.automaticResult'),
+            add('timers', 'Bell'),
+        );
+        const waiting = edited(banded, add('complications.dog.triggers'), add('timers.bell.startsWhen'));
+        expect(waiting.complications[0].triggers).toEqual([
+            { kind: 'thresholdFirstReached', threshold: 'threshold-2' },
+        ]);
+        expect(waiting.timers[0].startsWhen).toEqual({ threshold: 'threshold-2' });
+        const state = reduced(waiting);
+        expect(state.complications.dog.active).toBe(false);
+        expect(state.timers.bell.status).toBe('idle');
+        expect(refusal(blank, add('timers.bell.startsWhen'))).toMatchObject([{ code: 'unknownPath' }]);
+        const none = edited(blank, add('timers', 'Bell'));
+        expect(refusal(none, add('timers.bell.startsWhen'))).toMatchObject([{ code: 'nothingToPointAt' }]);
     });
 });
 
@@ -526,8 +662,27 @@ describe('switch', () => {
 
     it('turns a value into another of the alternatives it has, named by the control', () => {
         const scaled = edited(gate, { kind: 'switch', path: 'obstacles.gate.ip', to: 'group' });
-        expect(scaled.obstacles[0].ip).toEqual({ base: 0, add: 0, beyond: 0 });
-        expect(edited(scaled, { kind: 'switch', path: 'obstacles.gate.ip', to: 'number' }).obstacles[0].ip).toBe(0);
+        // What the two forms share is kept: the plain number is the base of the scaled one, and back again.
+        const more = edited(gate, set('obstacles.gate.ip', 6), {
+            kind: 'switch',
+            path: 'obstacles.gate.ip',
+            to: 'group',
+        });
+        expect(scaled.obstacles[0].ip).toEqual({ base: 1, add: 0, beyond: 0 });
+        expect(more.obstacles[0].ip).toEqual({ base: 6, add: 0, beyond: 0 });
+        expect(edited(more, { kind: 'switch', path: 'obstacles.gate.ip', to: 'number' }).obstacles[0].ip).toBe(6);
+        // Asked for the form it already has, it stays as it is.
+        expect(edited(more, { kind: 'switch', path: 'obstacles.gate.ip', to: 'group' }).obstacles[0].ip).toEqual({
+            base: 6,
+            add: 0,
+            beyond: 0,
+        });
+        const plain = edited(gate, set('obstacles.gate.ip', 6), {
+            kind: 'switch',
+            path: 'obstacles.gate.ip',
+            to: 'number',
+        });
+        expect(plain.obstacles[0].ip).toBe(6);
     });
 
     it('is refused for a value that has no kinds', () => {

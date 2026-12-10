@@ -3,12 +3,13 @@ import { describeDesignFields } from '../fields';
 import type { Field, FieldDescription, FieldOf } from '../fields/description';
 import { ownedIn } from '../fields/own-ids';
 import { references } from '../fields/references';
-import { fieldsOf, kindOf } from '../fields/walk';
+import { alternativeFor, fieldsOf, kindOf } from '../fields/walk';
 import { freeId } from '../ids';
 import { byKind } from '../kinds';
 import { type Design, parseDesign } from '../schema/design';
+import { DEFINITIONS } from '../schema/definitions';
 import type { SchemaError } from '../schema/errors';
-import { type Making, Refused, blankFor, firstOption, kindsPointedAt } from './blank';
+import { type Making, Refused, blankFor, firstOption, kindsPointedAt, withBase } from './blank';
 import { type FieldPath, type Place, locate, parentPath, pathOf, seenAt } from './paths';
 
 type Plain = Record<string, unknown>;
@@ -102,6 +103,7 @@ const making = ({ description, design }: Draft, place: Place, text = ''): Making
     takenOptions: new Set(
         ownedIn(description, place.field, place.value).flatMap(({ owner, id }) => (owner === 'option' ? [id] : [])),
     ),
+    ...(place.beside && { holder: place.beside.value }),
 });
 
 /** The field an id is the id of: the place itself when it is an item, or the item that holds an id field. */
@@ -142,7 +144,8 @@ function rename(draft: Draft, place: Place, id: string): PropertyKey[] {
             const meant = option === before && pointed === element && expected.includes(elementKind as never);
             if (meant && optionPath && !stillDefined({ expected, id: pointed, option })) setAt(design, optionPath, id);
         } else if (pointed === before && expected.includes(field.owner as never)) {
-            if (!stillDefined({ expected, id: pointed })) setAt(design, path, id);
+            // A pointer narrowed to an option means the element that has that option, so it is asked with it.
+            if (!stillDefined({ expected, id: pointed, option })) setAt(design, path, id);
         }
     }
     return steps;
@@ -180,11 +183,25 @@ function switchable(description: FieldDescription, field: Field): Field {
     return field.control === 'definition' ? switchable(description, description.definitions[field.name]) : field;
 }
 
+/**
+ * What a value keeps when it is written in another of its forms. Only a scaled number has forms that share
+ * anything: the plain number is the base of the scaled one.
+ */
+function carriedOver({ field, value }: Place, fresh: unknown): unknown {
+    if (field.control !== 'definition' || field.name !== DEFINITIONS.scaledNumber) return fresh;
+    if (typeof value === 'number') return withBase(fresh, value);
+    const before = value as Plain;
+    return typeof fresh === 'number' && typeof before?.base === 'number' ? before.base : fresh;
+}
+
 function switched(draft: Draft, place: Place, to: string, text: string | undefined): unknown {
     const make = making(draft, place, text);
     const declared = switchable(draft.description, place.field);
     const alternative = declared.control === 'oneOf' && declared.alternatives.find(({ field }) => field.control === to);
-    if (alternative) return blankFor(make, alternative.field);
+    const now = declared.control === 'oneOf' && alternativeFor(draft.description, declared, place.value);
+    // Asked for the form it already has, a value stays as it is.
+    if (alternative && now && now.field.control === to) return place.value;
+    if (alternative) return carriedOver(place, blankFor(make, alternative.field));
     const shape = place.shape;
     if (shape?.control !== 'kindSwitch') throw new Refused('notSwitchable', { to });
     const current = place.value as Plain;

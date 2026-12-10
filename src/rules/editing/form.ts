@@ -41,7 +41,8 @@ export type FormNode = FormBase &
         | { control: 'byKey'; keys: Choice[]; entries: Record<string, FormNode> }
     );
 
-const SAID_BY_EVERY_FIELD = ['label', 'hint', 'optional', 'default'];
+// What a field says that a form does not draw from: what every field says, and what only the rules read.
+const SAID_BY_EVERY_FIELD = ['label', 'hint', 'optional', 'default', 'marks', 'starts'];
 
 /** What a leaf says about its own control, which the form passes on as it is. */
 const withoutBase = (leaf: LeafField) =>
