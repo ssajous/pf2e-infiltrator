@@ -238,6 +238,30 @@ export function playerCard(
     }
 }
 
+/**
+ * The name players read for a card, in the journal's page list: the element's name as the design gives it now, or
+ * undefined when the card has no name of its own they may see (a hidden objective, the two cards of the run), so that
+ * the Foundry layer names it by its kind. Undefined too when the design no longer has the element.
+ */
+export function cardTitle(design: Design, state: RunState, subject: CardSubject): string | undefined {
+    const named = (list: { id: string; name: string }[]) => list.find(({ id }) => id === subject.id)?.name;
+    switch (subject.kind) {
+        case 'obstacle':
+            return named(design.obstacles);
+        case 'complication':
+            return named(design.complications);
+        case 'opportunity':
+            return named(design.opportunities);
+        case 'objective': {
+            const objective = design.objectives.find(({ id }) => id === subject.id);
+            return objective && !state.objectives[objective.id].hidden ? objective.name : undefined;
+        }
+        case 'preparation':
+        case 'howItWorks':
+            return undefined;
+    }
+}
+
 /** A checked element's option, with its state in the run and the activity it belongs to, if any. */
 interface FoundOption {
     option: CheckOption;

@@ -8,7 +8,7 @@ import { statusStrip } from '../../rules/player-view';
 import type { RollLink } from '../../rules/roll-links';
 import type { CardSubject } from '../../rules/schema/card';
 import { rollLabel } from '../roll-labels';
-import { CARD_KIND_VIEWS } from './card-kinds';
+import { CARD_KIND_TEMPLATES } from './card-kinds';
 import { type CardViewer, type WayRow, stripView, wayRows } from './card-model';
 
 type JournalEntryPage = foundry.documents.JournalEntryPage;
@@ -124,7 +124,7 @@ export async function cardContext(page: JournalEntryPage): Promise<ApplicationRe
     const card = playerCard(view.design, view.state, party, subject, { pcs: drawing.viewer.pcs });
     if (!card) return { problem: localize('Card.ElementMissing') };
     return {
-        partial: CARD_KIND_VIEWS[card.kind].template,
+        partial: CARD_KIND_TEMPLATES[card.kind],
         strip: drawnStrip(drawing),
         card: await drawnBody(card, drawing),
         dcs: gmFooter(drawing, subject),

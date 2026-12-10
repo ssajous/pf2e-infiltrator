@@ -1,12 +1,9 @@
 import { hideCard } from '../../../foundry/cards';
 import { showCardToPlayers } from '../../../foundry/show-card';
-import { type CardSubject, ELEMENT_CARD_KINDS, type ElementCardKind } from '../../../rules/schema/card';
-import { cardPageName } from '../../cards/card-kinds';
+import { type CardSubject, isElementKind } from '../../../rules/schema/card';
+import { cardPageName } from '../../../foundry/card-names';
 import { EVERYONE, subjectKey } from '../models/show';
 import { type GmViewAction, dataOf } from './data';
-
-const isElementKind = (kind: string): kind is ElementCardKind =>
-    (ELEMENT_CARD_KINDS as readonly string[]).includes(kind);
 
 /** The card a Show or Hide button names with `data-card-kind` and, for an element, `data-card-id`. */
 function subjectOf(target: HTMLElement): CardSubject | undefined {
@@ -25,8 +22,8 @@ export const CARD_ACTIONS: Record<string, GmViewAction> = {
         if (!subject || !runEntry || !reading) return;
         const name = cardPageName(reading.design, reading.state, subject);
         if (name === undefined) return;
-        const to = this.showTargets.get(subjectKey(subject)) ?? EVERYONE;
-        await showCardToPlayers(runEntry, reading.design, subject, name, to);
+        const picked = this.showTargets.get(subjectKey(subject)) ?? EVERYONE;
+        await showCardToPlayers(runEntry, reading.design, subject, name, picked === EVERYONE ? 'everyone' : [picked]);
     },
     async hideCard(_event, target) {
         const subject = subjectOf(target);

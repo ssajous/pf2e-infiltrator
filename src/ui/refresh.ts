@@ -1,6 +1,7 @@
 import { isDesignJournal } from '../foundry/design';
 import { RunPageModel } from '../foundry/data-models';
-import { isRunJournal, runPageOf } from '../foundry/run-store';
+import { currentState, isRunJournal, runPageOf } from '../foundry/run-store';
+import { syncCardNames } from '../foundry/card-names';
 import { changesParty } from '../foundry/party-changes';
 import { STRIP_SETTING_KEYS } from '../foundry/settings';
 import { refreshChecksOf } from './chat/apply-button';
@@ -37,9 +38,17 @@ function journalChanged(entry: JournalEntry | null): void {
     // A check message's Apply button reads the run's log and design, so it follows them too.
     if (isRunJournal(entry)) refreshChecksOf(entry.id);
     runs.forEach((run) => refreshChecksOf(run.id));
+    // A re-import can rename an element its card is named after. One GM renames the pages for everyone.
+    if (game.users.activeGM?.isSelf) runs.forEach((run) => void renameCardsOf(run));
     openGmViews()
         .filter(({ runId }) => affected.has(runId))
         .forEach(rerender);
+}
+
+async function renameCardsOf(runEntry: JournalEntry): Promise<void> {
+    const runPage = runPageOf(runEntry);
+    const reading = runPage && currentState(runPage);
+    if (reading?.ok) await syncCardNames(runEntry, reading.view.design, reading.view.state);
 }
 
 /**

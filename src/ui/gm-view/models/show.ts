@@ -1,5 +1,4 @@
-import type { ShownCard } from '../../../foundry/cards';
-import type { CardSubject } from '../../../rules/schema/card';
+import { type CardSubject, sameSubject } from '../../../rules/schema/card';
 import type { GmViewInput } from './input';
 
 /** A player the GM can show a card to. */
@@ -26,11 +25,8 @@ export interface ShowControl {
     targets: { value: string; name: string; selected: boolean }[];
 }
 
-const sameCard = (card: ShownCard, subject: CardSubject) =>
-    card.subject.kind === subject.kind && card.subject.id === subject.id;
-
 export function showControl({ shown, players, showTargets }: GmViewInput, subject: CardSubject): ShowControl {
-    const to = shown.find((card) => sameCard(card, subject))?.to;
+    const to = shown.find((card) => sameSubject(card.subject, subject))?.to;
     const key = subjectKey(subject);
     const chosen = showTargets.get(key) ?? EVERYONE;
     const nameOf = (id: string) => players.find((player) => player.id === id)?.name ?? id;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardDcs, playerCard, wayLink } from '../../src/rules/player-cards';
+import { cardDcs, cardTitle, playerCard, wayLink } from '../../src/rules/player-cards';
 import { objectiveHiddenEvent } from '../../src/rules/events';
 import { reduce } from '../../src/rules/reducer';
 import type { CardSubject } from '../../src/rules/schema/card';
@@ -273,5 +273,28 @@ describe('the roll link of a way through, and the GM footer', () => {
             'coal-chute',
         ]);
         expect(cardDcs(design, state, { kind: 'howItWorks' })).toEqual([]);
+    });
+});
+
+describe('the name players read for a card', () => {
+    it('is the element name the design gives now, and nothing for a hidden objective or a card of the run', () => {
+        const state = play(example, start('quiet-night'));
+        expect(cardTitle(example, state, { kind: 'obstacle', id: 'wharf-door' })).toBe('The Wharf Door');
+        expect(cardTitle(example, state, { kind: 'objective', id: 'get-inside' })).toBe('Get inside');
+        expect(cardTitle(example, state, { kind: 'preparation' })).toBeUndefined();
+        expect(cardTitle(example, state, { kind: 'obstacle', id: 'gone' })).toBeUndefined();
+    });
+
+    it('never names a hidden objective, whatever its name holds', () => {
+        const secretName = {
+            ...example,
+            objectives: example.objectives.map((o) => ({ ...o, name: `${SECRET} name` })),
+        };
+        const hidden = play(secretName, start('quiet-night'), (stamp) =>
+            objectiveHiddenEvent(stamp, 'get-inside', true),
+        );
+        expect(cardTitle(secretName, hidden, { kind: 'objective', id: 'get-inside' })).toBeUndefined();
+        const shown = play(secretName, start('quiet-night'));
+        expect(cardTitle(secretName, shown, { kind: 'objective', id: 'get-inside' })).toContain(SECRET);
     });
 });

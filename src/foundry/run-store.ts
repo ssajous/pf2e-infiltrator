@@ -9,6 +9,7 @@ import type { EventStamp, LogEvent } from '../rules/schema/events';
 import type { Log, Run } from '../rules/schema/run';
 import { type ChatCard, chatCardsFor } from './chat/cards-model';
 import { postChatCards } from './chat/post';
+import { syncCardNames } from './card-names';
 import { RunPageModel } from './data-models';
 import { type DesignProblem, readDesign } from './design';
 import { PAGE_TYPES } from './page-types';
@@ -98,8 +99,17 @@ export async function appendEvent(
         if (!updated) return undefined;
         return { id: event.id, cards: posting ? cardsAfter(before, currentState(runPage), event.id) : [] };
     });
-    if (appended) await postReported(appended.cards);
-    return appended?.id;
+    if (!appended) return undefined;
+    await postReported(appended.cards);
+    await renameCards(runPage);
+    return appended.id;
+}
+
+/** Card pages follow what their names depend on, such as an objective's hidden heading (`syncCardNames`). */
+async function renameCards(runPage: JournalEntryPage): Promise<void> {
+    const reading = currentState(runPage);
+    const runEntry = runPage.parent;
+    if (reading.ok && runEntry) await syncCardNames(runEntry, reading.view.design, reading.view.state);
 }
 
 /**

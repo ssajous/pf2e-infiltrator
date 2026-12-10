@@ -180,7 +180,8 @@ declare const game: {
         set(namespace: string, key: string, value: unknown): Promise<unknown>;
     };
     journal: foundry.utils.Collection<foundry.documents.JournalEntry>;
-    users: foundry.utils.Collection<foundry.documents.User>;
+    /** `client/documents/collections/users.mjs`: `activeGM` is the active GM with the lowest id, or null. */
+    users: foundry.utils.Collection<foundry.documents.User> & { readonly activeGM: foundry.documents.User | null };
     messages: foundry.utils.Collection<foundry.documents.ChatMessage>;
     /** `client/helpers/interaction/client-keybindings.mjs:155`. Register during `init` only. */
     keybindings: {
@@ -252,6 +253,11 @@ declare namespace foundry {
             readonly pages: foundry.utils.Collection<JournalEntryPage>;
             readonly sheet: foundry.applications.api.ApplicationV2;
             createEmbeddedDocuments(embeddedName: 'JournalEntryPage', data: FoundryData[]): Promise<JournalEntryPage[]>;
+            /** Each update names the page by `_id`. */
+            updateEmbeddedDocuments(
+                embeddedName: 'JournalEntryPage',
+                updates: FoundryData[],
+            ): Promise<JournalEntryPage[]>;
         }
 
         class JournalEntryPage extends ClientDocument {
@@ -263,6 +269,8 @@ declare namespace foundry {
 
         class User extends ClientDocument {
             readonly isGM: boolean;
+            /** This client's own user. */
+            readonly isSelf: boolean;
             readonly character: Actor | null;
         }
 

@@ -1,5 +1,5 @@
 import { MODULE_ID } from '../../constants';
-import { CARD_KIND_VIEWS } from '../cards/card-kinds';
+import { CARD_KIND_TEMPLATES } from '../cards/card-kinds';
 import { cardContext } from '../cards/card-context';
 import { templatePath } from '../templates';
 
@@ -7,12 +7,12 @@ import { templatePath } from '../templates';
 export class CardPageSheet extends foundry.applications.sheets.journal.JournalEntryPageHandlebarsSheet {
     static override DEFAULT_OPTIONS: ApplicationOptions = { classes: [MODULE_ID], viewClasses: [`${MODULE_ID}-card`] };
 
-    // The layout is one template; each kind draws its body with its own partial (`CARD_KIND_VIEWS`).
+    // The layout is one template; each kind draws its body with its own partial (`CARD_KIND_TEMPLATES`).
     static override VIEW_PARTS = {
         content: {
             template: templatePath('cards/card.hbs'),
             templates: [
-                ...Object.values(CARD_KIND_VIEWS).map(({ template }) => template),
+                ...Object.values(CARD_KIND_TEMPLATES),
                 ...['strip', 'ways', 'heading', 'route'].map((name) => templatePath(`cards/${name}.hbs`)),
             ],
             root: true,

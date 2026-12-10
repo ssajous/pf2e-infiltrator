@@ -13,8 +13,8 @@ export type ElementCardKind = (typeof ELEMENT_CARD_KINDS)[number];
 export type RunCardKind = (typeof RUN_CARD_KINDS)[number];
 export type CardKind = (typeof CARD_KINDS)[number];
 
-const isElementKind = (kind: CardKind): kind is ElementCardKind =>
-    (ELEMENT_CARD_KINDS as readonly CardKind[]).includes(kind);
+export const isElementKind = (kind: string): kind is ElementCardKind =>
+    (ELEMENT_CARD_KINDS as readonly string[]).includes(kind);
 
 /**
  * A player card stores only what it shows. It draws itself from the design and the run's state. It is one flat object,
