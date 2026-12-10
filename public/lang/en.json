@@ -1085,11 +1085,7 @@
                             "Label": "Amount"
                         },
                         "when": {
-                            "Label": "When",
-                            "Choice": {
-                                "gained": "When gained",
-                                "spent": "When spent"
-                            }
+                            "Label": "When"
                         }
                     }
                 },
@@ -1442,11 +1438,7 @@
                     "Proceed": "Go ahead?",
                     "OrphanedIfRedone": "Undone events that would point at nothing if redone: {count} ({ids})."
                 },
-                "NewDesign": {
-                    "Button": "New design",
-                    "Title": "New infiltration design",
-                    "Default": "New infiltration"
-                },
+                "NewDesign": "New design",
                 "Refused": {
                     "unknownPath": "This is no longer in the design.",
                     "notAnItem": "Only an item of a list can be copied or moved.",

@@ -58,13 +58,11 @@ describe('the words of the editor', () => {
     });
 
     it('has every word of its own that its code and templates name', () => {
-        const source = new URL('../../../src/ui/editor/', import.meta.url);
-        const files = [
-            ...readdirSync(source, { recursive: true, encoding: 'utf8' })
-                .filter((file) => file.endsWith('.ts'))
-                .map((file) => readFileSync(new URL(file, source), 'utf8')),
-            readFileSync(new URL('../../../src/foundry/design-edits.ts', import.meta.url), 'utf8'),
-        ];
+        // The whole source: the editor's words are also used where it is opened from, such as the sidebar.
+        const source = new URL('../../../src/', import.meta.url);
+        const files = readdirSync(source, { recursive: true, encoding: 'utf8' })
+            .filter((file) => file.endsWith('.ts'))
+            .map((file) => readFileSync(new URL(file, source), 'utf8'));
         const templates = new URL('../../../public/templates/editor/', import.meta.url);
         const markup = readdirSync(templates, { recursive: true, encoding: 'utf8' })
             .filter((file) => file.endsWith('.hbs'))

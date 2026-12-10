@@ -109,6 +109,11 @@ describe('describeDesignFields', () => {
             'GmView.EdgePoints.Kind.cursed',
             'GmView.EdgePoints.Kind.leaky',
         ]);
+        const when = at('<leaky>.hiddenAp.when', definitions.EdgePoint);
+        expect(when.control === 'choice' && when.choices.map(({ label }) => label)).toEqual([
+            'GmView.EdgePoints.When.gained',
+            'GmView.EdgePoints.When.spent',
+        ]);
     });
 
     it('takes the words the module already has for some values only, and for the kinds of a union', () => {
