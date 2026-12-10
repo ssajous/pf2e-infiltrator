@@ -6,10 +6,12 @@ import { awarenessSchema } from './awareness';
 import {
     countSchema,
     flagValueShape,
-    idSchema,
     nameSchema,
     outcomeTextSchema,
+    ownIdSchema,
+    pointerTo,
     positiveCountSchema,
+    richTextSchema,
     textSchema,
 } from './common';
 import { complicationSchema } from './complications';
@@ -33,20 +35,20 @@ const clockSchema = z.strictObject({
 });
 
 const startOptionSchema = z.strictObject({
-    id: idSchema,
+    id: ownIdSchema('startOption'),
     label: nameSchema,
     /** Added to the visible pool when the infiltration begins. */
     ap: countSchema.default(0),
     /** Effects cannot reduce the total below this. It combines with the band floor. */
     minimumAp: countSchema.default(0),
     setFlags: z.array(z.strictObject(flagValueShape)).default([]),
-    skipObjectives: z.array(idSchema).default([]),
+    skipObjectives: z.array(pointerTo('objective')).default([]),
 });
 
 /** A named toggle the GM flips and conditions read. */
-const flagSchema = z.strictObject({ id: idSchema, label: nameSchema, initial: z.boolean().default(false) });
+const flagSchema = z.strictObject({ id: ownIdSchema('flag'), label: nameSchema, initial: z.boolean().default(false) });
 
-const designSchema = z.strictObject({
+export const designSchema = z.strictObject({
     schemaVersion: z.literal(DESIGN_SCHEMA_VERSION),
     /** What one round is in the fiction, for example "10 minutes". */
     round: textSchema,
@@ -63,7 +65,7 @@ const designSchema = z.strictObject({
     edgeLibrary: z.array(libraryEdgePointSchema).default([]),
     preparation: preparationSchema.prefault({}),
     /** Player text that replaces the built-in "How Infiltration Works" card. */
-    howItWorks: textSchema,
+    howItWorks: richTextSchema,
 });
 
 /** A design with every default filled in. */

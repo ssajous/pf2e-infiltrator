@@ -1,19 +1,27 @@
 import { z } from 'zod';
 import { checkOptionSchema, preparationResultsSchema } from './checks';
-import { countSchema, idSchema, nameSchema, positiveCountSchema, slugSchema, textSchema } from './common';
+import {
+    countSchema,
+    longTextSchema,
+    nameSchema,
+    ownIdSchema,
+    positiveCountSchema,
+    slugSchema,
+    textSchema,
+} from './common';
 import { requirementsSchema } from './conditions';
 import { effectsSchema } from './effects';
 
 /** A day of preparation beyond the first, and what taking it costs. */
 const extraDaySchema = z.strictObject({
-    id: idSchema,
-    gmText: textSchema,
-    playerText: textSchema,
+    id: ownIdSchema('extraDay'),
+    gmText: longTextSchema,
+    playerText: longTextSchema,
     effects: effectsSchema,
 });
 
 const activitySchema = z.strictObject({
-    id: idSchema,
+    id: ownIdSchema('activity'),
     name: nameSchema,
     /** The Foundry UUID of the compendium entry that holds the rules text, which is linked and never copied. */
     uuid: z.string().min(1).optional(),

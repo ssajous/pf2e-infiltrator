@@ -1,6 +1,7 @@
 import { mapRecord } from './records';
 import type { CheckOption } from './schema/checks';
 import type { Design } from './schema/design';
+import { CHECKED_KINDS, type ElementKind } from './schema/field-meta';
 
 /** Every list of elements that carry an id, by the kind of element it holds. */
 function elementLists(design: Design) {
@@ -18,12 +19,12 @@ function elementLists(design: Design) {
         edgePoint: design.edgeLibrary,
         extraDay: design.preparation.extraDays,
         activity: design.preparation.activities,
-    } satisfies Record<string, { id: string }[]>;
+    } satisfies Record<ElementKind, { id: string }[]>;
 }
 
 type ElementLists = ReturnType<typeof elementLists>;
 
-export type ElementKind = keyof ElementLists;
+export type { ElementKind };
 
 /** An id that must name an element of one of the `expected` kinds, and an option of that element when one is given. */
 export interface ElementReference {
@@ -60,8 +61,7 @@ export function elementIds(design: Design): Record<ElementKind, string[]> {
     );
 }
 
-/** The kinds of element that offer check options. */
-export const CHECKED_KINDS = ['obstacle', 'complication', 'opportunity', 'activity'] as const satisfies ElementKind[];
+export { CHECKED_KINDS };
 
 interface CheckedElement {
     id: string;

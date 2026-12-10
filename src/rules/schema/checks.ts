@@ -1,7 +1,15 @@
 import { z } from 'zod';
 import { DC_ADJUSTMENTS, type DcAdjustment } from '../dc-table';
 import { kindUnion } from '../kinds';
-import { degreeSchema, idSchema, nameSchema, slugSchema, textSchema } from './common';
+import {
+    degreeSchema,
+    imagePathSchema,
+    longTextSchema,
+    nameSchema,
+    ownIdSchema,
+    slugSchema,
+    textSchema,
+} from './common';
 import { conditionSchema } from './conditions';
 import { effectsSchema } from './effects';
 
@@ -56,7 +64,7 @@ export type DifficultyTag = (typeof DIFFICULTY_TAGS)[number];
 export const checkOptionSchema = z
     .strictObject({
         /** Unique within the element that offers the option. */
-        id: idSchema,
+        id: ownIdSchema('option'),
         roll: rollSchema,
         dc: dcSchema.prefault({ kind: 'level' }),
         approach: textSchema,
@@ -72,7 +80,7 @@ export const checkOptionSchema = z
     .meta({ id: 'CheckOption' });
 export type CheckOption = z.infer<typeof checkOptionSchema>;
 
-const resultShape = { gmText: textSchema, playerText: textSchema, effects: effectsSchema };
+const resultShape = { gmText: longTextSchema, playerText: longTextSchema, effects: effectsSchema };
 
 const resultSchema = z.strictObject(resultShape).meta({ id: 'Result' });
 export type Result = z.infer<typeof resultSchema>;
@@ -92,13 +100,15 @@ export type Results = z.infer<typeof resultsSchema>;
 
 export const preparationResultsSchema = resultsByDegree(preparationResultSchema);
 
-/** What complications and opportunities share. Without check options, resolving one applies `automaticResult`. */
+/**
+ * What complications and opportunities share, after the id that each has for itself. Without check options,
+ * resolving one applies `automaticResult`.
+ */
 export const sideEventShape = {
-    id: idSchema,
     name: nameSchema,
-    art: textSchema,
-    gmText: textSchema,
-    playerText: textSchema,
+    art: imagePathSchema,
+    gmText: longTextSchema,
+    playerText: longTextSchema,
     options: z.array(checkOptionSchema).default([]),
     results: resultsSchema,
     automaticResult: resultSchema.optional(),
