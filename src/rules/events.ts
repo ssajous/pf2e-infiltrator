@@ -26,6 +26,7 @@ export interface ResultFields {
     option?: string;
     pc?: string;
     source?: EventOf<'result'>['source'];
+    message?: string;
 }
 
 export const resultEvent = (stamp: EventStamp, result: ResultFields) =>

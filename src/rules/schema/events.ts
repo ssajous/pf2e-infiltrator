@@ -34,7 +34,12 @@ const phaseSchema = z.enum(['preparation', 'infiltration', 'ended']);
 export type Phase = z.infer<typeof phaseSchema>;
 
 /** A check someone rolled: the degree, and the option and the PC when they are known. */
-const rollShape = { option: idSchema.optional(), pc: foundryIdSchema.optional() };
+const rollShape = {
+    option: idSchema.optional(),
+    pc: foundryIdSchema.optional(),
+    /** The chat message the result was applied from, so that the message can tell it has been applied. */
+    message: foundryIdSchema.optional(),
+};
 
 const marked = z.boolean().default(true);
 
