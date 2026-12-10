@@ -4,7 +4,7 @@
         "Errors": {
             "GmOnly": "Only a GM can change an infiltration.",
             "InvalidPage": "This {type} page does not match its schema: {errors}",
-            "SchemaError": "the value at {path} is not valid ({code})"
+            "SchemaError": "The value at {path} is not valid ({code})"
         },
         "Run": {
             "JournalName": "{design} (run)",

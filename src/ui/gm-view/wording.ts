@@ -40,3 +40,16 @@ export function word(section: WordedSection, { kind, details }: Worded): string 
 /** Several records of one section, as one line. */
 export const wordAll = (section: WordedSection, items: Worded[]): string =>
     items.map((item) => word(section, item)).join('; ');
+
+/**
+ * An event and what it changed, as two strings. A change worded exactly as its event (a manual mark, a dismissal)
+ * says nothing new and is left out.
+ */
+export function logLine(event: Worded, changes: Worded[]): { text: string; changesText: string } {
+    const text = word('Event', event);
+    const changesText = changes
+        .map((change) => word('Change', change))
+        .filter((line) => line !== text)
+        .join('; ');
+    return { text, changesText };
+}

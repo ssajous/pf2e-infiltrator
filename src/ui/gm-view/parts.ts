@@ -11,11 +11,10 @@ import type { GmViewInput } from './models/input';
 import { logModel, remindersModel } from './models/log';
 import { flagsModel, objectivesModel } from './models/objectives';
 import { opportunitiesModel } from './models/opportunities';
-import type { Worded } from './models/details';
 import type { OptionRow } from './models/options';
 import { hasActedModel } from './models/party';
 import { stripModel } from './models/strip';
-import { word, wordAll } from './wording';
+import { logLine, word, wordAll } from './wording';
 
 /** The four result buttons. Each degree has its own icon as well as its words, so that colour is never the only cue. */
 const DEGREE_ICONS = {
@@ -62,19 +61,6 @@ async function leftContext(input: GmViewInput): Promise<ApplicationRenderContext
         options: withRolled(opportunity.options),
     }));
     return { objectives, flags: flagsModel(input), opportunities, degrees: degrees() };
-}
-
-/**
- * An event and what it changed, as two strings. A change worded exactly as its event (a manual mark, a dismissal)
- * says nothing new and is left out.
- */
-function logLine(event: Worded, changes: Worded[]): { text: string; changesText: string } {
-    const text = word('Event', event);
-    const changesText = changes
-        .map((change) => word('Change', change))
-        .filter((line) => line !== text)
-        .join('; ');
-    return { text, changesText };
 }
 
 async function rightContext(input: GmViewInput): Promise<ApplicationRenderContext> {

@@ -1,9 +1,8 @@
-import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DesignWarning } from '../../src/rules/checker';
 import { warningMessage } from '../../src/ui/design-messages';
+import { language, stubLanguage } from './language-stub';
 
-const language = JSON.parse(readFileSync(new URL('../../public/lang/en.json', import.meta.url), 'utf8'));
 const lines: Record<string, string> = language.PF2EInfiltrator.Design.Warning;
 
 /** Every warning code. Typed so that a code the checker adds fails to compile here until it is listed. */
@@ -26,19 +25,7 @@ const CODES: Record<DesignWarning['code'], true> = {
 };
 
 describe('design check messages', () => {
-    beforeEach(() => {
-        // Foundry's format fills `{key}` from the data, as `client/helpers/localization.mjs` does.
-        vi.stubGlobal('game', {
-            i18n: {
-                format: (key: string, data: Record<string, string>) =>
-                    key
-                        .split('.')
-                        .reduce<unknown>((node, part) => (node as Record<string, unknown>)[part], language)
-                        ?.toString()
-                        .replace(/{(\w+)}/g, (_match: string, name: string) => data[name] ?? `{${name}}`),
-            },
-        });
-    });
+    beforeEach(stubLanguage);
     afterEach(() => vi.unstubAllGlobals());
 
     it('has a line in the language file for every warning code, and for nothing else', () => {
