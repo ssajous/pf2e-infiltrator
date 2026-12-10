@@ -273,6 +273,75 @@
             "Reveal": {
                 "everyone": "everyone",
                 "holder": "its holder"
+            },
+            "Tab": {
+                "run": "Run",
+                "preparation": "Preparation"
+            },
+            "EdgePoints": {
+                "Title": "Edge Points",
+                "NewGood": "New Good EP",
+                "NewPoisoned": "New Poisoned EP",
+                "Create": "Create",
+                "NeedsName": "An Edge Point needs a name.",
+                "Name": "Name",
+                "PlayerText": "Player text",
+                "GmTruth": "Truth (GM only)",
+                "Restriction": "Restriction",
+                "PoisonType": "Poison",
+                "HiddenAp": "Hidden AP",
+                "When": {
+                    "spent": "when spent",
+                    "gained": "when gained"
+                },
+                "Holder": "Holder",
+                "Party": "The party",
+                "SaveToLibrary": "Save to library",
+                "SaveHint": "Saving writes it to the design page. Importing the design again replaces the page, so add it to the source file too if it should last.",
+                "SavedToLibrary": "Saved to the design library. A re-import replaces it unless the source file has it too.",
+                "Kind": {
+                    "good": "Good",
+                    "dud": "Dud",
+                    "cursed": "Cursed",
+                    "leaky": "Leaky"
+                },
+                "Spent": "Spent",
+                "Spend": "Spend",
+                "RevealEveryone": "Reveal to everyone",
+                "RevealHolder": "Reveal to holder",
+                "RevealedTo": {
+                    "everyone": "Revealed to everyone",
+                    "holder": "Revealed to its holder"
+                },
+                "Leaks": {
+                    "spent": "Costs {amount} hidden AP when spent.",
+                    "gained": "Cost {amount} hidden AP when gained."
+                },
+                "UsableOn": "Meant for:",
+                "UsableHere": "Edge Points meant for a check here",
+                "FollowUp": "Follow up with {degree} on",
+                "None": "The party holds no Edge Points.",
+                "Library": "Library",
+                "Grant": "Grant"
+            },
+            "Preparation": {
+                "Done": "Prep done",
+                "Locked": "Preparation is over",
+                "Days": "Days",
+                "Attempts": "Attempts",
+                "PerPc": "{count} per PC each day",
+                "Left": "{count} left",
+                "Secret": "Secret",
+                "Cost": "Cost:",
+                "ShownAs": "shown as {degree}",
+                "ExtraDays": "Extra days",
+                "TakeDay": "Take this day",
+                "Taken": "Taken",
+                "Unavailable": {
+                    "attempts": "No attempts left",
+                    "partyLimit": "The party has used its attempts",
+                    "requirements": "Requirements not met"
+                }
             }
         },
         "Card": {

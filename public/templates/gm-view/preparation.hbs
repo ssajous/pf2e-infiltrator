@@ -1,0 +1,58 @@
+<section class="gm-column gm-preparation tab {{tab.cssClass}}" data-group="primary" data-tab="preparation">
+    {{#unless problem}}
+        <div class="gm-panel gm-row">
+            {{#if preparation.locked}}
+                <span class="gm-tag is-good"><i class="fa-solid fa-lock"></i> {{localize "PF2EInfiltrator.GmView.Preparation.Locked"}}</span>
+            {{else}}
+                <button type="button" data-action="lockPreparation"><i class="fa-solid fa-lock"></i> {{localize "PF2EInfiltrator.GmView.Preparation.Done"}}</button>
+            {{/if}}
+            <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Preparation.Days"}}</span> <span class="gm-count">{{preparation.days}}</span>
+            <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Preparation.Attempts"}}</span> <span class="gm-count">{{preparation.attempts}}{{#if preparation.limits.perParty}} / {{preparation.limits.perParty}}{{/if}}</span>
+            {{#if preparation.limits.perPc}}<span class="gm-label">{{localize "PF2EInfiltrator.GmView.Preparation.PerPc" count=preparation.limits.perPc}}</span>{{/if}}
+            {{#each preparation.pcs}}<span class="gm-tag">{{name}} {{attempts}}{{#if (ne attemptsLeft undefined)}} ({{localize "PF2EInfiltrator.GmView.Preparation.Left" count=attemptsLeft}}){{/if}}</span>{{/each}}
+        </div>
+        {{#each preparation.activities}}
+            <div class="gm-panel gm-activity {{ifThen available "" "is-unavailable"}}">
+                <div class="gm-row">
+                    <span class="gm-name">{{#if link}}{{{link}}}{{else}}{{name}}{{/if}}</span>
+                    {{#if secret}}<span class="gm-tag"><i class="fa-solid fa-user-secret"></i> {{localize "PF2EInfiltrator.GmView.Preparation.Secret"}}</span>{{/if}}
+                    {{#if hidden}}<span class="gm-tag"><i class="fa-solid fa-eye-slash"></i> {{localize "PF2EInfiltrator.GmView.Hidden"}}</span>{{/if}}
+                    {{#if available}}
+                        <span class="gm-tag is-good"><i class="fa-solid fa-check"></i> {{localize "PF2EInfiltrator.GmView.Available"}}</span>
+                    {{else}}
+                        <span class="gm-tag"><i class="fa-solid fa-xmark"></i> {{localize (concat "PF2EInfiltrator.GmView.Preparation.Unavailable." unavailable)}}</span>
+                    {{/if}}
+                    <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Preparation.Attempts"}} {{attempts}}{{#if maxAttempts}} / {{maxAttempts}}{{/if}}</span>
+                </div>
+                {{#if cost}}<p class="gm-label">{{localize "PF2EInfiltrator.GmView.Preparation.Cost"}} {{cost}}</p>{{/if}}
+                {{#if requirementText}}<p class="gm-label"><i class="fa-solid fa-lock"></i> {{requirementText}}</p>{{/if}}
+                {{> "modules/pf2e-infiltrator/templates/gm-view/options.hbs"}}
+                <div class="gm-row gm-pcs">
+                    {{#each pcs}}
+                        <button type="button" class="gm-pc {{ifThen picked "is-picked" ""}}" data-action="pickPc" data-element="{{../id}}" data-pc="{{id}}" data-part="preparation" aria-pressed="{{picked}}">{{name}}</button>
+                    {{/each}}
+                    {{> "modules/pf2e-infiltrator/templates/gm-view/degrees.hbs" action="preparationResult" idKey="activity" id=id}}
+                </div>
+                {{#if results.length}}
+                    <ul class="gm-results">
+                        {{#each results}}
+                            <li>{{#if pcName}}{{pcName}}: {{/if}}{{localize (concat "PF2EInfiltrator.Degree." degree)}}{{#if faked}} <span class="gm-tag"><i class="fa-solid fa-masks-theater"></i> {{localize "PF2EInfiltrator.GmView.Preparation.ShownAs" degree=(localize (concat "PF2EInfiltrator.Degree." shown))}}</span>{{/if}}</li>
+                        {{/each}}
+                    </ul>
+                {{/if}}
+            </div>
+        {{/each}}
+        {{#if preparation.extraDays.length}}
+            <div class="gm-panel">
+                <h3>{{localize "PF2EInfiltrator.GmView.Preparation.ExtraDays"}}</h3>
+                {{#each preparation.extraDays}}
+                    <div class="gm-row">
+                        {{#if taken}}<span class="gm-tag"><i class="fa-solid fa-check"></i> {{localize "PF2EInfiltrator.GmView.Preparation.Taken"}}</span>{{else}}<button type="button" data-action="takeExtraDay" data-extra-day="{{id}}">{{localize "PF2EInfiltrator.GmView.Preparation.TakeDay"}}</button>{{/if}}
+                        <span class="gm-gm-text">{{gmText}}</span>
+                        {{#if playerText}}<span>{{playerText}}</span>{{/if}}
+                    </div>
+                {{/each}}
+            </div>
+        {{/if}}
+    {{/unless}}
+</section>

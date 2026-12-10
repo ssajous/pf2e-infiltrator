@@ -11,6 +11,7 @@ import type { EventStamp, LogEvent } from '../../rules/schema/events';
 import type { Run } from '../../rules/schema/run';
 import { templatePath } from '../templates';
 import { GM_VIEW_ACTIONS } from './actions';
+import { setEdgePointHolder } from './actions/edge-points';
 import type { GmViewInput } from './models/input';
 import { PART_CONTEXTS, isPart } from './parts';
 
@@ -25,10 +26,11 @@ const part = (name: string, partials: string[] = []): HandlebarsTemplatePart => 
     scrollable: [''],
 });
 
-/** The render context: what every part is drawn from, or why the run cannot be drawn. */
+/** The render context: what every part is drawn from, or why the run cannot be drawn, and the two tabs. */
 interface GmViewContext extends ApplicationRenderContext {
     input?: GmViewInput;
     problem?: string;
+    tabs?: Record<'run' | 'preparation', ApplicationTab>;
 }
 
 /**
@@ -44,11 +46,24 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         actions: GM_VIEW_ACTIONS,
     };
 
-    // The run tab. The Preparation tab arrives in a later task as parts of its own, switched by ApplicationV2's tabs.
+    /** Two tabs: the run, and preparation. ApplicationV2 switches them (`client/applications/api/application.mjs`). */
+    static override TABS = {
+        primary: {
+            tabs: [
+                { id: 'run', icon: 'fa-solid fa-person-running', label: 'PF2EInfiltrator.GmView.Tab.run' },
+                { id: 'preparation', icon: 'fa-solid fa-list-check', label: 'PF2EInfiltrator.GmView.Tab.preparation' },
+            ],
+            initial: 'run',
+        },
+    };
+
+    // The tab navigation is core's own template; the run tab is three parts, the Preparation tab one.
     static override PARTS = {
+        tabs: { template: 'templates/generic/tab-navigation.hbs' },
         strip: part('strip', ['track']),
         left: part('left', ['objective', 'obstacle', 'options', 'degrees', 'opportunity']),
-        right: part('right', ['attention', 'options', 'degrees', 'log']),
+        right: part('right', ['attention', 'options', 'degrees', 'edge-points', 'log']),
+        preparation: part('preparation', ['options', 'degrees']),
     };
 
     /** The run journal's id. Documents are looked up on every use, since a re-import replaces pages. */
@@ -65,6 +80,15 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
 
     /** The complication picked to trigger by hand. */
     triggerChoice: string | undefined;
+
+    /** The holder picked for the next grant from each library entry. */
+    readonly libraryHolders = new Map<string, string>();
+
+    /** Where each spent Edge Point's follow-up result goes, as `kind:id`. */
+    readonly followUpTargets = new Map<string, string>();
+
+    /** Spent Edge Points whose follow-up the GM has applied from this window. */
+    readonly followedUp = new Set<string>();
 
     constructor(runId: string) {
         super({ id: `${MODULE_ID}-gm-view-${runId}` });
@@ -89,6 +113,12 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         if (!(system instanceof RunPageModel)) return undefined;
         const parsed = system.parsed;
         return parsed.ok ? parsed.run : undefined;
+    }
+
+    /** The design journal the run plays. */
+    get designEntry(): JournalEntry | undefined {
+        const run = this.run;
+        return run && game.journal.get(run.designId);
     }
 
     /** The design the run plays, without replaying the run. */
@@ -124,6 +154,9 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
             hasActed: view.run.hasActed,
             groupSuccesses: this.groupSuccesses,
             triggerChoice: this.triggerChoice,
+            libraryHolders: this.libraryHolders,
+            followUpTargets: this.followUpTargets,
+            followedUp: this.followedUp,
         };
     }
 
@@ -141,9 +174,10 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         options: ApplicationRenderOptions,
     ): Promise<ApplicationRenderContext> {
         const partContext = await super._preparePartContext(partId, context, options);
+        const tab = partId === 'preparation' ? context.tabs?.preparation : context.tabs?.run;
         // Without a run to draw, the strip shows why and the columns stay empty.
-        if (!context.input || !isPart(partId)) return { ...partContext, problem: context.problem };
-        return { ...partContext, ...(await PART_CONTEXTS[partId](context.input)) };
+        if (!context.input || !isPart(partId)) return { ...partContext, tab, problem: context.problem };
+        return { ...partContext, tab, ...(await PART_CONTEXTS[partId](context.input)) };
     }
 
     /**
@@ -158,8 +192,12 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
     }
 
     #choose(select: HTMLSelectElement): void {
-        if (select.dataset.choice === 'trigger') this.triggerChoice = select.value;
-        else this.groupSuccesses.set(select.dataset.complication ?? '', Number(select.value));
+        const { choice, key = '' } = select.dataset;
+        if (choice === 'trigger') this.triggerChoice = select.value;
+        else if (choice === 'successes') this.groupSuccesses.set(key, Number(select.value));
+        else if (choice === 'libraryHolder') this.libraryHolders.set(key, select.value);
+        else if (choice === 'followUp') this.followUpTargets.set(key, select.value);
+        else if (choice === 'holder') void setEdgePointHolder(this, key, select.value);
     }
 
     override _onClose(options: object): void {
@@ -170,12 +208,19 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
 
 const openViews = new Map<string, GmView>();
 
-/** Opens the GM view of a run journal, or brings its open one to the front. GMs only. */
+/**
+ * Opens the GM view of a run journal, or brings its open one to the front. GMs only. A new window opens on the
+ * Preparation tab while the run is preparing.
+ */
 export function openGmView(runEntry: JournalEntry): void {
     if (!game.user.isGM) return;
-    const view = openViews.get(runEntry.id) ?? new GmView(runEntry.id);
+    const open = openViews.get(runEntry.id);
+    const view = open ?? new GmView(runEntry.id);
     openViews.set(runEntry.id, view);
-    void view.render({ force: true });
+    const runPage = runPageOf(runEntry);
+    const reading = runPage && currentState(runPage);
+    const preparing = !open && reading?.ok && reading.view.state.phase === 'preparation';
+    void view.render({ force: true, ...(preparing && { tab: 'preparation' }) });
 }
 
 /** The GM views open on this client. */

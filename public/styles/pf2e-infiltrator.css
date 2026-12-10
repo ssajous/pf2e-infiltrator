@@ -5,11 +5,21 @@
 .pf2e-infiltrator.gm-view .window-content {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
     gap: 0.5rem;
     padding: 0.5rem;
     overflow: hidden;
     font-size: var(--font-size-13);
+}
+
+/* The tab navigation and the Preparation tab span the window; the run tab is the strip and two columns. */
+.pf2e-infiltrator.gm-view .window-content > nav.tabs {
+    grid-column: 1 / -1;
+}
+
+.pf2e-infiltrator .gm-preparation {
+    grid-column: 1 / -1;
+    grid-row: 2 / span 2;
 }
 
 .pf2e-infiltrator .gm-strip {
@@ -406,4 +416,41 @@
 .pf2e-infiltrator-apply .needs-pc {
     margin: 0;
     color: var(--color-text-secondary);
+}
+
+/* Edge Points: a poisoned one is marked by a skull and its words, never by colour alone. */
+.pf2e-infiltrator .gm-edge-point {
+    padding: 0.3rem 0;
+    border-top: 1px solid var(--color-border);
+}
+
+.pf2e-infiltrator .gm-edge-point p {
+    margin: 0.1rem 0;
+}
+
+.pf2e-infiltrator .gm-edge-point.is-spent .gm-name {
+    text-decoration: line-through;
+}
+
+.pf2e-infiltrator .gm-tag.is-poisoned {
+    border-color: var(--color-level-error);
+}
+
+.pf2e-infiltrator .gm-library h4 {
+    margin: 0.4rem 0 0.1rem;
+    border: none;
+}
+
+.pf2e-infiltrator .gm-activity .gm-results {
+    margin: 0.2rem 0 0;
+    padding-left: 1rem;
+}
+
+.pf2e-infiltrator .gm-activity.is-unavailable .gm-name {
+    color: var(--color-text-subtle);
+}
+
+.pf2e-infiltrator-quick-create .hint {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-12);
 }

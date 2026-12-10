@@ -9,6 +9,9 @@ export interface FollowUpTarget {
     kind: 'obstacle' | 'complication';
     id: string;
     name: string;
+    /** `kind:id`, what the picker sends. */
+    key: string;
+    selected: boolean;
 }
 
 /** An Edge Point as the GM sees it: everything players see, and the truth. */
@@ -24,26 +27,36 @@ export interface EdgePointRow {
     leaks?: { amount: number; when: 'gained' | 'spent' };
     /** The PCs to pick a holder from, the holder picked. */
     holders: PcChip[];
+    /** The holder's id and name. */
+    holder?: string;
     holderName?: string;
     spent: boolean;
     revealedTo?: 'everyone' | 'holder';
     /** The open obstacles and waiting complications it is meant for, by name. A hint, never a block. */
     usableOn: string[];
     /** Once spent: the result to apply next and where it can go. Absent for a dud, or before it is spent. */
-    followUp?: { degree: Degree; targets: FollowUpTarget[] };
+    followUp?: { degree: Degree; targets: FollowUpTarget[]; selectedKey?: string };
 }
 
-/** The obstacles and waiting complications a spent Edge Point's follow-up can land on. */
-function followUpTargets({ design, state }: GmViewInput, held: HeldEdgePoint): FollowUpTarget[] {
+/**
+ * The obstacles and waiting complications a spent Edge Point's follow-up can land on, waiting complications first,
+ * with the one the GM picked (or the first) selected.
+ */
+function followUpTargets(
+    { design, state, followUpTargets: picks }: GmViewInput,
+    held: HeldEdgePoint,
+): FollowUpTarget[] {
     const targets = held.edgePoint.restriction?.targets ?? [];
     const allowed = (id: string) => targets.length === 0 || targets.includes(id);
-    const obstacles = design.obstacles
-        .filter(({ id }) => allowed(id) && state.obstacles[id].status !== 'overcome')
-        .map(({ id, name }): FollowUpTarget => ({ kind: 'obstacle', id, name }));
     const complications = design.complications
         .filter(({ id }) => allowed(id) && state.complications[id].active)
-        .map(({ id, name }): FollowUpTarget => ({ kind: 'complication', id, name }));
-    return [...complications, ...obstacles];
+        .map(({ id, name }) => ({ kind: 'complication' as const, id, name }));
+    const obstacles = design.obstacles
+        .filter(({ id }) => allowed(id) && state.obstacles[id].status !== 'overcome')
+        .map(({ id, name }) => ({ kind: 'obstacle' as const, id, name }));
+    const all = [...complications, ...obstacles].map((target) => ({ ...target, key: `${target.kind}:${target.id}` }));
+    const picked = all.some(({ key }) => key === picks.get(held.id)) ? picks.get(held.id) : all[0]?.key;
+    return all.map((target) => ({ ...target, selected: target.key === picked }));
 }
 
 /** Names of the open obstacles and waiting complications whose `usableEdgePoints` list this Edge Point. */
@@ -61,6 +74,12 @@ function usableOn({ design, state }: GmViewInput, id: string): string[] {
     return [...complications, ...obstacles].map(({ name }) => name);
 }
 
+function followUpOf(input: GmViewInput, held: HeldEdgePoint, degree: Degree): EdgePointRow['followUp'] {
+    const targets = followUpTargets(input, held);
+    const selected = targets.find((target) => target.selected);
+    return { degree, targets, ...(selected && { selectedKey: selected.key }) };
+}
+
 function edgePointRow(input: GmViewInput, held: HeldEdgePoint, name: NameOf): EdgePointRow {
     const { edgePoint } = held;
     return {
@@ -73,12 +92,13 @@ function edgePointRow(input: GmViewInput, held: HeldEdgePoint, name: NameOf): Ed
         gmTruth: edgePoint.gmTruth,
         ...(edgePoint.kind === 'leaky' && { leaks: edgePoint.hiddenAp }),
         holders: input.members.map(({ id, name: pcName }) => ({ id, name: pcName, picked: id === held.holder })),
-        ...(held.holder !== undefined && { holderName: name(held.holder) }),
+        ...(held.holder !== undefined && { holder: held.holder, holderName: name(held.holder) }),
         spent: held.spent,
         ...(held.revealedTo && { revealedTo: held.revealedTo }),
         usableOn: held.spent ? [] : usableOn(input, held.id),
         ...(held.spent &&
-            held.suggests && { followUp: { degree: held.suggests, targets: followUpTargets(input, held) } }),
+            held.suggests &&
+            !input.followedUp.has(held.id) && { followUp: followUpOf(input, held, held.suggests) }),
     };
 }
 
@@ -95,10 +115,12 @@ export interface LibraryRow {
     playerText: string;
     gmTruth: string;
     restriction?: string;
+    /** The PCs to give the next grant to; none picked grants it to the party. */
+    holders: PcChip[];
 }
 
 /** The design's Edge Point library, which the GM grants from in one click. */
-export function libraryModel({ design }: GmViewInput): LibraryRow[] {
+export function libraryModel({ design, members, libraryHolders }: GmViewInput): LibraryRow[] {
     return design.edgeLibrary.map(({ id, name, kind, playerText, gmTruth, restriction }) => ({
         id,
         name,
@@ -106,6 +128,7 @@ export function libraryModel({ design }: GmViewInput): LibraryRow[] {
         playerText,
         gmTruth,
         ...(restriction && { restriction: restriction.text }),
+        holders: members.map((pc) => ({ id: pc.id, name: pc.name, picked: pc.id === libraryHolders.get(id) })),
     }));
 }
 

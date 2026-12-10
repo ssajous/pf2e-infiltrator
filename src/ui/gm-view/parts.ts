@@ -12,7 +12,9 @@ import { logModel, remindersModel } from './models/log';
 import { flagsModel, objectivesModel } from './models/objectives';
 import { opportunitiesModel } from './models/opportunities';
 import type { OptionRow } from './models/options';
+import { edgePointsModel, libraryModel } from './models/edge-points';
 import { hasActedModel } from './models/party';
+import { preparationModel } from './models/preparation';
 import { stripModel } from './models/strip';
 import { logLine, word, wordAll } from './wording';
 
@@ -80,14 +82,33 @@ async function rightContext(input: GmViewInput): Promise<ApplicationRenderContex
         designCheck: { noParty: designCheck.noParty, warnings: designCheck.warnings.map(warningMessage) },
         log: entries.map((entry) => ({ ...entry, ...logLine(entry.event, entry.changes) })),
         openingText: wordAll('Change', opening),
+        edgePoints: edgePointsModel(input),
+        library: libraryModel(input),
         degrees: degrees(),
     };
+}
+
+/** The compendium entry of an activity, as a link Foundry draws (`@UUID`), or nothing when the design gives none. */
+const compendiumLink = (uuid: string | undefined, name: string): Promise<string> =>
+    uuid ? enrich(`@UUID[${uuid}]{${name}}`) : Promise.resolve('');
+
+async function preparationContext(input: GmViewInput): Promise<ApplicationRenderContext> {
+    const preparation = preparationModel(input);
+    const activities = await Promise.all(
+        preparation.activities.map(async (activity) => ({
+            ...activity,
+            link: await compendiumLink(activity.uuid, activity.name),
+            options: withRolled(activity.options),
+        })),
+    );
+    return { preparation: { ...preparation, activities }, degrees: degrees() };
 }
 
 export const PART_CONTEXTS = {
     strip: stripContext,
     left: leftContext,
     right: rightContext,
+    preparation: preparationContext,
 } satisfies Record<string, (input: GmViewInput) => Promise<ApplicationRenderContext>>;
 
 export const isPart = (partId: string): partId is keyof typeof PART_CONTEXTS => partId in PART_CONTEXTS;

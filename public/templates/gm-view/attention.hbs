@@ -4,6 +4,7 @@
             <i class="fa-solid fa-bolt"></i>
             <span class="gm-name">{{name}}</span>
             <span class="gm-tag">{{localize (concat "PF2EInfiltrator.GmView.Rollers." rollers)}}</span>
+            {{#if edgePoints.length}}<span class="gm-tag gm-usable" title="{{localize "PF2EInfiltrator.GmView.EdgePoints.UsableHere"}}"><i class="fa-solid fa-ticket"></i> {{#each edgePoints}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</span>{{/if}}
             {{#if ip}}<span class="gm-count">{{localize "PF2EInfiltrator.GmView.Ip"}} {{ip.earned}} / {{ip.need}}</span>{{/if}}
             <button type="button" data-action="dismissComplication" data-complication="{{id}}">{{localize "PF2EInfiltrator.GmView.Dismiss"}}</button>
         </div>

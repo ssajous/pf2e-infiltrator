@@ -3,6 +3,9 @@ import type { GmView } from '../gm-view';
 /** A GM view button's handler: `this` is the view, `target` the button with its data attributes. */
 export type GmViewAction = ApplicationClickAction<GmView>;
 
+/** The parts a picker can redraw. */
+export type GmViewPart = 'left' | 'right' | 'preparation';
+
 /** A data attribute of the clicked control. A missing one reads as an empty string. */
 export const dataOf = (target: HTMLElement, key: string): string => target.dataset[key] ?? '';
 
@@ -24,7 +27,7 @@ export async function toggleIn(
     map: Map<string, string>,
     key: string,
     value: string,
-    part: 'left' | 'right',
+    part: GmViewPart,
 ): Promise<void> {
     if (map.get(key) === value) map.delete(key);
     else map.set(key, value);

@@ -34,6 +34,22 @@ interface ApplicationOptions<App = never> {
 interface ApplicationRenderOptions {
     force?: boolean;
     parts?: string[];
+    /** The tab to show, for an application with one tab group. */
+    tab?: string;
+}
+
+/** `client/applications/_types.mjs`, ApplicationTab: one tab as `_prepareTabs` gives it to the template. */
+interface ApplicationTab {
+    id: string;
+    group: string;
+    active: boolean;
+    cssClass?: string;
+}
+
+/** `client/applications/_types.mjs`, ApplicationTabsConfiguration. */
+interface ApplicationTabsConfiguration {
+    tabs: { id: string; icon?: string; label?: string }[];
+    initial?: string;
 }
 
 /** The context a template renders with. */
@@ -61,6 +77,7 @@ interface HandlebarsApplicationClass {
     new (options?: ApplicationOptions): HandlebarsApplication;
     DEFAULT_OPTIONS: ApplicationOptions;
     PARTS: Record<string, HandlebarsTemplatePart>;
+    TABS: Record<string, ApplicationTabsConfiguration>;
 }
 
 /** `client/applications/_types.mjs`, ApplicationHeaderControlsEntry. */
@@ -144,6 +161,7 @@ declare const CONFIG: {
 
 declare const ui: {
     notifications: {
+        info(message: string): void;
         warn(message: string): void;
     };
     /** `client/applications/sidebar/tabs/chat.mjs:1180`: re-renders one message in the log (and its popout). */
@@ -295,6 +313,8 @@ declare namespace foundry {
                 readonly element: HTMLElement;
                 get title(): string;
                 render(options?: ApplicationRenderOptions): Promise<this>;
+                /** `application.mjs:1613`. */
+                changeTab(tab: string, group: string): void;
                 close(): Promise<this>;
                 _prepareContext(options: ApplicationRenderOptions): Promise<ApplicationRenderContext>;
                 _onClose(options: object): void;
@@ -316,6 +336,15 @@ declare namespace foundry {
                     content?: string;
                     buttons: DialogButton[];
                 }): Promise<string | null>;
+                /**
+                 * Resolves to the form's data (`FormDataExtended#object`) when the OK button or Enter submits it, or
+                 * null if the dialog was closed (`dialog.mjs:390`).
+                 */
+                static input(config: {
+                    window: { title: string };
+                    content: string;
+                    ok: { label: string };
+                }): Promise<Record<string, unknown> | null>;
                 /** Resolves to true for Yes, false for No, or null if the dialog was closed. */
                 static confirm(config: { window: { title: string }; content: string }): Promise<boolean | null>;
             }

@@ -3,6 +3,7 @@ import type { Effect } from '../../../rules/schema/effects';
 import { type Worded, worded } from './details';
 import { type GmViewInput, type PcChip, chosenTrigger, pickedMember } from './input';
 import { type NameOf, nameLookup } from './names';
+import { edgePointNames } from './objectives';
 import { type OptionRow, optionRows } from './options';
 
 export interface ComplicationAttention {
@@ -25,6 +26,8 @@ export interface ComplicationAttention {
     automatic: boolean;
     /** For a complication with IP, worked on like an obstacle through results. */
     ip?: { earned: number; need: number };
+    /** The names of the unspent Edge Points meant for a check on it. */
+    edgePoints: string[];
     /** For a group-scored complication: how many PCs roll, each count of successes, and the one picked. */
     group?: { rollers: number; counts: number[]; selected: number };
 }
@@ -80,6 +83,7 @@ function complicationRow(input: GmViewInput, complication: Complication): Compli
         needsPc: rollers !== 'groupScored' && complication.options.length > 0 && !picked,
         ...(picked && { pc: picked.id }),
         options: optionRows(complication.options, state.options),
+        edgePoints: edgePointNames(input, state.usableEdgePoints),
         automatic: complication.options.length === 0,
         ...(state.ip !== undefined && state.need !== undefined && { ip: { earned: state.ip, need: state.need } }),
         ...(rollers === 'groupScored' && {

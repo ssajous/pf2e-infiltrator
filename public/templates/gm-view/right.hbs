@@ -1,4 +1,4 @@
-<section class="gm-column gm-right">
+<section class="gm-column gm-right tab {{tab.cssClass}}" data-group="primary" data-tab="run">
     {{#unless problem}}
     <section class="gm-panel gm-attention {{ifThen attention.length "has-items" ""}}">
         <h3><i class="fa-solid fa-bell"></i> {{localize "PF2EInfiltrator.GmView.Attention"}} {{#if attention.length}}<span class="gm-count">{{attention.length}}</span>{{/if}}</h3>
@@ -23,7 +23,7 @@
             {{/each}}
         </section>
     {{/if}}
-    {{!-- Edge Points (with their truth, holder, Spend and Reveal, and quick create) join here in a later task. --}}
+    {{> "modules/pf2e-infiltrator/templates/gm-view/edge-points.hbs"}}
     <section class="gm-panel gm-has-acted gm-row">
         <span class="gm-label">{{localize "PF2EInfiltrator.GmView.HasActed"}}</span>
         {{#each hasActed}}

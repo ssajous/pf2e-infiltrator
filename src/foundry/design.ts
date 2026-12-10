@@ -1,7 +1,10 @@
+import { saveToLibrary } from '../rules/edge-points';
 import type { Design } from '../rules/schema/design';
+import type { EdgePoint } from '../rules/schema/edge-points';
 import type { SchemaError } from '../rules/schema/errors';
 import { DesignPageModel } from './data-models';
 import { PAGE_TYPES } from './page-types';
+import { mayWrite } from './permissions';
 
 type JournalEntry = foundry.documents.JournalEntry;
 
@@ -36,6 +39,20 @@ export function readDesignOf(entry: JournalEntry): DesignReading {
 export function readDesignPage(page: foundry.documents.JournalEntryPage): DesignReading {
     const model = page.system instanceof DesignPageModel ? page.system : undefined;
     return page.parent ? readModel(model, page.parent) : { ok: false, problem: 'journalMissing' };
+}
+
+/**
+ * Writes an Edge Point to the design's library, on the design page, and gives the id of the new entry. A re-import
+ * replaces the design, so the entry lasts only if the author also adds it to the source file (spec section 10).
+ */
+export async function saveEdgePointToLibrary(entry: JournalEntry, edgePoint: EdgePoint): Promise<string | undefined> {
+    if (!mayWrite()) return undefined;
+    const reading = readDesignOf(entry);
+    const page = entry.pages.find(({ type }) => type === PAGE_TYPES.design);
+    if (!reading.ok || !page) return undefined;
+    const { design, id } = saveToLibrary(reading.design, edgePoint);
+    const updated = await page.update({ 'system.edgeLibrary': design.edgeLibrary });
+    return updated ? id : undefined;
 }
 
 /** The design a run plays, read from the design journal by its id. */

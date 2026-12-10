@@ -23,6 +23,12 @@ export interface GmViewInput {
     groupSuccesses: ReadonlyMap<string, number>;
     /** The complication the GM picked to trigger by hand. */
     triggerChoice?: string;
+    /** The holder picked for the next grant from each library entry, by entry id. */
+    libraryHolders: ReadonlyMap<string, string>;
+    /** Where each spent Edge Point's follow-up goes, as `kind:id`, by held Edge Point id. */
+    followUpTargets: ReadonlyMap<string, string>;
+    /** Spent Edge Points whose follow-up was applied from this window. */
+    followedUp: ReadonlySet<string>;
 }
 
 /**

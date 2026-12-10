@@ -1,0 +1,73 @@
+import { saveEdgePointToLibrary } from '../../../foundry/design';
+import { localize } from '../../../foundry/i18n';
+import {
+    complicationResolvedEvent,
+    edgePointGrantEvent,
+    edgePointHolderEvent,
+    edgePointRevealEvent,
+    edgePointSpendEvent,
+    resultEvent,
+} from '../../../rules/events';
+import { degreeSchema } from '../../../rules/schema/common';
+import { libraryEdgePoint } from '../models/edge-points';
+import type { GmView } from '../gm-view';
+import { askQuickEdgePoint } from '../quick-create';
+import { type GmViewAction, dataOf, flagOf, optionalOf } from './data';
+
+/** Gives a held Edge Point to a PC, or back to the party as a whole. One step, from the holder picker. */
+export async function setEdgePointHolder(view: GmView, edgePoint: string, holder: string): Promise<void> {
+    await view.append((stamp) => edgePointHolderEvent(stamp, edgePoint, holder || undefined));
+}
+
+/**
+ * Applies the result a spent Edge Point suggests where the GM picked: a result on an obstacle or on a complication
+ * worked like one, or a complication's resolution. The PC is the Edge Point's holder.
+ */
+async function followUp(view: GmView, target: string, degree: string, pc: string | undefined): Promise<void> {
+    const [kind, id] = target.split(':');
+    const result = degreeSchema.parse(degree);
+    const complication = view.design?.complications.find((candidate) => candidate.id === id);
+    if (kind === 'complication' && complication && complication.ip === undefined) {
+        await view.append((stamp) => complicationResolvedEvent(stamp, { complication: id, degree: result, pc }));
+        return;
+    }
+    await view.append((stamp) => resultEvent(stamp, { target: id, degree: result, pc }));
+}
+
+/** The Edge Point buttons in the right column, quick create and the library. */
+export const EDGE_POINT_ACTIONS: Record<string, GmViewAction> = {
+    /** Spending marks it used; the chat card follows from the store. The result is the GM's next press. */
+    async spendEdgePoint(_event, target) {
+        const edgePoint = dataOf(target, 'edgePoint');
+        await this.append((stamp) => edgePointSpendEvent(stamp, edgePoint));
+    },
+    async revealEdgePoint(_event, target) {
+        const edgePoint = dataOf(target, 'edgePoint');
+        const to = dataOf(target, 'to') === 'holder' ? 'holder' : 'everyone';
+        await this.append((stamp) => edgePointRevealEvent(stamp, edgePoint, to));
+    },
+    async followUpEdgePoint(_event, target) {
+        const edgePoint = dataOf(target, 'edgePoint');
+        const where = this.followUpTargets.get(edgePoint) ?? dataOf(target, 'target');
+        if (!where) return;
+        this.followedUp.add(edgePoint);
+        await followUp(this, where, dataOf(target, 'degree'), optionalOf(target, 'holder'));
+    },
+    async grantFromLibrary(_event, target) {
+        const id = dataOf(target, 'library');
+        const design = this.design;
+        const edgePoint = design && libraryEdgePoint({ design }, id);
+        if (!edgePoint) return;
+        const holder = this.libraryHolders.get(id) || undefined;
+        await this.append((stamp) => edgePointGrantEvent(stamp, edgePoint, id, holder));
+    },
+    /** New Good EP and New Poisoned EP: a name and Enter is enough (spec section 10). */
+    async newEdgePoint(_event, target) {
+        const created = await askQuickEdgePoint(this.members, flagOf(target, 'poisoned'));
+        if (!created) return;
+        const designEntry = created.save ? this.designEntry : undefined;
+        const libraryId = designEntry && (await saveEdgePointToLibrary(designEntry, created.edgePoint));
+        if (libraryId) ui.notifications.info(localize('GmView.EdgePoints.SavedToLibrary'));
+        await this.append((stamp) => edgePointGrantEvent(stamp, created.edgePoint, libraryId, created.holder));
+    },
+};

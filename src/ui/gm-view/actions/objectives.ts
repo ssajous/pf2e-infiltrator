@@ -58,7 +58,8 @@ export const OBJECTIVE_ACTIONS: Record<string, GmViewAction> = {
         await this.append((stamp) => markPcDoneEvent(stamp, mark));
     },
     async pickPc(_event, target) {
-        await toggleIn(this, this.pickedPcs, dataOf(target, 'element'), dataOf(target, 'pc'), 'left');
+        const part = dataOf(target, 'part') === 'preparation' ? 'preparation' : 'left';
+        await toggleIn(this, this.pickedPcs, dataOf(target, 'element'), dataOf(target, 'pc'), part);
     },
     /** Names an option for the next result on the obstacle (spec section 8, "Naming the option"). */
     async nameOption(_event, target) {

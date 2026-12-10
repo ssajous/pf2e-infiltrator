@@ -51,6 +51,8 @@ export interface ObstacleRow {
     pending: { id: string; approach: string }[];
     /** The flags its requirements, its closing condition and its `autoComplete` read, with their values. */
     gates: FlagToggle[];
+    /** The names of the unspent Edge Points meant for a check here. A hint, never a block. */
+    edgePoints: string[];
 }
 
 export interface ObjectiveRow {
@@ -88,6 +90,11 @@ function lockOf(input: GmViewInput, obstacle: Obstacle, name: NameOf): LockRow |
     return lock.by === 'order'
         ? { by: 'order', after: name(lock.after) }
         : { by: 'requirements', text: obstacle.requirements.text };
+}
+
+/** The names of held Edge Points, by their ids. */
+export function edgePointNames({ state }: GmViewInput, ids: readonly string[]): string[] {
+    return state.edgePoints.filter(({ id }) => ids.includes(id)).map(({ edgePoint }) => edgePoint.name);
 }
 
 function blockedPcs({ state }: GmViewInput): Set<string> {
@@ -136,6 +143,7 @@ function obstacleRow(input: GmViewInput, obstacle: Obstacle, name: NameOf): Obst
             obstacle.options.filter((option) => option.id === id).map(({ approach }) => ({ id, approach })),
         ),
         gates: flagsRead(input, [obstacle.requirements.condition, obstacle.closedWhen, obstacle.autoComplete?.when]),
+        edgePoints: edgePointNames(input, state.usableEdgePoints),
     };
 }
 

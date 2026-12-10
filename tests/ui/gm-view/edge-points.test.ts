@@ -51,7 +51,19 @@ describe('edgePointsModel', () => {
             spent: true,
             followUp: { degree: 'criticalFailure' },
         });
-        expect(cursed.followUp?.targets[0]).toEqual({ kind: 'obstacle', id: 'wharf-door', name: 'The Wharf Door' });
+        expect(cursed.followUp?.targets[0]).toEqual({
+            kind: 'obstacle',
+            id: 'wharf-door',
+            name: 'The Wharf Door',
+            key: 'obstacle:wharf-door',
+            selected: true,
+        });
+        expect(cursed.followUp?.selectedKey).toBe('obstacle:wharf-door');
+        const picked = edgePointsModel(
+            inputOf(state, { followUpTargets: new Map([['e2', 'obstacle:roof-skylight']]) }),
+        )[0].followUp;
+        expect(picked?.selectedKey).toBe('obstacle:roof-skylight');
+        expect(edgePointsModel(inputOf(state, { followedUp: new Set(['e2']) }))[0].followUp).toBeUndefined();
         expect(dud).toMatchObject({ kind: 'dud', spent: true });
         expect(dud.followUp).toBeUndefined();
     });

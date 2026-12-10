@@ -31,6 +31,9 @@ export function inputOf(state: RunState, extra: Partial<GmViewInput> = {}): GmVi
         namedOptions: new Map(),
         hasActed: [],
         groupSuccesses: new Map(),
+        libraryHolders: new Map(),
+        followUpTargets: new Map(),
+        followedUp: new Set(),
         ...extra,
     };
 }
