@@ -5,6 +5,7 @@ import {
     adjustIp,
     complicationTriggered,
     flagChange,
+    markObstacleOvercome,
     markPcDone,
     result,
     type Step,
@@ -136,6 +137,17 @@ describe('objectivesModel', () => {
         expect(obstacle(owed, 'strongroom-door')?.pending).toEqual([
             { id: 'force-the-hinges', approach: 'Force the hinges.' },
         ]);
+    });
+
+    it('tells a mark the GM can clear from an obstacle overcome through play', () => {
+        const played = run(start('quiet-night'), result('night-clerks', 'criticalSuccess'));
+        expect(obstacle(played, 'night-clerks')).toMatchObject({ status: 'overcome', marked: false });
+        expect(obstacle(run(start('quiet-night'), markObstacleOvercome('night-clerks')), 'night-clerks')).toMatchObject(
+            {
+                status: 'overcome',
+                marked: true,
+            },
+        );
     });
 
     it('marks the obstacles whose card players can see', () => {

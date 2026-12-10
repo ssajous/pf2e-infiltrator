@@ -26,6 +26,8 @@ export interface ObstacleRow {
     name: string;
     status: 'locked' | 'open' | 'overcome' | 'closed';
     lock?: LockRow;
+    /** The GM marked it overcome. Only a mark can be cleared; one overcome through play stays so. */
+    marked: boolean;
     /** The group's pool. Absent for an individual obstacle, whose IP is each PC's, in `pcs`. */
     ip?: number;
     /** The IP it needs: from the pool, or from each PC on an individual obstacle. */
@@ -57,6 +59,8 @@ export interface ObjectiveRow {
     gmText: string;
     hidden: boolean;
     complete: boolean;
+    /** The GM marked it complete. Only a mark can be cleared; one complete through play stays so. */
+    marked: boolean;
     skipped: boolean;
     /** In the unit of `completion`: obstacles, IP with off-card progress, or PCs. */
     progress: number;
@@ -118,6 +122,7 @@ function obstacleRow(input: GmViewInput, obstacle: Obstacle, name: NameOf): Obst
         name: obstacle.name,
         status: state.status,
         ...(lock && { lock }),
+        marked: state.marked,
         ...(state.ip !== undefined && { ip: state.ip }),
         need: state.need,
         individual,
@@ -153,6 +158,7 @@ function objectiveRow(input: GmViewInput, objective: Objective, name: NameOf): O
         gmText: objective.gmText,
         hidden: state.hidden,
         complete: state.complete,
+        marked: state.marked,
         skipped: state.skipped,
         progress: state.progress,
         target: state.target,

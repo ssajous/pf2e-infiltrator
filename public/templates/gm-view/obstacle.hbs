@@ -16,9 +16,11 @@
             <span class="gm-count">{{#if individual}}{{need}}{{else}}{{ip}} / {{need}}{{/if}}</span>
             <button type="button" class="gm-step" data-action="adjustIp" data-obstacle="{{id}}" data-amount="1" aria-label="+1" {{#if needsPc}}disabled{{/if}}>+</button>
         </span>
-        <button type="button" data-action="markObstacleOvercome" data-obstacle="{{id}}" data-marked="{{ifThen (eq status "overcome") "false" "true"}}">
-            {{#if (eq status "overcome")}}{{localize "PF2EInfiltrator.GmView.ClearOvercome"}}{{else}}{{localize "PF2EInfiltrator.GmView.MarkOvercome"}}{{/if}}
-        </button>
+        {{#if marked}}
+            <button type="button" data-action="markObstacleOvercome" data-obstacle="{{id}}" data-marked="false">{{localize "PF2EInfiltrator.GmView.ClearOvercome"}}</button>
+        {{else unless (eq status "overcome")}}
+            <button type="button" data-action="markObstacleOvercome" data-obstacle="{{id}}" data-marked="true">{{localize "PF2EInfiltrator.GmView.MarkOvercome"}}</button>
+        {{/if}}
         {{#if shown}}
             <span class="gm-tag is-shown"><i class="fa-solid fa-eye"></i> {{localize "PF2EInfiltrator.GmView.Shown"}}</span>
             <button type="button" data-action="hideCard" data-obstacle="{{id}}">{{localize "PF2EInfiltrator.GmView.Hide"}}</button>

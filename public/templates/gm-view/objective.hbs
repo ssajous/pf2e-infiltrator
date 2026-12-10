@@ -10,9 +10,11 @@
         {{else}}
             <button type="button" data-action="setObjectiveHidden" data-objective="{{id}}" data-hidden="true">{{localize "PF2EInfiltrator.GmView.HideHeading"}}</button>
         {{/if}}
-        <button type="button" data-action="markObjectiveComplete" data-objective="{{id}}" data-marked="{{ifThen complete "false" "true"}}">
-            {{#if complete}}{{localize "PF2EInfiltrator.GmView.ClearComplete"}}{{else}}{{localize "PF2EInfiltrator.GmView.MarkComplete"}}{{/if}}
-        </button>
+        {{#if marked}}
+            <button type="button" data-action="markObjectiveComplete" data-objective="{{id}}" data-marked="false">{{localize "PF2EInfiltrator.GmView.ClearComplete"}}</button>
+        {{else unless complete}}
+            <button type="button" data-action="markObjectiveComplete" data-objective="{{id}}" data-marked="true">{{localize "PF2EInfiltrator.GmView.MarkComplete"}}</button>
+        {{/if}}
     </header>
     <div class="gm-row">
         <span class="gm-label">{{localize "PF2EInfiltrator.GmView.OffCard"}}</span>

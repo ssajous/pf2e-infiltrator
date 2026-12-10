@@ -35,6 +35,7 @@ describe('an objective complete when all its obstacles are overcome', () => {
         expect(play(design, []).objectives.in).toEqual({
             complete: false,
             hidden: false,
+            marked: false,
             skipped: false,
             progress: 0,
             target: 2,

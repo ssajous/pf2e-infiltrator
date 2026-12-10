@@ -136,6 +136,7 @@ function obstacleState(replay: Replay, obstacle: Obstacle): ObstacleState {
     return {
         ...obstacleStatus(replay, obstacle),
         scope: obstacle.scope,
+        marked: replay.ledger.markedObstacles.has(obstacle.id),
         need: ipNeeded(replay, obstacle),
         ...(obstacle.scope === 'group' && { ip: pooledIp(replay, obstacle) }),
         pcs: recordById(tracked, ({ id }) => pcProgress(replay, obstacle, id)),
@@ -150,6 +151,7 @@ function objectiveState(replay: Replay, objective: Objective): ObjectiveState {
     return {
         complete: isComplete(replay, objective),
         hidden: isObjectiveHidden(replay, objective),
+        marked: replay.ledger.markedObjectives.has(objective.id),
         skipped: replay.ledger.skippedObjectives.has(objective.id),
         progress,
         target,

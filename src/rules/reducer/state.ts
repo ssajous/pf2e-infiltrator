@@ -89,6 +89,8 @@ export interface ObstacleState {
     status: 'locked' | 'open' | 'overcome' | 'closed';
     /** Present while the status is `locked`. */
     lock?: ObstacleLock;
+    /** The GM marked it overcome by hand. It can be overcome through play without the mark. */
+    marked: boolean;
     scope: 'group' | 'individual';
     /** The IP it needs, for this party: in its pool for a group obstacle, from each PC for an individual one. */
     need: number;
@@ -111,6 +113,8 @@ export interface ObjectiveState {
     complete: boolean;
     /** Its heading is left off the cards. The design gives the starting value, and the GM can change it. */
     hidden: boolean;
+    /** The GM marked it complete by hand. It can be complete through play without the mark. */
+    marked: boolean;
     skipped: boolean;
     /**
      * How far along it is, in the unit of its completion kind: obstacles overcome (`allObstacles`, `pickN`), IP with
