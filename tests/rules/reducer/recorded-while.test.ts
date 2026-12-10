@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { example, run } from '../../ui/gm-view/helpers';
-import { adjustAp, complicationResolved, opportunityResult, preparationResult, result, start } from './helpers';
+import { reduce } from '../../../src/rules/reducer';
+import {
+    adjustAp,
+    complicationResolved,
+    flagChange,
+    logOf,
+    opportunityResult,
+    partyOf,
+    preparationResult,
+    result,
+    start,
+    undo,
+} from './helpers';
 
 const last = (state: ReturnType<typeof run>) => state.log.at(-1);
 
@@ -13,6 +25,16 @@ describe('what stood against a result when it was recorded', () => {
         expect(last(closed)?.recordedWhile).toBe('closed');
         const open = run(start('quiet-night'), result('wharf-door', 'success', { pc: 'pc1' }));
         expect(last(open)).not.toHaveProperty('recordedWhile');
+    });
+
+    it('marks a result once the event that unlocked its obstacle is undone', () => {
+        const log = logOf(
+            start('quiet-night'),
+            flagChange('password-known', true),
+            result('counting-floor', 'success'),
+        );
+        expect(reduce(example, partyOf(), log).log.at(-1)).not.toHaveProperty('recordedWhile');
+        expect(reduce(example, partyOf(), undo(log, 'e2')).log.at(-1)?.recordedWhile).toBe('locked');
     });
 
     it('marks a result on an opportunity that was no longer available', () => {

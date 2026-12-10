@@ -8,6 +8,7 @@ import {
     edgePointGrant,
     edgePointReveal,
     edgePointSpend,
+    opportunityResult,
     endRound,
     logOf,
     markObjectiveComplete,
@@ -269,6 +270,23 @@ describe('band cards from a correction, and a band entered at its first threshol
             adjustAp('visible', 1),
         ]);
         expect(up.filter(({ kind }) => kind === 'bandChanged').map(({ audience }) => audience)).toEqual([
+            'public',
+            'gm',
+        ]);
+    });
+
+    it('tells everyone of a band lowered by an effect: only a lowering by hand is a correction', () => {
+        // Without the band floor, an opportunity's AP reduction can take the run back down a band.
+        const noFloor = { ...example, awareness: { ...example.awareness, floor: 'none' as const } };
+        const lowered = cardsOf(
+            [
+                start('quiet-night'),
+                adjustAp('visible', 4),
+                opportunityResult({ opportunity: 'hide-the-evidence', degree: 'success', pc: 'pc1' }),
+            ],
+            noFloor,
+        );
+        expect(lowered.filter(({ kind }) => kind === 'bandChanged').map(({ audience }) => audience)).toEqual([
             'public',
             'gm',
         ]);
