@@ -5,6 +5,7 @@ import type { SchemaError } from '../rules/schema/errors';
 import { DesignPageModel } from './data-models';
 import { PAGE_TYPES } from './page-types';
 import { mayWrite } from './permissions';
+import { keyedQueue } from './write-queue';
 
 type JournalEntry = foundry.documents.JournalEntry;
 
@@ -47,13 +48,19 @@ export function readDesignPage(page: foundry.documents.JournalEntryPage): Design
  */
 export async function saveEdgePointToLibrary(entry: JournalEntry, edgePoint: EdgePoint): Promise<string | undefined> {
     if (!mayWrite()) return undefined;
-    const reading = readDesignOf(entry);
     const page = entry.pages.find(({ type }) => type === PAGE_TYPES.design);
-    if (!reading.ok || !page) return undefined;
-    const { design, id } = saveToLibrary(reading.design, edgePoint);
-    const updated = await page.update({ 'system.edgeLibrary': design.edgeLibrary });
-    return updated ? id : undefined;
+    if (!page) return undefined;
+    // Read and write inside the queue, so that two quick saves each add their entry to what the other left.
+    return libraryWrites(page.uuid, async () => {
+        const reading = readDesignOf(entry);
+        if (!reading.ok) return undefined;
+        const { design, id } = saveToLibrary(reading.design, edgePoint);
+        const updated = await page.update({ 'system.edgeLibrary': design.edgeLibrary });
+        return updated ? id : undefined;
+    });
 }
+
+const libraryWrites = keyedQueue();
 
 /** The design a run plays, read from the design journal by its id. */
 export function readDesign(designId: string): DesignReading {

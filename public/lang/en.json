@@ -342,7 +342,8 @@
                 "Library": "Library",
                 "Grant": "Grant",
                 "NoHolder": "No PC holds it, so a reveal goes to everyone.",
-                "PickTarget": "Pick where"
+                "PickTarget": "Pick where",
+                "SaveFailed": "The Edge Point could not be saved to the design library. It is granted all the same."
             },
             "Preparation": {
                 "Done": "Prep done",

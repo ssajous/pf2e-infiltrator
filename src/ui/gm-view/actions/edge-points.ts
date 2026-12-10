@@ -9,10 +9,13 @@ import {
     resultEvent,
 } from '../../../rules/events';
 import { degreeSchema } from '../../../rules/schema/common';
+import type { EdgePoint } from '../../../rules/schema/edge-points';
 import { libraryEdgePoint } from '../models/edge-points';
 import type { GmView } from '../gm-view';
 import { askQuickEdgePoint } from '../quick-create';
 import { type GmViewAction, dataOf, flagOf } from './data';
+
+type JournalEntry = foundry.documents.JournalEntry;
 
 /** Gives a held Edge Point to a PC, or back to the party as a whole. One step, from the holder picker. */
 export async function setEdgePointHolder(view: GmView, edgePoint: string, holder: string): Promise<void> {
@@ -33,6 +36,22 @@ async function followUp(view: GmView, target: string, degree: string): Promise<v
         return;
     }
     await view.append((stamp) => resultEvent(stamp, { target: id, degree: result, pc }));
+}
+
+/**
+ * Saves an Edge Point to the design's library and says how that went: saved (with the re-import warning), or not
+ * saved, in which case the Edge Point is still granted, without a library id.
+ */
+async function saveToLibraryReported(designEntry: JournalEntry | undefined, edgePoint: EdgePoint) {
+    const libraryId = designEntry && (await saveEdgePointToLibrary(designEntry, edgePoint).catch(reportError));
+    if (libraryId) ui.notifications.info(localize('GmView.EdgePoints.SavedToLibrary'));
+    else ui.notifications.warn(localize('GmView.EdgePoints.SaveFailed'));
+    return libraryId;
+}
+
+function reportError(error: unknown): undefined {
+    console.error(error);
+    return undefined;
 }
 
 /** The Edge Point buttons in the right column, quick create and the library. */
@@ -67,9 +86,7 @@ export const EDGE_POINT_ACTIONS: Record<string, GmViewAction> = {
     async newEdgePoint(_event, target) {
         const created = await askQuickEdgePoint(this.members, flagOf(target, 'poisoned'));
         if (!created) return;
-        const designEntry = created.save ? this.designEntry : undefined;
-        const libraryId = designEntry && (await saveEdgePointToLibrary(designEntry, created.edgePoint));
-        if (libraryId) ui.notifications.info(localize('GmView.EdgePoints.SavedToLibrary'));
+        const libraryId = created.save ? await saveToLibraryReported(this.designEntry, created.edgePoint) : undefined;
         await this.append((stamp) => edgePointGrantEvent(stamp, created.edgePoint, libraryId, created.holder));
     },
 };
