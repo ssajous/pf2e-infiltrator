@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { reduce } from '../../../src/rules/reducer';
 import { complicationResolvedEvent, resultEvent } from '../../../src/rules/events';
-import { applyChoice, type ApplyInput, checkOf } from '../../../src/ui/chat/apply-model';
+import { EVENT_FOR, applyChoice, type ApplyInput, checkOf } from '../../../src/ui/chat/apply-model';
 import {
     type Step,
     adjustAp,
@@ -18,7 +18,7 @@ const input = (extra: Partial<ApplyInput> = {}): ApplyInput => ({
     design: example,
     state: run(start('quiet-night')),
     members: party.members,
-    target: { run: 'run1', element: 'strongroom-door', option: 'force-the-hinges' },
+    target: { element: 'strongroom-door', option: 'force-the-hinges' },
     degree: 'success',
     actor: 'pc1',
     message: 'msg1',
@@ -52,20 +52,16 @@ describe('applyChoice', () => {
     });
 
     it('resolves a complication, and works one with IP like an obstacle', () => {
-        const porter = applyChoice(input({ target: { run: 'run1', element: 'curious-porter', option: 'brush-off' } }));
+        const porter = applyChoice(input({ target: { element: 'curious-porter', option: 'brush-off' } }));
         expect(porter).toMatchObject({ kind: 'complication', name: 'A Curious Porter' });
         expect(porter?.core).toBeUndefined();
         const pick = example.complications.find(({ id }) => id === 'snapped-pick');
-        const withIp = applyChoice(
-            input({ target: { run: 'run1', element: 'snapped-pick', option: pick!.options[0].id } }),
-        );
+        const withIp = applyChoice(input({ target: { element: 'snapped-pick', option: pick!.options[0].id } }));
         expect(withIp).toMatchObject({ kind: 'result', core: { ip: 1, ap: 0 } });
     });
 
     it('applies an opportunity result', () => {
-        expect(
-            applyChoice(input({ target: { run: 'run1', element: 'listen-at-the-stair', option: 'listen' } })),
-        ).toMatchObject({
+        expect(applyChoice(input({ target: { element: 'listen-at-the-stair', option: 'listen' } }))).toMatchObject({
             kind: 'opportunity',
             name: 'Listen at the Stair',
         });
@@ -73,7 +69,7 @@ describe('applyChoice', () => {
 
     it('applies a preparation result, for whoever rolled', () => {
         const gossip = example.preparation.activities.find(({ id }) => id === 'gossip')!;
-        const target = { run: 'run1', element: gossip.id, option: gossip.options[0].id };
+        const target = { element: gossip.id, option: gossip.options[0].id };
         expect(applyChoice(input({ state: run(), target }))).toMatchObject({
             kind: 'preparation',
             name: 'Gossip',
@@ -84,15 +80,23 @@ describe('applyChoice', () => {
         expect(applyChoice(input({ state: run(), target, actor: 'stranger' }))?.pc).toBeUndefined();
     });
 
+    it('applies a result with no option named, as the macro API may, and nothing for an unknown option', () => {
+        const noOption = applyChoice(input({ target: { element: 'strongroom-door' }, message: undefined }));
+        expect(noOption).toMatchObject({ kind: 'result', element: 'strongroom-door', optionName: '' });
+        expect(noOption).not.toHaveProperty('option');
+        expect(noOption).not.toHaveProperty('applied');
+        const event = EVENT_FOR.result({ id: 'e9', seq: 9, time: 1, user: 'gm' }, noOption!, {});
+        expect(event).toMatchObject({ kind: 'result', target: 'strongroom-door', source: 'button' });
+        expect(event).not.toHaveProperty('message');
+    });
+
     it('shows nothing for an element or option the design does not have', () => {
-        expect(applyChoice(input({ target: { run: 'run1', element: 'gone', option: 'x' } }))).toBeUndefined();
-        expect(
-            applyChoice(input({ target: { run: 'run1', element: 'strongroom-door', option: 'gone' } })),
-        ).toBeUndefined();
+        expect(applyChoice(input({ target: { element: 'gone', option: 'x' } }))).toBeUndefined();
+        expect(applyChoice(input({ target: { element: 'strongroom-door', option: 'gone' } }))).toBeUndefined();
     });
 
     it('needs a party member for an individual obstacle, and leaves the PC out for anyone else', () => {
-        const wharf = { run: 'run1', element: 'wharf-door', option: 'talk-past' };
+        const wharf = { element: 'wharf-door', option: 'talk-past' };
         expect(applyChoice(input({ target: wharf, actor: 'stranger' }))).toMatchObject({ useGmView: 'needsPc' });
         expect(applyChoice(input({ target: wharf, actor: 'pc2' }))).toMatchObject({ pc: 'pc2' });
         expect(applyChoice(input({ target: wharf, actor: 'pc2' }))?.useGmView).toBeUndefined();
@@ -103,7 +107,7 @@ describe('applyChoice', () => {
         const optionOf = (id: string) =>
             example.complications.find((complication) => complication.id === id)!.options[0].id;
         const on = (element: string, extra: Partial<ApplyInput>) =>
-            applyChoice(input({ target: { run: 'run1', element, option: optionOf(element) }, ...extra }));
+            applyChoice(input({ target: { element, option: optionOf(element) }, ...extra }));
         const triggered = (...steps: Step[]) => reduce(example, party, logOf(start('quiet-night'), ...steps));
 
         it('one PC: the result is for the PC it falls on, else whoever rolled, else the GM view', () => {
@@ -152,7 +156,7 @@ describe('applyChoice', () => {
                 complicationResolvedEvent(stamp, { complication: patrol.id, degree: 'success', pc: 'pc1', message });
         const steps = [start('quiet-night'), endRound(), endRound(), endRound(), resolve('first'), resolve('msg1')];
         const declined = reduce(example, party, logOf(...steps));
-        const target = { run: 'run1', element: patrol.id, option: patrol.options[0].id };
+        const target = { element: patrol.id, option: patrol.options[0].id };
         expect(applyChoice(input({ state: declined, target }))?.applied).toBe('declined');
         const orphan: Step = (stamp) => resultEvent(stamp, { target: 'gone', degree: 'success', message: 'msg1' });
         const orphaned = reduce(example, party, logOf(start('quiet-night'), orphan));

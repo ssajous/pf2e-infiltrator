@@ -1,29 +1,10 @@
 import { MODULE_ID } from '../../constants';
 import { format, localize } from '../../foundry/i18n';
 import { type RunReading, appendEvent, currentState, runPageOf } from '../../foundry/run-store';
-import {
-    complicationResolvedEvent,
-    opportunityResultEvent,
-    preparationResultEvent,
-    resultEvent,
-} from '../../rules/events';
-import type { EventStamp, LogEvent } from '../../rules/schema/events';
-import { type ApplyChoice, type ApplyKind, applyChoice, checkOf } from './apply-model';
+import { type ApplyChoice, EVENT_FOR, applyChoice, checkOf } from './apply-model';
 
 type ChatMessage = foundry.documents.ChatMessage;
 type JournalEntryPage = foundry.documents.JournalEntryPage;
-
-/** The event each kind of Apply appends: the same as the GM view's buttons, with the option, the PC and the message. */
-const EVENT_FOR: Record<ApplyKind, (stamp: EventStamp, choice: ApplyChoice, message: string) => LogEvent> = {
-    result: (stamp, { element, degree, option, pc }, message) =>
-        resultEvent(stamp, { target: element, degree, option, pc, source: 'chat', message }),
-    complication: (stamp, { element, degree, option, pc }, message) =>
-        complicationResolvedEvent(stamp, { complication: element, degree, option, pc, message }),
-    opportunity: (stamp, { element, degree, option, pc }, message) =>
-        opportunityResultEvent(stamp, { opportunity: element, degree, option, pc, message }),
-    preparation: (stamp, { element, degree, option, pc }, message) =>
-        preparationResultEvent(stamp, { activity: element, degree, option, pc, message }),
-};
 
 /** "Success: +1 IP, The Wharf Door (Talk your way past.)". */
 function labelOf(choice: ApplyChoice): string {
@@ -92,7 +73,7 @@ function decorate(message: ChatMessage, html: HTMLElement, { runPage, reading }:
         message: message.id,
     });
     if (!choice) return;
-    const apply = () => appendEvent(runPage, (stamp) => EVENT_FOR[choice.kind](stamp, choice, message.id));
+    const apply = () => appendEvent(runPage, (stamp) => EVENT_FOR[choice.kind](stamp, choice, { message: message.id }));
     const container = element('div', CONTROL_CLASS, '');
     container.append(applyControl(choice, apply));
     (html.querySelector('.message-content') ?? html).append(container);

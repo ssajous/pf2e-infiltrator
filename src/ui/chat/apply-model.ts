@@ -8,6 +8,13 @@ import type { CheckOption } from '../../rules/schema/checks';
 import { type Degree, degreeSchema } from '../../rules/schema/common';
 import type { Complication } from '../../rules/schema/complications';
 import type { Design } from '../../rules/schema/design';
+import type { EventStamp, LogEvent } from '../../rules/schema/events';
+import {
+    complicationResolvedEvent,
+    opportunityResultEvent,
+    preparationResultEvent,
+    resultEvent,
+} from '../../rules/events';
 import { hasFaced, isGroupScored, resultNeedsPc, resultPc } from '../gm-view/models/complication-rollers';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -35,13 +42,14 @@ export interface ApplyInput {
     design: Design;
     state: RunState;
     members: PartyMember[];
-    /** What the message's module roll option names. */
-    target: RollOptionTarget;
+    /** The element and the option rolled, as a check message's module roll option names them. */
+    target: Pick<RollOptionTarget, 'element'> & { option?: string };
     /** pf2e's recorded outcome (`flags.pf2e.context.outcome`). */
     degree: Degree;
     /** The actor that rolled, from the message's speaker. */
     actor?: string;
-    message: string;
+    /** The chat message, when the result comes from one. */
+    message?: string;
 }
 
 /**
@@ -54,8 +62,9 @@ export interface ApplyChoice {
     kind: ApplyKind;
     element: string;
     name: string;
-    option: string;
-    /** The option's approach line, or its id when it has none. */
+    /** The option rolled, when it is known. */
+    option?: string;
+    /** The option's approach line, or its id when it has none. Empty when no option is known. */
     optionName: string;
     degree: Degree;
     /** The PC who rolled, when the actor is a party member. */
@@ -127,30 +136,58 @@ function findElement({ design, state, target }: ApplyInput): Found | undefined {
 
 export type AppliedOutcome = 'tookEffect' | 'declined' | 'orphaned';
 
+/** Where an applied result came from: a chat message, or nothing (the macro API). */
+export interface AppliedFrom {
+    message?: string;
+}
+
+/** The event each kind of result appends: the same as the GM view's buttons, with the option, the PC and the message. */
+export const EVENT_FOR: Record<ApplyKind, (stamp: EventStamp, choice: ApplyChoice, from: AppliedFrom) => LogEvent> = {
+    result: (stamp, { element, degree, option, pc }, { message }) =>
+        resultEvent(stamp, {
+            target: element,
+            degree,
+            option,
+            pc,
+            ...(message !== undefined && { source: 'chat' as const, message }),
+        }),
+    complication: (stamp, { element, degree, option, pc }, { message }) =>
+        complicationResolvedEvent(stamp, { complication: element, degree, option, pc, message }),
+    opportunity: (stamp, { element, degree, option, pc }, { message }) =>
+        opportunityResultEvent(stamp, { opportunity: element, degree, option, pc, message }),
+    preparation: (stamp, { element, degree, option, pc }, { message }) =>
+        preparationResultEvent(stamp, { activity: element, degree, option, pc, message }),
+};
+
 /**
  * The outcome of the live event that claimed this message: the first one to carry it (the rules decline any later
  * one), read from the same flags the GM view's log shows.
  */
 function appliedOutcome({ state, message }: ApplyInput): AppliedOutcome | undefined {
+    if (message === undefined) return undefined;
     const entry = state.log.find(({ event }) => !event.undone && 'message' in event && event.message === message);
     if (!entry) return undefined;
     if (entry.missing) return 'orphaned';
     return entry.declined ? 'declined' : 'tookEffect';
 }
 
-/** What Apply would do, or undefined when the design has no such element or option: then the message shows nothing. */
+/**
+ * What applying a result would do, or undefined when the design has no such element, or no such option when one is
+ * named: then a check message shows nothing. The macro API applies results the same way, with or without an option.
+ */
 export function applyChoice(input: ApplyInput): ApplyChoice | undefined {
     const found = findElement(input);
-    const option = found?.options.find(({ id }) => id === input.target.option);
-    if (!found || !option) return undefined;
+    const named = input.target.option;
+    const option = named === undefined ? undefined : found?.options.find(({ id }) => id === named);
+    if (!found || (named !== undefined && !option)) return undefined;
     const roller = input.members.some(({ id }) => id === input.actor) ? input.actor : undefined;
     const { pc, useGmView } = found.pcFor(roller);
     return {
         kind: found.kind,
         element: input.target.element,
         name: found.name,
-        option: option.id,
-        optionName: option.approach || option.id,
+        ...(option && { option: option.id }),
+        optionName: option ? option.approach || option.id : '',
         degree: input.degree,
         ...(pc !== undefined && { pc }),
         ...(found.kind === 'result' && { core: CORE_RESULTS[input.degree] }),
