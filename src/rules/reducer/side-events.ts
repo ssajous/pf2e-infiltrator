@@ -53,9 +53,8 @@ function applyOutcome(replay: Replay, element: SideEvent, outcome: Outcome, cont
  * A waiting complication that every PC must face takes one result from each party member and stays until all have
  * theirs. A second result for the same PC is a slip of the hand and applies nothing.
  */
-function facesItAlone(event: EventOf<'complicationResolved'>, replay: Replay, complication: Complication): boolean {
-    return complication.rollers.kind === 'everyPc' && event.pc !== undefined && isWaiting(replay, complication.id);
-}
+const isFacedOneByOne = (replay: Replay, { id, rollers }: Complication): boolean =>
+    rollers.kind === 'everyPc' && isWaiting(replay, id);
 
 /**
  * A complication is resolved before its result applies, so that a result can trigger the same complication again.
@@ -64,7 +63,7 @@ function facesItAlone(event: EventOf<'complicationResolved'>, replay: Replay, co
 export function complicationResolved(event: EventOf<'complicationResolved'>, replay: Replay): typeof DECLINED | void {
     const complication = replay.complications.get(event.complication);
     if (!complication) return;
-    if (event.pc !== undefined && facesItAlone(event, replay, complication)) {
+    if (event.pc !== undefined && isFacedOneByOne(replay, complication)) {
         if (hasFaced(replay, complication.id, event.pc)) return DECLINED;
         notePcFaced(replay, complication.id, event.pc);
         if (hasEveryPcFaced(replay, complication.id)) resolveComplication(replay, complication.id);
