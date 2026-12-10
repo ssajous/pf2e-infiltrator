@@ -172,7 +172,10 @@ export interface RunState {
     phase: Phase;
     /** Every objective that was not skipped is complete. Shown to the GM; it stops nothing. */
     succeeded: boolean;
-    /** The total is at or past the failure threshold. It can hold together with `succeeded`, and it stops nothing. */
+    /**
+     * The total has reached the failure threshold at some point, even if it has dropped since. It can hold together
+     * with `succeeded`, and it stops nothing.
+     */
     failed: boolean;
     started: boolean;
     startOption?: string;

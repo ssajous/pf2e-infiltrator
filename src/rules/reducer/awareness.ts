@@ -4,6 +4,12 @@ import type { Ledger, Replay } from './replay';
 
 export const totalAp = ({ ap }: Ledger): number => ap.visible + ap.hidden;
 
+/**
+ * Whether the run has reached a total: the total has been at or above it at some point, even if it has dropped
+ * since. Bands, thresholds and failure are all reached in this one sense.
+ */
+export const hasReached = ({ highestTotalAp }: Ledger, total: number): boolean => highestTotalAp >= total;
+
 /** The threshold in force: the last one at or below the total. */
 export function currentStep({ track, ledger }: Replay): TrackThreshold | undefined {
     return track.filter((step) => step.from <= totalAp(ledger)).at(-1);
@@ -21,7 +27,7 @@ export function bandStart({ track }: Replay, band: string): number | undefined {
 /** The start of the highest band the total has ever reached. */
 export function highestBandStep({ track, ledger }: Replay): TrackThreshold | undefined {
     return bandStarts(track)
-        .filter((step) => step.from <= ledger.highestTotalAp)
+        .filter((step) => hasReached(ledger, step.from))
         .at(-1);
 }
 

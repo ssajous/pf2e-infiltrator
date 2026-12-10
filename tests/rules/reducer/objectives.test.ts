@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { twoOptions } from '../helpers';
+import { reduce } from '../../../src/rules/reducer';
+import { design as designOf, twoOptions } from '../helpers';
 import {
     adjustAp,
     adjustProgress,
     flagChange,
+    logOf,
     markObjectiveComplete,
     markObstacleOvercome,
     markPcDone,
@@ -11,6 +13,7 @@ import {
     play,
     result,
     start,
+    undo,
 } from './helpers';
 
 const obstacle = (id: string, extra: object = {}) => ({
@@ -228,8 +231,13 @@ describe('the outcome of the run', () => {
         expect(outcome([adjustAp('visible', 9), win('gate'), win('door')])).toEqual({ succeeded: true, failed: true });
     });
 
-    it('takes failure back when the GM brings the total below the threshold again', () => {
-        expect(outcome([adjustAp('visible', 4), adjustAp('visible', -1)]).failed).toBe(false);
+    it('has failed once the failure threshold was reached, even after the total drops below it again', () => {
+        expect(outcome([adjustAp('visible', 4), adjustAp('visible', -1)]).failed).toBe(true);
+    });
+
+    it('has not failed any more once the event that reached the threshold is undone', () => {
+        const log = undo(logOf(adjustAp('visible', 4), adjustAp('visible', -1)), 'e1');
+        expect(reduce(designOf(design), partyOf(), log).failed).toBe(false);
     });
 
     it('locks nothing: events keep applying after failure and after success', () => {

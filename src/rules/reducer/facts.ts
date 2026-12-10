@@ -1,5 +1,5 @@
 import type { ConditionFacts } from '../conditions';
-import { bandStart, totalAp } from './awareness';
+import { bandStart, hasReached, totalAp } from './awareness';
 import { isComplete, isOvercome } from './progress';
 import { type Replay, pairKey } from './replay';
 
@@ -8,7 +8,7 @@ const NO_ACTIVITY_HAS_SUCCEEDED = (): boolean => false;
 
 function factsOf(replay: Replay): ConditionFacts {
     const { ledger, track } = replay;
-    const reached = (from: number | undefined): boolean => from !== undefined && ledger.highestTotalAp >= from;
+    const reached = (from: number | undefined): boolean => from !== undefined && hasReached(ledger, from);
     return {
         flagValue: (flag) => ledger.flags.get(flag) ?? false,
         obstacleOvercome: (id) => {

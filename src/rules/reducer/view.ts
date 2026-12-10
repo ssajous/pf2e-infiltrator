@@ -3,7 +3,7 @@ import { resolveDc, resolveDifficulty } from '../dc';
 import type { Condition } from '../schema/conditions';
 import type { Objective } from '../schema/objectives';
 import type { Obstacle } from '../schema/obstacles';
-import { apFloor, currentStep, highestBandStep, nextBandStep, totalAp } from './awareness';
+import { apFloor, currentStep, hasReached, highestBandStep, nextBandStep, totalAp } from './awareness';
 import { clockAmount } from './clock';
 import {
     ipNeeded,
@@ -40,7 +40,7 @@ function awarenessState(replay: Replay): AwarenessState {
     return {
         track: track.map((step) => ({
             ...step,
-            reached: step.from <= ledger.highestTotalAp,
+            reached: hasReached(ledger, step.from),
             current: step.id === current?.id,
         })),
         ...(current && { threshold: current.id, band: current.band }),
@@ -133,7 +133,7 @@ export function runState(replay: Replay, log: LogEntry[]): RunState {
     return {
         phase: ledger.phase,
         succeeded: hasSucceeded(replay),
-        failed: totalAp(ledger) >= design.awareness.failAt,
+        failed: hasReached(ledger, design.awareness.failAt),
         started: ledger.started,
         ...(ledger.startOption !== undefined && { startOption: ledger.startOption }),
         round: ledger.round,
