@@ -524,18 +524,18 @@ Preparation while the run prepares and on Run otherwise. Nothing that changes a 
   - It works for obstacles, complications, opportunities and preparation activities. A secret check reaches only the GM,
     whose copy carries the roll option, so Apply works there too.
 - **Chat cards:** an event posts short cards, public ones to everyone and GM details whispered to the GMs:
-  - a band change: public with the band's `playerText`, except a band lowered by the GM's manual AP change, and any band
-    change while the run prepares, which go to the GMs only; when the infiltration begins, one public card tells the
-    band in force unless it is the first;
+  - a band change: public with the band's name and `playerText`, except a band lowered by the GM's manual AP change, and
+    any band change while the run prepares, which go to the GMs only; when the infiltration begins, one public card
+    tells the band in force unless it is the first;
   - a threshold reached inside a band: GM only, since what players are told has not changed (a band's first threshold is
     told with the band);
-  - a round end;
+  - a round end: public with the new round's number and the design's length of a round;
   - an Edge Point spent: public by name and player text, the kind and truth to the GMs;
   - an Edge Point revealed: public for a reveal to everyone, whispered to the holder's players for a reveal to the
     holder;
   - a timer starting or firing: public only when it has `playerText`, under a fixed heading and never by its name;
-  - a preparation result: public with the degree shown and its text (none for a hidden activity), the true degree to the
-    GMs;
+  - a preparation result: public with the activity's name, the degree shown and its text (none for a hidden activity),
+    the true degree to the GMs;
   - failure or success: public only with the design's `playerText` for it.
 
   A complication shown to players also posts its name and player text to the players it newly reached. Chat cards can be
