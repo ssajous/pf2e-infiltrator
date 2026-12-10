@@ -34,6 +34,8 @@ export function mainModel({ selected, nodes, navigation, context }: MainInput): 
     const part = navigation.parts.find(({ path }) => path === selected);
     const [node] = nodes;
     const element =
-        entry && node ? { path: entry.path, seen: node.seen, warned: entry.warned, domId: entry.domId } : undefined;
+        entry && node
+            ? { path: entry.path, seen: node.seen, warned: entry.warned, domId: context.domId(entry.path) }
+            : undefined;
     return { title: entry?.title ?? part?.label ?? '', ...(element && { element }), fields, unplaced };
 }

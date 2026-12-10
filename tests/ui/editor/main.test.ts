@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { describeDesignFields, formAt, outlineOf } from '../../../src/rules/editing';
 import { mainModel } from '../../../src/ui/editor/models/main';
-import { OVERVIEW, groupingKinds, namedOwners, navigationModel } from '../../../src/ui/editor/models/navigation';
+import { OVERVIEW, namedOwners, navigationModel } from '../../../src/ui/editor/models/navigation';
 import { contextOf, example, words } from './helpers';
 
 function main(selected: string, errors = new Map<string, string[]>()) {
@@ -12,7 +12,6 @@ function main(selected: string, errors = new Map<string, string[]>()) {
         words,
         warned: new Set(),
         named: namedOwners(description),
-        grouping: groupingKinds(description),
         domId: (path) => `editor-${path}`,
     });
     const context = contextOf({ navigated: navigation.navigated, errors });

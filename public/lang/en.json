@@ -1426,7 +1426,9 @@
                     "nothingToRename": "This has no id to rename.",
                     "stale": "The design changed before this edit arrived, so it was not made. The form now shows the design as it is.",
                     "notASingleValue": "Only a single value can be set here.",
-                    "notAPosition": "{position} is not a place in the list."
+                    "notAPosition": "{position} is not a place in the list.",
+                    "unguarded": "This edit does not say what the form showed, so it was not made.",
+                    "unknownEdit": "This kind of edit is not known."
                 },
                 "Invalid": {
                     "invalid_type": "This needs a value of another type.",

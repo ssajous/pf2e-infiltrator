@@ -1,5 +1,5 @@
 import type { Field, FieldDescription, FieldPath, OutlineNode } from '../../../rules/editing';
-import type { ElementKind, IdOwner } from '../../../rules/schema/field-meta';
+import type { IdOwner } from '../../../rules/schema/field-meta';
 import { type EditorWords, UI } from './words';
 
 /** The path the overview has: the design itself, whose fields that no other part shows it shows. */
@@ -90,21 +90,6 @@ export function namedOwners(description: FieldDescription): Set<IdOwner> {
     return new Set(named.map(({ keyed }) => keyed));
 }
 
-/**
- * The kinds of element that each kind of element groups under itself, as the schema marks a list of pointers whose
- * elements belong to the element the list is in (an objective's obstacles).
- */
-export function groupingKinds(description: FieldDescription): Map<IdOwner, ElementKind[]> {
-    const grouping = new Map<IdOwner, ElementKind[]>();
-    for (const { keyed, fields } of elementLists(description)) {
-        for (const field of fields) {
-            if (field.control !== 'list' || !field.groups || field.item.control !== 'pointer') continue;
-            grouping.set(keyed, [...(grouping.get(keyed) ?? []), ...field.item.to]);
-        }
-    }
-    return grouping;
-}
-
 export interface NavigationInput {
     /** The outline of the design, as the rules give it. */
     outline: OutlineNode[];
@@ -112,7 +97,6 @@ export interface NavigationInput {
     words: EditorWords;
     warned: ReadonlySet<string>;
     named: ReadonlySet<IdOwner>;
-    grouping: ReadonlyMap<IdOwner, ElementKind[]>;
     domId(path: FieldPath): string;
 }
 
@@ -136,13 +120,8 @@ class Navigator {
         private readonly lists: OutlineNode[],
     ) {
         for (const owner of lists.flatMap((list) => list.children)) {
-            const kinds = input.grouping.get(owner.element?.kind ?? 'option') ?? [];
-            const candidates = lists
-                .filter((list) => list.elements !== undefined && kinds.includes(list.elements))
-                .flatMap((list) => list.children);
-            for (const id of owner.groups ?? []) {
-                const member = candidates.find((candidate) => candidate.element?.id === id);
-                if (member) this.groupedBy.set(member.path, [...(this.groupedBy.get(member.path) ?? []), owner]);
+            for (const { path } of owner.groups ?? []) {
+                this.groupedBy.set(path, [...(this.groupedBy.get(path) ?? []), owner]);
             }
         }
     }
@@ -163,7 +142,6 @@ class Navigator {
         const { selected, warned, domId } = this.input;
         const ids = idsIn(element);
         for (const id of ids) if (!this.holderOf.has(id)) this.holderOf.set(id, element.path);
-        const grouped = this.membersOf(element);
         return {
             path: element.path,
             domId: domId(element.path),
@@ -174,19 +152,22 @@ class Navigator {
             first: position === 0,
             last: position === count - 1,
             list: list.path,
-            grouped,
+            grouped: this.membersOf(element),
         };
     }
 
-    /** The elements that belong to this one, in its own order, each drawn under it. */
-    private membersOf(element: OutlineNode): NavItem[] {
-        const members = [...this.groupedBy].filter(([, owners]) => owners.includes(element));
-        const order = element.groups ?? [];
-        return members
-            .map(([path]) => this.memberAt(path))
-            .filter((member): member is { node: OutlineNode; list: OutlineNode } => member !== undefined)
-            .sort((a, b) => order.indexOf(a.node.element?.id ?? '') - order.indexOf(b.node.element?.id ?? ''))
-            .map(({ node, list }) => ({ ...this.item(node, list, 0, 1), first: true, last: true, grouped: [] }));
+    /**
+     * The elements that belong to this one, in its own order, each drawn under it. One that two elements hold is
+     * drawn under both, so its controls' ids name the element they are under as well.
+     */
+    private membersOf(owner: OutlineNode): NavItem[] {
+        return (owner.groups ?? []).flatMap(({ path }) => {
+            const found = this.memberAt(path);
+            if (!found) return [];
+            const item = this.item(found.node, found.list, 0, 1);
+            const domId = this.input.domId(`${owner.path}>${path}`);
+            return [{ ...item, domId, first: true, last: true, grouped: [] }];
+        });
     }
 
     private memberAt(path: FieldPath): { node: OutlineNode; list: OutlineNode } | undefined {

@@ -2,13 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { describeDesignFields, outlineOf } from '../../../src/rules/editing';
 import type { Design } from '../../../src/rules/schema/design';
 import { warnedIds, warningLinks } from '../../../src/ui/editor/models/checker';
-import {
-    type NavigationModel,
-    OVERVIEW,
-    groupingKinds,
-    namedOwners,
-    navigationModel,
-} from '../../../src/ui/editor/models/navigation';
+import { type NavigationModel, OVERVIEW, namedOwners, navigationModel } from '../../../src/ui/editor/models/navigation';
 import { example, words } from './helpers';
 
 const description = describeDesignFields();
@@ -20,23 +14,18 @@ const navigation = (selected = OVERVIEW, warned: string[] = [], design: Design =
         words,
         warned: new Set(warned),
         named: namedOwners(description),
-        grouping: groupingKinds(description),
         domId: (path) => `editor-${path}`,
     });
 
 const partAt = (model: NavigationModel, path: string) => model.parts.find((part) => part.path === path);
 
-describe('namedOwners and groupingKinds', () => {
+describe('namedOwners', () => {
     it('names the elements that have a name or label, and not those made from their kind', () => {
         const named = namedOwners(description);
         expect([...named]).toEqual(expect.arrayContaining(['obstacle', 'band', 'flag', 'reason', 'edgePoint']));
         expect(named.has('threshold')).toBe(false);
         expect(named.has('extraDay')).toBe(false);
         expect(named.has('option')).toBe(false);
-    });
-
-    it('reads from the schema which elements belong to which', () => {
-        expect(groupingKinds(description)).toEqual(new Map([['objective', ['obstacle']]]));
     });
 });
 
@@ -105,6 +94,37 @@ describe('navigationModel', () => {
         expect(obstacles.map(({ path, position }) => [path, position])).toEqual([
             ['obstacles.wharf-door', 0],
             ['obstacles.night-clerks', 3],
+        ]);
+    });
+
+    it('draws an obstacle that two objectives hold under both, with ids of its own in each place', () => {
+        const design = {
+            ...example,
+            objectives: example.objectives.map((objective, index) =>
+                index === 1 ? { ...objective, obstacles: ['coal-chute', ...objective.obstacles] } : objective,
+            ),
+        };
+        const [getInside, reachTheLedger] =
+            partAt(navigation(OVERVIEW, [], design), 'objectives')?.lists[0].items ?? [];
+        const underFirst = getInside.grouped.find(({ path }) => path === 'obstacles.coal-chute');
+        const underSecond = reachTheLedger.grouped.find(({ path }) => path === 'obstacles.coal-chute');
+        expect(underFirst && underSecond).toBeTruthy();
+        expect(underFirst?.domId).not.toBe(underSecond?.domId);
+        expect(reachTheLedger.grouped[0].path).toBe('obstacles.coal-chute');
+    });
+
+    it('leaves out an obstacle id an objective holds that no obstacle has', () => {
+        const design = {
+            ...example,
+            objectives: example.objectives.map((objective, index) =>
+                index === 0 ? { ...objective, obstacles: ['nowhere', ...objective.obstacles] } : objective,
+            ),
+        };
+        const [getInside] = partAt(navigation(OVERVIEW, [], design), 'objectives')?.lists[0].items ?? [];
+        expect(getInside.grouped.map(({ path }) => path)).toEqual([
+            'obstacles.wharf-door',
+            'obstacles.roof-skylight',
+            'obstacles.coal-chute',
         ]);
     });
 

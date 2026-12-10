@@ -17,7 +17,7 @@ import {
 } from '../../rules/editing';
 import { NO_PARTY } from '../../rules/party';
 import type { Design } from '../../rules/schema/design';
-import type { ElementKind, IdOwner } from '../../rules/schema/field-meta';
+import type { IdOwner } from '../../rules/schema/field-meta';
 import { warningMessage } from '../design-messages';
 import { runsOf } from '../refresh';
 import type { ControlEdit } from './controls';
@@ -27,7 +27,7 @@ import { type FormContext, allViews } from './models/form';
 import { type ImpactModel, impactModel } from './models/impact';
 import { type MainModel, mainModel } from './models/main';
 import { errorMessage, errorsByField } from './models/messages';
-import { type NavigationModel, OVERVIEW, groupingKinds, namedOwners, navigationModel } from './models/navigation';
+import { type NavigationModel, OVERVIEW, namedOwners, navigationModel } from './models/navigation';
 import { type ControlState, carryOver, mayRetry } from './models/redraw';
 import { selectionAfter, shownSelection } from './models/selection';
 import { UI } from './models/words';
@@ -79,11 +79,8 @@ function selectionOf(control: TextControl): [number, number] | undefined {
     }
 }
 
-let described: { named: Set<IdOwner>; grouping: Map<IdOwner, ElementKind[]> } | undefined;
-const fromDescription = () => {
-    const description = describeDesignFields();
-    return (described ??= { named: namedOwners(description), grouping: groupingKinds(description) });
-};
+let named: Set<IdOwner> | undefined;
+const namedElements = (): Set<IdOwner> => (named ??= namedOwners(describeDesignFields()));
 
 /**
  * The editor in a design page's edit mode (spec section 19): what is selected, why the last edit was refused, and
@@ -151,7 +148,7 @@ export class DesignEditor {
                 selected,
                 words: foundryWords,
                 warned,
-                ...fromDescription(),
+                named: namedElements(),
                 domId: this.#domId,
             });
         let navigation = build(this.selected);
@@ -173,7 +170,7 @@ export class DesignEditor {
             attempts: this.#attempts,
             warned,
             navigated,
-            named: fromDescription().named,
+            named: namedElements(),
             party: party.found ? party.party : NO_PARTY,
             partyFound: party.found,
             domId: this.#domId,
