@@ -69,7 +69,7 @@ export interface EdgePointRow {
 
 /**
  * The obstacles and waiting complications a spent Edge Point's follow-up can land on, waiting complications first,
- * with the one the GM picked (or the first) selected.
+ * with the one the GM picked (or the only one) selected.
  */
 function followUpTargets(
     { design, state, followUpTargets: picks }: GmViewInput,
@@ -87,7 +87,10 @@ function followUpTargets(
         ...target,
         key: [target.kind, target.id, target.pc ?? ''].join(':'),
     }));
-    const picked = all.some(({ key }) => key === picks.get(held.id)) ? picks.get(held.id) : all[0]?.key;
+    // A lone target needs no pick. Among several, nothing is picked until the GM picks, so the target can never
+    // change under the GM when a complication starts waiting.
+    const lone = all.length === 1 ? all[0].key : undefined;
+    const picked = all.some(({ key }) => key === picks.get(held.id)) ? picks.get(held.id) : lone;
     return all.map((target) => ({ ...target, selected: target.key === picked }));
 }
 

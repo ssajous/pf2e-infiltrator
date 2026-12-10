@@ -60,22 +60,36 @@ describe('edgePointsModel', () => {
             name: 'The Wharf Door',
             pc: 'pc2',
             key: 'obstacle:wharf-door:pc2',
-            selected: true,
+            selected: false,
         });
-        expect(cursed.followUp?.selectedKey).toBe('obstacle:wharf-door:pc2');
+        // Among several targets nothing is picked until the GM picks, so no default can move.
+        expect(cursed.followUp?.selectedKey).toBeUndefined();
         const picked = edgePointsModel(
             inputOf(state, { followUpTargets: new Map([['e2', 'obstacle:roof-skylight:pc2']]) }),
         )[0].followUp;
         expect(picked?.selectedKey).toBe('obstacle:roof-skylight:pc2');
-        // A pick made for the old holder no longer fits, so the first target is the one drawn and sent.
+        // A pick made for the old holder no longer fits, so nothing is picked and nothing can be sent.
         const stale = edgePointsModel(
             inputOf(state, { followUpTargets: new Map([['e2', 'obstacle:roof-skylight:pc1']]) }),
         )[0].followUp;
-        expect(stale?.selectedKey).toBe('obstacle:wharf-door:pc2');
-        expect(stale?.targets.filter(({ selected }) => selected).map(({ key }) => key)).toEqual([stale?.selectedKey]);
+        expect(stale?.selectedKey).toBeUndefined();
+        expect(stale?.targets.some(({ selected }) => selected)).toBe(false);
         expect(edgePointsModel(inputOf(state, { followedUp: new Set(['e2']) }))[0].followUp).toBeUndefined();
         expect(dud).toMatchObject({ kind: 'dud', spent: true });
         expect(dud.followUp).toBeUndefined();
+    });
+
+    it('picks a lone follow-up target by itself', () => {
+        const manifest = edgePointGrant(
+            {
+                ...libraryEdgePoint({ design: example }, 'forged-manifest')!,
+                restriction: { text: 'Only the clerks', targets: ['night-clerks'] },
+            },
+            'forged-manifest',
+            'pc1',
+        );
+        const state = run(start('quiet-night'), manifest, edgePointSpend('e2'));
+        expect(edgePointsModel(inputOf(state))[0].followUp?.selectedKey).toBe('obstacle:night-clerks:pc1');
     });
 
     it('offers a follow-up only where it can name the PC: the holder, or whom a complication falls on', () => {

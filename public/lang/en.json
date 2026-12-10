@@ -329,7 +329,8 @@
                 "None": "The party holds no Edge Points.",
                 "Library": "Library",
                 "Grant": "Grant",
-                "NoHolder": "No PC holds it, so a reveal goes to everyone."
+                "NoHolder": "No PC holds it, so a reveal goes to everyone.",
+                "PickTarget": "Pick where"
             },
             "Preparation": {
                 "Done": "Prep done",

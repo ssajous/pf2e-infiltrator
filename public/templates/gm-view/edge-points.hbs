@@ -31,9 +31,10 @@
                 <div class="gm-row gm-follow-up">
                     <span class="gm-label">{{localize "PF2EInfiltrator.GmView.EdgePoints.FollowUp" degree=(localize (concat "PF2EInfiltrator.Degree." followUp.degree))}}</span>
                     <select data-choice="followUp" data-key="{{id}}">
+                        {{#unless followUp.selectedKey}}<option value="" selected disabled>{{localize "PF2EInfiltrator.GmView.EdgePoints.PickTarget"}}</option>{{/unless}}
                         {{#each followUp.targets}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
                     </select>
-                    <button type="button" data-action="followUpEdgePoint" data-edge-point="{{id}}" data-degree="{{followUp.degree}}" data-target="{{followUp.selectedKey}}">{{localize "PF2EInfiltrator.GmView.Apply"}}</button>
+                    <button type="button" data-action="followUpEdgePoint" data-edge-point="{{id}}" data-degree="{{followUp.degree}}" data-target="{{followUp.selectedKey}}" {{#unless followUp.selectedKey}}disabled{{/unless}}>{{localize "PF2EInfiltrator.GmView.Apply"}}</button>
                 </div>
             {{/if}}
         </div>
