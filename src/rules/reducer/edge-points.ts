@@ -91,7 +91,8 @@ function grantAsRecorded(replay: Replay, source: GrantSource, holder: string | u
  */
 export function grantWhatTheDesignLost(replay: Replay): boolean {
     const lost = replay.unclaimed.filter(({ source }) => !hasGrant(replay.design, source));
-    replay.unclaimed = [];
+    // The rest stays to be claimed: holding these can set off a grant effect the design still has.
+    replay.unclaimed = replay.unclaimed.filter((recorded) => !lost.includes(recorded));
     for (const recorded of lost) hold(replay, { ...recorded, holder: holderByEvent(replay) });
     return lost.length > 0;
 }

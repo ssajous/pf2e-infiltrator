@@ -316,6 +316,24 @@ describe('a record of grants when an earlier event is undone', () => {
             ['e2-1', 'Pass'],
         ]);
     });
+
+    // For a log that did not change, importing the design again must not change what its events hold.
+    it('keeps a grant that another grant of the same event set off, when the design loses the first one', () => {
+        const door = gate('door', { kind: 'unspentEdgePoints', equals: 1 }, 'friend');
+        const chained = keyed([gate('gate', flag('a'), 'pass'), door]);
+        const log = logOf(chained, set('e1', 1, 'a'));
+        const both = {
+            names: [
+                ['e1-1', 'Pass'],
+                ['e1-2', 'Friend'],
+            ],
+            hiddenAp: 1,
+            complete: 2,
+        };
+        expect(heldIn(chained, log)).toEqual(both);
+        const bareGate = { ...gate('gate', flag('a'), 'pass'), autoComplete: { when: flag('a'), effects: [] } };
+        expect(heldIn(keyed([bareGate, door]), log)).toEqual(both);
+    });
 });
 
 describe('a record of grants and an event that no longer takes effect', () => {
