@@ -1469,6 +1469,7 @@
                 },
                 "Accept": "OK",
                 "NotSaved": "The change could not be written to the design.",
+                "NotCreated": "The new design could not be made.",
                 "Unnamed": {
                     "threshold": "{within}, from {mark} AP",
                     "extraDay": "Extra day {id}",

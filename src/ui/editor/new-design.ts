@@ -22,6 +22,6 @@ export async function newDesign(): Promise<void> {
         if (page) await page.sheet.render({ force: true });
     } catch (error) {
         console.error(error);
-        ui.notifications.error(error instanceof Error ? error.message : localize('Editor.Ui.NotSaved'));
+        ui.notifications.error(error instanceof Error ? error.message : localize('Editor.Ui.NotCreated'));
     }
 }
