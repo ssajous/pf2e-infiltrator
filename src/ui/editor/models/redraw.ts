@@ -18,6 +18,11 @@ export interface ControlState {
     seen?: string;
     shown: string;
     drawn?: string;
+    /**
+     * A number field holds text it cannot read as a number, such as `-` or `1e`. The browser gives its value as
+     * empty, which is not what the GM typed: carried as typing, leaving the field would take its value away.
+     */
+    unreadable?: boolean;
 }
 
 /** The data attributes a carried control is given, so that committing it is checked against what the GM saw. */
@@ -30,11 +35,14 @@ export const carriedData = ({ seen, shown, drawn }: ControlState): Record<string
 
 /**
  * What to put back on the redrawn form: the value of each control the GM was typing into, and the focus and caret
- * of the one that had the focus, for each control the new form still has at the same path. A redraw comes with
+ * of the one that had the focus, for each control the new form still has at the same path. A number field that
+ * holds what it cannot read is not carried as typing: the redrawn form says at the field why it was lost. A redraw comes with
  * every commit and every other GM's edit; without this it would wipe text typed in the meantime.
  */
 export const carryOver = (prior: ControlState[], present: ReadonlySet<FieldPath>): ControlState[] =>
-    prior.filter(({ path, dirty, focused }) => (dirty || focused) && present.has(path));
+    prior
+        .filter(({ path, dirty, focused }) => (dirty || focused) && present.has(path))
+        .map((state) => (state.unreadable ? { ...state, dirty: false } : state));
 
 /** A stored value as a control shows it. */
 const shownAs = (value: unknown): string => (value === undefined || value === null ? '' : String(value));

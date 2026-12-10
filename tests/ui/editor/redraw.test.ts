@@ -107,6 +107,15 @@ describe('carryOver', () => {
     });
 });
 
+describe('carryOver of a number field holding what it cannot read', () => {
+    it('keeps the focus there but not the empty value the browser gives, so leaving the field removes nothing', () => {
+        const typing = { ...state('set:awareness.failAt', true, true), value: '', unreadable: true };
+        const [carried] = carryOver([typing], new Set(['set:awareness.failAt']));
+        expect(carried).toMatchObject({ dirty: false, focused: true, unreadable: true });
+        expect(commitsOnLeave({ dirty: carried.dirty, replacing: false })).toBe(false);
+    });
+});
+
 describe('mayRetry', () => {
     it("retries a stale edit after the GM's own edits in place, when the field still holds what the form showed", () => {
         expect(mayRetry({ stored: 'Old name', shown: 'Old name', inPlace: true })).toBe(true);

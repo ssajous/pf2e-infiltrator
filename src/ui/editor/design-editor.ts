@@ -385,6 +385,7 @@ export class DesignEditor {
                 focused: control === focused,
                 ...(selection && { selection }),
                 shown: shownValueOf(control),
+                ...(control instanceof HTMLInputElement && control.validity.badInput && { unreadable: true }),
                 ...(seen !== undefined && { seen }),
                 ...(drawn !== undefined && { drawn }),
             });
@@ -408,6 +409,7 @@ export class DesignEditor {
                 control.value = value;
                 Object.assign(control.dataset, carriedData(state));
             }
+            if (state.unreadable) this.#showUnreadable(control);
             if (!focused) continue;
             control.focus();
             if (selection && !(control instanceof HTMLSelectElement)) {
@@ -418,6 +420,18 @@ export class DesignEditor {
                 }
             }
         }
+    }
+
+    /** Says at a number field that what the GM typed there could not be kept, since it was not a number. */
+    #showUnreadable(control: HTMLElement): void {
+        const field = control.closest('.editor-field');
+        if (!field) return;
+        const error = document.createElement('p');
+        error.className = 'editor-error';
+        error.innerHTML = '<i class="fa-solid fa-circle-exclamation" inert></i> ';
+        error.append(errorMessage({ code: 'badNumber', data: {} }, foundryWords));
+        field.classList.add('has-errors');
+        field.append(error);
     }
 
     /**
