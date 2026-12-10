@@ -17,6 +17,11 @@
     grid-column: 1 / -1;
 }
 
+/* Core hides inactive tabs inside a CSS layer, which these unlayered display rules would override. */
+.pf2e-infiltrator.gm-view .tab[data-tab]:not(.active) {
+    display: none;
+}
+
 .pf2e-infiltrator .gm-preparation {
     grid-column: 1 / -1;
     grid-row: 2 / span 2;
