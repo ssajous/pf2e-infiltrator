@@ -57,9 +57,8 @@ export interface StatusStrip {
     timers: PlayerTimer[];
 }
 
-function isRevealedTo({ revealedTo, holder }: HeldEdgePoint, viewer: Viewer): boolean {
-    if (revealedTo === 'everyone') return true;
-    return revealedTo === 'holder' && holder !== undefined && viewer.pcs.includes(holder);
+function isRevealedTo({ revealedTo = [] }: HeldEdgePoint, viewer: Viewer): boolean {
+    return revealedTo === 'everyone' || revealedTo.some((pc) => viewer.pcs.includes(pc));
 }
 
 function playerEdgePoint(held: HeldEdgePoint, viewer: Viewer): PlayerEdgePoint {

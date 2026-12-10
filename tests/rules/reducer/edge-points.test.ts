@@ -150,30 +150,65 @@ describe('what an Edge Point really does', () => {
 });
 
 describe('revealing an Edge Point', () => {
+    const held = (...steps: Parameters<typeof play>[1]) =>
+        play(design, [edgePointGrant(dud, undefined, 'pc1'), ...steps]).edgePoints[0];
+
     it('is revealed to nobody until the GM says so', () => {
         expect('revealedTo' in play(design, [edgePointGrant(dud)]).edgePoints[0]).toBe(false);
     });
 
-    it('is revealed to everyone, or to its holder', () => {
+    it('is revealed to everyone, or to the PC who holds it when the GM reveals it', () => {
         const everyone = play(design, [edgePointGrant(dud, undefined, 'pc1'), edgePointReveal('e1', 'everyone')]);
         expect(everyone.edgePoints[0].revealedTo).toBe('everyone');
         expect(everyone.log[1].changes).toEqual([{ kind: 'edgePointRevealed', edgePoint: 'e1', to: 'everyone' }]);
+
         const holder = play(design, [edgePointGrant(dud, undefined, 'pc1'), edgePointReveal('e1', 'holder')]);
-        expect(holder.edgePoints[0].revealedTo).toBe('holder');
+        expect(holder.edgePoints[0].revealedTo).toEqual(['pc1']);
+        expect(holder.log[1].changes).toEqual([
+            { kind: 'edgePointRevealed', edgePoint: 'e1', to: 'holder', pc: 'pc1' },
+        ]);
     });
 
-    it('is revealed to everyone when it is revealed to a holder it does not have', () => {
+    it('is revealed to everyone when it is revealed to a holder it does not have at that moment', () => {
         const state = play(design, [edgePointGrant(dud), edgePointReveal('e1', 'holder')]);
         expect(state.edgePoints[0].revealedTo).toBe('everyone');
+        expect(state.log[1].changes).toEqual([{ kind: 'edgePointRevealed', edgePoint: 'e1', to: 'everyone' }]);
     });
 
-    it('follows the holder when it was revealed to the holder and the holder is set later', () => {
-        const state = play(design, [
-            edgePointGrant(dud),
+    it('stays with the PC it was revealed to when the holder is cleared, and goes to nobody else', () => {
+        expect(held(edgePointReveal('e1', 'holder'), edgePointHolder('e1')).revealedTo).toEqual(['pc1']);
+    });
+
+    it('stays with the PC it was revealed to when the holder changes: the new holder has not been told', () => {
+        const changed = held(edgePointReveal('e1', 'holder'), edgePointHolder('e1', 'pc3'));
+        expect(changed).toMatchObject({ holder: 'pc3', revealedTo: ['pc1'] });
+    });
+
+    it('adds up: to one holder, then to the next, then to everyone', () => {
+        const two = held(
             edgePointReveal('e1', 'holder'),
-            edgePointHolder('e1', 'pc2'),
+            edgePointHolder('e1', 'pc3'),
+            edgePointReveal('e1', 'holder'),
+        );
+        expect(two.revealedTo).toEqual(['pc1', 'pc3']);
+        const all = held(edgePointReveal('e1', 'holder'), edgePointReveal('e1', 'everyone'));
+        expect(all.revealedTo).toBe('everyone');
+    });
+
+    it('records nothing for a reveal that tells nobody new', () => {
+        const again = play(design, [
+            edgePointGrant(dud, undefined, 'pc1'),
+            edgePointReveal('e1', 'holder'),
+            edgePointReveal('e1', 'holder'),
         ]);
-        expect(state.edgePoints[0]).toMatchObject({ revealedTo: 'holder', holder: 'pc2' });
+        expect(again.log[2].changes).toEqual([]);
+        const known = play(design, [
+            edgePointGrant(dud, undefined, 'pc1'),
+            edgePointReveal('e1', 'everyone'),
+            edgePointReveal('e1', 'holder'),
+        ]);
+        expect(known.log[2].changes).toEqual([]);
+        expect(known.edgePoints[0].revealedTo).toBe('everyone');
     });
 });
 

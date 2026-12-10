@@ -235,10 +235,11 @@ export interface HeldEdgePoint {
     holder?: string;
     spent: boolean;
     /**
-     * Whom its truth has been revealed to. Absent until the GM reveals it. One revealed to a holder it does not
-     * have is revealed to everyone.
+     * Whom its truth has been revealed to: everyone, or the PCs it was revealed to. Absent until the GM reveals it.
+     * A reveal to the holder is to the PC who held it at that moment, and to everyone if nobody did. It stays with
+     * that PC whoever holds the Edge Point later.
      */
-    revealedTo?: 'everyone' | 'holder';
+    revealedTo?: 'everyone' | string[];
     /** It is not what it seems: any kind but a good one. Players cannot tell until it is revealed to them. */
     poisoned: boolean;
     /**
@@ -269,7 +270,8 @@ export type Change =
     | { kind: 'edgePointGranted'; edgePoint: string }
     | { kind: 'edgePointHolder'; edgePoint: string; holder?: string }
     | { kind: 'edgePointSpent'; edgePoint: string }
-    | { kind: 'edgePointRevealed'; edgePoint: string; to: 'everyone' | 'holder' }
+    | { kind: 'edgePointRevealed'; edgePoint: string; to: 'everyone' }
+    | { kind: 'edgePointRevealed'; edgePoint: string; to: 'holder'; pc: string }
     | { kind: 'extraDayTaken'; extraDay: string }
     | { kind: 'timerStarted'; timer: string }
     | { kind: 'timerFired'; timer: string }

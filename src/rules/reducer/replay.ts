@@ -72,8 +72,9 @@ export interface Held {
     grantedBy?: string;
     holder?: string;
     spent: boolean;
-    /** Whom the GM revealed its truth to, as the reveal said it. */
-    revealedTo?: 'everyone' | 'holder';
+    /** Whom the GM has revealed its truth to: everyone, or the PCs who held it when it was revealed to its holder. */
+    revealedToEveryone: boolean;
+    revealedToPcs: string[];
 }
 
 /** A complication that has been triggered and waits for the GM. */

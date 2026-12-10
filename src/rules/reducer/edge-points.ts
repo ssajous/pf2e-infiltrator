@@ -24,6 +24,8 @@ function hold(replay: Replay, held: Pick<Held, 'id' | 'edgePoint' | 'libraryId' 
         ...(grantedBy !== undefined && { grantedBy }),
         ...(holder !== undefined && { holder }),
         spent: false,
+        revealedToEveryone: false,
+        revealedToPcs: [],
     });
     replay.changes.push({ kind: 'edgePointGranted', edgePoint: id });
     leak(replay, edgePoint, 'gained');
@@ -106,11 +108,22 @@ export function spend(replay: Replay, id: string): void {
     leak(replay, held.edgePoint, 'spent');
 }
 
-export function reveal(replay: Replay, id: string, to: NonNullable<Held['revealedTo']>): void {
+/**
+ * Reveals an Edge Point's truth. Whom it is revealed to is settled here, when the GM reveals it: to everyone, or to
+ * the PC who holds it at this moment, or to everyone when nobody holds it. A reveal stays with whoever was told. A
+ * later change of holder tells nobody new and takes the knowledge from nobody. Reveals add up.
+ */
+export function reveal(replay: Replay, id: string, to: EventOf<'edgePointReveal'>['to']): void {
     const held = heldBy(replay, id);
-    if (!held || held.revealedTo === to) return;
-    held.revealedTo = to;
-    replay.changes.push({ kind: 'edgePointRevealed', edgePoint: id, to });
+    if (!held || held.revealedToEveryone) return;
+    const pc = to === 'holder' ? held.holder : undefined;
+    if (pc === undefined) {
+        held.revealedToEveryone = true;
+        replay.changes.push({ kind: 'edgePointRevealed', edgePoint: id, to: 'everyone' });
+    } else if (!held.revealedToPcs.includes(pc)) {
+        held.revealedToPcs.push(pc);
+        replay.changes.push({ kind: 'edgePointRevealed', edgePoint: id, to: 'holder', pc });
+    }
 }
 
 export const unspentEdgePoints = ({ ledger }: Replay): Held[] => ledger.edgePoints.filter(({ spent }) => !spent);
@@ -122,9 +135,9 @@ export function usableEdgePoints(replay: Replay, element: string): string[] {
         .map(({ id }) => id);
 }
 
-// An Edge Point revealed to its holder has nobody to be revealed to when it has no holder, so everyone sees it.
-function revealedTo({ revealedTo: to, holder }: Held): HeldEdgePoint['revealedTo'] {
-    return to === 'holder' && holder === undefined ? 'everyone' : to;
+function revealedTo({ revealedToEveryone, revealedToPcs }: Held): HeldEdgePoint['revealedTo'] {
+    if (revealedToEveryone) return 'everyone';
+    return revealedToPcs.length > 0 ? [...revealedToPcs] : undefined;
 }
 
 export function heldEdgePointState(held: Held): HeldEdgePoint {
