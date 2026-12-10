@@ -5,6 +5,7 @@ import type { SchemaError } from '../rules/schema/errors';
 import { parseRun, runJsonSchema, type ParsedRun } from '../rules/schema/run';
 import { format } from './i18n';
 import { PAGE_SUBTYPES, PAGE_TYPES, type PageSubtype } from './page-types';
+import { schemaErrorMessage } from './schema-messages';
 import { storedFieldKinds } from './stored-fields';
 
 // The data models only store `system` and hand validation and migration to the rules, which hold the one schema of
@@ -34,7 +35,8 @@ function migrated(source: FoundryData, migrate: (raw: unknown) => unknown): Foun
 
 function rejectInvalid(subtype: PageSubtype, parsed: { ok: true } | { ok: false; errors: SchemaError[] }): void {
     if (parsed.ok) return;
-    throw new Error(format('Errors.InvalidPage', { type: PAGE_TYPES[subtype], errors: JSON.stringify(parsed.errors) }));
+    const errors = parsed.errors.map(schemaErrorMessage).join('; ');
+    throw new Error(format('Errors.InvalidPage', { type: PAGE_TYPES[subtype], errors }));
 }
 
 /**

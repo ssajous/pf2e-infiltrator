@@ -1,5 +1,4 @@
 import { MODULE_ID } from '../../constants';
-import { langKey } from '../../foundry/i18n';
 import { PAGE_SUBTYPES, PAGE_TYPES, type PageSubtype } from '../../foundry/page-types';
 import { CardPageSheet } from './card-sheet';
 import { DesignPageSheet } from './design-sheet';
@@ -20,7 +19,7 @@ export function registerSheets(): void {
             foundry.documents.JournalEntryPage,
             MODULE_ID,
             PAGE_SHEETS[subtype],
-            { types: [PAGE_TYPES[subtype]], makeDefault: true, label: langKey(`Sheet.${subtype}`) },
+            { types: [PAGE_TYPES[subtype]], makeDefault: true, label: `TYPES.JournalEntryPage.${PAGE_TYPES[subtype]}` },
         );
     }
 }

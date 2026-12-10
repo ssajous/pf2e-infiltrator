@@ -3,7 +3,8 @@
         "Title": "PF2e Infiltrator",
         "Errors": {
             "GmOnly": "Only a GM can change an infiltration.",
-            "InvalidPage": "This {type} page does not match its schema: {errors}"
+            "InvalidPage": "This {type} page does not match its schema: {errors}",
+            "SchemaError": "the value at {path} is not valid ({code})"
         },
         "Run": {
             "JournalName": "{design} (run)",
@@ -16,11 +17,6 @@
                 "Hint": "The run journal the GM view acts on by default."
             }
         },
-        "Sheet": {
-            "design": "Infiltration design",
-            "run": "Infiltration run",
-            "card": "Infiltration card"
-        },
         "Degree": {
             "criticalSuccess": "Critical success",
             "success": "Success",
@@ -32,8 +28,7 @@
             "Prompt": "How does the infiltration begin?"
         },
         "Design": {
-            "Invalid": "This design does not match the design format",
-            "SchemaError": "{path}: {code}",
+            "Invalid": "This design does not match the design format. Fix these values in the JSON and import it again.",
             "Objectives": "Objectives",
             "Obstacles": "Obstacles",
             "Complications": "Complications",
@@ -44,21 +39,21 @@
             "NoWarnings": "The design check found nothing to look at.",
             "StartRun": "Start run",
             "Warning": {
-                "thresholdsStartAboveZero": "{element}: the first threshold starts at {from}, so the run begins in no band.",
-                "thresholdOutOfOrder": "{element}: starts at {from}, at or below {previous} ({previousFrom}).",
-                "bandWithoutThreshold": "{element}: the band has no threshold.",
-                "dcIncreaseDrops": "{element}: the DC increase drops to {dcIncrease} from {previous}.",
-                "failAtNotAboveLastThreshold": "{element}: the infiltration fails at {failAt}, at or below the last threshold ({from}).",
-                "duplicateId": "{element}: {count} elements share this id.",
-                "duplicateOptionId": "{element}: {count} options share the id {option}.",
-                "unknownReference": "{element}: {id} names no {expected}.",
-                "unknownOption": "{element}: {option} is not an option of {element}.",
-                "obstacleOptionCount": "{element}: has {count} options, outside {minimum} to {maximum}.",
-                "automaticResultWithCheck": "{element}: has {options} check options and an automatic result, which never applies.",
-                "noCheckOrAutomaticResult": "{element}: has no check option and no automatic result, so nothing resolves it.",
-                "ipTargetUnreachable": "{element}: needs {target} IP, but its obstacles offer {available} for a party of {partySize}.",
-                "dependsOnNamedOption": "{element}: waits for a success on option {option} of {element}, which is known only when a result names the option.",
-                "requiredObstacleCanClose": "{element}: requires {obstacle}, which can close. Once it has, the objective can only be completed by hand."
+                "thresholdsStartAboveZero": "{at}: the first threshold starts at {from}, so the run begins in no band.",
+                "thresholdOutOfOrder": "{at}: starts at {from}, at or below {previous} ({previousFrom}).",
+                "bandWithoutThreshold": "{at}: the band has no threshold.",
+                "dcIncreaseDrops": "{at}: the DC increase drops to {dcIncrease} from {previous}.",
+                "failAtNotAboveLastThreshold": "{at}: the infiltration fails at {failAt}, at or below the last threshold ({from}).",
+                "duplicateId": "{at}: {count} elements share this id.",
+                "duplicateOptionId": "{at}: {count} options share the id {option}.",
+                "unknownReference": "{at}: {id} names no {expected}.",
+                "unknownOption": "{at}: {option} is not an option of {element}.",
+                "obstacleOptionCount": "{at}: has {count} options, outside {minimum} to {maximum}.",
+                "automaticResultWithCheck": "{at}: has {options} check options and an automatic result, which never applies.",
+                "noCheckOrAutomaticResult": "{at}: has no check option and no automatic result, so nothing resolves it.",
+                "ipTargetUnreachable": "{at}: needs {target} IP, but its obstacles offer {available} for a party of {partySize}.",
+                "dependsOnNamedOption": "{at}: waits for a success on option {option} of {element}, which is known only when a result names the option.",
+                "requiredObstacleCanClose": "{at}: requires {obstacle}, which can close. Once it has, the objective can only be completed by hand."
             }
         },
         "GmView": {
