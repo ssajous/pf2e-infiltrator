@@ -3,7 +3,7 @@ import { localize, format } from '../../foundry/i18n';
 import { importInfiltrations, notesBySection, readExport } from '../../foundry/subsystems-import';
 import type { ConvertedInfiltration } from '../../rules/subsystems-import';
 import { templatePath } from '../templates';
-import { type ImportChoice, afterImport, freshChoice, toImport, toggled } from './choice';
+import { type ImportChoice, afterImport, freshChoice, reread, toImport, toggled } from './choice';
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -70,6 +70,8 @@ export class SubsystemsImportDialog extends HandlebarsApplicationMixin(Applicati
     }
 
     async #readFile(file: File): Promise<void> {
+        // Nothing is read while an import runs: it would change the events the import is working through.
+        if (this.#importing) return;
         if (file.size > MAX_EXPORT_BYTES) {
             const megabytes = String(MAX_EXPORT_BYTES / BYTES_PER_MEGABYTE);
             return this.#show({ errors: [format('Import.Error.fileTooLarge', { megabytes })] });
@@ -91,11 +93,15 @@ export class SubsystemsImportDialog extends HandlebarsApplicationMixin(Applicati
     #show({ errors = [], found = [] }: { errors?: string[]; found?: ConvertedInfiltration[] }): void {
         this.#errors = errors;
         this.#found = found;
-        this.#choice = freshChoice(found.map(({ sourceId }) => sourceId));
+        this.#choice = reread(
+            this.#choice,
+            found.map(({ sourceId }) => sourceId),
+        );
         void this.render();
     }
 
     static #read(this: SubsystemsImportDialog): void {
+        if (this.#importing) return;
         this.#text = this.element.querySelector<HTMLTextAreaElement>('textarea[name=export]')?.value ?? '';
         this.#convert(this.#text);
     }

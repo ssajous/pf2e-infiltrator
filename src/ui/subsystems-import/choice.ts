@@ -14,6 +14,15 @@ export const freshChoice = (sourceIds: string[]): ImportChoice => ({
     imported: new Map(),
 });
 
+/**
+ * A read, or a read again, of an export: every event it holds is ticked except those this dialog already imported,
+ * which stay imported and unticked, so reading the file again never makes their journals a second time.
+ */
+export const reread = (choice: ImportChoice, sourceIds: string[]): ImportChoice => ({
+    imported: choice.imported,
+    chosen: new Set(sourceIds.filter((id) => !choice.imported.has(id))),
+});
+
 /** The GM ticks or unticks an event. An imported event cannot be ticked again. */
 export function toggled(choice: ImportChoice, sourceId: string, ticked: boolean): ImportChoice {
     const chosen = new Set(choice.chosen);

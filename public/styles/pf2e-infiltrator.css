@@ -294,7 +294,8 @@
     color: var(--color-text-secondary);
 }
 
-.pf2e-infiltrator .gm-pc.is-done {
+.pf2e-infiltrator .gm-pc.is-done,
+.pf2e-infiltrator-import .import-done {
     color: var(--color-text-subtle);
 }
 

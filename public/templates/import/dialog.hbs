@@ -4,9 +4,9 @@
         <textarea name="export" rows="6" spellcheck="false">{{text}}</textarea>
     </label>
     <label class="import-file">{{localize "PF2EInfiltrator.Import.File"}}
-        <input type="file" name="file" accept=".json,application/json">
+        <input type="file" name="file" accept=".json,application/json" {{#if importing}}disabled{{/if}}>
     </label>
-    <button type="button" data-action="read"><i class="fa-solid fa-magnifying-glass"></i> {{localize "PF2EInfiltrator.Import.Read"}}</button>
+    <button type="button" data-action="read" {{#if importing}}disabled{{/if}}><i class="fa-solid fa-magnifying-glass"></i> {{localize "PF2EInfiltrator.Import.Read"}}</button>
 
     {{#if errors.length}}
         <ul class="import-errors" role="alert">
