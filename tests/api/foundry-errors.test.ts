@@ -54,3 +54,45 @@ describe('a call whose write Foundry refuses', () => {
         });
     });
 });
+
+describe('an argument of the wrong shape', () => {
+    beforeEach(() => {
+        class Base {}
+        stubLanguage();
+        const game = (globalThis as unknown as { game: object }).game;
+        vi.stubGlobal('game', { ...game, user: { isGM: true }, users: { filter: () => [] } });
+        vi.stubGlobal('foundry', {
+            abstract: { TypeDataModel: Base },
+            data: { fields: {} },
+            applications: { api: { ApplicationV2: Base, DialogV2: Base, HandlebarsApplicationMixin: () => Base } },
+        });
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('is refused as badArguments before any lookup, with a message that names no [object Object]', async () => {
+        const { infiltratorApi } = await import('../../src/api/api');
+        const api = infiltratorApi() as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>;
+        // An object where an id is expected, and an id where an object is expected.
+        const calls: [string, unknown][] = [
+            ['startRun', { design: 'nope' }],
+            ['startTimer', { timer: 'nope' }],
+            ['jump', ['roused']],
+            ['undo', { event: 'e1' }],
+            ['checkDesign', 42],
+            ['estimateFeasibility', 42],
+            ['addAp', 'visible'],
+            ['applyResult', 'wharf-door'],
+            ['grantEdgePoint', 'dock-pass'],
+            ['showCard', 'obstacle'],
+            ['createDesignJournal', 'design1'],
+        ];
+        for (const [call, argument] of calls) {
+            const refusal = await api[call](argument).then(
+                () => undefined,
+                (error: unknown) => error as { code?: string; message?: string },
+            );
+            expect([call, refusal?.code]).toEqual([call, 'badArguments']);
+            expect(refusal?.message).not.toContain('[object');
+        }
+    });
+});

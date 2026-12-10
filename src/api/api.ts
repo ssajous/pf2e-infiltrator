@@ -70,6 +70,7 @@ import {
     designArgumentSchema,
     eventProblem,
     givenOptions,
+    idArgumentSchema,
     grantSchema,
     groupProblem,
     isAlreadyAsAsked,
@@ -214,12 +215,24 @@ export class InfiltratorApiError extends Error {
     readonly data: Record<string, string>;
 
     constructor({ code, data = {} }: ApiProblem) {
-        super(format(`Api.Error.${code}`, data));
+        // The words of a message are text: anything else a script passed is shown as what it is, never as [object Object].
+        super(
+            format(
+                `Api.Error.${code}`,
+                Object.fromEntries(Object.entries(data).map(([key, value]) => [key, asText(value)])),
+            ),
+        );
         this.name = 'InfiltratorApiError';
         this.code = code;
         this.data = data;
     }
 }
+
+const asText = (value: unknown): string =>
+    typeof value === 'string' ? value : (JSON.stringify(value) ?? String(value));
+
+/** An id argument, checked before anything is looked up by it: anything but a non-empty string is badArguments. */
+const idOf = (value: unknown): string => checked(parsed(idArgumentSchema, value));
 
 const fail = (code: ApiProblemCode, data?: Record<string, string>): never => {
     throw new InfiltratorApiError({ code, ...(data && { data }) });
@@ -341,8 +354,9 @@ const api: InfiltratorApi = {
         openGmViewWindow(runEntryAt(optionsOf(OPTIONS.run, options).run).entry);
     },
 
-    async startRun(designJournal, options) {
+    async startRun(designId, options) {
         asGm();
+        const designJournal = idOf(designId);
         const { startOption } = optionsOf(OPTIONS.startRun, options);
         const reading = readDesign(designJournal);
         if (!reading.ok) return fail('unknownDesign', { id: designJournal });
@@ -380,15 +394,17 @@ const api: InfiltratorApi = {
         return appended(addApCommand(page, args.pool, args.amount));
     },
 
-    async startTimer(timer, options) {
+    async startTimer(timerId, options) {
         asGm();
+        const timer = idOf(timerId);
         const { page, view } = runAt(optionsOf(OPTIONS.run, options).run);
         refuseIf(timerProblem(view.design, view.state, timer));
         return appended(startTimerCommand(page, timer));
     },
 
-    async jump(band, options) {
+    async jump(bandId, options) {
         asGm();
+        const band = idOf(bandId);
         const { page, view } = runAt(optionsOf(OPTIONS.run, options).run);
         refuseIf(bandProblem(view.design, band));
         return appended(jumpToBand(page, band));
@@ -435,8 +451,9 @@ const api: InfiltratorApi = {
         return { reached: outcome.reached ?? null };
     },
 
-    async undo(eventId, options) {
+    async undo(eventArgument, options) {
         asGm();
+        const eventId = idOf(eventArgument);
         const { run, undone = true } = optionsOf(OPTIONS.undo, options);
         const { page, view } = runAt(run);
         refuseIf(eventProblem(view.state, eventId));
@@ -516,17 +533,23 @@ function feasibilitySourceOf(design: unknown) {
         const { view } = runAt(undefined);
         return { design: view.design, inputs: runInputs(foundParty(view.party), view.state) };
     }
-    const world = readParty(game.actors.party);
-    const inputs = defaultInputs(foundParty(world));
-    if (typeof design === 'string') {
-        const reading = readDesign(design);
-        if (reading.ok) return { design: reading.design, inputs };
-        // A design journal whose design breaks the schema is refused with its errors, as checkDesign reports them.
-        if (reading.problem === 'invalid') return invalid(withMessages(reading.errors));
-        return fail('unknownDesign', { id: design });
-    }
-    const parsed = parseDesign(migrateDesign(designSourceOf(design).design));
-    return { design: parsed.ok ? parsed.design : invalid(withMessages(parsed.errors)), inputs };
+    // The design is checked first: an argument of the wrong shape is refused before anything else is read.
+    const estimated = typeof design === 'string' ? designOfJournal(design) : designOfSource(design);
+    return { design: estimated, inputs: defaultInputs(foundParty(readParty(game.actors.party))) };
+}
+
+/** A design journal's design; one whose design breaks the schema is refused with its errors, as checkDesign says. */
+function designOfJournal(id: string): Design {
+    const reading = readDesign(id);
+    if (reading.ok) return reading.design;
+    if (reading.problem === 'invalid') return invalid(withMessages(reading.errors));
+    return fail('unknownDesign', { id });
+}
+
+/** A design object or an exported journal's design, parsed. */
+function designOfSource(source: unknown): Design {
+    const parsed = parseDesign(migrateDesign(designSourceOf(source).design));
+    return parsed.ok ? parsed.design : invalid(withMessages(parsed.errors));
 }
 
 /** The appended event's id, and whether it took effect: the run may decline it, which its log entry says. */

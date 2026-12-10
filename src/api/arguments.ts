@@ -77,6 +77,9 @@ export function parsed<Schema extends z.ZodType>(schema: Schema, value: unknown)
 export const isProblem = (value: unknown): value is ApiProblem =>
     typeof value === 'object' && value !== null && 'code' in value && API_PROBLEMS.includes((value as ApiProblem).code);
 
+/** An id a call takes as its first argument (a design journal's, a timer's, a band's, an event's). */
+export const idArgumentSchema = z.string().min(1);
+
 /** The run to act on: a run journal's id, else the active run. */
 const runKey = { run: z.string().min(1).optional() };
 
