@@ -24,7 +24,7 @@
                 </select>
                 {{#unless spent}}<button type="button" data-action="spendEdgePoint" data-edge-point="{{id}}">{{localize "PF2EInfiltrator.GmView.EdgePoints.Spend"}}</button>{{/unless}}
                 <button type="button" data-action="revealEdgePoint" data-edge-point="{{id}}" data-to="everyone">{{localize "PF2EInfiltrator.GmView.EdgePoints.RevealEveryone"}}</button>
-                <button type="button" data-action="revealEdgePoint" data-edge-point="{{id}}" data-to="holder">{{localize "PF2EInfiltrator.GmView.EdgePoints.RevealHolder"}}</button>
+                <button type="button" data-action="revealEdgePoint" data-edge-point="{{id}}" data-to="holder" {{#unless holder}}disabled title="{{localize "PF2EInfiltrator.GmView.EdgePoints.NoHolder"}}"{{/unless}}>{{localize "PF2EInfiltrator.GmView.EdgePoints.RevealHolder"}}</button>
             </div>
             {{#if followUp}}
                 <div class="gm-row gm-follow-up">
@@ -32,7 +32,7 @@
                     <select data-choice="followUp" data-key="{{id}}">
                         {{#each followUp.targets}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
                     </select>
-                    <button type="button" data-action="followUpEdgePoint" data-edge-point="{{id}}" data-degree="{{followUp.degree}}" data-target="{{followUp.selectedKey}}" {{#if holder}}data-holder="{{holder}}"{{/if}}>{{localize "PF2EInfiltrator.GmView.Apply"}}</button>
+                    <button type="button" data-action="followUpEdgePoint" data-edge-point="{{id}}" data-degree="{{followUp.degree}}" data-target="{{followUp.selectedKey}}">{{localize "PF2EInfiltrator.GmView.Apply"}}</button>
                 </div>
             {{/if}}
         </div>

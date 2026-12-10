@@ -1,4 +1,7 @@
-import type { HeldEdgePoint } from '../../../rules/reducer/state';
+import type { ComplicationState, HeldEdgePoint } from '../../../rules/reducer/state';
+import type { Complication } from '../../../rules/schema/complications';
+import type { Obstacle } from '../../../rules/schema/obstacles';
+import { hasFaced, isGroupScored, resultNeedsPc, resultPc } from './complication-rollers';
 import type { Degree } from '../../../rules/schema/common';
 import type { EdgePoint } from '../../../rules/schema/edge-points';
 import type { GmViewInput, PcChip } from './input';
@@ -9,9 +12,31 @@ export interface FollowUpTarget {
     kind: 'obstacle' | 'complication';
     id: string;
     name: string;
-    /** `kind:id`, what the picker sends. */
+    /** The PC the result is for, when it has one. */
+    pc?: string;
+    /** `kind:id:pc`, what the picker sends. */
     key: string;
     selected: boolean;
+}
+
+type Target = Omit<FollowUpTarget, 'key' | 'selected'>;
+
+/**
+ * Where the result can go, and for whom: the holder, or the PC a one-PC complication falls on. A target whose result
+ * must name a PC and has none is left out (the GM applies it from the element itself), as is a group-scored
+ * complication, which no single result resolves, and an every-PC one the holder has faced.
+ */
+function complicationTarget(complication: Complication, state: ComplicationState, holder?: string): Target[] {
+    const rollers = complication.rollers.kind;
+    if (isGroupScored(rollers)) return [];
+    const pc = resultPc(rollers, state, holder);
+    if (pc === undefined ? resultNeedsPc(complication) : hasFaced(rollers, state, pc)) return [];
+    return [{ kind: 'complication', id: complication.id, name: complication.name, ...(pc !== undefined && { pc }) }];
+}
+
+function obstacleTarget({ id, name, scope }: Obstacle, holder?: string): Target[] {
+    if (scope === 'individual' && holder === undefined) return [];
+    return [{ kind: 'obstacle', id, name, ...(holder !== undefined && { pc: holder }) }];
 }
 
 /** An Edge Point as the GM sees it: everything players see, and the truth. */
@@ -50,11 +75,14 @@ function followUpTargets(
     const allowed = (id: string) => targets.length === 0 || targets.includes(id);
     const complications = design.complications
         .filter(({ id }) => allowed(id) && state.complications[id].active)
-        .map(({ id, name }) => ({ kind: 'complication' as const, id, name }));
+        .flatMap((complication) => complicationTarget(complication, state.complications[complication.id], held.holder));
     const obstacles = design.obstacles
         .filter(({ id }) => allowed(id) && state.obstacles[id].status !== 'overcome')
-        .map(({ id, name }) => ({ kind: 'obstacle' as const, id, name }));
-    const all = [...complications, ...obstacles].map((target) => ({ ...target, key: `${target.kind}:${target.id}` }));
+        .flatMap((obstacle) => obstacleTarget(obstacle, held.holder));
+    const all = [...complications, ...obstacles].map((target) => ({
+        ...target,
+        key: [target.kind, target.id, target.pc ?? ''].join(':'),
+    }));
     const picked = all.some(({ key }) => key === picks.get(held.id)) ? picks.get(held.id) : all[0]?.key;
     return all.map((target) => ({ ...target, selected: target.key === picked }));
 }

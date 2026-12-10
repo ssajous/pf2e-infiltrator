@@ -3,6 +3,7 @@ import { edgePointsModel, libraryEdgePoint, libraryModel } from '../../../src/ui
 import { quickCreated } from '../../../src/ui/gm-view/models/quick-create';
 import {
     adjustAp,
+    complicationPc,
     edgePointGrant,
     edgePointHolder,
     edgePointReveal,
@@ -39,7 +40,7 @@ describe('edgePointsModel', () => {
     it('offers the follow-up a spent Edge Point suggests, and none for a dud', () => {
         const state = run(
             start('quiet-night'),
-            grant('false-floor-plan'),
+            grant('false-floor-plan', 'pc2'),
             edgePointSpend('e2'),
             grant('worthless-pass'),
             edgePointSpend('e4'),
@@ -55,17 +56,33 @@ describe('edgePointsModel', () => {
             kind: 'obstacle',
             id: 'wharf-door',
             name: 'The Wharf Door',
-            key: 'obstacle:wharf-door',
+            pc: 'pc2',
+            key: 'obstacle:wharf-door:pc2',
             selected: true,
         });
-        expect(cursed.followUp?.selectedKey).toBe('obstacle:wharf-door');
+        expect(cursed.followUp?.selectedKey).toBe('obstacle:wharf-door:pc2');
         const picked = edgePointsModel(
-            inputOf(state, { followUpTargets: new Map([['e2', 'obstacle:roof-skylight']]) }),
+            inputOf(state, { followUpTargets: new Map([['e2', 'obstacle:roof-skylight:pc2']]) }),
         )[0].followUp;
-        expect(picked?.selectedKey).toBe('obstacle:roof-skylight');
+        expect(picked?.selectedKey).toBe('obstacle:roof-skylight:pc2');
         expect(edgePointsModel(inputOf(state, { followedUp: new Set(['e2']) }))[0].followUp).toBeUndefined();
         expect(dud).toMatchObject({ kind: 'dud', spent: true });
         expect(dud.followUp).toBeUndefined();
+    });
+
+    it('offers a follow-up only where it can name the PC: the holder, or whom a complication falls on', () => {
+        const state = run(
+            start('quiet-night'),
+            adjustAp('visible', 4),
+            complicationPc('curious-porter', 'pc3'),
+            grant('dock-pass'),
+            edgePointSpend('e4'),
+        );
+        const targets = edgePointsModel(inputOf(state))[0].followUp?.targets ?? [];
+        expect(targets[0]).toMatchObject({ kind: 'complication', id: 'curious-porter', pc: 'pc3' });
+        const individual = new Set(example.obstacles.filter(({ scope }) => scope === 'individual').map(({ id }) => id));
+        expect(targets.filter(({ id }) => individual.has(id))).toEqual([]);
+        expect(targets.some(({ kind }) => kind === 'obstacle')).toBe(true);
     });
 
     it('shows a leaky Edge Point cost, a reveal and a new holder', () => {

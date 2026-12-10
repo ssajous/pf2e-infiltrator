@@ -145,7 +145,7 @@
                 "timerEffectsApplied": "{timer} effects applied",
                 "timerDismissed": "{timer} dismissed",
                 "objectiveHidden": "{objective} hidden from the cards: {hidden}",
-                "edgePointHolder": "Edge Point {edgePoint} held by {holder}",
+                "edgePointHolder": "Holder of Edge Point {edgePoint} changed",
                 "extraDay": "Extra day of preparation: {extraDay}",
                 "complicationPc": "{complication} falls on {pc}"
             },
@@ -154,7 +154,8 @@
                 "degree": "({degree})",
                 "band": "to {band}",
                 "option": "({option})",
-                "pc": "for {pc}"
+                "pc": "for {pc}",
+                "holder": "to {holder}"
             },
             "Change": {
                 "phase": "phase {phase}",
@@ -181,7 +182,7 @@
                 "complicationDismissed": "{complication} dismissed",
                 "complicationResolved": "{complication} resolved",
                 "complicationIp": "{amount} IP on {complication}",
-                "edgePointHolder": "Edge Point {edgePoint} held by {holder}",
+                "edgePointHolder": "Holder of Edge Point {edgePoint} changed",
                 "edgePointSpent": "Edge Point {edgePoint} spent",
                 "edgePointRevealed": "Edge Point {edgePoint} revealed to {to}",
                 "extraDayTaken": "extra day taken: {extraDay}",
@@ -325,7 +326,8 @@
                 "FollowUp": "Follow up with {degree} on",
                 "None": "The party holds no Edge Points.",
                 "Library": "Library",
-                "Grant": "Grant"
+                "Grant": "Grant",
+                "NoHolder": "No PC holds it, so a reveal goes to everyone."
             },
             "Preparation": {
                 "Done": "Prep done",

@@ -12,7 +12,7 @@ import { degreeSchema } from '../../../rules/schema/common';
 import { libraryEdgePoint } from '../models/edge-points';
 import type { GmView } from '../gm-view';
 import { askQuickEdgePoint } from '../quick-create';
-import { type GmViewAction, dataOf, flagOf, optionalOf } from './data';
+import { type GmViewAction, dataOf, flagOf } from './data';
 
 /** Gives a held Edge Point to a PC, or back to the party as a whole. One step, from the holder picker. */
 export async function setEdgePointHolder(view: GmView, edgePoint: string, holder: string): Promise<void> {
@@ -20,11 +20,12 @@ export async function setEdgePointHolder(view: GmView, edgePoint: string, holder
 }
 
 /**
- * Applies the result a spent Edge Point suggests where the GM picked: a result on an obstacle or on a complication
- * worked like one, or a complication's resolution. The PC is the Edge Point's holder.
+ * Applies the result a spent Edge Point suggests where the GM picked (`kind:id:pc`, from the model): a result on an
+ * obstacle or on a complication worked like one, or a complication's resolution, for the PC the model chose.
  */
-async function followUp(view: GmView, target: string, degree: string, pc: string | undefined): Promise<void> {
-    const [kind, id] = target.split(':');
+async function followUp(view: GmView, target: string, degree: string): Promise<void> {
+    const [kind, id, picked] = target.split(':');
+    const pc = picked || undefined;
     const result = degreeSchema.parse(degree);
     const complication = view.design?.complications.find((candidate) => candidate.id === id);
     if (kind === 'complication' && complication && complication.ip === undefined) {
@@ -51,7 +52,7 @@ export const EDGE_POINT_ACTIONS: Record<string, GmViewAction> = {
         const where = this.followUpTargets.get(edgePoint) ?? dataOf(target, 'target');
         if (!where) return;
         this.followedUp.add(edgePoint);
-        await followUp(this, where, dataOf(target, 'degree'), optionalOf(target, 'holder'));
+        await followUp(this, where, dataOf(target, 'degree'));
     },
     async grantFromLibrary(_event, target) {
         const id = dataOf(target, 'library');
