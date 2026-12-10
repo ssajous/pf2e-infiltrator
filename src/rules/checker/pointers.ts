@@ -1,4 +1,5 @@
 import { conditionParts } from '../conditions';
+import { autoCompleteEffects, checkEffectLists } from '../effect-lists';
 import { byKind } from '../kinds';
 import type { CheckOption, Result, Results } from '../schema/checks';
 import type { Complication, Trigger } from '../schema/complications';
@@ -48,15 +49,11 @@ interface Pointing {
 }
 
 /** What the check options and results of an element point at. */
-function checkPointers(checked: { options: CheckOption[]; results: Results; automaticResult?: Result }) {
-    const { options, results, automaticResult } = checked;
+function checkPointers(checked: { id: string; options: CheckOption[]; results: Results; automaticResult?: Result }) {
+    const { options } = checked;
     return {
         conditions: options.flatMap((option) => [option.closedWhen, ...option.dcOverrides.map(({ when }) => when)]),
-        effects: [
-            ...Object.values(results).flatMap((result) => result.effects),
-            ...(automaticResult?.effects ?? []),
-            ...options.flatMap((option) => option.onSuccess),
-        ],
+        effects: checkEffectLists(checked).flatMap((list) => list.effects),
     };
 }
 
@@ -81,7 +78,7 @@ function obstaclePointers(obstacle: Obstacle): Pointing {
     return {
         from: id,
         conditions: [requirements.condition, closedWhen, autoComplete?.when, ...conditions],
-        effects: [...(autoComplete?.effects ?? []), ...effects],
+        effects: [...autoCompleteEffects(obstacle).effects, ...effects],
     };
 }
 

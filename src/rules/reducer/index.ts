@@ -2,7 +2,7 @@ import { inReplayOrder } from '../events';
 import type { Party } from '../party';
 import type { Design } from '../schema/design';
 import type { Log } from '../schema/run';
-import { grantRestOfRecord } from './edge-points';
+import { grantWhatTheDesignLost } from './edge-points';
 import { withFacts } from './facts';
 import { applyEvent } from './handlers';
 import { appliesWithoutIt, missingReference } from './orphans';
@@ -30,11 +30,12 @@ export function reduce(design: Design, party: Party, log: Log): RunState {
         replay.event = event;
         replay.changes = entry.changes;
         replay.grantsByEffect = 0;
+        replay.unclaimed = [...(event.granted ?? [])];
         const declined = (!missing || appliesWithoutIt(event)) && applyEvent(event, replay) === DECLINED;
         standing = followThrough(replay, standing);
-        // What the event recorded as granted is held whatever became of the design, an orphan's included. Only an
+        // What the event recorded as granted stays held when the design loses the grant, an orphan's included. An
         // event that the run itself left with nothing to do grants nothing.
-        if (!declined && grantRestOfRecord(replay)) standing = followThrough(replay, standing);
+        if (!declined && grantWhatTheDesignLost(replay)) standing = followThrough(replay, standing);
         return entry;
     });
 

@@ -5,7 +5,7 @@ import type { Party } from '../party';
 import type { Design } from '../schema/design';
 import type { EdgePoint } from '../schema/edge-points';
 import type { ApPool } from '../schema/effects';
-import type { EventOf, LogEvent, Phase } from '../schema/events';
+import type { EventOf, GrantSource, LogEvent, Phase } from '../schema/events';
 import type { Complication } from '../schema/complications';
 import type { Objective } from '../schema/objectives';
 import type { Obstacle } from '../schema/obstacles';
@@ -70,6 +70,8 @@ export interface Held {
     edgePoint: EdgePoint;
     libraryId?: string;
     grantedBy?: string;
+    /** The grant effect that gave it. None for an Edge Point the GM granted by hand. */
+    source?: GrantSource;
     holder?: string;
     spent: boolean;
     /** Whom the GM has revealed its truth to: everyone, or the PCs who held it when it was revealed to its holder. */
@@ -105,14 +107,16 @@ export interface Replay {
     /** The event being replayed. None while the run is opened, before the first event. */
     event?: LogEvent;
     changes: Change[];
-    /**
-     * How many Edge Points the effects of the current event have granted. For an event that recorded its grants,
-     * how many grant effects have fired, which is how far into the record replay is.
-     */
+    /** How many Edge Points the effects of the current event have granted from the design, which numbers their ids. */
     grantsByEffect: number;
+    /** What the current event recorded as granted and no grant effect has given yet in this replay. */
+    unclaimed: RecordedGrant[];
     /** The objectives whose completion is being worked out right now, to stop a condition from asking in circles. */
     beingCompleted: Set<string>;
 }
+
+/** One Edge Point of an event's record of what it granted. */
+export type RecordedGrant = NonNullable<LogEvent['granted']>[number];
 
 const FIRST_ROUND = 1;
 
@@ -173,6 +177,7 @@ export function openReplay(design: Design, party: Party): Omit<Replay, 'facts'> 
         ledger: openLedger(design),
         changes: [],
         grantsByEffect: 0,
+        unclaimed: [],
         beingCompleted: new Set(),
     };
 }

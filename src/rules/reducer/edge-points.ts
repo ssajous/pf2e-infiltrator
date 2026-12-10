@@ -1,11 +1,11 @@
 import { isPoisoned, isUsableOn, spendSuggests } from '../edge-points';
+import { hasGrant } from '../effect-lists';
 import type { EdgePoint } from '../schema/edge-points';
-import type { EventOf } from '../schema/events';
+import type { EventOf, GrantSource } from '../schema/events';
 import { changeAp } from './awareness';
 import type { Held, Replay } from './replay';
 import type { HeldEdgePoint } from './state';
 
-type Recorded = NonNullable<EventOf<'start'>['granted']>[number];
 type Moment = Extract<EdgePoint, { kind: 'leaky' }>['hiddenAp']['when'];
 
 // A leaky Edge Point costs hidden Awareness Points at the moment its design names, in the event of that moment.
@@ -14,14 +14,15 @@ function leak(replay: Replay, edgePoint: EdgePoint, moment: Moment): void {
     changeAp(replay, 'hidden', edgePoint.hiddenAp.amount);
 }
 
-function hold(replay: Replay, held: Pick<Held, 'id' | 'edgePoint' | 'libraryId' | 'holder'>): void {
-    const { id, edgePoint, libraryId, holder } = held;
+function hold(replay: Replay, held: Pick<Held, 'id' | 'edgePoint' | 'libraryId' | 'source' | 'holder'>): void {
+    const { id, edgePoint, libraryId, source, holder } = held;
     const grantedBy = replay.event?.id;
     replay.ledger.edgePoints.push({
         id,
         edgePoint,
         ...(libraryId !== undefined && { libraryId }),
         ...(grantedBy !== undefined && { grantedBy }),
+        ...(source !== undefined && { source }),
         ...(holder !== undefined && { holder }),
         spent: false,
         revealedToEveryone: false,
@@ -41,51 +42,58 @@ const holderByEvent = ({ event }: Replay): string | undefined =>
     event?.kind === 'preparationResult' ? event.pc : undefined;
 
 /**
- * Grants the Edge Point an effect names. One event can grant several, so each takes the event's id and its number
- * among them. Event ids hold no hyphen, which keeps these ids apart from those of grant events. An Edge Point
- * granted before any event has no event id in front of the hyphen.
+ * Grants the Edge Point a grant effect names. One event can grant several, so each takes the event's id and its
+ * number among them. Event ids hold no hyphen, which keeps these ids apart from those of grant events. An Edge
+ * Point granted before any event has no event id in front of the hyphen.
  *
- * When the event recorded what it granted, the record stands in for the design: the grant effect that fires first
- * gives the first Edge Point recorded, and so on, each at the moment its effect fires, and an effect beyond the
- * record gives nothing. Without a record it is a copy of the library entry the design has now, or the Edge Point
- * the effect writes out.
+ * When the event recorded what it granted, the record stands in for the design: the effect gives the Edge Point
+ * recorded for it, at the moment it fires, and an effect the record does not know gives nothing. Without a record
+ * the Edge Point is a copy of the library entry the design has now, or the one the effect writes out.
  */
-export function grantByEffect(replay: Replay, source: string | EdgePoint, holder?: string): void {
-    const record = replay.event?.granted;
-    if (record) return grantNextOfRecord(replay, record, holder);
-    const named = namedInDesign(replay, source);
-    if (!named) return;
+export function grantByEffect(replay: Replay, named: string | EdgePoint, source: GrantSource, holder?: string): void {
+    if (replay.event?.granted) return grantAsRecorded(replay, source, holder);
+    const edgePoint = namedInDesign(replay, named);
+    if (!edgePoint) return;
     replay.grantsByEffect += 1;
-    hold(replay, { id: `${replay.event?.id ?? ''}-${replay.grantsByEffect}`, ...named, holder });
+    hold(replay, { id: `${replay.event?.id ?? ''}-${replay.grantsByEffect}`, ...edgePoint, source, holder });
 }
 
 /** The Edge Point a grant effect names: the one it writes out, or a copy of the library entry, if the design has it. */
 function namedInDesign(
     { design }: Replay,
-    source: string | EdgePoint,
+    named: string | EdgePoint,
 ): Pick<Held, 'edgePoint' | 'libraryId'> | undefined {
-    if (typeof source !== 'string') return { edgePoint: source };
-    const entry = design.edgeLibrary.find(({ id }) => id === source);
+    if (typeof named !== 'string') return { edgePoint: named };
+    const entry = design.edgeLibrary.find(({ id }) => id === named);
     if (!entry) return undefined;
     const { id: libraryId, ...edgePoint } = entry;
     return { edgePoint, libraryId };
 }
 
-function grantNextOfRecord(replay: Replay, record: Recorded[], holder: string | undefined): void {
-    const next = record[replay.grantsByEffect];
-    replay.grantsByEffect += 1;
-    if (next) hold(replay, { ...next, holder });
+const isFrom = (source: GrantSource, other: GrantSource): boolean =>
+    source.element === other.element && source.list === other.list && source.grant === other.grant;
+
+function grantAsRecorded(replay: Replay, source: GrantSource, holder: string | undefined): void {
+    const index = replay.unclaimed.findIndex((recorded) => isFrom(recorded.source, source));
+    if (index < 0) return;
+    const [recorded] = replay.unclaimed.splice(index, 1);
+    hold(replay, { ...recorded, holder });
 }
 
 /**
- * Grants what the event recorded and no effect gave: the design no longer has the effect, or the event is an orphan.
- * A held Edge Point never vanishes with a change of the design. True when it granted anything.
+ * Grants what the event recorded, no grant effect gave, and the design has no grant effect for any more. A held
+ * Edge Point never vanishes because the design was changed. True when it granted anything.
+ *
+ * A recorded Edge Point whose grant effect the design still has, and which did not fire, is not granted: the log
+ * changed, an earlier event was undone, and this event no longer brings the grant about. The other side of that
+ * is an event with no record that brings it about now, in the other's place. It grants from the design as it is,
+ * because nothing was recorded for it, so that one Edge Point follows the design until its event is appended anew.
  */
-export function grantRestOfRecord(replay: Replay): boolean {
-    const rest = (replay.event?.granted ?? []).slice(replay.grantsByEffect);
-    replay.grantsByEffect += rest.length;
-    for (const record of rest) hold(replay, { ...record, holder: holderByEvent(replay) });
-    return rest.length > 0;
+export function grantWhatTheDesignLost(replay: Replay): boolean {
+    const lost = replay.unclaimed.filter(({ source }) => !hasGrant(replay.design, source));
+    replay.unclaimed = [];
+    for (const recorded of lost) hold(replay, { ...recorded, holder: holderByEvent(replay) });
+    return lost.length > 0;
 }
 
 const heldBy = ({ ledger }: Replay, id: string): Held | undefined => ledger.edgePoints.find((held) => held.id === id);
@@ -141,7 +149,7 @@ function revealedTo({ revealedToEveryone, revealedToPcs }: Held): HeldEdgePoint[
 }
 
 export function heldEdgePointState(held: Held): HeldEdgePoint {
-    const { id, edgePoint, libraryId, grantedBy, holder, spent } = held;
+    const { id, edgePoint, libraryId, grantedBy, source, holder, spent } = held;
     const shown = revealedTo(held);
     const suggests = spendSuggests(edgePoint);
     return {
@@ -149,6 +157,7 @@ export function heldEdgePointState(held: Held): HeldEdgePoint {
         edgePoint,
         ...(libraryId !== undefined && { libraryId }),
         ...(grantedBy !== undefined && { grantedBy }),
+        ...(source !== undefined && { source }),
         ...(holder !== undefined && { holder }),
         spent,
         ...(shown !== undefined && { revealedTo: shown }),

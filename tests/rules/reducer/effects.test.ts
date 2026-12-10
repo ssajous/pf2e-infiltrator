@@ -43,8 +43,9 @@ describe('Edge Points granted', () => {
 
     it('copies a library Edge Point granted by an effect, and gives it the event id and its number', () => {
         const state = play(library, [apReason('favour')]);
+        const byFavour = { element: 'favour', list: 'effects', grant: 0 };
         expect(state.edgePoints).toEqual([
-            { id: 'e1-1', edgePoint: pass, libraryId: 'pass', grantedBy: 'e1', ...fresh },
+            { id: 'e1-1', edgePoint: pass, libraryId: 'pass', grantedBy: 'e1', source: byFavour, ...fresh },
         ]);
         expect(state.log[0].changes).toEqual([{ kind: 'edgePointGranted', edgePoint: 'e1-1' }]);
     });

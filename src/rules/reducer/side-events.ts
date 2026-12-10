@@ -1,4 +1,5 @@
 import { CORE_RESULTS, isSuccess } from '../core-results';
+import { automaticEffects, ownEffects, resultEffects, successEffects } from '../effect-lists';
 import { groupDegree } from '../group-scoring';
 import type { CheckOption, Result, Results } from '../schema/checks';
 import type { Degree } from '../schema/common';
@@ -39,13 +40,13 @@ interface Outcome {
  */
 function applyOutcome(replay: Replay, element: SideEvent, outcome: Outcome, context: EffectContext = {}): void {
     const { degree, option, pc } = outcome;
-    const result = degree === undefined ? element.automaticResult : element.results[degree];
-    applyEffects(replay, result?.effects ?? [], { pc, ...context });
+    const outcomeEffects = degree === undefined ? automaticEffects(element) : resultEffects(element, degree);
+    applyEffects(replay, outcomeEffects, { pc, ...context });
     if (degree === undefined || !isSuccess(degree)) return;
     const named = element.options.find(({ id }) => id === option);
     if (!named) return;
     replay.ledger.successes.add(pairKey(element.id, named.id));
-    applyEffects(replay, named.onSuccess, { pc, ...context });
+    applyEffects(replay, successEffects(element, named), { pc, ...context });
 }
 
 /**
@@ -131,5 +132,5 @@ export function extraDay({ extraDay: id }: EventOf<'extraDay'>, replay: Replay):
     if (!day || replay.ledger.extraDaysTaken.has(id)) return DECLINED;
     replay.ledger.extraDaysTaken.add(id);
     replay.changes.push({ kind: 'extraDayTaken', extraDay: id });
-    applyEffects(replay, day.effects);
+    applyEffects(replay, ownEffects(day));
 }
