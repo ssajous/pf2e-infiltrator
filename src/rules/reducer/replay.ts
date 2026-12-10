@@ -3,6 +3,7 @@ import type { ConditionFacts } from '../conditions';
 import { type ElementKind, elementIds } from '../elements';
 import type { Party } from '../party';
 import type { Design } from '../schema/design';
+import type { EdgePoint } from '../schema/edge-points';
 import type { ApPool } from '../schema/effects';
 import type { LogEvent, Phase } from '../schema/events';
 import type { Complication } from '../schema/complications';
@@ -10,7 +11,7 @@ import type { Objective } from '../schema/objectives';
 import type { Obstacle } from '../schema/obstacles';
 import type { Opportunity } from '../schema/opportunities';
 import type { Timer } from '../schema/timers';
-import type { Change, HeldEdgePoint } from './state';
+import type { Change } from './state';
 
 /** The facts a replay accumulates. Everything else about a run is worked out from these and the design. */
 export interface Ledger {
@@ -43,7 +44,7 @@ export interface Ledger {
     /** How often each opportunity has been attempted, and the ones that have succeeded. */
     timesUsed: Map<string, number>;
     succeededOpportunities: Set<string>;
-    edgePoints: HeldEdgePoint[];
+    edgePoints: Held[];
     /** Rounds left by timer. A timer that is not in the map is idle; one with no rounds left has fired. */
     roundsLeft: Map<string, number>;
     /** The complications that wait for the GM, and how often each has been triggered and resolved. */
@@ -58,6 +59,18 @@ export interface Ledger {
      * time, so nothing depends on it being exact.
      */
     unnamedSuccess: Set<string>;
+}
+
+/** An Edge Point the party holds, as the replay keeps it. */
+export interface Held {
+    id: string;
+    edgePoint: EdgePoint;
+    libraryId?: string;
+    grantedBy?: string;
+    holder?: string;
+    spent: boolean;
+    /** Whom the GM revealed its truth to, as the reveal said it. */
+    revealedTo?: 'everyone' | 'holder';
 }
 
 /** A complication that has been triggered and waits for the GM. */

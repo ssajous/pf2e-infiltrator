@@ -5,7 +5,7 @@ import { adjustApByHand, changeAp, jumpToBand } from './awareness';
 import { clockAmount } from './clock';
 import { dismissComplication, nameComplicationPc, triggerComplication } from './complications';
 import { applyEffects } from './effects';
-import { grantByEvent } from './edge-points';
+import { grantByEvent, reveal, setHolder, spend } from './edge-points';
 import { setFlag } from './flags';
 import { earnIp } from './progress';
 import { type Replay, pairKey } from './replay';
@@ -160,9 +160,9 @@ export const applyEvent = byKind<LogEvent, [replay: Replay], void>({
     flagChange: ({ flag, value }, replay) => setFlag(replay, flag, value),
     applyOptionEffect,
     edgePointGrant: (event, replay) => grantByEvent(replay, event),
-    edgePointHolder: notReplayedYet,
-    edgePointSpend: notReplayedYet,
-    edgePointReveal: notReplayedYet,
+    edgePointHolder: ({ edgePoint, holder }, replay) => setHolder(replay, edgePoint, holder),
+    edgePointSpend: ({ edgePoint }, replay) => spend(replay, edgePoint),
+    edgePointReveal: ({ edgePoint, to }, replay) => reveal(replay, edgePoint, to),
     complicationTriggered: ({ complication, pc }, replay) => triggerComplication(replay, complication, pc),
     complicationPc: ({ complication, pc }, replay) => nameComplicationPc(replay, complication, pc),
     complicationDismissed: ({ complication }, replay) => dismissComplication(replay, complication),

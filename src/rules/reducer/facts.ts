@@ -1,5 +1,6 @@
 import type { ConditionFacts } from '../conditions';
 import { bandStart, hasReached, totalAp } from './awareness';
+import { unspentEdgePoints } from './edge-points';
 import { isComplete, isOvercome } from './progress';
 import { type Replay, pairKey } from './replay';
 
@@ -30,9 +31,8 @@ function factsOf(replay: Replay): ConditionFacts {
         get round() {
             return ledger.round;
         },
-        // Spending is not replayed yet, so every Edge Point held counts as unspent.
         get unspentEdgePoints() {
-            return ledger.edgePoints.length;
+            return unspentEdgePoints(replay).length;
         },
     };
 }

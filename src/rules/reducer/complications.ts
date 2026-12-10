@@ -1,6 +1,7 @@
 import { resolveScaled } from '../scaled';
 import type { Complication } from '../schema/complications';
 import { dcIncreaseInForce } from './awareness';
+import { usableEdgePoints } from './edge-points';
 import { optionStates } from './options';
 import { type Activation, type Replay, memberIds } from './replay';
 import type { ComplicationState } from './state';
@@ -107,5 +108,6 @@ export function complicationState(replay: Replay, complication: Complication): C
         resolvedPcs: waiting?.resolvedPcs ?? [],
         ...(need !== undefined && { ip: waiting?.ip ?? 0, need }),
         options: optionStates(replay, complication.options, raised ? dcIncreaseInForce(replay) : 0),
+        usableEdgePoints: usableEdgePoints(replay, complication.id),
     };
 }

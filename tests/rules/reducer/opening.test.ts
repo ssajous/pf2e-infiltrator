@@ -60,7 +60,13 @@ describe('what holds when a run opens', () => {
         const gate = { ...design.obstacles[0], autoComplete: { ...design.obstacles[0].autoComplete, effects: [gift] } };
         const state = play({ ...design, obstacles: [gate] }, []);
         expect(state.edgePoints).toEqual([
-            { id: '-1', edgePoint: { name: 'Rope', playerText: '', gmTruth: '', kind: 'good' } },
+            {
+                id: '-1',
+                edgePoint: { name: 'Rope', playerText: '', gmTruth: '', kind: 'good' },
+                spent: false,
+                poisoned: false,
+                suggests: 'success',
+            },
         ]);
         expect(state.opening).toContainEqual({ kind: 'edgePointGranted', edgePoint: '-1' });
     });

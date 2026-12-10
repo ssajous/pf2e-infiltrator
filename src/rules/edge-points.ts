@@ -1,0 +1,31 @@
+import type { Degree } from './schema/common';
+import type { EdgePoint } from './schema/edge-points';
+
+type EdgePointKind = EdgePoint['kind'];
+
+/**
+ * The result to press once an Edge Point is spent. A good one turns the failed check into a success (GM Core pg. 196
+ * to 199, Edge Points, https://2e.aonprd.com/Rules.aspx?ID=3070). The poisoned kinds are this module's: a dud does
+ * nothing, so there is nothing to press; a cursed one makes the check a critical failure; a leaky one works, and
+ * costs hidden Awareness Points besides.
+ */
+const SPEND_SUGGESTS: Record<EdgePointKind, Degree | undefined> = {
+    good: 'success',
+    dud: undefined,
+    cursed: 'criticalFailure',
+    leaky: 'success',
+};
+
+export const spendSuggests = ({ kind }: Pick<EdgePoint, 'kind'>): Degree | undefined => SPEND_SUGGESTS[kind];
+
+/** Every kind but a good one is poisoned: it looks the same to the players and is not what it seems. */
+export const isPoisoned = ({ kind }: Pick<EdgePoint, 'kind'>): boolean => kind !== 'good';
+
+/**
+ * Whether an Edge Point is meant for a check on this obstacle or complication. A restriction that names targets
+ * limits it to them; one that is only words leaves the judgement to the GM. It is a hint and never stops a spend.
+ */
+export function isUsableOn({ restriction }: Pick<EdgePoint, 'restriction'>, element: string): boolean {
+    const targets = restriction?.targets ?? [];
+    return targets.length === 0 || targets.includes(element);
+}

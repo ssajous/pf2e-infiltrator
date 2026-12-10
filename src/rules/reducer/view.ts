@@ -13,6 +13,7 @@ import {
 } from './awareness';
 import { clockAmount } from './clock';
 import { complicationState } from './complications';
+import { heldEdgePointState, usableEdgePoints } from './edge-points';
 import { opportunityState } from './opportunities';
 import { holds, optionStates } from './options';
 import {
@@ -139,6 +140,7 @@ function obstacleState(replay: Replay, obstacle: Obstacle): ObstacleState {
         ...(obstacle.scope === 'group' && { ip: pooledIp(replay, obstacle) }),
         pcs: recordById(tracked, ({ id }) => pcProgress(replay, obstacle, id)),
         options: optionStates(replay, obstacle.options, dcIncreaseInForce(replay)),
+        usableEdgePoints: usableEdgePoints(replay, obstacle.id),
         pendingOptionEffects: pendingOptionEffects(replay, obstacle),
     };
 }
@@ -189,7 +191,7 @@ export function runState(replay: Replay, opening: Change[], log: LogEntry[]): Ru
         complications: recordById(design.complications, (complication) => complicationState(replay, complication)),
         opportunities: recordById(design.opportunities, (opportunity) => opportunityState(replay, opportunity)),
         timers: recordById(design.timers, (timer) => timerState(replay, timer)),
-        edgePoints: ledger.edgePoints,
+        edgePoints: ledger.edgePoints.map(heldEdgePointState),
         attention: attentionItems(replay),
         opening,
         log,

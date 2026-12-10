@@ -2,6 +2,7 @@ import type { TrackThreshold } from '../awareness';
 import type { ResolvedDc } from '../dc';
 import type { ElementReference } from '../elements';
 import type { DifficultyTag } from '../schema/checks';
+import type { Degree } from '../schema/common';
 import type { EdgePoint } from '../schema/edge-points';
 import type { ApPool, Effect } from '../schema/effects';
 import type { LogEvent, Phase } from '../schema/events';
@@ -100,6 +101,8 @@ export interface ObstacleState {
     /** For an individual obstacle, each party member's progress by PC id. Empty for a group obstacle. */
     pcs: Record<string, PcProgress>;
     options: Record<string, OptionState>;
+    /** The unspent Edge Points meant for a check here, by id. A hint: any Edge Point can be spent anywhere. */
+    usableEdgePoints: string[];
     /**
      * The open options whose `onSuccess` effects may be owed: the last result on the obstacle was a success that
      * named no option, so none of them was applied. Empty otherwise. An `applyOptionEffect` event applies one.
@@ -162,6 +165,8 @@ export interface ComplicationState {
     ip?: number;
     need?: number;
     options: Record<string, OptionState>;
+    /** The unspent Edge Points meant for a check here, by id. A hint: any Edge Point can be spent anywhere. */
+    usableEdgePoints: string[];
 }
 
 /**
@@ -180,6 +185,21 @@ export interface HeldEdgePoint {
     libraryId?: string;
     /** The event that granted it. Absent when it was granted before any event. */
     grantedBy?: string;
+    /** The PC who earned it. Edge Points are the party's; a holder is only whose it is in the fiction. */
+    holder?: string;
+    spent: boolean;
+    /**
+     * Whom its truth has been revealed to. Absent until the GM reveals it. One revealed to a holder it does not
+     * have is revealed to everyone.
+     */
+    revealedTo?: 'everyone' | 'holder';
+    /** It is not what it seems: any kind but a good one. Players cannot tell until it is revealed to them. */
+    poisoned: boolean;
+    /**
+     * The result to offer the GM once it is spent: a success for one that works, a critical failure for a cursed
+     * one. Absent for a dud, which does nothing. Spending applies no result by itself.
+     */
+    suggests?: Degree;
 }
 
 /** A reminder effect: shown to the GM where it came up, never applied. */
@@ -201,6 +221,9 @@ export type Change =
     | { kind: 'objectiveComplete'; objective: string }
     | { kind: 'thresholdReached'; threshold: string }
     | { kind: 'edgePointGranted'; edgePoint: string }
+    | { kind: 'edgePointHolder'; edgePoint: string; holder?: string }
+    | { kind: 'edgePointSpent'; edgePoint: string }
+    | { kind: 'edgePointRevealed'; edgePoint: string; to: 'everyone' | 'holder' }
     | { kind: 'timerStarted'; timer: string }
     | { kind: 'timerFired'; timer: string }
     | { kind: 'timerCleared'; timer: string }

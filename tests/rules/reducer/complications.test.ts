@@ -103,7 +103,7 @@ const design = {
     ],
 };
 const party = partyOf(4);
-const idle = { active: false, timesTriggered: 0, timesResolved: 0, blocked: [], resolvedPcs: [] };
+const idle = { active: false, timesTriggered: 0, timesResolved: 0, blocked: [], resolvedPcs: [], usableEdgePoints: [] };
 const to = (total: number) => adjustAp('visible', total);
 const attention = (steps: Step[], parts: Parameters<typeof play>[0] = design) =>
     play(parts, steps).attention.map((item) => item.kind === 'complication' && item.complication);
