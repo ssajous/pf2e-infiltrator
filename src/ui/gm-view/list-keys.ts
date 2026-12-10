@@ -29,13 +29,18 @@ export function setListTabStop(list: HTMLElement, stop?: HTMLButtonElement): voi
     for (const button of buttons) button.tabIndex = button === chosen ? 0 : -1;
 }
 
-/** Moves keyboard focus within the list for a key that moves it; the tab stop follows. */
+/**
+ * Moves keyboard focus within the list for a key that moves it; the tab stop follows. The key goes no further: core
+ * keybindings listen on the window (`client/helpers/interaction/keyboard-manager.mjs:26`) and act while a button
+ * outside a form has focus (`:196`), so the arrows would also pan the canvas or move a token.
+ */
 export function moveInList(list: HTMLElement, event: KeyboardEvent): void {
     const buttons = listButtons(list);
     const current = buttons.findIndex((button) => button === event.target);
     const next = current < 0 ? undefined : rowAfterKey(event.key, current, buttons.length);
     if (next === undefined) return;
     event.preventDefault();
+    event.stopPropagation();
     setListTabStop(list, buttons[next]);
     buttons[next].focus();
 }

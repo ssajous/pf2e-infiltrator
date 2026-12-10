@@ -5,11 +5,13 @@ import type { RunState } from '../../../src/rules/reducer/state';
 import { type FocusKey, type FocusKind, focusGroups, initialFocus } from '../../../src/ui/gm-view/models/focus';
 import {
     adjustAp,
+    complicationResolved,
     complicationTriggered,
     endRound,
     improvisedCheck,
     logOf,
     markObjectiveComplete,
+    opportunityResult,
     result,
     start,
 } from '../../rules/reducer/helpers';
@@ -83,6 +85,20 @@ describe('the list part', () => {
         expect(html).toContain('Bribe the lamplighter');
         expect(html).toContain('Awareness');
         expect(html).toContain('Design check');
+    });
+
+    it('words the states that only come later: resolved, complete, unavailable, fired', async () => {
+        const later = run(
+            start('quiet-night'),
+            complicationTriggered('curious-porter', 'pc2'),
+            complicationResolved({ complication: 'curious-porter', degree: 'success', pc: 'pc2' }),
+            markObjectiveComplete(example.objectives[0].id),
+            ...example.opportunities.map(({ id }) => opportunityResult({ opportunity: id, degree: 'success' })),
+        );
+        const html = await renderPart('list', inputOf(later, { collapsedToggles: new Set(['needs']) }));
+        expect(html).not.toContain('PF2EInfiltrator.');
+        for (const words of ['Resolved', 'Not triggered', 'Complete, ', 'Unavailable']) expect(html).toContain(words);
+        expect(await renderPart('list', inputOf(sergeantFired()))).toContain('Fired');
     });
 
     it('has a collapse toggle per group and New improvised check in the improvised group', async () => {
