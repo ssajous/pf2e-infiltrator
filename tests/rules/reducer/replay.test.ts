@@ -267,8 +267,6 @@ describe('events whose handling comes later', () => {
     it.each<[string, Record<string, unknown>]>([
         ['an Edge Point spend', { kind: 'edgePointSpend', edgePoint: 'e9' }],
         ['an Edge Point reveal', { kind: 'edgePointReveal', edgePoint: 'e9', to: 'everyone' }],
-        ['a complication dismissed', { kind: 'complicationDismissed', complication: 'dog' }],
-        ['an opportunity result', { kind: 'opportunityResult', opportunity: 'hide', degree: 'success' }],
         ['a preparation result', { kind: 'preparationResult', activity: 'scout', degree: 'criticalFailure' }],
     ])('keeps %s in the log and changes nothing', (_label, fields) => {
         const state = play(later, [raw(fields)]);

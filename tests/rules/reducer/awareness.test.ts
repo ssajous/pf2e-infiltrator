@@ -328,7 +328,7 @@ describe('AP reasons and fights', () => {
     });
 
     it('knows for each opportunity whether a fight has happened since it was last used', () => {
-        expect(play(design, []).opportunities).toEqual({
+        expect(play(design, []).opportunities).toMatchObject({
             hide: { fightSinceLastUse: false },
             keys: { fightSinceLastUse: false },
         });

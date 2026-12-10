@@ -37,6 +37,9 @@ export interface Ledger {
     autoCompletedObstacles: Set<string>;
     autoCompletedObjectives: Set<string>;
     fightSinceLastUse: Map<string, boolean>;
+    /** How often each opportunity has been attempted, and the ones that have succeeded. */
+    timesUsed: Map<string, number>;
+    succeededOpportunities: Set<string>;
     edgePoints: HeldEdgePoint[];
     /** Rounds left by timer. A timer that is not in the map is idle; one with no rounds left has fired. */
     timers: Map<string, number>;
@@ -108,6 +111,8 @@ function openLedger(design: Design): Ledger {
         autoCompletedObstacles: new Set(),
         autoCompletedObjectives: new Set(),
         fightSinceLastUse: new Map(design.opportunities.map(({ id }) => [id, false])),
+        timesUsed: new Map(),
+        succeededOpportunities: new Set(),
         edgePoints: [],
         timers: new Map(),
         complications: new Map(),

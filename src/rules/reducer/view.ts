@@ -13,6 +13,7 @@ import {
 } from './awareness';
 import { clockAmount } from './clock';
 import { complicationState } from './complications';
+import { opportunityState } from './opportunities';
 import { holds, optionStates } from './options';
 import {
     ipNeeded,
@@ -186,9 +187,7 @@ export function runState(replay: Replay, opening: Change[], log: LogEntry[]): Ru
         objectives: recordById(design.objectives, (objective) => objectiveState(replay, objective)),
         obstacles: recordById(design.obstacles, (obstacle) => obstacleState(replay, obstacle)),
         complications: recordById(design.complications, (complication) => complicationState(replay, complication)),
-        opportunities: recordById(design.opportunities, ({ id }) => ({
-            fightSinceLastUse: ledger.fightSinceLastUse.get(id) ?? false,
-        })),
+        opportunities: recordById(design.opportunities, (opportunity) => opportunityState(replay, opportunity)),
         timers: recordById(design.timers, (timer) => timerState(replay, timer)),
         edgePoints: ledger.edgePoints,
         attention: attentionItems(replay),

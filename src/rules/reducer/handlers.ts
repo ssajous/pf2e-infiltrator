@@ -9,7 +9,12 @@ import { grantByEvent } from './edge-points';
 import { setFlag } from './flags';
 import { earnIp } from './progress';
 import { type Replay, pairKey } from './replay';
-import { complicationGroupResolved, complicationResolved, resultOnComplication } from './side-events';
+import {
+    complicationGroupResolved,
+    complicationResolved,
+    opportunityResult,
+    resultOnComplication,
+} from './side-events';
 import type { Change } from './state';
 import { clearTimer, startTimer, tickTimers } from './timers';
 
@@ -105,11 +110,6 @@ function apReason({ reason: id }: EventOf<'apReason'>, replay: Replay): void {
     for (const opportunity of replay.ledger.fightSinceLastUse.keys()) {
         replay.ledger.fightSinceLastUse.set(opportunity, true);
     }
-}
-
-// The opportunity itself is not replayed yet. Its use is noted, so that a fight can make it available again.
-function opportunityResult({ opportunity }: EventOf<'opportunityResult'>, replay: Replay): void {
-    replay.ledger.fightSinceLastUse.set(opportunity, false);
 }
 
 // The timer is cleared before its effects apply, so that an effect can start the same timer again.

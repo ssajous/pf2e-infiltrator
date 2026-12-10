@@ -125,8 +125,19 @@ export interface ObjectiveState {
 }
 
 export interface OpportunityState {
+    /** A hint for the GM, not a gate: a result on an opportunity applies whether or not it is available. */
+    available: boolean;
+    /**
+     * Why it is not available: it comes `once` and was `used`, it repeats until it `succeeded`, it is once per
+     * fight and there has been `noFight` since its last use, or its `requirements` do not hold.
+     */
+    unavailable?: 'used' | 'succeeded' | 'noFight' | 'requirements';
+    timesUsed: number;
+    /** An attempt at it has succeeded. */
+    succeeded: boolean;
     /** A fight has happened since the opportunity was last attempted. False until the first fight. */
     fightSinceLastUse: boolean;
+    options: Record<string, OptionState>;
 }
 
 export interface TimerState {

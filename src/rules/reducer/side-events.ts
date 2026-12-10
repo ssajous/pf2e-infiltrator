@@ -7,6 +7,7 @@ import type { EventOf } from '../schema/events';
 import { changeAp } from './awareness';
 import { earnComplicationIp, hasEveryPcFaced, resolveComplication } from './complications';
 import { applyEffects } from './effects';
+import { noteUse } from './opportunities';
 import { type Replay, pairKey } from './replay';
 
 /** A complication or an opportunity, as far as its check goes. */
@@ -80,4 +81,15 @@ export function resultOnComplication(event: EventOf<'result'>, replay: Replay): 
     changeAp(replay, 'visible', ap);
     if (met) resolveComplication(replay, complication.id);
     applyOutcome(replay, complication, event);
+}
+
+/**
+ * An opportunity gives no IP and has no core result: an attempt brings what the design gives for its outcome and
+ * nothing else. It applies whether or not the opportunity is available, which is only a hint to the GM.
+ */
+export function opportunityResult(event: EventOf<'opportunityResult'>, replay: Replay): void {
+    const opportunity = replay.design.opportunities.find(({ id }) => id === event.opportunity);
+    if (!opportunity) return;
+    noteUse(replay, opportunity, event.degree);
+    applyOutcome(replay, opportunity, event);
 }
