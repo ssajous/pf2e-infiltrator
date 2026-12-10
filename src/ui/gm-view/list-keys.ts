@@ -17,17 +17,21 @@ const listButtons = (list: HTMLElement): HTMLButtonElement[] => [...list.querySe
 
 /**
  * Makes one button of the list its tab stop: the one given, else the one with keyboard focus (a render put it back),
- * else the focused item's row, else the first, as when that row is inside a collapsed group.
+ * else the focused item's row, else the first, as when that row is inside a collapsed group. Keyboard focus is read
+ * from the list's own document, since a popped-out window has its own.
  */
 export function setListTabStop(list: HTMLElement, stop?: HTMLButtonElement): void {
     const buttons = listButtons(list);
     const chosen =
         stop ??
-        buttons.find((button) => button === document.activeElement) ??
+        buttons.find((button) => button === list.ownerDocument.activeElement) ??
         buttons.find((button) => button.getAttribute('aria-current') === 'true') ??
         buttons[0];
     for (const button of buttons) button.tabIndex = button === chosen ? 0 : -1;
 }
+
+/** A key pressed with Alt, Ctrl or Meta is a shortcut for the browser or a core keybinding, not a move in the list. */
+const isShortcut = ({ altKey, ctrlKey, metaKey }: KeyboardEvent): boolean => altKey || ctrlKey || metaKey;
 
 /**
  * Moves keyboard focus within the list for a key that moves it; the tab stop follows. The key goes no further: core
@@ -35,6 +39,7 @@ export function setListTabStop(list: HTMLElement, stop?: HTMLButtonElement): voi
  * outside a form has focus (`:196`), so the arrows would also pan the canvas or move a token.
  */
 export function moveInList(list: HTMLElement, event: KeyboardEvent): void {
+    if (isShortcut(event)) return;
     const buttons = listButtons(list);
     const current = buttons.findIndex((button) => button === event.target);
     const next = current < 0 ? undefined : rowAfterKey(event.key, current, buttons.length);
