@@ -244,7 +244,11 @@ function runAt(run: string | undefined): RunAt {
 
 /** The appended event's id, or a rejection when nothing was appended. */
 async function appended(write: Promise<string | undefined>): Promise<string> {
-    const id = await write;
+    // Any error on the way is a write that did not happen: the call still rejects with its own error, not Foundry's.
+    const id = await write.catch((error: unknown) => {
+        console.error(error);
+        return undefined;
+    });
     return id ?? fail('notAppended');
 }
 
