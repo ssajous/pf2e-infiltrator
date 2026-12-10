@@ -59,7 +59,10 @@ function designOf(event: SourceEvent, notes: Notes): DesignInput {
     };
 }
 
-/** The module reads a level-based DC at its highest-level PC's level (`getSelfDC`); the design at the party's level. */
+/**
+ * The module reads a level-based DC at the highest level among the party's members for the GM, and at a player's own
+ * character's level for that player (`getSelfDC`); the design reads it at the party's level.
+ */
 function noteLevelDcs(design: DesignInput, notes: Notes): void {
     const options = [
         ...(design.obstacles ?? []),

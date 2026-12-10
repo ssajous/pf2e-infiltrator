@@ -77,7 +77,7 @@ describe('parseRun', () => {
         [{ kind: 'complicationTriggered', complication: 'dog' }],
         [{ kind: 'complicationTriggered', complication: 'dog', pc: 'pc1' }],
         [{ kind: 'complicationPc', complication: 'dog', pc: 'pc2' }],
-        [{ kind: 'complicationDismissed', complication: 'dog' }],
+        [{ kind: 'complicationDismissed', complication: 'dog', triggeredBy: null }],
         [{ kind: 'complicationResolved', complication: 'dog' }],
         [{ kind: 'complicationResolved', complication: 'dog', degree: 'failure', option: 'run', pc: 'pc1' }],
         [{ kind: 'complicationGroupResolved', complication: 'dog', successes: 2, rollers: 4 }],
@@ -113,7 +113,7 @@ describe('parseRun', () => {
         ],
         [{ kind: 'timerStart', timer: 'bell' }],
         [{ kind: 'timerEffectsApplied', timer: 'bell' }],
-        [{ kind: 'timerDismissed', timer: 'bell' }],
+        [{ kind: 'timerDismissed', timer: 'bell', was: 'running' }],
     ])('accepts the event %j', (event, defaults = {}) => {
         const run = parsed(runInput({ e1: { ...stamp, ...event } }));
         expect(run.log.e1).toEqual({ ...stamp, undone: false, ...event, ...defaults });

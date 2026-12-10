@@ -21,12 +21,13 @@ function paragraph(plain: string): string {
 /**
  * The AP effect for a result: what the source gave it, a negative amount included, as preparation results keep it.
  * On a complication with IP the design adds the core result's AP by itself, because such a complication is worked on
- * like an obstacle, so only what the source gives beyond that is added, and a note says what the core result adds.
+ * like an obstacle. Where the core result adds AP, only what the source gives beyond that is added, and a note says
+ * what the core result adds. Where it adds none, on a success, the source's amount stands as it is.
  */
 function resultApEffects(degree: Degree, sourceAp: number, hasIp: boolean, id: string, notes: Notes) {
     const coreAp = coreResultOnComplication(hasIp, degree)?.ap ?? 0;
     if (coreAp > 0) notes.push(note('apCountedByCoreResult', id, { degree, sourceAp, coreAp }));
-    const amount = hasIp ? Math.max(sourceAp - coreAp, 0) : sourceAp;
+    const amount = coreAp > 0 ? Math.max(sourceAp - coreAp, 0) : sourceAp;
     return amount === 0 ? [] : [{ kind: 'ap', amount } as const];
 }
 
@@ -63,7 +64,8 @@ function complicationOf(source: SourceComplication, id: string, notes: Notes): C
     const ip = source.infiltrationPoints?.max ?? 0;
     const results = resultsOf(source, ip > 0, id, notes);
     if (source.trigger !== '') notes.push(note('triggerAsText', id, { text: source.trigger }));
-    notes.push(note('complicationRollersAssumed', id, ASSUMED_ROLLERS));
+    // Who rolls only matters where there is something to roll.
+    if (options.length > 0) notes.push(note('complicationRollersAssumed', id, ASSUMED_ROLLERS));
     return {
         id,
         name: source.name || id,

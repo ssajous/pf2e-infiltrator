@@ -12,6 +12,15 @@ let described: FieldDescription | undefined;
  * described without any further work. The description is plain data and is the same every time.
  */
 export function describeDesignFields(): FieldDescription {
-    described ??= describeFields(designSchema);
+    described ??= frozen(describeFields(designSchema));
     return described;
+}
+
+/** Everyone is handed the one description, so nobody may change it. */
+function frozen<Value>(value: Value): Value {
+    if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
+        Object.freeze(value);
+        Object.values(value).forEach(frozen);
+    }
+    return value;
 }

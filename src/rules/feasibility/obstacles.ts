@@ -26,4 +26,4 @@ export function obstacleEstimate(obstacle: Obstacle, context: EstimateContext): 
 }
 
 /** All the IP an obstacle gives toward a pooled target once overcome: an individual one counts for each PC. */
-export const ipOffered = ({ earners, ipPerEarner }: ObstacleEstimate): number => earners * ipPerEarner;
+export const ipInFull = ({ earners, ipPerEarner }: ObstacleEstimate): number => earners * ipPerEarner;

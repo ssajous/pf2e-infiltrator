@@ -362,6 +362,54 @@ describe('a record of grants when an earlier event is undone', () => {
     });
 });
 
+describe('a record of a grant that fires once, recorded by an event that replay then declines', () => {
+    // Two GMs do the same thing without seeing each other, and both events record the grant it brings about. Replay
+    // gives the second nothing to do. Its record must not be the one that stands for the grant when the design
+    // loses it, or the Edge Point the first one holds would vanish on import.
+    const opened = { kind: 'flag' as const, flag: 'a' };
+    const gift = { when: opened, effects: [grant('friend')] };
+    const opening = { kind: 'setFlag' as const, flag: 'a', value: true };
+    const withGate = (autoComplete: object | undefined) =>
+        designOf({
+            flags: [{ id: 'a', label: 'A' }],
+            startOptions: [{ id: 'warned', label: 'Warned', setFlags: [{ flag: 'a' }] }],
+            obstacles: autoComplete
+                ? [
+                      {
+                          id: 'gate',
+                          name: 'Gate',
+                          scope: 'group',
+                          ip: 1,
+                          options: twoOptions(),
+                          autoComplete: autoComplete as never,
+                      },
+                  ]
+                : [],
+            preparation: { extraDays: [{ id: 'day2', effects: [opening] }] },
+            edgeLibrary: [{ id: 'friend', ...watched }],
+        });
+    const granting = withGate(gift);
+    const held = (against: ReturnType<typeof withGate>, log: Parameters<typeof reduce>[2]) => {
+        const { edgePoints, ap } = reduce(against, party, log);
+        return { ids: edgePoints.map(({ id }) => id), hiddenAp: ap.hidden };
+    };
+
+    it.each([
+        ['an extra day taken twice', (id: string, seq: number) => events.extraDayEvent(stamp(id, seq), 'day2')],
+        ['a run started twice', (id: string, seq: number) => events.startEvent(stamp(id, seq), 'warned')],
+    ])('keeps the Edge Point of the first event when the design loses the grant: %s', (_what, event) => {
+        const [first, second] = [event('e1', 1), event('e2', 2)].map((one) =>
+            withGrantSnapshot(granting, party, {}, one),
+        );
+        expect([first.granted, second.granted].map((record) => record?.[0].id)).toEqual(['e1-1', 'e2-1']);
+        const log = { e1: first, e2: second };
+        const once = { ids: ['e1-1'], hiddenAp: 1 };
+        expect(held(granting, log)).toEqual(once);
+        expect(held(withGate({ when: opened, effects: [] }), log)).toEqual(once);
+        expect(held(withGate(undefined), log)).toEqual(once);
+    });
+});
+
 describe('a record of grants and an event that no longer takes effect', () => {
     // A record must survive a change of the design. It must not outlive the event losing its effect in the log.
     const gift = { kind: 'grantEdgePoint' as const, edgePoint: 'pass' as never };

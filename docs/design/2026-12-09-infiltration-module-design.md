@@ -178,7 +178,10 @@ One `design` page per design journal. Every element has a stable string `id` cho
   next band or to a named band, IP to an obstacle, grant an Edge Point (a library id or inline data), start a timer,
   trigger a complication, set a flag, and two reminder-only effects that are shown but never applied: a bonus or penalty
   note ("+1 circumstance to the next obstacle check") and an encounter note.
-- **Results:** up to four degrees, each with `gmText`, optional `playerText`, and effects.
+- **Results:** up to four degrees, each with `gmText`, optional `playerText`, and effects. A critical success with no
+  result of its own uses the success result, and a critical failure the failure result (a rule of this module, not of
+  the book); a success or a failure with none has none, and an empty result written for a critical degree makes it do
+  nothing.
 
 **Awareness**
 

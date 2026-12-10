@@ -1,15 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import {
-    type Choice,
-    type Edit,
-    type FormNode,
-    blankDesign,
-    describeDesignFields,
-    formAt,
-} from '../../../src/rules/editing';
+import { type Choice, type FormNode, blankDesign, describeDesignFields, formAt } from '../../../src/rules/editing';
 import { locate } from '../../../src/rules/editing/paths';
 import type { Design } from '../../../src/rules/schema/design';
-import { edit, exampleDesign } from './helpers';
+import { type Change, edit, exampleDesign } from './helpers';
 
 type Plain = Record<string, unknown>;
 
@@ -39,9 +32,9 @@ function alternativeOf(alternatives: Choice[], want: unknown): string | undefine
  */
 class Builder {
     design = blankDesign();
-    readonly made: Edit[] = [];
+    readonly made: Change[] = [];
 
-    private apply(change: Edit): string | undefined {
+    private apply(change: Change): string | undefined {
         const result = edit(this.design, change);
         if (!result.ok) return undefined;
         this.design = result.design;
@@ -91,7 +84,7 @@ class Builder {
             case 'absent':
                 return;
             default:
-                this.apply({ kind: 'set', path, value: want });
+                this.apply({ kind: 'set', path, value: want, seen: node.seen });
         }
     }
 

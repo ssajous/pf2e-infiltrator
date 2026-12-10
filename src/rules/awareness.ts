@@ -1,5 +1,4 @@
 import type { Awareness } from './schema/awareness';
-import type { Design } from './schema/design';
 
 /** A threshold as the Awareness track sees it: flat, with its band and the DC increase in force from it. */
 export interface TrackThreshold {
@@ -32,6 +31,9 @@ export const bandStart = (track: TrackThreshold[], band: string): number | undef
 export const thresholdStart = (track: TrackThreshold[], threshold: string): number | undefined =>
     track.find(({ id }) => id === threshold)?.from;
 
-/** Every flag as a run finds it before anything has happened. */
-export const initialFlags = (design: Design): Map<string, boolean> =>
-    new Map(design.flags.map(({ id, initial }) => [id, initial]));
+/**
+ * Whether a run whose total has been as high as `highestTotalAp` has reached a total: it has been at or above it at
+ * some point, even if it has dropped since. Bands, thresholds and failure are all reached in this one sense.
+ */
+export const hasReached = ({ highestTotalAp }: { highestTotalAp: number }, total: number): boolean =>
+    highestTotalAp >= total;

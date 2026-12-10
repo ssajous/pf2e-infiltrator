@@ -1,4 +1,4 @@
-import { takenIds } from '../elements';
+import { definedIn, takenIds } from '../elements';
 import { describeDesignFields } from '../fields';
 import type { Field, FieldDescription, FieldOf } from '../fields/description';
 import { ownedIn } from '../fields/own-ids';
@@ -9,7 +9,7 @@ import { byKind } from '../kinds';
 import { type Design, parseDesign } from '../schema/design';
 import type { SchemaError } from '../schema/errors';
 import { type Making, Refused, blankFor, firstOption } from './blank';
-import { type FieldPath, type Place, locate, pathOf } from './paths';
+import { type FieldPath, type Place, locate, parentPath, pathOf, seenAt } from './paths';
 
 type Plain = Record<string, unknown>;
 
@@ -29,14 +29,28 @@ type Plain = Record<string, unknown>;
  * - `move` puts the item at the path at position `to` of its list.
  * - `rename` gives the element or check option at the path a new id, and updates every pointer at it.
  */
-export type Edit =
-    | { kind: 'set'; path: FieldPath; value: unknown }
-    | { kind: 'remove'; path: FieldPath }
-    | { kind: 'add'; path: FieldPath; text?: string; as?: string; at?: number }
-    | { kind: 'switch'; path: FieldPath; to: string; text?: string }
-    | { kind: 'duplicate'; path: FieldPath }
-    | { kind: 'move'; path: FieldPath; to: number }
-    | { kind: 'rename'; path: FieldPath; id: string };
+/**
+ * What an edit says of the form it was made from. It has to say one or the other, so that an interface cannot
+ * leave the guard out by forgetting it.
+ *
+ * - `seen` is what the form showed (`FormNode.seen`): of the node at the path, and for a `move` of the list the
+ *   item is in, since where the item lands depends on the whole list. The edit is refused as `stale` when the
+ *   design no longer has that there: another GM changed it, or an item moved under a path that counts positions.
+ * - `whateverIsThere` is for a caller that looked at no form, a script or a test. The edit is made on whatever
+ *   the path leads to now.
+ */
+export type EditGuard = { seen: string } | { whateverIsThere: true };
+
+export type Edit = { path: FieldPath } & EditGuard &
+    (
+        | { kind: 'set'; value: unknown }
+        | { kind: 'remove' }
+        | { kind: 'add'; text?: string; as?: string; at?: number }
+        | { kind: 'switch'; to: string; text?: string }
+        | { kind: 'duplicate' }
+        | { kind: 'move'; to: number }
+        | { kind: 'rename'; id: string }
+    );
 
 /** What is wrong with an edit: a parser's error, or one of the editor's own, with the path of the field it is at. */
 export interface EditError extends SchemaError {
@@ -91,7 +105,7 @@ const making = ({ description, design }: Draft, place: Place, text = ''): Making
 });
 
 /** The field an id is the id of: the place itself when it is an item, or the item that holds an id field. */
-function idOf(draft: Draft, place: Place): { holder: Plain; name: string; field: FieldOf<'id'>; element?: string } {
+function idOf(place: Place): { holder: Plain; name: string; field: FieldOf<'id'>; element?: string } {
     if (place.shape?.control === 'id' && place.beside && place.name !== undefined) {
         return { holder: place.beside.value, name: place.name, field: place.shape, element: place.element };
     }
@@ -106,24 +120,27 @@ function idOf(draft: Draft, place: Place): { holder: Plain; name: string; field:
 }
 
 function rename(draft: Draft, place: Place, id: string): PropertyKey[] {
-    const { holder, name, field, element } = idOf(draft, place);
+    const { holder, name, field, element } = idOf(place);
     const before = holder[name];
     const steps = place.shape?.control === 'id' ? place.steps.slice(0, -1) : place.steps;
     if (before === id) return steps;
     const isOption = field.owner === 'option';
-    const beside = isOption ? siblingsOf(draft, steps) : [...takenIds(draft.design)];
-    if (beside.includes(id)) throw new Refused('idTaken', { id });
+    const siblings = isOption ? siblingsOf(draft, steps) : [];
+    if ((isOption ? siblings : [...takenIds(draft.design)]).includes(id)) throw new Refused('idTaken', { id });
+    holder[name] = id;
+    // What still has the old id, now that this one has not. A pointer that one of those may be meant by stays
+    // with the id it names: which of the two it meant cannot be told, and the id still names something.
+    const others = isOption ? { option: siblings.filter((other) => other === before).length - 1 } : undefined;
+    const stillDefined = definedIn(draft.design);
     const design = draft.design as unknown as Plain;
     for (const reference of references(draft.design)) {
         if (isOption) {
-            if (reference.option === before && reference.id === element && reference.optionPath) {
-                setAt(design, reference.optionPath, id);
-            }
+            const names = reference.option === before && reference.id === element && reference.optionPath;
+            if (names && others?.option === 0) setAt(design, names, id);
         } else if (reference.id === before && reference.expected.includes(field.owner as never)) {
-            setAt(design, reference.path, id);
+            if (!stillDefined({ expected: reference.expected, id: reference.id })) setAt(design, reference.path, id);
         }
     }
-    holder[name] = id;
     return steps;
 }
 
@@ -181,12 +198,53 @@ function newValueAt(draft: Draft, place: Place, make: Making, as: string | undef
     return firstOption(draft.design, beside?.value[field.element]);
 }
 
+const LEAVES: Field['control'][] = ['text', 'number', 'toggle', 'choice', 'id', 'pointer', 'optionPointer'];
+
+/**
+ * The single value at a place, which is all that `set` sets. Setting a whole element, list or group would let an id
+ * change without its pointers following and let two elements take one id, so those are built with the other edits.
+ */
+function leafAt({ description }: Draft, place: Place): Field {
+    const leaf = place.shape ?? switchable(description, place.field);
+    if (!LEAVES.includes(leaf.control)) throw new Refused('notASingleValue', { control: leaf.control });
+    return leaf;
+}
+
+/**
+ * Keeps a pointer at an option true to the element it is an option of. When the pointer beside it moves to another
+ * element, an option that may be left out is taken away, and one that must be there starts at that element's first.
+ */
+function followWithOptions(draft: Draft, { name, beside }: Place, element: unknown): void {
+    for (const [other, field] of Object.entries(beside?.fields ?? {})) {
+        if (field.control !== 'optionPointer' || field.element !== name || beside?.value[other] === undefined) continue;
+        if (field.optional) delete beside.value[other];
+        else beside.value[other] = firstOption(draft.design, element);
+    }
+}
+
+/** A position in a list, brought within it. A position that is no whole number is refused. */
+function within(position: number, last: number): number {
+    if (!Number.isInteger(position)) throw new Refused('notAPosition', { position: String(position) });
+    return Math.min(Math.max(position, 0), last);
+}
+
+/** Refuses an edit made from a form that no longer shows what the design holds at its path. */
+function mustBeAsSeen(draft: Draft, edit: Edit): void {
+    if (!('seen' in edit)) return;
+    const shown = edit.kind === 'move' ? parentPath(edit.path) : edit.path;
+    if (seenAt(placeAt(draft, shown)) !== edit.seen) throw new Refused('stale', { path: edit.path });
+}
+
 /** Each kind of edit changes the draft and says where its subject is afterwards, as keys and positions. */
 const carryOut = byKind<Edit, [draft: Draft], PropertyKey[]>({
     set: ({ path, value }, draft) => {
         const place = placeAt(draft, path);
-        if (place.shape?.control === 'id') return rename(draft, place, String(value));
+        const leaf = leafAt(draft, place);
+        // An id that is not text is left for the parser to refuse at the id, and is no rename of anything.
+        if (leaf.control === 'id' && typeof value === 'string') return rename(draft, place, value);
+        const moved = place.value !== value;
         put(place, value);
+        if (leaf.control === 'pointer' && moved) followWithOptions(draft, place, value);
         return place.steps;
     },
     remove: ({ path }, draft) => {
@@ -205,7 +263,7 @@ const carryOut = byKind<Edit, [draft: Draft], PropertyKey[]>({
             return place.steps;
         }
         const items = place.value as unknown[];
-        const position = at === undefined ? items.length : Math.min(Math.max(at, 0), items.length);
+        const position = at === undefined ? items.length : within(at, items.length);
         items.splice(position, 0, blankFor(make, place.shape.item, as));
         return [...place.steps, position];
     },
@@ -224,7 +282,7 @@ const carryOut = byKind<Edit, [draft: Draft], PropertyKey[]>({
     },
     move: ({ path, to }, draft) => {
         const item = itemAt(draft, path);
-        const position = Math.min(Math.max(to, 0), item.holder.length - 1);
+        const position = within(to, item.holder.length - 1);
         item.holder.splice(position, 0, ...item.holder.splice(Number(lastStep(item)), 1));
         return [...item.steps.slice(0, -1), position];
     },
@@ -245,6 +303,7 @@ export function applyEdit(design: Design, edit: Edit): EditResult {
     const draft: Draft = { description, design: structuredClone(design) };
     let subject: PropertyKey[];
     try {
+        mustBeAsSeen(draft, edit);
         subject = carryOut(edit, draft);
     } catch (error) {
         if (!(error instanceof Refused)) throw error;

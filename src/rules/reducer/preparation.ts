@@ -1,4 +1,5 @@
 import { isSuccess } from '../core-results';
+import { shownDegree } from '../results';
 import type { EventOf } from '../schema/events';
 import type { Activity } from '../schema/preparation';
 import { holds, optionStates } from './options';
@@ -63,7 +64,7 @@ function activityState(replay: Replay, activity: Activity): ActivityState {
             ...(pc !== undefined && { pc }),
             degree,
             // The degree the players are shown: the result's `fakeAs` when the design gives one.
-            shown: activity.results[degree]?.fakeAs ?? degree,
+            shown: shownDegree(activity.results, degree),
             ...(option !== undefined && { option }),
         })),
         options: optionStates(replay, activity.options, NO_DC_INCREASE),

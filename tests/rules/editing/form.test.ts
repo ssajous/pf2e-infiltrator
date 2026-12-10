@@ -77,6 +77,7 @@ describe('formAt', () => {
             label: 'Editor.Design.obstacles.name.Label',
             hint: 'Editor.Design.obstacles.name.Hint',
             optional: false,
+            seen: expect.any(String),
             control: 'text',
             form: 'line',
             required: true,
@@ -145,6 +146,13 @@ describe('formAt', () => {
             definition: 'Condition',
         });
         const results = formAt(design, 'obstacles.door.results');
+        // Each entry carries the same label, the result's own, so the words that tell them apart come with the keys.
+        expect(results?.control === 'byKey' && results.keys).toEqual([
+            { value: 'criticalSuccess', label: 'Degree.criticalSuccess' },
+            { value: 'success', label: 'Degree.success' },
+            { value: 'failure', label: 'Degree.failure' },
+            { value: 'criticalFailure', label: 'Degree.criticalFailure' },
+        ]);
         expect(
             results?.control === 'byKey' && Object.values(results.entries).map(({ path, control }) => [path, control]),
         ).toEqual([

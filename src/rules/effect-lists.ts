@@ -1,3 +1,4 @@
+import { degreeUsed } from './results';
 import type { CheckOption, Result, Results } from './schema/checks';
 import type { Degree } from './schema/common';
 import type { Design } from './schema/design';
@@ -23,11 +24,20 @@ interface Checked {
     automaticResult?: Result;
 }
 
-export const resultEffects = ({ id, results }: Pick<Checked, 'id' | 'results'>, degree: Degree): EffectList => ({
-    element: id,
+const resultList = (element: string, degree: Degree, effects: Effect[]): EffectList => ({
+    element,
     list: `result:${degree}`,
-    effects: results[degree]?.effects ?? [],
+    effects,
 });
+
+/**
+ * The effects of the result that applies to a degree, named by the degree that result is written for: a critical
+ * success that uses the success result fires the success result's list.
+ */
+export function resultEffects({ id, results }: Pick<Checked, 'id' | 'results'>, degree: Degree): EffectList {
+    const used = degreeUsed(results, degree);
+    return resultList(id, used ?? degree, used === undefined ? [] : (results[used]?.effects ?? []));
+}
 
 export const automaticEffects = ({ id, automaticResult }: Pick<Checked, 'id' | 'automaticResult'>): EffectList => ({
     element: id,

@@ -43,6 +43,8 @@ export interface FieldMeta {
     choiceLabels?: string;
     /** Fields that an author fills in the same way share their labels under this name. */
     labels?: string;
+    /** On a list of pointers: the elements it points at belong to the element the list is in. */
+    groups?: true;
 }
 
 /**

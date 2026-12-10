@@ -94,6 +94,28 @@ describe('describeDesignFields', () => {
         });
     });
 
+    it('takes the words the module already has for a pool, an availability and a kind of Edge Point', () => {
+        const pool = at('<ap>.pool', definitions.Effect);
+        expect(pool.control === 'choice' && pool.choices.map(({ label }) => label)).toEqual([
+            'GmView.Pool.visible',
+            'GmView.Pool.hidden',
+        ]);
+        const availability = at('opportunities.availability');
+        expect(availability.control === 'choice' && availability.choices[0].label).toBe('GmView.Availability.once');
+        const edgePoint = definitions.EdgePoint;
+        expect(edgePoint.control === 'kindSwitch' && edgePoint.kinds.map(({ label }) => label)).toEqual([
+            'GmView.EdgePoints.Kind.good',
+            'GmView.EdgePoints.Kind.dud',
+            'GmView.EdgePoints.Kind.cursed',
+            'GmView.EdgePoints.Kind.leaky',
+        ]);
+    });
+
+    it('marks the list of pointers whose elements belong to the element it is in', () => {
+        expect(at('objectives.obstacles')).toMatchObject({ control: 'list', groups: true });
+        expect('groups' in at('startOptions.skipObjectives')).toBe(false);
+    });
+
     it('describes the schema version as a constant', () => {
         expect(at('schemaVersion')).toMatchObject({ control: 'constant', value: 1 });
     });

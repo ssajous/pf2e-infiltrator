@@ -1,4 +1,4 @@
-import { type ElementReference, isDefined } from '../elements';
+import { type ElementReference, definedIn } from '../elements';
 import { CHECKED_KINDS } from '../schema/field-meta';
 import { inReplayOrder } from '../events';
 import { referencesOf } from '../reducer/orphans';
@@ -17,7 +17,11 @@ export interface RunImpact {
      * for.
      */
     forgottenOptions: { event: string; element: string; option: string }[];
+    /** Undone events that would be orphans if they were redone afterwards. They cost nothing until then. */
+    orphanedIfRedone: { event: string; missing: ElementReference }[];
 }
+
+const nothingLost = (): RunImpact => ({ orphaned: [], forgottenOptions: [], orphanedIfRedone: [] });
 
 /** The check option a result names, as a reference to it. An event that orphans without it is not asked here. */
 function optionNamed(event: LogEvent): ElementReference | undefined {
@@ -32,11 +36,15 @@ function optionNamed(event: LogEvent): ElementReference | undefined {
  * orphans the events that name it, although a rename leaves no pointer in the design itself dangling.
  */
 export function runImpact(before: Design, after: Design, log: Log): RunImpact {
-    const lost = (reference: ElementReference) => isDefined(before, reference) && !isDefined(after, reference);
-    const impact: RunImpact = { orphaned: [], forgottenOptions: [] };
+    const [had, has] = [definedIn(before), definedIn(after)];
+    const lost = (reference: ElementReference) => had(reference) && !has(reference);
+    const impact = nothingLost();
     for (const event of inReplayOrder(log)) {
-        if (event.undone) continue;
         const missing = referencesOf(event).find(lost);
+        if (event.undone) {
+            if (missing) impact.orphanedIfRedone.push({ event: event.id, missing });
+            continue;
+        }
         const option = optionNamed(event);
         if (missing) impact.orphaned.push({ event: event.id, missing });
         else if (option?.option !== undefined && lost(option)) {
@@ -49,5 +57,5 @@ export function runImpact(before: Design, after: Design, log: Log): RunImpact {
 /** What a run with this log would lose by an edit. Nothing, when the edit is refused. */
 export function impactOfEdit(design: Design, edit: Edit, log: Log): RunImpact {
     const edited = applyEdit(design, edit);
-    return edited.ok ? runImpact(design, edited.design, log) : { orphaned: [], forgottenOptions: [] };
+    return edited.ok ? runImpact(design, edited.design, log) : nothingLost();
 }

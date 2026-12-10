@@ -1,13 +1,13 @@
-import { resolveScaled } from '../scaled';
+import { complicationIpNeeded } from '../obstacle-ip';
 import type { Complication } from '../schema/complications';
 import { dcIncreaseInForce } from './awareness';
 import { usableEdgePoints } from './edge-points';
 import { optionStates } from './options';
-import { type Activation, type Replay, memberIds } from './replay';
+import { type Activation, DECLINED, type Replay, memberIds } from './replay';
 import type { ComplicationState } from './state';
 
-const ipNeeded = (replay: Replay, { ip }: Complication): number | undefined =>
-    ip === undefined ? undefined : resolveScaled(ip, replay.party.members.length);
+const ipNeeded = (replay: Replay, complication: Complication): number | undefined =>
+    complicationIpNeeded(complication, replay.party.members.length);
 
 /**
  * Puts a complication the design has before the GM. One that is already waiting is left as it is: a trigger or an
@@ -17,7 +17,8 @@ export function triggerComplication(replay: Replay, id: string, pc?: string): vo
     const { ledger } = replay;
     if (!replay.complications.has(id) || ledger.waiting.has(id)) return;
     const whose = pc === undefined ? {} : { pc };
-    ledger.waiting.set(id, { ...whose, ip: 0, resolvedPcs: [] });
+    const by = replay.event?.id;
+    ledger.waiting.set(id, { ...whose, ...(by !== undefined && { by }), ip: 0, resolvedPcs: [] });
     ledger.attention.push({ kind: 'complication', id });
     ledger.timesTriggered.set(id, (ledger.timesTriggered.get(id) ?? 0) + 1);
     replay.changes.push({ kind: 'complicationTriggered', complication: id, ...whose });
@@ -36,9 +37,18 @@ function standDown({ ledger }: Replay, id: string): boolean {
     return ledger.waiting.delete(id);
 }
 
-/** Takes a waiting complication away without resolving it. */
-export function dismissComplication(replay: Replay, id: string): void {
-    if (standDown(replay, id)) replay.changes.push({ kind: 'complicationDismissed', complication: id });
+/** The event that triggered a waiting complication, or null for one triggered as the run opened. */
+const triggerOf = ({ by }: Activation): string | null => by ?? null;
+
+/**
+ * Takes a waiting complication away without resolving it, when it waits because of the event the dismissal names:
+ * a complication that waits because of another is not the one the GM dismissed.
+ */
+export function dismissComplication(replay: Replay, id: string, triggeredBy: string | null): typeof DECLINED | void {
+    const waiting = replay.ledger.waiting.get(id);
+    if (!waiting || triggerOf(waiting) !== triggeredBy) return DECLINED;
+    standDown(replay, id);
+    replay.changes.push({ kind: 'complicationDismissed', complication: id });
 }
 
 /** Resolves a complication, waiting or not: the GM may resolve one that was never triggered. */
@@ -103,6 +113,7 @@ export function complicationState(replay: Replay, complication: Complication): C
         active: waiting !== undefined,
         timesTriggered: ledger.timesTriggered.get(complication.id) ?? 0,
         timesResolved: ledger.timesResolved.get(complication.id) ?? 0,
+        ...(waiting && { triggeredBy: triggerOf(waiting) }),
         ...(waiting?.pc !== undefined && { pc: waiting.pc }),
         blocked: waiting ? BLOCKED[complication.blocks](replay, complication, waiting) : [],
         resolvedPcs: waiting?.resolvedPcs ?? [],

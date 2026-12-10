@@ -112,7 +112,7 @@ class Describer {
             case 'enum':
                 return { control: 'choice', choices: choicesOf(schema, meta, stem, 'Choice') };
             case 'array':
-                return this.list(schema, stem);
+                return { ...this.list(schema, stem), ...(meta.groups && { groups: true }) };
             case 'object':
                 return { control: 'group', fields: this.fields(def.shape ?? {}, stem) };
             case 'record': {

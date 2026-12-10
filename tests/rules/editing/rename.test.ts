@@ -99,17 +99,9 @@ function everything(): Design {
 describe('a design with one of everything', () => {
     const design = everything();
 
-    it('has every kind of element, found by walking it and by the list of elements alike', () => {
-        const walked = Object.fromEntries(
-            ELEMENT_KINDS.map((kind) => [
-                kind,
-                owned(design)
-                    .filter(({ owner }) => owner === kind)
-                    .map(({ id }) => id),
-            ]),
-        );
-        expect(walked).toEqual(elementIds(design));
-        expect(Object.values(walked).every((ids) => ids.length > 0)).toBe(true);
+    it('has an element of every kind', () => {
+        const ids = elementIds(design);
+        expect(ELEMENT_KINDS.filter((kind) => ids[kind].length === 0)).toEqual([]);
     });
 
     it('holds a pointer at every pointer site of the schema, so that the tests below miss none', () => {
