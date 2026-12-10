@@ -9,13 +9,13 @@
                 </span>
                 <span class="editor-controls">
                     <button type="button" class="icon fa-solid fa-arrow-up" id="{{domId}}-up" {{disabled first}}
-                            data-action="pf2eInfiltratorEditorMove" data-path="{{path}}" data-position="{{position}}"
-                            data-step="-1" data-seen="{{listSeen}}" data-seen-at="{{list}}"
+                            data-action="pf2eInfiltratorEditorMove" data-path="{{path}}" data-to="{{upTo}}"
+                            data-seen="{{listSeen}}" data-seen-at="{{list}}"
                             data-tooltip="PF2EInfiltrator.Editor.Ui.MoveUp"
                             aria-label="{{localize "PF2EInfiltrator.Editor.Ui.MoveUp"}}"></button>
                     <button type="button" class="icon fa-solid fa-arrow-down" id="{{domId}}-down" {{disabled last}}
-                            data-action="pf2eInfiltratorEditorMove" data-path="{{path}}" data-position="{{position}}"
-                            data-step="1" data-seen="{{listSeen}}" data-seen-at="{{list}}"
+                            data-action="pf2eInfiltratorEditorMove" data-path="{{path}}" data-to="{{downTo}}"
+                            data-seen="{{listSeen}}" data-seen-at="{{list}}"
                             data-tooltip="PF2EInfiltrator.Editor.Ui.MoveDown"
                             aria-label="{{localize "PF2EInfiltrator.Editor.Ui.MoveDown"}}"></button>
                     <button type="button" class="icon fa-solid fa-clone" id="{{domId}}-duplicate"

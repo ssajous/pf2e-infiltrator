@@ -11,7 +11,13 @@ export interface NavItem {
     /** Where the ids of the item's buttons start, so that focus comes back to one after a redraw. */
     domId: string;
     title: string;
-    position: number;
+    /**
+     * Where in its whole list a move up or down puts it: at the place of the element shown above or below it. An
+     * element drawn under another (an objective's obstacle) is left out of its own list's drawing but not out of the
+     * list, so the neighbour shown is not always the one beside it.
+     */
+    upTo: number;
+    downTo: number;
     selected: boolean;
     warned: boolean;
     first: boolean;
@@ -137,12 +143,14 @@ class Navigator {
             domId: this.input.domId(list.path),
             label: words.text(list.label),
             named: list.elements !== undefined && named.has(list.elements),
-            items: own.map((element, position) => this.item(element, list, position, own.length)),
+            items: own.map((element, shown) => this.item(element, list, own, shown)),
         };
     }
 
-    private item(element: OutlineNode, list: OutlineNode, position: number, count: number): NavItem {
+    /** An element as the navigation draws it, the `shown`th of the elements its list draws (`siblings`). */
+    private item(element: OutlineNode, list: OutlineNode, siblings: OutlineNode[], shown: number): NavItem {
         const { selected, warned, domId, words } = this.input;
+        const placeOf = (sibling: OutlineNode | undefined) => list.children.indexOf(sibling ?? element);
         const ids = idsIn(element);
         for (const id of ids) if (!this.holderOf.has(id)) this.holderOf.set(id, element.path);
         return {
@@ -151,11 +159,12 @@ class Navigator {
             title: element.element
                 ? elementLabel({ ...element.element, owner: element.element.kind }, words)
                 : element.path,
-            position: list.children.indexOf(element),
+            upTo: placeOf(siblings[shown - 1]),
+            downTo: placeOf(siblings[shown + 1]),
             selected: element.path === selected,
             warned: ids.some((id) => warned.has(id)),
-            first: position === 0,
-            last: position === count - 1,
+            first: shown === 0,
+            last: shown === siblings.length - 1,
             list: list.path,
             grouped: this.membersOf(element),
         };
@@ -169,7 +178,7 @@ class Navigator {
         return (owner.groups ?? []).flatMap(({ path }) => {
             const found = this.memberAt(path);
             if (!found) return [];
-            const item = this.item(found.node, found.list, 0, 1);
+            const item = this.item(found.node, found.list, [found.node], 0);
             const domId = this.input.domId(`${owner.path}>${path}`);
             return [{ ...item, domId, first: true, last: true, grouped: [] }];
         });

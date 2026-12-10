@@ -123,11 +123,14 @@ const duplicate: EditorAction = async ({ editor }, press) => {
     await editor.commit(made, { follow: flagOf(press, 'follow'), ...focusBack(press) });
 };
 
-/** A move is checked against the list the item is in, which the button names as `seenAt`. */
+/**
+ * Moves an item to the place the button names (`data-to`). A move is checked against the list the item is in,
+ * which the button names as `seenAt`.
+ */
 const move: EditorAction = async ({ editor }, press) => {
     const seen = await seenFor(editor, press);
     if (seen === undefined) return;
-    const to = Number(press.data.position) + Number(press.data.step);
+    const to = Number(press.data.to);
     await editor.commit({ kind: 'move', path: pathOf(press), seen, to }, focusBack(press));
 };
 

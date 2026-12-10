@@ -8,11 +8,11 @@
         {{#if movable}}
             <button type="button" class="icon fa-solid fa-arrow-up" id="{{domId}}-up" {{disabled first}}
                     data-action="pf2eInfiltratorEditorMove" data-path="{{path}}" data-seen-at="{{list}}"
-                    data-position="{{position}}" data-step="-1" data-tooltip="PF2EInfiltrator.Editor.Ui.MoveUp"
+                    data-to="{{upTo}}" data-tooltip="PF2EInfiltrator.Editor.Ui.MoveUp"
                     aria-label="{{localize "PF2EInfiltrator.Editor.Ui.MoveUp"}}"></button>
             <button type="button" class="icon fa-solid fa-arrow-down" id="{{domId}}-down" {{disabled last}}
                     data-action="pf2eInfiltratorEditorMove" data-path="{{path}}" data-seen-at="{{list}}"
-                    data-position="{{position}}" data-step="1" data-tooltip="PF2EInfiltrator.Editor.Ui.MoveDown"
+                    data-to="{{downTo}}" data-tooltip="PF2EInfiltrator.Editor.Ui.MoveDown"
                     aria-label="{{localize "PF2EInfiltrator.Editor.Ui.MoveDown"}}"></button>
         {{/if}}
         <button type="button" class="icon fa-solid fa-clone" id="{{domId}}-duplicate"

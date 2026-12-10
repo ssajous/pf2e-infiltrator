@@ -61,17 +61,18 @@ describe('navigationModel', () => {
             ['awareness.reasons', 'AP reasons', 'editor-awareness.reasons'],
         ]);
         expect(
-            awareness?.lists[0].items.map(({ title, position, first, last, list }) => [
+            awareness?.lists[0].items.map(({ title, upTo, downTo, first, last, list }) => [
                 title,
-                position,
+                upTo,
+                downTo,
                 first,
                 last,
                 list,
             ]),
         ).toEqual([
-            ['Calm', 0, true, false, 'awareness.bands'],
-            ['Uneasy', 1, false, false, 'awareness.bands'],
-            ['Roused', 2, false, true, 'awareness.bands'],
+            ['Calm', 0, 1, true, false, 'awareness.bands'],
+            ['Uneasy', 0, 2, false, false, 'awareness.bands'],
+            ['Roused', 1, 2, false, true, 'awareness.bands'],
         ]);
         expect(partAt(navigation(), 'timers')?.headed).toBe(false);
     });
@@ -97,9 +98,11 @@ describe('navigationModel', () => {
             })),
         };
         const obstacles = partAt(navigation(OVERVIEW, [], design), 'obstacles')?.lists[0].items ?? [];
-        expect(obstacles.map(({ path, position }) => [path, position])).toEqual([
-            ['obstacles.wharf-door', 0],
-            ['obstacles.night-clerks', 3],
+        expect(obstacles.map(({ path }) => path)).toEqual(['obstacles.wharf-door', 'obstacles.night-clerks']);
+        // The two obstacles between them are drawn under their objective: a move goes past them, to the neighbour.
+        expect(obstacles.map(({ upTo, downTo }) => [upTo, downTo])).toEqual([
+            [0, 3],
+            [0, 3],
         ]);
     });
 

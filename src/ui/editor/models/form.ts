@@ -77,8 +77,9 @@ interface ItemView {
     /** Where the ids of the item's buttons start, so that focus comes back to one after the form is drawn again. */
     domId: string;
     title: string;
-    /** Where it is in its list, which a move counts from. */
-    position: number;
+    /** Where in its list a move up or down puts it. */
+    upTo: number;
+    downTo: number;
     first: boolean;
     last: boolean;
     removable: boolean;
@@ -289,7 +290,8 @@ class FormViews {
             path: item.path,
             domId: this.context.domId(item.path),
             title: itemTitle(item, position, this.context.words),
-            position,
+            upTo: position - 1,
+            downTo: position + 1,
             first: position === 0,
             last: position === list.items.length - 1,
             removable: list.items.length > list.min,
