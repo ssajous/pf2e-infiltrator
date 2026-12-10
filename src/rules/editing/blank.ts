@@ -107,7 +107,9 @@ const STARTS_WITH: Partial<Record<IdOwner, (making: Making, fields: Fields) => P
     // A band starts at its first threshold, so a band without one starts nowhere.
     band: (making, { thresholds }) => ({ thresholds: [blankFor(making, itemOf(thresholds))] }),
     // Thresholds rise, so a new one starts above every one there is, and the first of a design at 0.
-    threshold: ({ design }) => ({ from: (thresholdTrack(design.awareness).at(-1)?.from ?? -1) + 1 }),
+    threshold: ({ design }) => ({
+        from: Math.max(-1, ...thresholdTrack(design.awareness).map(({ from }) => from)) + 1,
+    }),
     // Fewer options than the checker asks of an obstacle would put a warning on every new one.
     obstacle: (making, { options }) => {
         const inside = { ...making, takenOptions: new Set<string>() };

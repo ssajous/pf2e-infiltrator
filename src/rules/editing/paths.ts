@@ -69,7 +69,8 @@ function into(description: FieldDescription, from: Place, segment: string): Plac
     }
     if (shape.control !== 'group' && shape.control !== 'kindSwitch') return undefined;
     const fields = fieldsOf(shape, value as Plain);
-    if (!(segment in fields)) return undefined;
+    // A path is text from outside. Only a field's own name is one: `constructor` is in every object.
+    if (!Object.hasOwn(fields, segment)) return undefined;
     const own = ownIdOf(fields, value as Plain);
     const element = own && own.owner !== 'option' ? own.id : from.element;
     return enter(fields[segment], segment, {

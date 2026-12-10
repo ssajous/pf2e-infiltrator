@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkDesign } from '../../../src/rules/checker';
-import { blankDesign } from '../../../src/rules/editing';
+import { blankDesign, formAt, pointerChoices } from '../../../src/rules/editing';
 import { parseDesign } from '../../../src/rules/schema/design';
 import { design as designOf, twoOptions } from '../helpers';
 import { edit, edited, exampleDesign, refusal } from './helpers';
@@ -45,6 +45,24 @@ describe('an edit', () => {
                 { path: [], code: 'unknownPath', data: { path }, field: path },
             ]);
         }
+    });
+});
+
+// A path is text from a page. A name that every object answers to must not pass for a field.
+describe.each(['constructor', 'toString', '__proto__', 'hasOwnProperty'])('a path through %s', (name) => {
+    const paths = [
+        name,
+        `obstacles.counting-floor.${name}`,
+        `obstacles.counting-floor.results.${name}`,
+        `clock.${name}`,
+    ];
+
+    it.each(paths)('leads nowhere: %s', (path) => {
+        expect(refusal(example, set(path, {}))).toMatchObject([{ code: 'unknownPath', field: path }]);
+        expect(refusal(example, { kind: 'remove', path })).toMatchObject([{ code: 'unknownPath' }]);
+        expect(refusal(example, add(path))).toMatchObject([{ code: 'unknownPath' }]);
+        expect(formAt(example, path)).toBeUndefined();
+        expect(pointerChoices(example, path)).toEqual([]);
     });
 });
 
@@ -130,6 +148,12 @@ describe('add', () => {
             ['calm', [{ id: 'threshold', from: 0, gmText: '' }]],
             ['roused', [{ id: 'threshold-2', from: 1, gmText: '' }]],
         ]);
+        const earlier = edited(
+            banded,
+            set('awareness.bands.roused.thresholds.threshold-2.from', 9),
+            add('awareness.bands.calm.thresholds'),
+        );
+        expect(earlier.awareness.bands[0].thresholds.map(({ from }) => from)).toEqual([0, 10]);
         expect(edited(blank, add('preparation.extraDays')).preparation.extraDays[0].id).toBe('extra-day');
     });
 
