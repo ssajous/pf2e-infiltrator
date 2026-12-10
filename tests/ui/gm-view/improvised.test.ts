@@ -125,6 +125,17 @@ describe('the improvised section', () => {
         );
     });
 
+    it('words the tally in the singular or the plural, in Full view and in the list', async () => {
+        const state = run(
+            start('quiet-night'),
+            check('abc', 'Bribe the lamplighter'),
+            improvisedResult({ check: 'abc', degree: 'success' }),
+            improvisedResult({ check: 'abc', degree: 'criticalSuccess' }),
+        );
+        for (const part of ['right', 'list'] as const)
+            expect(await renderPart(part, inputOf(state))).toContain('2 successes, 0 failures');
+    });
+
     it('says on each result button what the degree does, with a sign and no zero part', async () => {
         const effects = {
             criticalSuccess: { ip: 2, ap: 0 },

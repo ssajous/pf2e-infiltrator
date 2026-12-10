@@ -4,7 +4,7 @@
         <div class="gm-improvised-check">
             <div class="gm-row">
                 <span class="gm-name">{{name}}</span>
-                <span class="gm-tag">{{localize "PF2EInfiltrator.GmView.Improvised.Tally" successes=tally.successes failures=tally.failures}}</span>
+                <span class="gm-tag">{{tallyText}}</span>
                 {{#if objectiveName}}<span class="gm-tag"><i class="fa-solid fa-bullseye"></i> {{objectiveName}}</span>{{/if}}
                 <button type="button" class="gm-inline" data-action="editImprovisedCheck" data-check="{{id}}">{{localize "PF2EInfiltrator.GmView.Improvised.EditButton"}}</button>
                 <button type="button" class="gm-inline" data-action="removeImprovisedCheck" data-check="{{id}}">{{localize "PF2EInfiltrator.GmView.Improvised.RemoveButton"}}</button>

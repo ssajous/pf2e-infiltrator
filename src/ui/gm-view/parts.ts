@@ -180,9 +180,20 @@ async function leftContext(input: GmViewInput): Promise<ApplicationRenderContext
     return { objectives, flags: flagsModel(input), opportunities, degrees: degrees() };
 }
 
-/** Each improvised check with what every degree does, to show on its result button. */
+/** An improvised check's tally in words ("2 successes, 1 failure"), in Full view and in the list. */
+const tallyText = ({ successes, failures }: { successes: number; failures: number }): string =>
+    format('GmView.Improvised.Tally', {
+        successes: counted('GmView.Improvised.Successes', successes),
+        failures: counted('GmView.Improvised.Failures', failures),
+    });
+
+/** Each improvised check with its tally and what every degree does, to show on its result button. */
 const improvisedRows = (input: GmViewInput) =>
-    improvisedModel(input).map((row) => ({ ...row, details: degreeDetails(row.degreeEffects) }));
+    improvisedModel(input).map((row) => ({
+        ...row,
+        tallyText: tallyText(row.tally),
+        details: degreeDetails(row.degreeEffects),
+    }));
 
 /** A complication as the attention partial and the complication pane draw it. */
 const complicationContext = (row: ComplicationAttention) => ({
@@ -295,10 +306,7 @@ const ROW_WORDS: Record<FocusKind, (row: FocusRow, input: GmViewInput) => { name
     opportunity: (row) => ({ name: row.name, state: statusWord(row.status) }),
     improvised: (row) => ({
         name: row.name,
-        state: format('GmView.Improvised.Tally', {
-            successes: numberIn(row, 'successes'),
-            failures: numberIn(row, 'failures'),
-        }),
+        state: tallyText({ successes: numberIn(row, 'successes'), failures: numberIn(row, 'failures') }),
     }),
     awareness: (_row, input) => ({
         name: kindWord('awareness'),
