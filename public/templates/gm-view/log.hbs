@@ -7,6 +7,7 @@
                 <span class="gm-log-text">{{text}}{{#if changesText}}<span class="gm-changes">: {{changesText}}</span>{{/if}}</span>
                 {{#if undone}}<span class="gm-tag">{{localize "PF2EInfiltrator.GmView.Log.Undone"}}</span>{{/if}}
                 {{#if orphaned}}<span class="gm-tag">{{localize "PF2EInfiltrator.GmView.Log.Orphaned"}}</span>{{/if}}
+                {{#if declined}}<span class="gm-tag">{{localize "PF2EInfiltrator.GmView.Log.Declined"}}</span>{{/if}}
                 {{#if undone}}
                     <button type="button" data-action="setUndone" data-event="{{id}}" data-undone="false">{{localize "PF2EInfiltrator.GmView.Log.Redo"}}</button>
                 {{else}}

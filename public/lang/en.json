@@ -111,7 +111,8 @@
                 "On": "on",
                 "Off": "off",
                 "Undone": "Undone",
-                "Opening": "Run opened"
+                "Opening": "Run opened",
+                "Declined": "Changed nothing"
             },
             "Event": {
                 "start": "Infiltration started",
@@ -404,7 +405,11 @@
             },
             "Apply": {
                 "Button": "Apply: {label}",
-                "Applied": "Applied: {label}",
+                "Applied": {
+                    "tookEffect": "Applied: {label}",
+                    "declined": "Applied, but the run gave it nothing to do: {label}",
+                    "orphaned": "Applied, but it names something the design no longer has: {label}"
+                },
                 "NeedsPc": "{label}: whoever rolled is not in the party, so apply it from the GM view.",
                 "WithEffect": "{degree}: {effect}, {name} ({option})",
                 "Plain": "{degree}: {name} ({option})",

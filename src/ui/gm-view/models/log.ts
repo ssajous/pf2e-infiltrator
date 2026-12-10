@@ -11,6 +11,8 @@ export interface LogRow {
     undone: boolean;
     /** The event points at an id the design no longer has, so it had no effect. */
     orphaned: boolean;
+    /** The run gave the event nothing to do, so it had no effect. */
+    declined: boolean;
     event: Worded;
     /** What the event really did, after caps and the floor. Empty for an undone or orphaned event. */
     changes: Worded[];
@@ -32,6 +34,7 @@ export function logModel(input: GmViewInput): LogModel {
             round: entry.round,
             undone: entry.event.undone,
             orphaned: entry.missing !== undefined,
+            declined: entry.declined === true,
             event: worded(entry.event, name),
             changes: entry.changes.map((change: Change) => worded(change, name)),
         }))

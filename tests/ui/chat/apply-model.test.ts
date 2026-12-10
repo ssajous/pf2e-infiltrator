@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { reduce } from '../../../src/rules/reducer';
-import { resultEvent } from '../../../src/rules/events';
+import { complicationResolvedEvent, resultEvent } from '../../../src/rules/events';
 import { applyChoice, type ApplyInput, checkOf } from '../../../src/ui/chat/apply-model';
-import { type Step, logOf, start, undo } from '../../rules/reducer/helpers';
+import { type Step, endRound, logOf, start, undo } from '../../rules/reducer/helpers';
 import { example, party, run } from '../gm-view/helpers';
 
 const input = (extra: Partial<ApplyInput> = {}): ApplyInput => ({
@@ -38,7 +38,6 @@ describe('applyChoice', () => {
             degree: 'success',
             pc: 'pc1',
             core: { ip: 1, ap: 0 },
-            applied: false,
             needsPc: false,
         });
         expect(applyChoice(input({ degree: 'criticalFailure' }))?.core).toEqual({ ip: 0, ap: 2 });
@@ -80,10 +79,25 @@ describe('applyChoice', () => {
 
     it('is applied while a live event came from the message, and appliable again once it is undone', () => {
         const applied = reduce(example, party, logOf(start('quiet-night'), fromChat('msg1')));
-        expect(applyChoice(input({ state: applied }))?.applied).toBe(true);
-        expect(applyChoice(input({ state: applied, message: 'msg2' }))?.applied).toBe(false);
+        expect(applyChoice(input({ state: applied }))?.applied).toBe('tookEffect');
+        expect(applyChoice(input({ state: applied, message: 'msg2' }))?.applied).toBeUndefined();
         const undone = reduce(example, party, undo(logOf(start('quiet-night'), fromChat('msg1')), 'e2'));
-        expect(applyChoice(input({ state: undone }))?.applied).toBe(false);
+        expect(applyChoice(input({ state: undone }))?.applied).toBeUndefined();
+    });
+
+    it('says when the event from the message changed nothing, as the log does', () => {
+        const patrol = example.complications.find(({ id }) => id === 'watch-patrol')!;
+        const resolve =
+            (message: string): Step =>
+            (stamp) =>
+                complicationResolvedEvent(stamp, { complication: patrol.id, degree: 'success', pc: 'pc1', message });
+        const steps = [start('quiet-night'), endRound(), endRound(), endRound(), resolve('first'), resolve('msg1')];
+        const declined = reduce(example, party, logOf(...steps));
+        const target = { run: 'run1', element: patrol.id, option: patrol.options[0].id };
+        expect(applyChoice(input({ state: declined, target }))?.applied).toBe('declined');
+        const orphan: Step = (stamp) => resultEvent(stamp, { target: 'gone', degree: 'success', message: 'msg1' });
+        const orphaned = reduce(example, party, logOf(start('quiet-night'), orphan));
+        expect(applyChoice(input({ state: orphaned }))?.applied).toBe('orphaned');
     });
 });
 

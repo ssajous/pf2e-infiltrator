@@ -60,8 +60,11 @@ export interface ApplyChoice {
     pc?: string;
     /** What the core result adds, for a result: IP on a success, AP on a failure. */
     core?: { ip: number; ap: number };
-    /** A live event already came from this message. Undoing that event makes the message appliable again. */
-    applied: boolean;
+    /**
+     * What became of the live event that already came from this message, if one did: it took effect, the run gave it
+     * nothing to do, or it names something the design no longer has. Undoing it makes the message appliable again.
+     */
+    applied?: AppliedOutcome;
     /** An individual obstacle's result needs a PC, and the actor who rolled is not one of the party. */
     needsPc: boolean;
 }
@@ -93,8 +96,18 @@ function findElement({ design, target }: ApplyInput): Found | undefined {
     return undefined;
 }
 
-const fromMessage = ({ state, message }: ApplyInput): boolean =>
-    state.log.some(({ event }) => !event.undone && 'message' in event && event.message === message);
+export type AppliedOutcome = 'tookEffect' | 'declined' | 'orphaned';
+
+/**
+ * The outcome of the live event that claimed this message: the first one to carry it (the rules decline any later
+ * one), read from the same flags the GM view's log shows.
+ */
+function appliedOutcome({ state, message }: ApplyInput): AppliedOutcome | undefined {
+    const entry = state.log.find(({ event }) => !event.undone && 'message' in event && event.message === message);
+    if (!entry) return undefined;
+    if (entry.missing) return 'orphaned';
+    return entry.declined ? 'declined' : 'tookEffect';
+}
 
 /** What Apply would do, or undefined when the design has no such element or option: then the message shows nothing. */
 export function applyChoice(input: ApplyInput): ApplyChoice | undefined {
@@ -111,7 +124,7 @@ export function applyChoice(input: ApplyInput): ApplyChoice | undefined {
         degree: input.degree,
         ...(pc !== undefined && { pc }),
         ...(found.kind === 'result' && { core: CORE_RESULTS[input.degree] }),
-        applied: fromMessage(input),
+        ...(appliedOutcome(input) && { applied: appliedOutcome(input) }),
         needsPc: found.individual && pc === undefined,
     };
 }
