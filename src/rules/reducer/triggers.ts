@@ -7,7 +7,7 @@ import type { Replay } from './replay';
 import { startTimer } from './timers';
 
 /** What an event brought about that the design may be waiting for. */
-export interface Occasion {
+interface Occasion {
     /** The event. None when the run opens. */
     event?: LogEvent;
     /** The thresholds reached for the first time in the run. */

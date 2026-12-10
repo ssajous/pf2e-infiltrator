@@ -29,7 +29,7 @@ interface Outcome {
  * Applies what the design gives for the outcome, in the same log entry, because here the context is known: the
  * result's effects, and on a success the effects of the option the result named.
  */
-export function applyOutcome(replay: Replay, element: SideEvent, { degree, option, pc }: Outcome): void {
+function applyOutcome(replay: Replay, element: SideEvent, { degree, option, pc }: Outcome): void {
     const result = degree === undefined ? element.automaticResult : element.results[degree];
     applyEffects(replay, result?.effects ?? [], { pc });
     if (degree === undefined || !isSuccess(degree)) return;

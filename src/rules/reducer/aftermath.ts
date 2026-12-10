@@ -6,7 +6,7 @@ import type { Change } from './state';
 import { fireTriggers } from './triggers';
 
 /** Where a run stands, to tell what an event newly brought about. */
-export interface Standing {
+interface Standing {
     overcome: Set<string>;
     complete: Set<string>;
     highestTotalAp: number;
