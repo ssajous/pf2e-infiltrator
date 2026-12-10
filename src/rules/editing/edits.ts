@@ -9,7 +9,7 @@ import { byKind } from '../kinds';
 import { type Design, parseDesign } from '../schema/design';
 import type { SchemaError } from '../schema/errors';
 import { type Making, Refused, blankFor, firstOption } from './blank';
-import { type FieldPath, type Place, locate, pathOf, seenAt } from './paths';
+import { type FieldPath, type Place, locate, parentPath, pathOf, seenAt } from './paths';
 
 type Plain = Record<string, unknown>;
 
@@ -28,20 +28,29 @@ type Plain = Record<string, unknown>;
  *   Pointers inside the copy are kept as they are.
  * - `move` puts the item at the path at position `to` of its list.
  * - `rename` gives the element or check option at the path a new id, and updates every pointer at it.
- *
- * `seen` is what the form showed at the path (`FormNode.seen`). With it, the edit is refused as `stale` when the
- * design no longer has that there: another GM changed the value, or an item moved under a path that counts
- * positions. Without it the edit is made on whatever the path leads to now.
  */
-export type Edit = { path: FieldPath; seen?: string } & (
-    | { kind: 'set'; value: unknown }
-    | { kind: 'remove' }
-    | { kind: 'add'; text?: string; as?: string; at?: number }
-    | { kind: 'switch'; to: string; text?: string }
-    | { kind: 'duplicate' }
-    | { kind: 'move'; to: number }
-    | { kind: 'rename'; id: string }
-);
+/**
+ * What an edit says of the form it was made from. It has to say one or the other, so that an interface cannot
+ * leave the guard out by forgetting it.
+ *
+ * - `seen` is what the form showed (`FormNode.seen`): of the node at the path, and for a `move` of the list the
+ *   item is in, since where the item lands depends on the whole list. The edit is refused as `stale` when the
+ *   design no longer has that there: another GM changed it, or an item moved under a path that counts positions.
+ * - `whateverIsThere` is for a caller that looked at no form, a script or a test. The edit is made on whatever
+ *   the path leads to now.
+ */
+export type EditGuard = { seen: string } | { whateverIsThere: true };
+
+export type Edit = { path: FieldPath } & EditGuard &
+    (
+        | { kind: 'set'; value: unknown }
+        | { kind: 'remove' }
+        | { kind: 'add'; text?: string; as?: string; at?: number }
+        | { kind: 'switch'; to: string; text?: string }
+        | { kind: 'duplicate' }
+        | { kind: 'move'; to: number }
+        | { kind: 'rename'; id: string }
+    );
 
 /** What is wrong with an edit: a parser's error, or one of the editor's own, with the path of the field it is at. */
 export interface EditError extends SchemaError {
@@ -220,8 +229,10 @@ function within(position: number, last: number): number {
 }
 
 /** Refuses an edit made from a form that no longer shows what the design holds at its path. */
-function mustBeAsSeen(draft: Draft, { path, seen }: Edit): void {
-    if (seen !== undefined && seenAt(placeAt(draft, path)) !== seen) throw new Refused('stale', { path });
+function mustBeAsSeen(draft: Draft, edit: Edit): void {
+    if (!('seen' in edit)) return;
+    const shown = edit.kind === 'move' ? parentPath(edit.path) : edit.path;
+    if (seenAt(placeAt(draft, shown)) !== edit.seen) throw new Refused('stale', { path: edit.path });
 }
 
 /** Each kind of edit changes the draft and says where its subject is afterwards, as keys and positions. */

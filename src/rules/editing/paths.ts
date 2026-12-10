@@ -67,10 +67,11 @@ export function segmentsOf(description: FieldDescription, list: FieldOf<'list'>,
 export const isPosition = (list: FieldOf<'list'>, segment: string): boolean =>
     !list.keyed || segment.startsWith(POSITION_MARK);
 
+// Only the segment that `segmentsOf` gives an item names it, so that no item has two paths: an item with an id of
+// its own is not also reached by its position.
 function positionIn(description: FieldDescription, list: FieldOf<'list'>, items: unknown[], segment: string): number {
-    if (!isPosition(list, segment)) return segmentsOf(description, list, items).indexOf(segment);
-    const digits = list.keyed ? segment.slice(POSITION_MARK.length) : segment;
-    return POSITION.test(digits) && Number(digits) < items.length ? Number(digits) : -1;
+    if (list.keyed) return segmentsOf(description, list, items).indexOf(segment);
+    return POSITION.test(segment) && Number(segment) < items.length ? Number(segment) : -1;
 }
 
 function into(description: FieldDescription, from: Place, segment: string): Place | undefined {
@@ -131,6 +132,9 @@ export function pathOf(description: FieldDescription, design: unknown, steps: Pr
     }
     return segments.join(SEPARATOR);
 }
+
+/** The path of what holds the value at a path: the list of an item, the group of a field. */
+export const parentPath = (path: FieldPath): FieldPath => path.split(SEPARATOR).slice(0, -1).join(SEPARATOR);
 
 export const joinPath = (...segments: (string | number)[]): FieldPath =>
     segments.filter((segment) => segment !== '').join(SEPARATOR);

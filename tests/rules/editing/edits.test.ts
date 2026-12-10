@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkDesign } from '../../../src/rules/checker';
 import { blankDesign, describeDesignFields, elementPath, formAt, pointerChoices } from '../../../src/rules/editing';
-import { parseDesign } from '../../../src/rules/schema/design';
+import { type Design, parseDesign } from '../../../src/rules/schema/design';
 import { design as designOf, optionInput, twoOptions } from '../helpers';
 import { edit, edited, exampleDesign, refusal } from './helpers';
 
@@ -137,7 +137,7 @@ describe('a design in which two elements of a list have the same id', () => {
             objectives: [{ id: 'in', name: 'In', obstacles: ['x'] }],
             obstacles: [{ ...gate('Gate'), id: 'x', autoComplete: opened }],
         });
-        const obstacle = edited(mixed, { kind: 'rename', path: 'obstacles.#0', id: 'gate' });
+        const obstacle = edited(mixed, { kind: 'rename', path: 'obstacles.x', id: 'gate' });
         expect(obstacle.objectives[0].obstacles).toEqual(['gate']);
         expect(obstacle.obstacles[0].autoComplete?.when).toEqual({ kind: 'flag', flag: 'x', value: true });
         expect(checkDesign(obstacle)).toEqual([]);
@@ -147,16 +147,17 @@ describe('a design in which two elements of a list have the same id', () => {
         expect(checkDesign(flag)).toEqual([]);
     });
 
-    it('takes a position for an item that could be named by its id too', () => {
-        expect(edited(twice, set('obstacles.#2.name', 'Wall')).obstacles[2].name).toBe('Wall');
+    it('gives an item one path only: a position does not name an item that its id names', () => {
+        expect(refusal(twice, set('obstacles.#2.name', 'Wall'))).toMatchObject([{ code: 'unknownPath' }]);
         expect(refusal(twice, set('obstacles.#3.name', 'x'))).toMatchObject([{ code: 'unknownPath' }]);
+        expect(formAt(example, 'obstacles.#0')).toBeUndefined();
     });
 });
 
 describe('an edit made from a form that the design has moved on from', () => {
     const effects = [1, 2, 3].map((amount) => ({ kind: 'ap' as const, amount }));
     const timed = designOf({ timers: [{ id: 'bell', name: 'Bell', rounds: 1, effects }] });
-    const seenAt = (design: typeof timed, path: string) => formAt(design, path)?.seen ?? '';
+    const seenAt = (design: Design, path: string) => formAt(design, path)?.seen ?? '';
 
     it('is refused as stale when another item now sits at the position its path counts to', () => {
         const held = {
@@ -196,7 +197,7 @@ describe('an edit made from a form that the design has moved on from', () => {
         for (const change of [
             { kind: 'remove' as const, path: 'timers.bell', seen },
             { kind: 'duplicate' as const, path: 'timers.bell', seen },
-            { kind: 'move' as const, path: 'timers.bell', to: 0, seen },
+            { kind: 'move' as const, path: 'timers.bell', to: 0, seen: seenAt(timed, 'timers') },
             { kind: 'rename' as const, path: 'timers.bell', id: 'gong', seen },
         ]) {
             expect(refusal(renamed, change)).toMatchObject([{ code: 'stale' }]);
@@ -204,6 +205,27 @@ describe('an edit made from a form that the design has moved on from', () => {
         }
         const name = { ...set('timers.bell.name', 'Chime'), seen: seenAt(timed, 'timers.bell.name') };
         expect(refusal(renamed, name)).toMatchObject([{ code: 'stale' }]);
+    });
+
+    it('is refused as stale for an add and for a switch too', () => {
+        const list = { ...add('timers.bell.effects'), seen: seenAt(timed, 'timers.bell.effects') };
+        const kind = { kind: 'switch' as const, path: 'timers.bell.effects.0', to: 'jumpToNextBand' };
+        const switching = { ...kind, seen: seenAt(timed, 'timers.bell.effects.0') };
+        const changed = edited(timed, set('timers.bell.effects.0.amount', 7));
+        expect(refusal(changed, list)).toMatchObject([{ code: 'stale' }]);
+        expect(refusal(changed, switching)).toMatchObject([{ code: 'stale' }]);
+        expect(edited(timed, list).timers[0].effects).toHaveLength(4);
+        expect(edited(timed, switching).timers[0].effects[0]).toEqual({ kind: 'jumpToNextBand' });
+    });
+
+    it('checks a move against the whole list, since where the item lands depends on all of it', () => {
+        const flags = edited(blank, add('flags', 'A'), add('flags', 'B'), add('flags', 'C'));
+        const toEnd = { kind: 'move' as const, path: 'flags.a', to: 2, seen: seenAt(flags, 'flags') };
+        expect(edited(flags, toEnd).flags.map(({ id }) => id)).toEqual(['b', 'c', 'a']);
+        const longer = edited(flags, add('flags', 'D'));
+        expect(refusal(longer, toEnd)).toMatchObject([{ code: 'stale', field: 'flags.a' }]);
+        const ofItem = { ...toEnd, seen: seenAt(flags, 'flags.a') };
+        expect(refusal(flags, ofItem)).toMatchObject([{ code: 'stale' }]);
     });
 
     it('is made when what it was made from is still there, whatever else has changed', () => {
