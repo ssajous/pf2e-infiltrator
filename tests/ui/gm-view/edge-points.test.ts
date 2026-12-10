@@ -103,7 +103,7 @@ describe('edgePointsModel', () => {
         expect(edgePointsModel(inputOf(state))[0]).toMatchObject({
             leaks: { amount: 1, when: 'spent' },
             holderName: 'PC 3',
-            revealedTo: 'holder',
+            revealedTo: { pcs: 'PC 3' },
         });
     });
 });

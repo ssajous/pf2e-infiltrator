@@ -70,22 +70,26 @@ export function changeAp(replay: Replay, pool: ApPool, amount: number): void {
 }
 
 // Any jump that moves the total counts toward one jump per encounter, whoever made it. That count only tells the GM
-// when the jump button should ask first; it never holds a jump back.
-function raiseTotalApTo(replay: Replay, total: number): void {
+// when the jump button should ask first; it never holds a jump back. A jump made while the party prepares is in no
+// encounter, so it does not count.
+function raiseTotalApTo(replay: Replay, total: number, pool: ApPool): void {
     const { ledger } = replay;
     if (total <= totalAp(ledger)) return;
-    changeAp(replay, 'visible', total - totalAp(ledger));
-    ledger.jumpedThisRound = true;
+    changeAp(replay, pool, total - totalAp(ledger));
+    if (ledger.phase !== 'preparation') ledger.jumpedThisRound = true;
 }
 
-/** Adds the visible AP that brings the total to the start of the next band. Does nothing in the last band. */
-export function jumpToNextBand(replay: Replay): void {
+/** The pool a jump adds to. Players may be shown it: a jump is the house visibly on alert. */
+const JUMP_POOL: ApPool = 'visible';
+
+/** Adds the AP that brings the total to the start of the next band. Does nothing in the last band. */
+export function jumpToNextBand(replay: Replay, pool: ApPool = JUMP_POOL): void {
     const next = nextBandStep(replay);
-    if (next) raiseTotalApTo(replay, next.from);
+    if (next) raiseTotalApTo(replay, next.from, pool);
 }
 
 /** Raises the total to the start of the named band. Does nothing when it is already there or beyond. */
-export function jumpToBand(replay: Replay, band: string): void {
+export function jumpToBand(replay: Replay, band: string, pool: ApPool = JUMP_POOL): void {
     const start = bandStart(replay, band);
-    if (start !== undefined) raiseTotalApTo(replay, start);
+    if (start !== undefined) raiseTotalApTo(replay, start, pool);
 }

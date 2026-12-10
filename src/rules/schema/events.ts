@@ -26,11 +26,22 @@ export type EventStamp = z.infer<z.ZodObject<typeof eventStampShape>>;
 /** The id a run gives an Edge Point it holds. */
 const heldEdgePointSchema = z.string().min(1);
 
-/** An Edge Point as an event's effects granted it: the id it is held under, all of it, and where it was copied from. */
+/**
+ * The grant effect that gave an Edge Point: the element whose effects they are, which of that element's effect
+ * lists, and which of the grants in that list, counted from 0.
+ */
+const grantOriginSchema = z.strictObject({ element: idSchema, list: z.string().min(1), grant: countSchema });
+export type GrantOrigin = z.infer<typeof grantOriginSchema>;
+
+/**
+ * An Edge Point as an event's effects granted it: the id it is held under, all of it, where it was copied from, and
+ * the grant effect that gave it.
+ */
 const grantedEdgePointSchema = z.strictObject({
     id: heldEdgePointSchema,
     edgePoint: edgePointSchema,
     libraryId: idSchema.optional(),
+    origin: grantOriginSchema,
 });
 
 // The round an event happened in is not stored: the reducer derives it from the End round events before it.
@@ -40,8 +51,9 @@ const sharedShape = {
     undone: z.boolean().default(false),
     /**
      * The Edge Points the effects of this event granted, recorded when the event was built (`withGrantSnapshot`). A
-     * held Edge Point must never change or vanish when the design is imported again, so replay grants exactly these
-     * and not what the design's effects say now. Left out, the event grants what the design's effects say.
+     * held Edge Point must never change or vanish when the design is imported again, so replay grants these and not
+     * what the design's effects say now: each when the grant effect that gave it fires, or after the event when the
+     * design no longer has that grant effect. Left out, the event grants what the design's effects say.
      */
     granted: z.array(grantedEdgePointSchema).optional(),
 };

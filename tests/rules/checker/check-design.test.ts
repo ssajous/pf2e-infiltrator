@@ -698,6 +698,60 @@ describe('checkDesign on how complications and opportunities resolve', () => {
     });
 });
 
+describe('checkDesign on Edge Points granted when the run opens', () => {
+    const rope = { kind: 'grantEdgePoint' as const, edgePoint: { name: 'Rope' } };
+    const gate = (id: string, flag: string, effects: object[]) => ({
+        id,
+        name: id,
+        scope: 'group' as const,
+        ip: 1,
+        options: twoOptions(),
+        autoComplete: { when: { kind: 'flag' as const, flag }, effects: effects as never },
+    });
+    const flags = (open: boolean) => [
+        { id: 'open', label: 'Open', initial: open },
+        { id: 'through', label: 'Through' },
+    ];
+
+    it('warns about an obstacle that is complete from the start and grants an Edge Point', () => {
+        expect(warningsOf({ flags: flags(true), obstacles: [gate('gate', 'open', [rope])] })).toEqual([
+            { code: 'grantAtOpening', elementId: 'gate', data: { edgePoint: 'Rope' } },
+        ]);
+    });
+
+    it('warns about one that another obstacle, complete from the start, completes in turn', () => {
+        const first = gate('gate', 'open', [{ kind: 'setFlag', flag: 'through', value: true }]);
+        const second = gate('door', 'through', [rope]);
+        expect(warningsOf({ flags: flags(true), obstacles: [first, second] })).toEqual([
+            { code: 'grantAtOpening', elementId: 'door', data: { edgePoint: 'Rope' } },
+        ]);
+    });
+
+    it('accepts a grant that waits for something to happen in the run', () => {
+        expect(warningsOf({ flags: flags(false), obstacles: [gate('gate', 'open', [rope])] })).toEqual([]);
+    });
+});
+
+describe('checkDesign on faked preparation results', () => {
+    const activity = (results: Record<string, unknown>) => ({
+        preparation: {
+            activities: [{ id: 'scout', name: 'Scout', options: [optionInput('watch')], results: results as never }],
+        },
+    });
+
+    it('warns about a result faked as a degree the activity has no result for', () => {
+        const parts = activity({ failure: { fakeAs: 'success' }, criticalFailure: { fakeAs: 'failure' } });
+        expect(warningsOf(parts)).toEqual([
+            { code: 'fakeAsWithoutResult', elementId: 'scout', data: { degree: 'failure', fakeAs: 'success' } },
+        ]);
+    });
+
+    it('accepts a result faked as a degree that has a result', () => {
+        const parts = activity({ success: { playerText: 'It works.' }, failure: { fakeAs: 'success' } });
+        expect(warningsOf(parts)).toEqual([]);
+    });
+});
+
 describe('checkDesign on opportunities that repeat until they succeed', () => {
     const untilSuccess = { id: 'keys', name: 'Keys', availability: 'untilSuccess' as const };
 

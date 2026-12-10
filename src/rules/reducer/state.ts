@@ -5,7 +5,7 @@ import type { DifficultyTag } from '../schema/checks';
 import type { Degree } from '../schema/common';
 import type { EdgePoint } from '../schema/edge-points';
 import type { ApPool, Effect } from '../schema/effects';
-import type { LogEvent, Phase } from '../schema/events';
+import type { GrantOrigin, LogEvent, Phase } from '../schema/events';
 
 // Everything here is plain data that survives JSON: no maps, no sets, and no key that is present but undefined. A
 // field that does not apply is left out.
@@ -239,14 +239,17 @@ export interface HeldEdgePoint {
     libraryId?: string;
     /** The event that granted it. Absent when it was granted before any event. */
     grantedBy?: string;
+    /** The grant effect of the design that gave it. Absent when the GM granted it by hand. */
+    origin?: GrantOrigin;
     /** The PC who earned it. Edge Points are the party's; a holder is only whose it is in the fiction. */
     holder?: string;
     spent: boolean;
     /**
-     * Whom its truth has been revealed to. Absent until the GM reveals it. One revealed to a holder it does not
-     * have is revealed to everyone.
+     * Whom its truth has been revealed to: everyone, or the PCs it was revealed to. Absent until the GM reveals it.
+     * A reveal to the holder is to the PC who held it at that moment, and to everyone if nobody did. It stays with
+     * that PC whoever holds the Edge Point later.
      */
-    revealedTo?: 'everyone' | 'holder';
+    revealedTo?: 'everyone' | string[];
     /** It is not what it seems: any kind but a good one. Players cannot tell until it is revealed to them. */
     poisoned: boolean;
     /**
@@ -278,7 +281,8 @@ export type Change =
     | { kind: 'edgePointGranted'; edgePoint: string }
     | { kind: 'edgePointHolder'; edgePoint: string; holder?: string }
     | { kind: 'edgePointSpent'; edgePoint: string }
-    | { kind: 'edgePointRevealed'; edgePoint: string; to: 'everyone' | 'holder' }
+    | { kind: 'edgePointRevealed'; edgePoint: string; to: 'everyone' }
+    | { kind: 'edgePointRevealed'; edgePoint: string; to: 'holder'; pc: string }
     | { kind: 'extraDayTaken'; extraDay: string }
     | { kind: 'timerStarted'; timer: string }
     | { kind: 'timerFired'; timer: string }

@@ -1,4 +1,5 @@
 import { CORE_RESULTS, isSuccess } from '../core-results';
+import { automaticEffects, ownEffects, resultEffects, successEffects } from '../effect-lists';
 import { groupDegree } from '../group-scoring';
 import type { CheckOption, Result, Results } from '../schema/checks';
 import type { Degree } from '../schema/common';
@@ -39,22 +40,21 @@ interface Outcome {
  */
 function applyOutcome(replay: Replay, element: SideEvent, outcome: Outcome, context: EffectContext = {}): void {
     const { degree, option, pc } = outcome;
-    const result = degree === undefined ? element.automaticResult : element.results[degree];
-    applyEffects(replay, result?.effects ?? [], { pc, ...context });
+    const outcomeEffects = degree === undefined ? automaticEffects(element) : resultEffects(element, degree);
+    applyEffects(replay, outcomeEffects, { pc, ...context });
     if (degree === undefined || !isSuccess(degree)) return;
     const named = element.options.find(({ id }) => id === option);
     if (!named) return;
     replay.ledger.successes.add(pairKey(element.id, named.id));
-    applyEffects(replay, named.onSuccess, { pc, ...context });
+    applyEffects(replay, successEffects(element, named), { pc, ...context });
 }
 
 /**
  * A waiting complication that every PC must face takes one result from each party member and stays until all have
  * theirs. A second result for the same PC is a slip of the hand and applies nothing.
  */
-function facesItAlone(event: EventOf<'complicationResolved'>, replay: Replay, complication: Complication): boolean {
-    return complication.rollers.kind === 'everyPc' && event.pc !== undefined && isWaiting(replay, complication.id);
-}
+const isFacedOneByOne = (replay: Replay, { id, rollers }: Complication): boolean =>
+    rollers.kind === 'everyPc' && isWaiting(replay, id);
 
 /**
  * A complication is resolved before its result applies, so that a result can trigger the same complication again.
@@ -63,7 +63,7 @@ function facesItAlone(event: EventOf<'complicationResolved'>, replay: Replay, co
 export function complicationResolved(event: EventOf<'complicationResolved'>, replay: Replay): typeof DECLINED | void {
     const complication = replay.complications.get(event.complication);
     if (!complication) return;
-    if (event.pc !== undefined && facesItAlone(event, replay, complication)) {
+    if (event.pc !== undefined && isFacedOneByOne(replay, complication)) {
         if (hasFaced(replay, complication.id, event.pc)) return DECLINED;
         notePcFaced(replay, complication.id, event.pc);
         if (hasEveryPcFaced(replay, complication.id)) resolveComplication(replay, complication.id);
@@ -119,7 +119,7 @@ export function opportunityResult(event: EventOf<'opportunityResult'>, replay: R
  * preparation cost them, and an Edge Point it grants is held by the PC who rolled.
  */
 export function preparationResult(event: EventOf<'preparationResult'>, replay: Replay): void {
-    const activity = replay.design.preparation.activities.find(({ id }) => id === event.activity);
+    const activity = replay.activities.get(event.activity);
     if (!activity) return;
     noteResult(replay, event);
     applyOutcome(replay, activity, event, { apPool: 'hidden', holder: event.pc });
@@ -127,9 +127,9 @@ export function preparationResult(event: EventOf<'preparationResult'>, replay: R
 
 /** The party takes an extra day of preparation, once, and pays what the design says it costs. */
 export function extraDay({ extraDay: id }: EventOf<'extraDay'>, replay: Replay): typeof DECLINED | void {
-    const day = replay.design.preparation.extraDays.find((candidate) => candidate.id === id);
+    const day = replay.extraDays.get(id);
     if (!day || replay.ledger.extraDaysTaken.has(id)) return DECLINED;
     replay.ledger.extraDaysTaken.add(id);
     replay.changes.push({ kind: 'extraDayTaken', extraDay: id });
-    applyEffects(replay, day.effects);
+    applyEffects(replay, ownEffects(day));
 }

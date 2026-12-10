@@ -261,14 +261,17 @@ describe('the status strip', () => {
         });
     });
 
-    it('follows the holder when the GM changes it after a reveal to the holder', () => {
-        const steps = [
-            edgePointGrant({ ...pass, ...truths[1] }, undefined, 'pc2'),
-            edgePointReveal('e2', 'holder'),
-            edgePointHolder('e2', 'pc4'),
-        ];
-        expect(stripWith(steps, { pcs: ['pc2'] }).edgePoints[0].truth).toBeUndefined();
-        expect(stripWith(steps, { pcs: ['pc4'] }).edgePoints[0].truth).toBeDefined();
+    it('keeps a reveal with the PC it was made to, whoever holds the Edge Point later', () => {
+        const told = [edgePointGrant({ ...pass, ...truths[1] }, undefined, 'pc2'), edgePointReveal('e2', 'holder')];
+        const passedOn = [...told, edgePointHolder('e2', 'pc4')];
+        expect(stripWith(passedOn, { pcs: ['pc2'] }).edgePoints[0].truth).toBeDefined();
+        expect(stripWith(passedOn, { pcs: ['pc4'] }).edgePoints[0].truth).toBeUndefined();
+
+        const givenUp = [...told, edgePointHolder('e2')];
+        expect(stripWith(givenUp, { pcs: ['pc2'] }).edgePoints[0].truth).toBeDefined();
+        for (const viewer of [{ pcs: ['pc1'] }, { pcs: ['pc3', 'pc4'] }, nobody]) {
+            expect(stripWith(givenUp, viewer).edgePoints[0].truth).toBeUndefined();
+        }
     });
 
     it('lists the Edge Points the party still has, not the ones it has spent', () => {

@@ -4,7 +4,7 @@ import { apReasonEvent, edgePointGrantEvent, flagChangeEvent } from '../../src/r
 import { withGrantSnapshot } from '../../src/rules/grants';
 import { reduce } from '../../src/rules/reducer';
 import { parseRun } from '../../src/rules/schema/run';
-import { design as designOf, twoOptions } from './helpers';
+import { design as designOf, optionInput, twoOptions } from './helpers';
 import { partyOf, undo } from './reducer/helpers';
 
 // A held Edge Point never changes or disappears when the design is imported again (spec section 7). An event whose
@@ -48,6 +48,7 @@ const party = partyOf();
 const stamp = (id: string, seq: number) => ({ id, seq, time: 1000 + seq, user: 'gm' });
 const windfall = apReasonEvent(stamp('e1', 1), 'windfall');
 const recorded = withGrantSnapshot(design, party, {}, windfall);
+const from = (element: string, list: string, grant: number) => ({ element, list, grant });
 const changed = (edit: (input: typeof parts) => object) => designOf(edit(structuredClone(parts)) as typeof parts);
 
 describe('withGrantSnapshot', () => {
@@ -55,8 +56,12 @@ describe('withGrantSnapshot', () => {
         expect(recorded).toEqual({
             ...windfall,
             granted: [
-                { id: 'e1-1', edgePoint: pass, libraryId: 'pass' },
-                { id: 'e1-2', edgePoint: { name: 'Rope', playerText: '', gmTruth: '', kind: 'good' } },
+                { id: 'e1-1', edgePoint: pass, libraryId: 'pass', origin: from('windfall', 'effects', 0) },
+                {
+                    id: 'e1-2',
+                    edgePoint: { name: 'Rope', playerText: '', gmTruth: '', kind: 'good' },
+                    origin: from('windfall', 'effects', 1),
+                },
             ],
         });
     });
@@ -73,7 +78,8 @@ describe('withGrantSnapshot', () => {
 
     it('records what the event brings about once it has settled, not only what its own effects grant', () => {
         const opened = withGrantSnapshot(design, party, {}, flagChangeEvent(stamp('e1', 1), 'open', true));
-        expect(opened.granted).toEqual([{ id: 'e1-1', edgePoint: watched, libraryId: 'friend' }]);
+        const origin = from('gate', 'autoComplete', 0);
+        expect(opened.granted).toEqual([{ id: 'e1-1', edgePoint: watched, libraryId: 'friend', origin }]);
     });
 
     it('records against the log so far, so a grant that an earlier event already made is not recorded again', () => {
@@ -136,6 +142,39 @@ describe('replaying an event that recorded what it granted', () => {
         expect(held(moreGrants)).toEqual(asRecorded);
     });
 
+    it('keeps each with the grant that gave it when other effects are put in front of that grant', () => {
+        const padded = changed((input) => {
+            const [first, ap, second] = input.awareness.reasons[0].effects as object[];
+            input.awareness.reasons[0].effects = [ap, first, ap, ap, second] as never;
+            return input;
+        });
+        expect(held(padded)).toEqual(asRecorded);
+    });
+
+    it('tells the effect lists of one element apart when the design takes the grant from one of them', () => {
+        const door = (onSuccess: object[]) =>
+            designOf({
+                obstacles: [
+                    {
+                        id: 'door',
+                        name: 'Door',
+                        scope: 'group',
+                        ip: 2,
+                        options: [optionInput('pick', { onSuccess }), optionInput('force')],
+                        results: { success: { effects: [grant('friend')] } },
+                    },
+                ],
+                edgeLibrary: parts.edgeLibrary,
+            });
+        const success = events.resultEvent(stamp('e1', 1), { target: 'door', degree: 'success', option: 'pick' });
+        const picked = withGrantSnapshot(door([grant('pass')]), party, {}, success);
+        expect(picked.granted?.map(({ id, origin }) => [id, origin.list])).toEqual([
+            ['e1-1', 'result:success'],
+            ['e1-2', 'option:pick'],
+        ]);
+        expect(reduce(door([]), party, { e1: picked }).edgePoints.map(({ id }) => id)).toEqual(['e1-1', 'e1-2']);
+    });
+
     it('keeps them when the event becomes an orphan, which still has no other effect', () => {
         const noReason = changed((input) => {
             input.awareness.reasons = [input.awareness.reasons[1]];
@@ -165,6 +204,161 @@ describe('replaying an event that recorded what it granted', () => {
     it('follows the design for an event that recorded nothing', () => {
         const removed = changed((input) => ({ ...input, edgeLibrary: [] }));
         expect(held(removed, { e1: windfall }).map(({ id }) => id)).toEqual(['e1-1']);
+    });
+});
+
+describe('a record of grants when an earlier event is undone', () => {
+    // The record says what an event granted in the log it was appended to. Undoing an earlier event changes what the
+    // event brings about, and the record must not grant what the event no longer does.
+    const flag = (id: string) => ({ kind: 'flag' as const, flag: id });
+    const gate = (id: string, when: object, edgePoint: string) => ({
+        id,
+        name: id,
+        scope: 'group' as const,
+        ip: 1,
+        options: twoOptions(),
+        autoComplete: { when: when as never, effects: [grant(edgePoint)] },
+    });
+    const twoKeys = { kind: 'all', conditions: [flag('a'), flag('b')] };
+    const keyed = (obstacles: object[]) =>
+        designOf({
+            flags: [
+                { id: 'a', label: 'A' },
+                { id: 'b', label: 'B' },
+            ],
+            obstacles: obstacles as never,
+            edgeLibrary: [
+                { id: 'pass', ...pass },
+                { id: 'friend', ...watched },
+            ],
+        });
+    const set = (id: string, seq: number, name: string) => flagChangeEvent(stamp(id, seq), name, true);
+    const logOf = (against: ReturnType<typeof keyed>, ...appended: ReturnType<typeof set>[]) =>
+        appended.reduce<Parameters<typeof reduce>[2]>(
+            (log, event) => ({ ...log, [event.id]: withGrantSnapshot(against, party, log, event) }),
+            {},
+        );
+    const heldIn = (against: ReturnType<typeof keyed>, log: Parameters<typeof reduce>[2]) => {
+        const { edgePoints, ap, obstacles } = reduce(against, party, log);
+        const names = edgePoints.map(({ id, edgePoint }) => [id, edgePoint.name]);
+        return {
+            names,
+            hiddenAp: ap.hidden,
+            complete: Object.values(obstacles).filter(({ status }) => status === 'overcome').length,
+        };
+    };
+
+    const oneGate = keyed([gate('gate', twoKeys, 'friend')]);
+
+    it('grants nothing from the record of an event that no longer completes the obstacle', () => {
+        const log = logOf(oneGate, set('e1', 1, 'a'), set('e2', 2, 'b'));
+        expect(log.e2.granted).toHaveLength(1);
+        expect(heldIn(oneGate, log)).toEqual({ names: [['e2-1', 'Friend']], hiddenAp: 1, complete: 1 });
+        expect(heldIn(oneGate, undo(log, 'e1'))).toEqual({ names: [], hiddenAp: 0, complete: 0 });
+    });
+
+    it('grants once, from the design, when a later event with no record now completes the obstacle', () => {
+        const log = logOf(oneGate, set('e1', 1, 'a'), set('e2', 2, 'b'), set('e3', 3, 'a'));
+        expect(log.e3.granted).toBeUndefined();
+        expect(heldIn(oneGate, undo(log, 'e1'))).toEqual({ names: [['e3-1', 'Friend']], hiddenAp: 1, complete: 1 });
+    });
+
+    it('comes back to exactly the state before the undo when the event is redone', () => {
+        const log = logOf(oneGate, set('e1', 1, 'a'), set('e2', 2, 'b'), set('e3', 3, 'a'));
+        const redone = { ...undo(log, 'e1'), e1: log.e1 };
+        expect(reduce(oneGate, party, redone)).toEqual(reduce(oneGate, party, log));
+    });
+
+    it('grants once when two GMs complete the same obstacle, each without seeing the other', () => {
+        const before = logOf(oneGate, set('e1', 1, 'a'));
+        const [first, second] = ['e2', 'e3'].map((id) => withGrantSnapshot(oneGate, party, before, set(id, 2, 'b')));
+        expect(second.granted).toHaveLength(1);
+        const both = { ...before, e2: first, e3: second };
+        expect(heldIn(oneGate, both)).toEqual({ names: [['e2-1', 'Friend']], hiddenAp: 1, complete: 1 });
+    });
+
+    const twoGates = keyed([gate('inner', twoKeys, 'pass'), gate('outer', flag('b'), 'friend')]);
+
+    it('gives each grant that still fires its own Edge Point, not the first one of the record', () => {
+        const log = logOf(twoGates, set('e1', 1, 'a'), set('e2', 2, 'b'));
+        const both = {
+            names: [
+                ['e2-1', 'Pass'],
+                ['e2-2', 'Friend'],
+            ],
+            hiddenAp: 1,
+            complete: 2,
+        };
+        expect(heldIn(twoGates, log)).toEqual(both);
+        expect(heldIn(twoGates, undo(log, 'e1'))).toEqual({ names: [['e2-2', 'Friend']], hiddenAp: 1, complete: 1 });
+    });
+
+    it('keeps each Edge Point with its grant when the design lists the obstacles the other way round', () => {
+        const log = logOf(twoGates, set('e1', 1, 'a'), set('e2', 2, 'b'));
+        const turned = keyed([gate('outer', flag('b'), 'friend'), gate('inner', twoKeys, 'pass')]);
+        const both = {
+            names: [
+                ['e2-2', 'Friend'],
+                ['e2-1', 'Pass'],
+            ],
+            hiddenAp: 1,
+            complete: 2,
+        };
+        expect(heldIn(turned, log)).toEqual(both);
+    });
+
+    it('still grants what an obstacle gave when it is the design that took the grant away from it', () => {
+        const log = logOf(twoGates, set('e1', 1, 'a'), set('e2', 2, 'b'));
+        const noGift = { ...gate('inner', twoKeys, 'pass'), autoComplete: { when: twoKeys as never, effects: [] } };
+        const bare = keyed([noGift, gate('outer', flag('b'), 'friend')]);
+        expect(heldIn(bare, log).names).toEqual([
+            ['e2-2', 'Friend'],
+            ['e2-1', 'Pass'],
+        ]);
+    });
+
+    // For a log that did not change, importing the design again must not change what its events hold.
+    const noGate = keyed([]);
+    const noGrant = keyed([
+        { ...gate('gate', twoKeys, 'friend'), autoComplete: { when: twoKeys as never, effects: [] } },
+    ]);
+
+    it('holds one Edge Point for an obstacle that two events recorded, when the design loses the grant', () => {
+        const first = logOf(oneGate, set('e1', 1, 'a'), set('e2', 2, 'b'));
+        const again = set('e3', 3, 'a');
+        const undone = undo(first, 'e1');
+        const log: typeof undone = { ...undone, e3: withGrantSnapshot(oneGate, party, undone, again) };
+        expect([log.e2.granted, log.e3.granted].map((record) => record?.[0].id)).toEqual(['e2-1', 'e3-1']);
+        const held = { names: [['e3-1', 'Friend']], hiddenAp: 1 };
+        expect(heldIn(oneGate, log)).toMatchObject(held);
+        expect(heldIn(noGate, log)).toMatchObject(held);
+        expect(heldIn(noGrant, log)).toMatchObject(held);
+    });
+
+    it('holds one Edge Point for two GMs who completed the same obstacle, when the design loses the grant', () => {
+        const before = logOf(oneGate, set('e1', 1, 'a'));
+        const [first, second] = ['e2', 'e3'].map((id) => withGrantSnapshot(oneGate, party, before, set(id, 2, 'b')));
+        const log = { ...before, e2: first, e3: second };
+        expect(heldIn(oneGate, log)).toMatchObject({ names: [['e2-1', 'Friend']], hiddenAp: 1 });
+        // The later record stands in once the obstacle is gone, so the Edge Point is the same under another id.
+        expect(heldIn(noGate, log)).toMatchObject({ names: [['e3-1', 'Friend']], hiddenAp: 1 });
+    });
+
+    it('keeps a grant that another grant of the same event set off, when the design loses the first one', () => {
+        const door = gate('door', { kind: 'unspentEdgePoints', equals: 1 }, 'friend');
+        const chained = keyed([gate('gate', flag('a'), 'pass'), door]);
+        const log = logOf(chained, set('e1', 1, 'a'));
+        const both = {
+            names: [
+                ['e1-1', 'Pass'],
+                ['e1-2', 'Friend'],
+            ],
+            hiddenAp: 1,
+            complete: 2,
+        };
+        expect(heldIn(chained, log)).toEqual(both);
+        const bareGate = { ...gate('gate', flag('a'), 'pass'), autoComplete: { when: flag('a'), effects: [] } };
+        expect(heldIn(keyed([bareGate, door]), log)).toEqual(both);
     });
 });
 

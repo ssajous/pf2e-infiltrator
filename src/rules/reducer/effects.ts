@@ -1,3 +1,4 @@
+import { type EffectList, grantOrigin } from '../effect-lists';
 import { byKind } from '../kinds';
 import type { ApPool, Effect } from '../schema/effects';
 import { changeAp, jumpToBand, jumpToNextBand } from './awareness';
@@ -15,7 +16,7 @@ export interface EffectContext {
     pc?: string;
     /** The PC who holds an Edge Point the effects grant. */
     holder?: string;
-    /** The pool every Awareness Point change goes to, whatever pool the effect names. */
+    /** The pool every Awareness Point change goes to, a jump's included, whatever pool the effect names. */
     apPool?: ApPool;
 }
 
@@ -24,16 +25,23 @@ const remind = (reminder: Reminder, replay: Replay): void => {
     replay.changes.push(reminder);
 };
 
-const applyEffect = byKind<Effect, [replay: Replay, context: EffectContext], void>({
+/** Where an effect sits in the design. */
+interface Place {
+    list: EffectList;
+    index: number;
+}
+
+const applyEffect = byKind<Effect, [replay: Replay, context: EffectContext, place: Place], void>({
     ap: ({ pool, amount }, replay, { apPool }) => changeAp(replay, apPool ?? pool, amount),
-    jumpToNextBand: (_effect, replay) => jumpToNextBand(replay),
-    jumpToBand: ({ band }, replay) => jumpToBand(replay, band),
+    jumpToNextBand: (_effect, replay, { apPool }) => jumpToNextBand(replay, apPool),
+    jumpToBand: ({ band }, replay, { apPool }) => jumpToBand(replay, band, apPool),
     ip: ({ obstacle: id, amount }, replay, { pc }) => {
         const obstacle = replay.obstacles.get(id);
         if (obstacle) earnIp(replay, obstacle, amount, pc);
     },
     setFlag: ({ flag, value }, replay) => setFlag(replay, flag, value),
-    grantEdgePoint: ({ edgePoint }, replay, { holder }) => grantByEffect(replay, edgePoint, holder),
+    grantEdgePoint: ({ edgePoint }, replay, { holder }, { list, index }) =>
+        grantByEffect(replay, edgePoint, grantOrigin(list, index), holder),
     startTimer: ({ timer }, replay) => startTimer(replay, timer),
     // A complication a result sets off falls on the PC of that result.
     triggerComplication: ({ complication }, replay, { pc }) => triggerComplication(replay, complication, pc),
@@ -41,6 +49,7 @@ const applyEffect = byKind<Effect, [replay: Replay, context: EffectContext], voi
     encounterNote: remind,
 });
 
-export function applyEffects(replay: Replay, effects: Effect[], context: EffectContext = {}): void {
-    for (const effect of effects) applyEffect(effect, replay, context);
+/** Applies a list of the design's effects in order. The list says where it is from, which a grant is recorded with. */
+export function applyEffects(replay: Replay, list: EffectList, context: EffectContext = {}): void {
+    list.effects.forEach((effect, index) => applyEffect(effect, replay, context, { list, index }));
 }

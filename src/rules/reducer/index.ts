@@ -3,7 +3,7 @@ import type { Party } from '../party';
 import type { Design } from '../schema/design';
 import type { LogEvent } from '../schema/events';
 import type { Log } from '../schema/run';
-import { grantRestOfRecord } from './edge-points';
+import { grantWhatTheDesignLost, lastRecordsOfOnce } from './edge-points';
 import { withFacts } from './facts';
 import { applyEvent } from './handlers';
 import { appliesWithoutIt, missingReference } from './orphans';
@@ -35,7 +35,10 @@ export function reduce(design: Design, party: Party, log: Log): RunState {
     const opening = replay.changes;
     let standing = followThrough(replay, NOTHING_YET);
 
-    const entries = inReplayOrder(log).map((event): LogEntry => {
+    const events = inReplayOrder(log);
+    replay.lastRecordsOfOnce = lastRecordsOfOnce(events);
+
+    const entries = events.map((event): LogEntry => {
         const entry: LogEntry = { event, round: replay.ledger.round, changes: [] };
         if (event.undone) return entry;
         const missing = missingReference(replay, event);
@@ -44,14 +47,16 @@ export function reduce(design: Design, party: Party, log: Log): RunState {
         replay.event = event;
         replay.changes = entry.changes;
         replay.grantsByEffect = 0;
+        replay.unclaimed = [...(event.granted ?? [])];
         const declined =
             claimsMessageAgain(event, replay) ||
             ((!missing || appliesWithoutIt(event)) && applyEvent(event, replay) === DECLINED);
         if (declined) entry.declined = true;
         standing = followThrough(replay, standing);
-        // What the event recorded as granted is held whatever became of the design, an orphan's included. Only an
-        // event that the run itself left with nothing to do grants nothing.
-        if (!declined && grantRestOfRecord(replay)) standing = followThrough(replay, standing);
+        // What the event recorded as granted, and the design has since lost the grant effect for, stays held. That
+        // holds for an orphan too, whose own element usually took the grant effect with it. An event that the run
+        // itself left with nothing to do grants nothing.
+        if (!declined && grantWhatTheDesignLost(replay)) standing = followThrough(replay, standing);
         return entry;
     });
 

@@ -1,4 +1,5 @@
 import { evaluateCondition } from '../conditions';
+import { autoCompleteEffects } from '../effect-lists';
 import { applyEffects } from './effects';
 import type { Replay } from './replay';
 
@@ -6,10 +7,11 @@ function autoCompleteWhatHolds(replay: Replay): boolean {
     const { design, ledger, facts } = replay;
     const { autoCompletedObstacles: obstacles, autoCompletedObjectives: objectives } = ledger;
     const before = obstacles.size + objectives.size;
-    for (const { id, autoComplete } of design.obstacles) {
+    for (const obstacle of design.obstacles) {
+        const { id, autoComplete } = obstacle;
         if (!autoComplete || obstacles.has(id) || !evaluateCondition(autoComplete.when, facts)) continue;
         obstacles.add(id);
-        applyEffects(replay, autoComplete.effects);
+        applyEffects(replay, autoCompleteEffects(obstacle));
     }
     for (const { id, autoComplete } of design.objectives) {
         if (autoComplete && evaluateCondition(autoComplete, facts)) objectives.add(id);

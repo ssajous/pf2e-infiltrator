@@ -1,4 +1,5 @@
 import { CORE_RESULTS, isSuccess } from '../core-results';
+import { ownEffects, resultEffects, successEffects } from '../effect-lists';
 import { byKind } from '../kinds';
 import type { EventOf, LogEvent, Phase } from '../schema/events';
 import { adjustApByHand, changeAp, jumpToBand } from './awareness';
@@ -52,7 +53,7 @@ function result(event: EventOf<'result'>, replay: Replay): void {
     earnIp(replay, obstacle, ip, event.pc);
     // A failed check alerts the house in the open: its Awareness Points go to the pool players may be shown.
     changeAp(replay, 'visible', ap);
-    applyEffects(replay, obstacle.results[event.degree]?.effects ?? [], context);
+    applyEffects(replay, resultEffects(obstacle, event.degree), context);
 
     replay.ledger.unnamedSuccess.delete(obstacle.id);
     if (!isSuccess(event.degree)) return;
@@ -64,15 +65,16 @@ function result(event: EventOf<'result'>, replay: Replay): void {
         return;
     }
     replay.ledger.successes.add(pairKey(obstacle.id, option.id));
-    applyEffects(replay, option.onSuccess, context);
+    applyEffects(replay, successEffects(obstacle, option), context);
 }
 
 // The effects of one option on their own. It is no result: it earns nothing and records no success.
 function applyOptionEffect({ target, option: id, pc }: EventOf<'applyOptionEffect'>, replay: Replay): void {
-    const option = replay.obstacles.get(target)?.options.find((candidate) => candidate.id === id);
-    if (!option) return;
+    const obstacle = replay.obstacles.get(target);
+    const option = obstacle?.options.find((candidate) => candidate.id === id);
+    if (!obstacle || !option) return;
     replay.ledger.unnamedSuccess.delete(target);
-    applyEffects(replay, option.onSuccess, { pc });
+    applyEffects(replay, successEffects(obstacle, option), { pc });
 }
 
 function adjustIp(event: EventOf<'adjustIp'>, replay: Replay): void {
@@ -108,9 +110,9 @@ function clockPause({ paused }: EventOf<'clockPause'>, replay: Replay): void {
 }
 
 function apReason({ reason: id }: EventOf<'apReason'>, replay: Replay): void {
-    const reason = replay.design.awareness.reasons.find((candidate) => candidate.id === id);
+    const reason = replay.reasons.get(id);
     if (!reason) return;
-    applyEffects(replay, reason.effects);
+    applyEffects(replay, ownEffects(reason));
     if (!reason.fight) return;
     for (const opportunity of replay.ledger.fightSinceLastUse.keys()) {
         replay.ledger.fightSinceLastUse.set(opportunity, true);
@@ -124,7 +126,7 @@ function timerEffectsApplied({ timer: id }: EventOf<'timerEffectsApplied'>, repl
     const timer = replay.timers.get(id);
     if (!timer || !hasFired(replay, id)) return DECLINED;
     clearTimer(replay, id);
-    applyEffects(replay, timer.effects);
+    applyEffects(replay, ownEffects(timer));
 }
 
 /** Adds a mark to a set or takes it away, and records the change when the set really changed. */

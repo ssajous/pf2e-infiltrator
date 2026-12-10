@@ -3,6 +3,7 @@ import { RUN_SCHEMA_VERSION, migrateRun } from '../../../src/rules/migrations';
 import { parseRun, runJsonSchema } from '../../../src/rules/schema/run';
 
 const stamp = { id: 'e1', seq: 1, time: 1000, user: 'gm' };
+const byResult = (grant: number) => ({ element: 'scout', list: 'result:failure', grant });
 const runInput = (log: Record<string, unknown> = {}) => ({ schemaVersion: 1, designId: 'journal1', log });
 
 function parsed(raw: unknown) {
@@ -90,8 +91,8 @@ describe('parseRun', () => {
                 activity: 'scout',
                 degree: 'failure',
                 granted: [
-                    { id: 'e1-1', edgePoint: { name: 'Plan', kind: 'cursed' }, libraryId: 'plan' },
-                    { id: 'e1-2', edgePoint: { name: 'Tip' } },
+                    { id: 'e1-1', edgePoint: { name: 'Plan', kind: 'cursed' }, libraryId: 'plan', origin: byResult(0) },
+                    { id: 'e1-2', edgePoint: { name: 'Tip' }, origin: byResult(1) },
                 ],
             },
             {
@@ -100,8 +101,13 @@ describe('parseRun', () => {
                         id: 'e1-1',
                         edgePoint: { name: 'Plan', playerText: '', gmTruth: '', kind: 'cursed' },
                         libraryId: 'plan',
+                        origin: byResult(0),
                     },
-                    { id: 'e1-2', edgePoint: { name: 'Tip', playerText: '', gmTruth: '', kind: 'good' } },
+                    {
+                        id: 'e1-2',
+                        edgePoint: { name: 'Tip', playerText: '', gmTruth: '', kind: 'good' },
+                        origin: byResult(1),
+                    },
                 ],
             },
         ],

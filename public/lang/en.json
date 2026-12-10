@@ -60,7 +60,9 @@
                 "ipTargetUnreachable": "{at}: needs {target} IP, but its obstacles offer {available} for a party of {partySize}.",
                 "dependsOnNamedOption": "{at}: waits for a success on option {option} of {element}, which is known only when a result names the option.",
                 "requiredObstacleCanClose": "{at}: requires {obstacle}, which can close. Once it has, the objective can only be completed by hand.",
-                "untilSuccessWithoutCheck": "{at}: repeats until it succeeds but has no check, so it can never succeed and never runs out."
+                "untilSuccessWithoutCheck": "{at}: repeats until it succeeds but has no check, so it can never succeed and never runs out.",
+                "fakeAsWithoutResult": "{at}: the {degree} result is shown as {fakeAs}, but there is no {fakeAs} result to take the shown text from.",
+                "grantAtOpening": "{at}: grants the Edge Point {edgePoint} as soon as the run opens. An Edge Point granted that early is not stored with the run, so it changes when the design is imported again."
             }
         },
         "GmView": {
@@ -315,7 +317,7 @@
                 "RevealHolder": "Reveal to holder",
                 "RevealedTo": {
                     "everyone": "Revealed to everyone",
-                    "holder": "Revealed to its holder"
+                    "pcs": "Revealed to {pcs}"
                 },
                 "Leaks": {
                     "spent": "Costs {amount} hidden AP when spent.",

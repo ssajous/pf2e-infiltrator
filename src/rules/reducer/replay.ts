@@ -5,13 +5,17 @@ import type { Party } from '../party';
 import type { Design } from '../schema/design';
 import type { EdgePoint } from '../schema/edge-points';
 import type { ApPool } from '../schema/effects';
-import type { EventOf, LogEvent, Phase } from '../schema/events';
+import type { EventOf, GrantOrigin, LogEvent, Phase } from '../schema/events';
 import type { Complication } from '../schema/complications';
 import type { Objective } from '../schema/objectives';
 import type { Obstacle } from '../schema/obstacles';
 import type { Opportunity } from '../schema/opportunities';
+import type { Activity } from '../schema/preparation';
 import type { Timer } from '../schema/timers';
 import type { Change } from './state';
+
+type Reason = Design['awareness']['reasons'][number];
+type ExtraDay = Design['preparation']['extraDays'][number];
 
 /** The facts a replay accumulates. Everything else about a run is worked out from these and the design. */
 export interface Ledger {
@@ -74,10 +78,13 @@ export interface Held {
     edgePoint: EdgePoint;
     libraryId?: string;
     grantedBy?: string;
+    /** The grant effect that gave it. None for an Edge Point the GM granted by hand. */
+    origin?: GrantOrigin;
     holder?: string;
     spent: boolean;
-    /** Whom the GM revealed its truth to, as the reveal said it. */
-    revealedTo?: 'everyone' | 'holder';
+    /** Whom the GM has revealed its truth to: everyone, or the PCs who held it when it was revealed to its holder. */
+    revealedToEveryone: boolean;
+    revealedToPcs: string[];
 }
 
 /** A complication that has been triggered and waits for the GM. */
@@ -102,20 +109,27 @@ export interface Replay {
     complications: Map<string, Complication>;
     opportunities: Map<string, Opportunity>;
     timers: Map<string, Timer>;
+    reasons: Map<string, Reason>;
+    activities: Map<string, Activity>;
+    extraDays: Map<string, ExtraDay>;
     ledger: Ledger;
     /** What conditions can ask, answered from the replay as it stands when they ask. */
     facts: ConditionFacts;
     /** The event being replayed. None while the run is opened, before the first event. */
     event?: LogEvent;
     changes: Change[];
-    /**
-     * How many Edge Points the effects of the current event have granted. For an event that recorded its grants,
-     * how many grant effects have fired, which is how far into the record replay is.
-     */
+    /** How many Edge Points the effects of the current event have granted from the design, which numbers their ids. */
     grantsByEffect: number;
+    /** What the current event recorded as granted and no grant effect has given yet in this replay. */
+    unclaimed: RecordedGrant[];
+    /** See `lastRecordsOfOnce`. */
+    lastRecordsOfOnce: RecordedGrant[];
     /** The objectives whose completion is being worked out right now, to stop a condition from asking in circles. */
     beingCompleted: Set<string>;
 }
+
+/** One Edge Point of an event's record of what it granted. */
+export type RecordedGrant = NonNullable<LogEvent['granted']>[number];
 
 const FIRST_ROUND = 1;
 
@@ -175,9 +189,14 @@ export function openReplay(design: Design, party: Party): Omit<Replay, 'facts'> 
         complications: indexById(design.complications),
         opportunities: indexById(design.opportunities),
         timers: indexById(design.timers),
+        reasons: indexById(design.awareness.reasons),
+        activities: indexById(design.preparation.activities),
+        extraDays: indexById(design.preparation.extraDays),
         ledger: openLedger(design),
         changes: [],
         grantsByEffect: 0,
+        unclaimed: [],
+        lastRecordsOfOnce: [],
         beingCompleted: new Set(),
     };
 }

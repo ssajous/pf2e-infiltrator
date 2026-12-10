@@ -10,7 +10,8 @@
                 <span class="gm-name">{{name}}</span>
                 <span class="gm-tag {{ifThen poisoned "is-poisoned" "is-good"}}">{{#if poisoned}}<i class="fa-solid fa-skull"></i> {{else}}<i class="fa-solid fa-check"></i> {{/if}}{{localize (concat "PF2EInfiltrator.GmView.EdgePoints.Kind." kind)}}</span>
                 {{#if spent}}<span class="gm-tag"><i class="fa-solid fa-ban"></i> {{localize "PF2EInfiltrator.GmView.EdgePoints.Spent"}}</span>{{/if}}
-                {{#if revealedTo}}<span class="gm-tag"><i class="fa-solid fa-eye"></i> {{localize (concat "PF2EInfiltrator.GmView.EdgePoints.RevealedTo." revealedTo)}}</span>{{/if}}
+                {{#if revealedTo.everyone}}<span class="gm-tag"><i class="fa-solid fa-eye"></i> {{localize "PF2EInfiltrator.GmView.EdgePoints.RevealedTo.everyone"}}</span>{{/if}}
+                {{#if revealedTo.pcs}}<span class="gm-tag"><i class="fa-solid fa-eye"></i> {{localize "PF2EInfiltrator.GmView.EdgePoints.RevealedTo.pcs" pcs=revealedTo.pcs}}</span>{{/if}}
             </div>
             {{#if playerText}}<p>{{playerText}}</p>{{/if}}
             {{#if restriction}}<p class="gm-label"><i class="fa-solid fa-filter"></i> {{restriction}}</p>{{/if}}

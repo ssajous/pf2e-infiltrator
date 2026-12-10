@@ -56,7 +56,8 @@ export interface EdgePointRow {
     holder?: string;
     holderName?: string;
     spent: boolean;
-    revealedTo?: 'everyone' | 'holder';
+    /** Whom its truth was revealed to: everyone, or the PCs it was revealed to by name. Absent until a reveal. */
+    revealedTo?: { everyone: true } | { pcs: string };
     /**
      * The open obstacles and waiting complications its restriction names, by name. A hint, never a block. Empty for
      * one with no named targets, which is meant for any of them.
@@ -111,6 +112,9 @@ function followUpOf(input: GmViewInput, held: HeldEdgePoint, degree: Degree): Ed
     return { degree, targets, ...(selected && { selectedKey: selected.key }) };
 }
 
+const revealedTo = (to: 'everyone' | string[], name: NameOf): NonNullable<EdgePointRow['revealedTo']> =>
+    to === 'everyone' ? { everyone: true } : { pcs: to.map(name).join(', ') };
+
 function edgePointRow(input: GmViewInput, held: HeldEdgePoint, name: NameOf): EdgePointRow {
     const { edgePoint } = held;
     return {
@@ -125,7 +129,7 @@ function edgePointRow(input: GmViewInput, held: HeldEdgePoint, name: NameOf): Ed
         holders: input.members.map(({ id, name: pcName }) => ({ id, name: pcName, picked: id === held.holder })),
         ...(held.holder !== undefined && { holder: held.holder, holderName: name(held.holder) }),
         spent: held.spent,
-        ...(held.revealedTo && { revealedTo: held.revealedTo }),
+        ...(held.revealedTo && { revealedTo: revealedTo(held.revealedTo, name) }),
         usableOn: held.spent || !edgePoint.restriction?.targets.length ? [] : usableOn(input, held.id),
         ...(held.spent &&
             held.suggests &&
