@@ -5,6 +5,7 @@ import { type CardSubject, isElementKind } from '../rules/schema/card';
 import type { Design } from '../rules/schema/design';
 import { cardOf } from './cards';
 import { localize } from './i18n';
+import { currentState, runPageOf } from './run-store';
 
 type JournalEntry = foundry.documents.JournalEntry;
 
@@ -18,6 +19,26 @@ const hasElement = (design: Design, subject: CardSubject): boolean =>
 export function cardPageName(design: Design, state: RunState, subject: CardSubject): string | undefined {
     if (!hasElement(design, subject)) return undefined;
     return cardTitle(design, state, subject) ?? localize(`Card.Kind.${subject.kind}`);
+}
+
+/** A card page that could not be renamed keeps its old name until the next change; the GM is told. */
+function reportRenameFailure(error: unknown): void {
+    console.error(error);
+    ui.notifications.error(localize('Errors.RenameFailed'));
+}
+
+/**
+ * Renames the run's card pages after any change to the run or its design, on one client: the active GM's. It sees
+ * every change, whoever made it (an append, an undo, another GM, a re-import), and replays the run only when the run
+ * has card pages. A failed rename is reported and leaves the old name until the next change.
+ */
+export async function renameCardsOf(runEntry: JournalEntry): Promise<void> {
+    if (!game.users.activeGM?.isSelf) return;
+    if (![...runEntry.pages.values()].some((page) => cardOf(page) !== undefined)) return;
+    const runPage = runPageOf(runEntry);
+    const reading = runPage && currentState(runPage);
+    if (!reading?.ok) return;
+    await syncCardNames(runEntry, reading.view.design, reading.view.state).catch(reportRenameFailure);
 }
 
 /**

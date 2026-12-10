@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { objectiveHiddenEvent } from '../../src/rules/events';
 import type { CardSubject } from '../../src/rules/schema/card';
-import { example, run } from '../ui/gm-view/helpers';
-import { start } from '../rules/reducer/helpers';
+import { reduce } from '../../src/rules/reducer';
+import { example, party, run } from '../ui/gm-view/helpers';
+import { logOf, start, undo } from '../rules/reducer/helpers';
 import { stubLanguage } from '../ui/language-stub';
 
 describe('the names of card pages', () => {
@@ -17,7 +18,11 @@ describe('the names of card pages', () => {
             }
         }
         stubLanguage();
-        vi.stubGlobal('game', { ...(globalThis as unknown as { game: object }).game, user: { isGM: true } });
+        vi.stubGlobal('game', {
+            ...(globalThis as unknown as { game: object }).game,
+            user: { isGM: true },
+            users: { activeGM: { isSelf: true } },
+        });
         vi.stubGlobal('foundry', { abstract: { TypeDataModel }, data: { fields: {} } });
         vi.stubGlobal('CONST', { DOCUMENT_OWNERSHIP_LEVELS: { NONE: 0, OBSERVER: 2 } });
         vi.resetModules();
@@ -58,6 +63,23 @@ describe('the names of card pages', () => {
             { _id: 'p1', name: 'Objective' },
             { _id: 'p2', name: 'The Wharf Door' },
         ]);
+    });
+
+    it('names an objective card by kind again once the event that showed its heading is undone', async () => {
+        const hiddenByDesign = { ...example, objectives: example.objectives.map((o) => ({ ...o, hidden: true })) };
+        const { entry, updates } = runEntryWith([
+            { id: 'p1', name: 'Get inside', subject: { kind: 'objective', id: 'get-inside' } },
+        ]);
+        const log = logOf(start('quiet-night'), (stamp) => objectiveHiddenEvent(stamp, 'get-inside', false));
+        const undone = reduce(hiddenByDesign, party, undo(log, 'e2'));
+        await names.syncCardNames(entry, hiddenByDesign, undone);
+        expect(updates).toEqual([{ _id: 'p1', name: 'Objective' }]);
+    });
+
+    it('replays nothing for a run with no card pages, and renames only on the active GM', async () => {
+        const { entry, updates } = runEntryWith([]);
+        await names.renameCardsOf(entry);
+        expect(updates).toEqual([]);
     });
 
     it('writes nothing when every name fits, and names nothing the design lacks', async () => {

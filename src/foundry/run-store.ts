@@ -9,7 +9,6 @@ import type { EventStamp, LogEvent } from '../rules/schema/events';
 import type { Log, Run } from '../rules/schema/run';
 import { type ChatCard, chatCardsFor } from './chat/cards-model';
 import { postChatCards } from './chat/post';
-import { syncCardNames } from './card-names';
 import { RunPageModel } from './data-models';
 import { type DesignProblem, readDesign } from './design';
 import { PAGE_TYPES } from './page-types';
@@ -118,25 +117,7 @@ export async function appendEvent(
     });
     if (!appended) return undefined;
     await postReported(appended.cards);
-    await renameCards(runPage);
     return appended.id;
-}
-
-/**
- * Card pages follow what their names depend on, such as an objective's hidden heading (`syncCardNames`). The event is
- * already in the log, so a rename that fails is reported and does not make the append look failed.
- */
-async function renameCards(runPage: JournalEntryPage): Promise<void> {
-    const reading = currentState(runPage);
-    const runEntry = runPage.parent;
-    if (!reading.ok || !runEntry) return;
-    await syncCardNames(runEntry, reading.view.design, reading.view.state).catch(reportRenameFailure);
-}
-
-/** A card page that could not be renamed keeps its old name until the next change; the GM is told. */
-export function reportRenameFailure(error: unknown): void {
-    console.error(error);
-    ui.notifications.error(localize('Errors.RenameFailed'));
 }
 
 /**
