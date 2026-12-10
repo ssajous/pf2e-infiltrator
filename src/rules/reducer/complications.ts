@@ -53,12 +53,21 @@ export function resolveComplication(replay: Replay, id: string): void {
     replay.changes.push({ kind: 'complicationResolved', complication: id });
 }
 
-/** Notes that a PC has faced a waiting complication that every PC must face. True once every party member has. */
-export function hasEveryPcFaced(replay: Replay, id: string, pc: string): boolean {
-    const waiting = replay.ledger.complications.get(id);
-    if (!waiting) return true;
-    if (!waiting.resolvedPcs.includes(pc)) waiting.resolvedPcs.push(pc);
-    return memberIds(replay).every((member) => waiting.resolvedPcs.includes(member));
+export const isWaiting = ({ ledger }: Replay, id: string): boolean => ledger.complications.has(id);
+
+/** Whether a PC has already had their result on a waiting complication. */
+export const hasFaced = ({ ledger }: Replay, id: string, pc: string): boolean =>
+    ledger.complications.get(id)?.resolvedPcs.includes(pc) ?? false;
+
+/** Notes that a PC has had their result on a waiting complication. */
+export function notePcFaced({ ledger }: Replay, id: string, pc: string): void {
+    ledger.complications.get(id)?.resolvedPcs.push(pc);
+}
+
+/** Whether every party member has had their result on a waiting complication. */
+export function hasEveryPcFaced(replay: Replay, id: string): boolean {
+    const faced = replay.ledger.complications.get(id)?.resolvedPcs ?? [];
+    return memberIds(replay).every((member) => faced.includes(member));
 }
 
 /**

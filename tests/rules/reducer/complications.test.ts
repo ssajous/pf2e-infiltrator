@@ -405,6 +405,14 @@ describe('who rolls and who is blocked', () => {
         expect(all.log[4].changes[0]).toEqual({ kind: 'complicationResolved', complication: 'patrol' });
     });
 
+    it('applies nothing when a PC who has already faced it gets another result', () => {
+        const fail = complicationResolved({ complication: 'patrol', degree: 'failure', pc: 'pc1' });
+        const state = play(design, [complicationTriggered('patrol'), fail, fail], party);
+        expect(state.ap.total).toBe(1);
+        expect(state.log[2].changes).toEqual([]);
+        expect(state.complications.patrol).toMatchObject({ active: true, resolvedPcs: ['pc1'] });
+    });
+
     it('resolves an every-PC complication for everyone when the result names no PC', () => {
         const state = play(design, [
             complicationTriggered('patrol'),

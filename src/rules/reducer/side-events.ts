@@ -5,7 +5,14 @@ import type { Degree } from '../schema/common';
 import type { Complication } from '../schema/complications';
 import type { EventOf } from '../schema/events';
 import { changeAp } from './awareness';
-import { earnComplicationIp, hasEveryPcFaced, resolveComplication } from './complications';
+import {
+    earnComplicationIp,
+    hasEveryPcFaced,
+    hasFaced,
+    isWaiting,
+    notePcFaced,
+    resolveComplication,
+} from './complications';
 import { applyEffects } from './effects';
 import { noteUse } from './opportunities';
 import { type Replay, pairKey } from './replay';
@@ -43,18 +50,25 @@ const complicationOf = ({ design }: Replay, id: string): Complication | undefine
     design.complications.find((complication) => complication.id === id);
 
 /**
+ * A waiting complication that every PC must face takes one result from each party member and stays until all have
+ * theirs. A second result for the same PC is a slip of the hand and applies nothing.
+ */
+function facesItAlone(event: EventOf<'complicationResolved'>, replay: Replay, complication: Complication): boolean {
+    return complication.rollers.kind === 'everyPc' && event.pc !== undefined && isWaiting(replay, complication.id);
+}
+
+/**
  * A complication is resolved before its result applies, so that a result can trigger the same complication again.
- * One that every PC must face stays until each party member has a result, unless the result names no PC, which
- * resolves it for everyone.
+ * A result that names no PC resolves it for everyone, and the GM may resolve one that is not waiting.
  */
 export function complicationResolved(event: EventOf<'complicationResolved'>, replay: Replay): void {
     const complication = complicationOf(replay, event.complication);
     if (!complication) return;
-    const othersToCome =
-        complication.rollers.kind === 'everyPc' &&
-        event.pc !== undefined &&
-        !hasEveryPcFaced(replay, complication.id, event.pc);
-    if (!othersToCome) resolveComplication(replay, complication.id);
+    if (event.pc !== undefined && facesItAlone(event, replay, complication)) {
+        if (hasFaced(replay, complication.id, event.pc)) return;
+        notePcFaced(replay, complication.id, event.pc);
+        if (hasEveryPcFaced(replay, complication.id)) resolveComplication(replay, complication.id);
+    } else resolveComplication(replay, complication.id);
     applyOutcome(replay, complication, event);
 }
 
