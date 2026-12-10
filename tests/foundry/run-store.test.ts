@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { withActed } from '../../src/foundry/has-acted';
-import { endRoundEvent, resultEvent, startEvent } from '../../src/rules/events';
+import { hasActedAfter, withActed } from '../../src/foundry/has-acted';
+import { adjustApEvent, endRoundEvent, resultEvent, startEvent } from '../../src/rules/events';
 import { reduce } from '../../src/rules/reducer';
 import type { Log } from '../../src/rules/schema/run';
 import { example } from '../ui/gm-view/helpers';
@@ -18,6 +18,23 @@ describe('withActed', () => {
         expect(withActed(['pc1', 'pc2'], 'pc1', false)).toEqual(['pc2']);
         expect(withActed(['pc1'], 'pc1', true)).toEqual(['pc1']);
         expect(withActed([], 'pc1', false)).toEqual([]);
+    });
+});
+
+describe('hasActedAfter', () => {
+    const result = resultEvent(
+        { id: 'e1', seq: 1, time: 1, user: 'gm' },
+        { target: 'gate', degree: 'success', pc: 'pc2' },
+    );
+
+    it('adds the PC of a result during the infiltration', () => {
+        expect(hasActedAfter('infiltration', ['pc1'], result)).toEqual(['pc1', 'pc2']);
+    });
+
+    it('changes nothing in preparation, for an event with no PC, or for a PC already marked', () => {
+        expect(hasActedAfter('preparation', ['pc1'], result)).toBeUndefined();
+        expect(hasActedAfter('infiltration', ['pc1'], adjustApEvent(result, 'visible', 1))).toBeUndefined();
+        expect(hasActedAfter('infiltration', ['pc2'], result)).toBeUndefined();
     });
 });
 
@@ -199,6 +216,16 @@ describe('the chat cards an append posts', () => {
         await store.appendEvent(page, endRoundEvent);
         // Round 2 begins: one public card and one for the GMs.
         expect(create).toHaveBeenCalledTimes(2);
+    });
+
+    it('marks both PCs when two results are appended together', async () => {
+        const fake = slowRunPage(20);
+        const page = pageOf(fake);
+        await store.appendEvent(page, (stamp) => startEvent(stamp, 'quiet-night'));
+        const applyFor = (pc: string) =>
+            store.appendEvent(page, (stamp) => resultEvent(stamp, { target: 'wharf-door', degree: 'success', pc }));
+        await Promise.all([applyFor('pc1'), applyFor('pc2')]);
+        expect(fake.source.hasActed).toEqual(['pc1', 'pc2']);
     });
 
     it('posts nothing, and gives no event id, when the update did not land', async () => {

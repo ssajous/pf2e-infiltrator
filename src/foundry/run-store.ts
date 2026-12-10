@@ -14,7 +14,7 @@ import { type DesignProblem, readDesign } from './design';
 import { PAGE_TYPES } from './page-types';
 import { type PartyReading, membersOfParty, partyActorFor, partyOrNone, readParty } from './party';
 import { mayWrite } from './permissions';
-import { withActed } from './has-acted';
+import { hasActedAfter, withActed } from './has-acted';
 import { keyedQueue } from './write-queue';
 import { activeRunId, chatCardsOn } from './settings';
 
@@ -123,8 +123,13 @@ export async function appendEvent(
         if (!stored.ok) return undefined;
         const before = currentState(runPage);
         const event = snapshotGrants(before, stored.run.log, build(stampFor(stored.run.log)));
+        const acted = before.ok ? hasActedAfter(before.view.state.phase, stored.run.hasActed, event) : undefined;
+        // End round's clearing wins over the PC an event marks.
         const fields = Object.fromEntries(
-            Object.entries(alongside).map(([field, value]) => [`system.${field}`, value]),
+            Object.entries({ ...(acted && { hasActed: acted }), ...alongside }).map(([field, value]) => [
+                `system.${field}`,
+                value,
+            ]),
         );
         if (!(await updated(runPage, { [`system.log.${event.id}`]: event, ...fields }))) return undefined;
         return { id: event.id, cards: posting ? cardsAfter(before, currentState(runPage), event.id) : [] };
