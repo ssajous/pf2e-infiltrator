@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { checkDesign } from '../../../src/rules/checker';
 import { blankDesign, describeDesignFields, elementPath, formAt, pointerChoices } from '../../../src/rules/editing';
 import { parseDesign } from '../../../src/rules/schema/design';
-import { design as designOf, twoOptions } from '../helpers';
+import { design as designOf, optionInput, twoOptions } from '../helpers';
 import { edit, edited, exampleDesign, refusal } from './helpers';
 
 const blank = blankDesign();
@@ -110,6 +110,24 @@ describe('a design in which two elements of a list have the same id', () => {
             'obstacles.back-gate',
             'obstacles.wall',
         ]);
+    });
+
+    it('leaves the pointers at an id with the element that keeps it, when one of two is renamed', () => {
+        const listed = designOf({
+            objectives: [{ id: 'in', name: 'In', obstacles: ['gate'] }],
+            obstacles: [gate('First'), gate('Second')],
+        });
+        for (const path of ['obstacles.#0', 'obstacles.#1']) {
+            const repaired = edited(listed, { kind: 'rename', path, id: 'back-gate' });
+            expect(repaired.objectives[0].obstacles).toEqual(['gate']);
+            expect(checkDesign(repaired).map(({ code }) => code)).not.toContain('duplicateId');
+        }
+        const options = [optionInput('pick'), optionInput('pick'), optionInput('force')];
+        const waits = { kind: 'successOnOption' as const, element: 'door', option: 'pick' };
+        const door = designOf({ obstacles: [{ ...gate('Door'), id: 'door', options, closedWhen: waits }] });
+        const fixed = edited(door, { kind: 'rename', path: 'obstacles.door.options.#1', id: 'jimmy' });
+        expect(fixed.obstacles[0].options.map(({ id }) => id)).toEqual(['pick', 'jimmy', 'force']);
+        expect(fixed.obstacles[0].closedWhen).toEqual(waits);
     });
 
     it('takes a position for an item that could be named by its id too', () => {

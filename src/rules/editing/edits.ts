@@ -116,8 +116,12 @@ function rename(draft: Draft, place: Place, id: string): PropertyKey[] {
     const steps = place.shape?.control === 'id' ? place.steps.slice(0, -1) : place.steps;
     if (before === id) return steps;
     const isOption = field.owner === 'option';
-    const beside = isOption ? siblingsOf(draft, steps) : [...takenIds(draft.design)];
+    const beside = isOption ? siblingsOf(draft, steps) : elementIdsOf(draft);
     if (beside.includes(id)) throw new Refused('idTaken', { id });
+    holder[name] = id;
+    // When another one still has the old id, which of the two a pointer meant cannot be told. The pointers stay
+    // with the id they name, which still names something, and the one renamed starts with none.
+    if (beside.filter((other) => other === before).length > 1) return steps;
     const design = draft.design as unknown as Plain;
     for (const reference of references(draft.design)) {
         if (isOption) {
@@ -128,9 +132,12 @@ function rename(draft: Draft, place: Place, id: string): PropertyKey[] {
             setAt(design, reference.path, id);
         }
     }
-    holder[name] = id;
     return steps;
 }
+
+/** The id of every element of the draft, one for each element, so that an id two of them have is there twice. */
+const elementIdsOf = ({ description, design }: Draft): string[] =>
+    ownedIn(description, description.root, design).flatMap(({ owner, id }) => (owner === 'option' ? [] : [id]));
 
 /** The ids of the items of the list that the item at `steps` is in. */
 function siblingsOf({ description, design }: Draft, steps: PropertyKey[]): string[] {
@@ -228,8 +235,9 @@ const carryOut = byKind<Edit, [draft: Draft], PropertyKey[]>({
         const leaf = leafAt(draft, place);
         // An id that is not text is left for the parser to refuse at the id, and is no rename of anything.
         if (leaf.control === 'id' && typeof value === 'string') return rename(draft, place, value);
+        const moved = place.value !== value;
         put(place, value);
-        if (leaf.control === 'pointer') followWithOptions(draft, place, value);
+        if (leaf.control === 'pointer' && moved) followWithOptions(draft, place, value);
         return place.steps;
     },
     remove: ({ path }, draft) => {
