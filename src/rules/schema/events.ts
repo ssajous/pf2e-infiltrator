@@ -120,10 +120,11 @@ const eventKinds = {
      */
     complicationPc: { complication: idSchema, pc: foundryIdSchema },
     /**
-     * Takes a waiting complication away. `triggeredBy` is the event that triggered it as the GM saw it waiting. With
-     * it, the dismissal only clears that one, and not a trigger that an undo has put in its place.
+     * Takes a waiting complication away. `triggeredBy` is the event that triggered it as the GM saw it waiting, or
+     * null for one that was triggered as the run opened. The dismissal clears only that one, and not a trigger that
+     * an undo has put in its place.
      */
-    complicationDismissed: { complication: idSchema, triggeredBy: eventIdSchema.optional() },
+    complicationDismissed: { complication: idSchema, triggeredBy: eventIdSchema.nullable() },
     /** Without a degree it applies the automatic result of a complication that has no check. */
     complicationResolved: { complication: idSchema, degree: degreeSchema.optional(), ...rollShape },
     /** Every PC rolled and the party is judged as one: `successes` of the `rollers` succeeded. */

@@ -286,17 +286,17 @@ describe('triggers', () => {
 
 describe('dismissing and resolving', () => {
     it('dismisses a complication without applying anything', () => {
-        const state = play(design, [to(3), complicationDismissed('porter')]);
+        const state = play(design, [to(3), complicationDismissed('porter', 'e1')]);
         expect(state.complications.porter).toMatchObject({ active: false, timesTriggered: 1, timesResolved: 0 });
         expect(state.attention).toEqual([{ kind: 'complication', complication: 'lamps' }]);
         expect(state.log[1].changes).toEqual([{ kind: 'complicationDismissed', complication: 'porter' }]);
-        expect(play(design, [complicationDismissed('porter')]).log[0].changes).toEqual([]);
+        expect(play(design, [complicationDismissed('porter', 'e1')]).log[0].changes).toEqual([]);
     });
 
     it('does nothing when the trigger it dismissed is undone, and never clears a trigger that comes after it', () => {
         const log = logOf(
             complicationTriggered('porter'),
-            complicationDismissed('porter'),
+            complicationDismissed('porter', 'e1'),
             complicationTriggered('porter'),
         );
         const replayed = (of: typeof log) => reduce(designOf(design), partyOf(), of);
@@ -320,9 +320,22 @@ describe('dismissing and resolving', () => {
         const undone = replayed(undo(log, 'e1'));
         expect(undone.complications.porter).toMatchObject({ active: true, triggeredBy: 'e2' });
         expect(undone.log[2].changes).toEqual([]);
-        // A dismissal that names no trigger clears whatever waits, as before.
-        const unnamed = { ...undo(log, 'e1'), e3: { ...log.e3, triggeredBy: undefined } };
-        expect(replayed(unnamed).complications.porter.active).toBe(false);
+    });
+
+    it('dismisses a complication that was triggered as the run opened by naming no event', () => {
+        const atOnce = { kind: 'thresholdFirstReached' as const, threshold: 'calm-0' };
+        const opens = {
+            awareness: { failAt: 9, bands: [{ id: 'calm', name: 'Calm', thresholds: [{ id: 'calm-0', from: 0 }] }] },
+            complications: [
+                { id: 'early', name: 'Early', automaticResult: {}, triggers: [atOnce] },
+                { id: 'late', name: 'Late', automaticResult: {} },
+            ],
+        };
+        expect(play(opens, []).complications.early).toMatchObject({ active: true, triggeredBy: null });
+        expect(play(opens, [complicationDismissed('early', null)]).complications.early.active).toBe(false);
+        expect(play(opens, [complicationDismissed('early', 'e9')]).complications.early.active).toBe(true);
+        const byHand = [complicationTriggered('late'), complicationDismissed('late', null)];
+        expect(play(opens, byHand).complications.late.active).toBe(true);
     });
 
     it('resolves with a degree and applies the effects of that result in the same entry', () => {
@@ -392,7 +405,7 @@ describe('dismissing and resolving', () => {
         const steps = [
             complicationTriggered('porter'),
             complicationResolved({ complication: 'porter' }),
-            complicationDismissed('porter'),
+            complicationDismissed('porter', 'e1'),
             complicationGroupResolved({ complication: 'porter', successes: 1, rollers: 4 }),
         ];
         const state = play(without, [...steps, apReason('spook')]);
@@ -520,7 +533,7 @@ describe('a complication with IP', () => {
     });
 
     it('starts from no IP each time it is triggered', () => {
-        const state = play(quiet, [snap, result('snapped', 'success'), complicationDismissed('snapped'), snap]);
+        const state = play(quiet, [snap, result('snapped', 'success'), complicationDismissed('snapped', 'e1'), snap]);
         expect(state.complications.snapped).toMatchObject({ active: true, ip: 0, timesTriggered: 2 });
     });
 

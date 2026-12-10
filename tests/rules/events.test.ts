@@ -142,8 +142,8 @@ describe('event constructors', () => {
         ],
         [
             'complication dismissed',
-            events.complicationDismissedEvent(stamp, 'dog'),
-            { kind: 'complicationDismissed', complication: 'dog' },
+            events.complicationDismissedEvent(stamp, 'dog', 'e4'),
+            { kind: 'complicationDismissed', complication: 'dog', triggeredBy: 'e4' },
         ],
         [
             'complication resolved without a check',

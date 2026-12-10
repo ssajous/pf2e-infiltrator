@@ -91,7 +91,7 @@ export const complicationPcEvent = (stamp: EventStamp, complication: string, pc:
     event('complicationPc', stamp, { complication, pc });
 
 /** `triggeredBy` is `ComplicationState.triggeredBy` as the GM saw it, so that only that trigger is dismissed. */
-export const complicationDismissedEvent = (stamp: EventStamp, complication: string, triggeredBy?: string) =>
+export const complicationDismissedEvent = (stamp: EventStamp, complication: string, triggeredBy: string | null) =>
     event('complicationDismissed', stamp, { complication, triggeredBy });
 
 /** Without a degree it applies the automatic result of a complication that has no check. */

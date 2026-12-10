@@ -13,7 +13,7 @@ type ResultInput = NonNullable<ResultsInput[Degree]>;
 type SourceResult = NonNullable<SourceActivity['results'][Degree]>;
 
 /** The degree the players are shown: the one the result is faked as, if any. */
-const shownDegree = (degree: Degree, result: SourceResult): Degree => result.fakeDegreeOfSuccess ?? degree;
+const degreeTheSourceShows = (degree: Degree, result: SourceResult): Degree => result.fakeDegreeOfSuccess ?? degree;
 
 type Grant = { kind: EdgePointKind | null; basis: 'coreActivity' | 'shownDegree' };
 
@@ -40,7 +40,7 @@ const CORE_ACTIVITY_GRANTS: Record<string, Partial<Record<Degree, EdgePointKind 
 function grantOf(activity: SourceActivity, degree: Degree, result: SourceResult): Grant | undefined {
     const core = CORE_ACTIVITY_GRANTS[activity.id]?.[degree];
     if (core !== undefined) return { kind: core, basis: 'coreActivity' };
-    const shown = shownDegree(degree, result);
+    const shown = degreeTheSourceShows(degree, result);
     if (!isSuccess(shown)) return undefined;
     return { kind: shown === degree ? 'good' : 'dud', basis: 'shownDegree' };
 }
@@ -57,7 +57,7 @@ function edgePointGrant(activity: SourceActivity, degree: Degree, result: Source
     const edgePoint = {
         kind: grant.kind,
         name: activity.edgeLabel || activity.name || id,
-        playerText: activity.results[shownDegree(degree, result)]?.description ?? '',
+        playerText: activity.results[degreeTheSourceShows(degree, result)]?.description ?? '',
         gmTruth: grant.kind === 'good' ? '' : result.description,
     };
     return [{ kind: 'grantEdgePoint', edgePoint } as const];
@@ -75,7 +75,7 @@ function resultOf(
     notes: Notes,
     id: string,
 ): ResultInput {
-    const shown = shownDegree(degree, result);
+    const shown = degreeTheSourceShows(degree, result);
     const faked = shown !== degree;
     const ap = result.awarenessPoints ? [{ kind: 'ap', amount: result.awarenessPoints, pool: 'hidden' } as const] : [];
     return {

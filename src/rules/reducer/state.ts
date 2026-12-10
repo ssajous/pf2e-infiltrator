@@ -155,8 +155,11 @@ export interface ComplicationState {
     active: boolean;
     timesTriggered: number;
     timesResolved: number;
-    /** The event that triggered it, while it waits. Hand it to a dismissal, which then clears only this trigger. */
-    triggeredBy?: string;
+    /**
+     * While it waits: the event that triggered it, or null when it was triggered as the run opened. A dismissal is
+     * handed this, and clears only this trigger.
+     */
+    triggeredBy?: string | null;
     /** The PC it falls on, when that is known. */
     pc?: string;
     /** The PCs who cannot work on obstacles while it waits. */

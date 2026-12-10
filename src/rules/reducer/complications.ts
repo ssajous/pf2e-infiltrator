@@ -37,14 +37,18 @@ function standDown({ ledger }: Replay, id: string): boolean {
     return ledger.waiting.delete(id);
 }
 
+/** The event that triggered a waiting complication, or null for one triggered as the run opened. */
+const triggerOf = ({ by }: Activation): string | null => by ?? null;
+
 /**
- * Takes a waiting complication away without resolving it. With `triggeredBy`, only when it waits because of that
- * event: a complication that waits because of another is not the one the GM dismissed.
+ * Takes a waiting complication away without resolving it, when it waits because of the event the dismissal names:
+ * a complication that waits because of another is not the one the GM dismissed.
  */
-export function dismissComplication(replay: Replay, id: string, triggeredBy?: string): typeof DECLINED | void {
+export function dismissComplication(replay: Replay, id: string, triggeredBy: string | null): typeof DECLINED | void {
     const waiting = replay.ledger.waiting.get(id);
-    if (triggeredBy !== undefined && waiting?.by !== triggeredBy) return DECLINED;
-    if (standDown(replay, id)) replay.changes.push({ kind: 'complicationDismissed', complication: id });
+    if (!waiting || triggerOf(waiting) !== triggeredBy) return DECLINED;
+    standDown(replay, id);
+    replay.changes.push({ kind: 'complicationDismissed', complication: id });
 }
 
 /** Resolves a complication, waiting or not: the GM may resolve one that was never triggered. */
@@ -109,7 +113,7 @@ export function complicationState(replay: Replay, complication: Complication): C
         active: waiting !== undefined,
         timesTriggered: ledger.timesTriggered.get(complication.id) ?? 0,
         timesResolved: ledger.timesResolved.get(complication.id) ?? 0,
-        ...(waiting?.by !== undefined && { triggeredBy: waiting.by }),
+        ...(waiting && { triggeredBy: triggerOf(waiting) }),
         ...(waiting?.pc !== undefined && { pc: waiting.pc }),
         blocked: waiting ? BLOCKED[complication.blocks](replay, complication, waiting) : [],
         resolvedPcs: waiting?.resolvedPcs ?? [],
