@@ -3,6 +3,8 @@
 import type { PartyMember } from '../../../rules/party';
 import type { RunState } from '../../../rules/reducer/state';
 import type { ShownCard } from '../../../foundry/cards';
+import type { GmViewLayout } from '../../../foundry/settings';
+import type { FocusKey } from './focus';
 import type { Design } from '../../../rules/schema/design';
 import type { PlayerUser } from './show';
 
@@ -36,6 +38,12 @@ export interface GmViewInput {
     followUpTargets: ReadonlyMap<string, string>;
     /** Spent Edge Points whose follow-up was applied from this window. */
     followedUp: ReadonlySet<string>;
+    /** The layout the window draws: the focus list and pane, or Full view. */
+    layout: GmViewLayout;
+    /** The item the focus pane shows, as the window remembers it. Undefined before the first render. */
+    focused?: FocusKey;
+    /** The list groups the GM collapsed or expanded, by group id: each flips how its group starts. */
+    collapsedToggles: ReadonlySet<string>;
 }
 
 /**

@@ -4,11 +4,7 @@
     {{else}}
         {{> "modules/pf2e-infiltrator/templates/gm-view/outcome-banners.hbs"}}
         <div class="gm-row gm-strip-main">
-            <span class="gm-band">
-                <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Band"}}</span>
-                <strong class="gm-band-name">{{#if strip.band}}{{strip.band.name}}{{else}}{{localize "PF2EInfiltrator.GmView.NoBand"}}{{/if}}</strong>
-                <span class="gm-tag">{{localize "PF2EInfiltrator.GmView.DcIncrease"}} +{{strip.dcIncrease}}</span>
-            </span>
+            {{> "modules/pf2e-infiltrator/templates/gm-view/band.hbs"}}
             {{> "modules/pf2e-infiltrator/templates/gm-view/round-clock.hbs"}}
             {{> "modules/pf2e-infiltrator/templates/gm-view/ap-pools.hbs"}}
             <span class="gm-group">
@@ -17,10 +13,7 @@
             </span>
             {{> "modules/pf2e-infiltrator/templates/gm-view/jump-button.hbs"}}
         </div>
-        {{#if strip.band}}
-            {{#if strip.band.gmText}}<p class="gm-gm-text gm-band-text">{{strip.band.gmText}}</p>{{/if}}
-            {{#if strip.band.thresholdGmText}}<p class="gm-gm-text gm-band-text">{{strip.band.thresholdGmText}}</p>{{/if}}
-        {{/if}}
+        {{> "modules/pf2e-infiltrator/templates/gm-view/band-text.hbs"}}
         {{> "modules/pf2e-infiltrator/templates/gm-view/shown-cards.hbs"}}
         {{> "modules/pf2e-infiltrator/templates/gm-view/reasons.hbs"}}
         {{> "modules/pf2e-infiltrator/templates/gm-view/track.hbs"}}

@@ -16,7 +16,7 @@ import type { Degree } from '../../../rules/schema/common';
 import { type ShowControl, showControl } from './show';
 import { type OptionRow, optionRows } from './options';
 
-interface ComplicationAttention {
+export interface ComplicationAttention {
     kind: 'complication';
     id: string;
     show: ShowControl;
@@ -74,7 +74,7 @@ interface OrphanAttention {
     missing: string;
 }
 
-type AttentionRow = ComplicationAttention | TimerAttention | OrphanAttention;
+export type AttentionRow = ComplicationAttention | TimerAttention | OrphanAttention;
 
 function complicationPcs(input: GmViewInput, complication: Complication): ComplicationAttention['pcs'] {
     const state = input.state.complications[complication.id];
@@ -124,6 +124,12 @@ function complicationRow(input: GmViewInput, complication: Complication, name: N
             },
         }),
     };
+}
+
+/** Any complication of the design as its attention entry draws it, whether or not it waits. */
+export function complicationModel(input: GmViewInput, id: string): ComplicationAttention | undefined {
+    const complication = input.design.complications.find((candidate) => candidate.id === id);
+    return complication && complicationRow(input, complication, nameLookup(input));
 }
 
 function timerRow(input: GmViewInput, timer: string, effects: Effect[], name: NameOf): TimerAttention | undefined {

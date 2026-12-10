@@ -4,7 +4,7 @@
             <i class="fa-solid fa-bolt"></i>
             <span class="gm-name">{{name}}</span>
             <span class="gm-tag">{{localize (concat "PF2EInfiltrator.GmView.Rollers." rollers)}}</span>
-            {{#if edgePoints.length}}<span class="gm-tag gm-usable" data-tooltip="{{localize "PF2EInfiltrator.GmView.EdgePoints.UsableHere"}}: {{#each edgePoints}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}"><i class="fa-solid fa-ticket"></i> {{#each edgePoints}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</span>{{/if}}
+            {{> "modules/pf2e-infiltrator/templates/gm-view/usable-edge-points.hbs"}}
             {{#if ip}}
                 <span class="gm-group">
                     <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Ip"}}</span>

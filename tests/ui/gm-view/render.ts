@@ -56,7 +56,7 @@ function stubFoundry(): void {
     });
 }
 
-export type PartId = 'strip' | 'command' | 'left' | 'right' | 'preparation' | 'estimate';
+export type PartId = 'strip' | 'command' | 'layout' | 'list' | 'focus' | 'left' | 'right' | 'preparation' | 'estimate';
 
 /** A part of the GM view, rendered for this input, as HTML. Call `vi.unstubAllGlobals()` after. */
 export async function renderPart(part: PartId, input: GmViewInput): Promise<string> {

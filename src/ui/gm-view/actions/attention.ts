@@ -12,6 +12,7 @@ import { chosenTrigger } from '../models/input';
 import { clampedSuccesses } from './decisions';
 import { firedTimerSeen, liveTimerSeen, waitingComplicationSeen } from './seen';
 import { type GmViewAction, dataOf, flagOf, numberOf, optionalOf, toggleIn } from './data';
+import { noteResolved } from './focus';
 
 const degreeOf = (target: HTMLElement) => {
     const degree = optionalOf(target, 'degree');
@@ -30,7 +31,7 @@ function staleControl(view: { render(): unknown }): void {
     void view.render();
 }
 
-/** The right column's buttons: "Needs attention", the trigger button, has acted and the log. */
+/** The right column's buttons, also in the focus panes: "Needs attention", the trigger button, has acted and the log. */
 export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
     /**
      * One PC: names who it falls on. Every PC: picks whose result comes next.
@@ -55,6 +56,7 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
         const degree = degreeOf(target);
         // A PC faces an every-PC complication once: the next result belongs to someone else.
         this.pickedPcs.delete(complication);
+        noteResolved(this, { kind: 'complication', id: complication });
         await this.append((stamp) => complicationResolvedEvent(stamp, { complication, degree, pc }));
     },
     /** A complication with IP is worked on like an obstacle: results earn IP and AP until its IP is met. */
@@ -62,6 +64,7 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
         const complication = dataOf(target, 'complication');
         const degree = degreeSchema.parse(dataOf(target, 'degree'));
         const pc = complicationPc(target);
+        noteResolved(this, { kind: 'complication', id: complication });
         await this.append((stamp) => resultEvent(stamp, { target: complication, degree, pc }));
     },
     async resolveGroup(_event, target) {
@@ -71,6 +74,7 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
         if (rollers < 1) return;
         const successes = clampedSuccesses(this.groupSuccesses.get(complication), rollers);
         this.groupSuccesses.delete(complication);
+        noteResolved(this, { kind: 'complication', id: complication });
         const runPage = this.runPage;
         if (runPage) await resolveGroup(runPage, complication, successes, rollers);
     },
@@ -79,10 +83,13 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
         const seen = waitingComplicationSeen(target.dataset);
         const runPage = this.runPage;
         if (!seen) return staleControl(this);
+        noteResolved(this, { kind: 'complication', id: complication });
         if (runPage) await dismissComplication(runPage, complication, seen);
     },
-    async triggerComplication() {
-        const complication = chosenTrigger(this.design?.complications ?? [], this.triggerChoice);
+    /** The complication its pane names, or the one picked beside Full view's button. */
+    async triggerComplication(_event, target) {
+        const complication =
+            optionalOf(target, 'complication') ?? chosenTrigger(this.design?.complications ?? [], this.triggerChoice);
         if (complication) await this.append((stamp) => complicationTriggeredEvent(stamp, complication));
     },
     async startTimer() {
@@ -98,6 +105,7 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
         const seen = firedTimerSeen(target.dataset);
         const runPage = this.runPage;
         if (!seen) return staleControl(this);
+        noteResolved(this, { kind: 'timer', id: timer });
         if (runPage) await applyTimer(runPage, timer, seen);
     },
     async dismissTimer(_event, target) {
@@ -105,14 +113,18 @@ export const ATTENTION_ACTIONS: Record<string, GmViewAction> = {
         const seen = liveTimerSeen(target.dataset);
         const runPage = this.runPage;
         if (!seen) return staleControl(this);
+        noteResolved(this, { kind: 'timer', id: timer });
         if (runPage) await dismissTimer(runPage, timer, seen);
     },
     async toggleHasActed(_event, target) {
         const runPage = this.runPage;
         if (runPage) await setHasActed(runPage, dataOf(target, 'pc'), !flagOf(target, 'acted'));
     },
+    /** Undo on an orphaned event's own pane resolves that Needs you item. */
     async setUndone(_event, target) {
+        const event = dataOf(target, 'event');
+        noteResolved(this, { kind: 'orphan', id: event });
         const runPage = this.runPage;
-        if (runPage) await setUndone(runPage, dataOf(target, 'event'), flagOf(target, 'undone'));
+        if (runPage) await setUndone(runPage, event, flagOf(target, 'undone'));
     },
 };

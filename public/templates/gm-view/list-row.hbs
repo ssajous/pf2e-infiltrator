@@ -1,0 +1,3 @@
+<button type="button" class="gm-list-row {{ifThen current "is-current" ""}}" data-action="focusItem" data-key="{{key}}" {{#if current}}aria-current="true"{{/if}}>
+    <span class="gm-list-name">{{name}}</span>{{#if state}} <span class="gm-list-state">{{state}}</span>{{/if}}
+</button>

@@ -92,7 +92,12 @@ describe('the command part', () => {
         const html = await render({ shown });
         expect(html).toContain('Players see');
         expect(html).toContain('1 card');
-        expect(html).not.toContain('focusItem');
+        expect(html).toContain('data-action="focusItem" data-key="shown"');
+    });
+
+    it('opens the Awareness item from the band name', async () => {
+        const html = await render();
+        expect(buttons(html, 'focusItem').filter((tag) => tag.includes('data-key="awareness"'))).toHaveLength(1);
     });
 
     it('shows the failure banner with its text', async () => {

@@ -5,12 +5,16 @@ import {
     focusGroups,
     focusKeyText,
     initialFocus,
+    isWaiting,
+    moveFocus,
     parseFocusKey,
     resolveFocus,
+    settleFocus,
 } from '../../../src/ui/gm-view/models/focus';
 import { CORE_RESULTS } from '../../../src/rules/core-results';
 import {
     adjustAp,
+    complicationDismissed,
     complicationTriggered,
     improvisedCheck,
     improvisedCheckRemoved,
@@ -200,5 +204,55 @@ describe('parseFocusKey', () => {
         for (const text of ['', 'nonsense', 'nonsense:a', 'obstacle', 'obstacle:', 'log:a']) {
             expect(parseFocusKey(text)).toBeUndefined();
         }
+    });
+});
+
+describe('isWaiting', () => {
+    it('is true for a Needs you item only', () => {
+        const input = inputOf(run(start('quiet-night'), complicationTriggered('curious-porter', 'pc2')));
+        expect(isWaiting(input, { kind: 'complication', id: 'curious-porter' })).toBe(true);
+        expect(isWaiting(input, { kind: 'complication', id: 'roll-call' })).toBe(false);
+        expect(isWaiting(input, { kind: 'obstacle', id: 'wharf-door' })).toBe(false);
+        expect(isWaiting(input, log)).toBe(false);
+    });
+});
+
+describe('settleFocus and moveFocus', () => {
+    const porter: FocusKey = { kind: 'complication', id: 'curious-porter' };
+    const lamps: FocusKey = { kind: 'complication', id: 'lamps-relit' };
+    const door: FocusKey = { kind: 'obstacle', id: 'wharf-door' };
+    const twoWait = inputOf(run(start('quiet-night'), adjustAp('visible', 7)));
+
+    it('starts on the rules pick and then keeps it while something new waits', () => {
+        const first = settleFocus(inputOf(run(start('quiet-night'))), {});
+        expect(first.focused).toEqual(door);
+        expect(settleFocus(twoWait, first).focused).toEqual(door);
+    });
+
+    it('keeps a lost focus, so the pane can say so', () => {
+        const gone: FocusKey = { kind: 'obstacle', id: 'gone' };
+        expect(settleFocus(twoWait, { focused: gone }).focused).toEqual(gone);
+    });
+
+    it('remembers the item before the Needs you items the GM opened, and clears a resolve in progress', () => {
+        const onDoor = { focused: door };
+        const onPorter = moveFocus(twoWait, onDoor, porter);
+        expect(onPorter).toEqual({ focused: porter, beforeNeeds: door });
+        const onLamps = moveFocus(twoWait, { ...onPorter, resolvedFromFocus: porter }, lamps);
+        expect(onLamps).toEqual({ focused: lamps, beforeNeeds: door });
+    });
+
+    it('waits while the resolved item still waits, then moves to the next one', () => {
+        const memory = { focused: porter, resolvedFromFocus: porter, beforeNeeds: door };
+        expect(settleFocus(twoWait, memory)).toEqual(memory);
+        const porterDone = inputOf(
+            run(start('quiet-night'), adjustAp('visible', 7), complicationDismissed('curious-porter', 'e2')),
+        );
+        expect(settleFocus(porterDone, memory)).toEqual({ focused: lamps, beforeNeeds: door });
+    });
+
+    it('goes back to the item before the Needs you items once nothing waits', () => {
+        const memory = { focused: porter, resolvedFromFocus: porter, beforeNeeds: door };
+        expect(settleFocus(inputOf(run(start('quiet-night'))), memory)).toEqual({ focused: door, beforeNeeds: door });
     });
 });

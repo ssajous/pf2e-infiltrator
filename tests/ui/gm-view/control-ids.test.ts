@@ -90,7 +90,8 @@ describe('the ids of a rendered window', () => {
         });
         const ids: string[] = [];
         let drawnTwice = false;
-        for (const part of ['strip', 'left', 'right', 'preparation'] as const) {
+        const parts = ['strip', 'left', 'right', 'preparation', 'layout', 'command', 'list', 'focus'] as const;
+        for (const part of parts) {
             const controls = datasets(await renderPart(part, input));
             const hides = controls.filter(
                 ({ action, cardKind }) => action === 'hideCard' && cardKind === 'preparation',

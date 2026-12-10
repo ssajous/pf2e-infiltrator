@@ -39,6 +39,8 @@ export function inputOf(state: RunState, extra: Partial<GmViewInput> = {}): GmVi
         libraryHolders: new Map(),
         followUpTargets: new Map(),
         followedUp: new Set(),
+        layout: 'focus',
+        collapsedToggles: new Set(),
         ...extra,
     };
 }

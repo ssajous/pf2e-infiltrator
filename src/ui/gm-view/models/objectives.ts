@@ -27,7 +27,7 @@ interface ObstaclePcChip extends PcChip {
     blockedBy?: string;
 }
 
-interface ObstacleRow {
+export interface ObstacleRow {
     id: string;
     name: string;
     /** The results its author wrote beyond the core result, and what each degree button applies with them. */
@@ -68,7 +68,7 @@ interface ObstacleRow {
     edgePoints: string[];
 }
 
-interface ObjectiveRow {
+export interface ObjectiveRow {
     id: string;
     /** For an `eachPcAnyOne` objective, which has a card of its own. */
     show?: ShowControl;

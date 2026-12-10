@@ -7,7 +7,7 @@ import { nameLookup } from './names';
 import { type ResultLine, authoredResults, automaticTip, resultTips, withAutomaticTip } from './results';
 import type { Degree } from '../../../rules/schema/common';
 
-interface OpportunityRow {
+export interface OpportunityRow {
     id: string;
     name: string;
     gmText: string;

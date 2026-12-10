@@ -37,6 +37,10 @@
             "stripVisibleAp": {
                 "Name": "Card strip: visible Awareness Points",
                 "Hint": "Also show players the number of visible Awareness Points. Hidden ones are never shown."
+            },
+            "gmViewLayout": {
+                "Name": "GM view layout",
+                "Hint": "Whether your GM view shows one focused item beside a list of everything, or every panel at once. Each user keeps their own."
             }
         },
         "Degree": {
@@ -448,7 +452,69 @@
                 "Effects": "Effects:",
                 "Applied": "What this result says"
             },
-            "RoundLength": "{length} each"
+            "RoundLength": "{length} each",
+            "Layout": {
+                "Label": "Layout:",
+                "focus": "Focus",
+                "full": "Full view"
+            },
+            "Focus": {
+                "ListLabel": "Everything in this run",
+                "Group": {
+                    "needs": "Needs you",
+                    "opportunities": "Opportunities",
+                    "complications": "Complications",
+                    "improvised": "Improvised",
+                    "run": "Run"
+                },
+                "Kind": {
+                    "complication": "Complication",
+                    "timer": "Timer",
+                    "orphan": "Orphaned event",
+                    "objective": "Objective",
+                    "obstacle": "Obstacle",
+                    "opportunity": "Opportunity",
+                    "improvised": "Improvised check",
+                    "awareness": "Awareness",
+                    "edgePoints": "Edge Points",
+                    "timers": "Timers",
+                    "flags": "Flags",
+                    "shown": "Shown to players",
+                    "designCheck": "Design check",
+                    "log": "Log"
+                },
+                "Status": {
+                    "waiting": "Waiting",
+                    "fired": "Fired",
+                    "resolved": "Resolved",
+                    "idle": "Not triggered",
+                    "available": "Available",
+                    "unavailable": "Unavailable",
+                    "complete": "Complete",
+                    "skipped": "Skipped"
+                },
+                "Progress": "{progress} / {target} {unit}",
+                "Ip": "{ip} / {need} IP",
+                "Held": "{count} held",
+                "Running": "{count} running",
+                "Flags": {
+                    "one": "{count} flag",
+                    "other": "{count} flags"
+                },
+                "Warnings": {
+                    "one": "{count} warning",
+                    "other": "{count} warnings"
+                },
+                "Reminders": {
+                    "one": "{count} reminder",
+                    "other": "{count} reminders"
+                },
+                "Lost": "This item is no longer in the run: a re-import removed it, or it was dealt with elsewhere.",
+                "GoTo": "Go to {name}",
+                "NoTimers": "No timer is waiting to start or running.",
+                "Manage": "Manage",
+                "OpenAwareness": "Open Awareness: the band and threshold texts, and the full track"
+            }
         },
         "Card": {
             "Roll": "Roll",

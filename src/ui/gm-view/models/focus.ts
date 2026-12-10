@@ -87,7 +87,8 @@ function needsRows(input: GmViewInput): FocusRow[] {
     });
 }
 
-function complicationStatus({ active, timesResolved }: { active: boolean; timesResolved: number }): string {
+/** A complication's state in words' terms: waiting for the GM, resolved at least once, or not yet come up. */
+export function complicationStatus({ active, timesResolved }: { active: boolean; timesResolved: number }): string {
     if (active) return 'waiting';
     return timesResolved > 0 ? 'resolved' : 'idle';
 }
@@ -155,9 +156,20 @@ function allGroups(input: GmViewInput): FocusGroup[] {
 
 const rowsIn = (group: FocusGroup): FocusRow[] => [...(group.heading ? [group.heading] : []), ...group.rows];
 
-function exists(input: GmViewInput, key: FocusKey): boolean {
+/** The item's row as the list would draw it with every group open, or undefined when the run has no such item. */
+export function focusRow(input: GmViewInput, key: FocusKey): FocusRow | undefined {
     const text = focusKeyText(key);
-    return allGroups(input).some((group) => rowsIn(group).some((candidate) => candidate.key === text));
+    return allGroups(input)
+        .flatMap(rowsIn)
+        .find((candidate) => candidate.key === text);
+}
+
+const exists = (input: GmViewInput, key: FocusKey): boolean => focusRow(input, key) !== undefined;
+
+/** Whether the item is in Needs you now: a waiting complication, a fired timer or an orphaned event. */
+export function isWaiting(input: GmViewInput, key: FocusKey): boolean {
+    const text = focusKeyText(key);
+    return needsRows(input).some((candidate) => candidate.key === text);
 }
 
 /**
@@ -209,4 +221,31 @@ export function focusAfterResolve(input: GmViewInput, previous: FocusKey | undef
     const next = firstNeed(input);
     if (next) return next;
     return previous && exists(input, previous) ? previous : initialFocus(input);
+}
+
+/** What a window remembers of its focus between renders (spec 5.6). None of it is stored with the run. */
+export interface FocusMemory {
+    focused?: FocusKey;
+    /** A Needs you item the GM resolved from its own pane: once it stops waiting, focus moves on. */
+    resolvedFromFocus?: FocusKey;
+    /** The last item focused that was not a Needs you item, where focus goes back once nothing waits. */
+    beforeNeeds?: FocusKey;
+}
+
+/**
+ * The focus for this render: the rules' pick the first time, then whatever the GM chose, kept while the run changes
+ * (a lost item stays, so its pane can say so). Once an item the GM resolved from its pane stops waiting, focus moves on.
+ */
+export function settleFocus(input: GmViewInput, memory: FocusMemory): FocusMemory {
+    const { focused, resolvedFromFocus, beforeNeeds } = memory;
+    if (resolvedFromFocus && !isWaiting(input, resolvedFromFocus))
+        return { focused: focusAfterResolve(input, beforeNeeds), ...(beforeNeeds && { beforeNeeds }) };
+    return { ...memory, focused: focused ?? initialFocus(input) };
+}
+
+/** The GM focuses an item: a resolve in progress is dropped, and an item left that did not wait is remembered. */
+export function moveFocus(input: GmViewInput, memory: FocusMemory, key: FocusKey): FocusMemory {
+    const leaving = memory.focused;
+    const beforeNeeds = leaving && !isWaiting(input, leaving) ? leaving : memory.beforeNeeds;
+    return { focused: key, ...(beforeNeeds && { beforeNeeds }) };
 }

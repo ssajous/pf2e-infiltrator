@@ -1,4 +1,5 @@
 import { MODULE_ID } from '../../constants';
+import { GM_VIEW_LAYOUTS, type GmViewLayout, gmViewLayout, setGmViewLayout } from '../../foundry/settings';
 import { shownCards } from '../../foundry/cards';
 import { readDesign } from '../../foundry/design';
 import { format, localize } from '../../foundry/i18n';
@@ -20,7 +21,10 @@ import { stampControlIds } from './control-ids';
 import { gmViewSize, windowTitle } from './window-size';
 import { type Picker, isPicker } from './pickers';
 import type { GmViewInput } from './models/input';
+import { type FocusKey, type FocusMemory, focusKeyText, moveFocus, settleFocus } from './models/focus';
 import { PART_CONTEXTS, isPart } from './parts';
+import type { GmViewPart } from './actions/data';
+import { moveInList, setListTabStop } from './list-keys';
 
 type JournalEntry = foundry.documents.JournalEntry;
 
@@ -32,6 +36,15 @@ const part = (name: keyof typeof PART_PARTIALS): HandlebarsTemplatePart => ({
     templates: PART_PARTIALS[name].map((partial) => templatePath(`gm-view/${partial}.hbs`)),
     scrollable: [''],
 });
+
+/** The run tab's parts in each layout (focus mode spec section 5.1); the tabs and the layout toggle are in both. */
+const LAYOUT_PARTS = {
+    focus: ['command', 'list', 'focus'],
+    full: ['strip', 'left', 'right'],
+} as const satisfies Record<GmViewLayout, readonly (keyof typeof PART_PARTIALS)[]>;
+
+const partsNotIn = (layout: GmViewLayout): string[] =>
+    GM_VIEW_LAYOUTS.filter((other) => other !== layout).flatMap((other) => LAYOUT_PARTS[other]);
 
 type TabId = 'run' | 'preparation' | 'estimate';
 
@@ -48,9 +61,10 @@ interface GmViewContext extends ApplicationRenderContext {
 }
 
 /**
- * The GM's window on one run (spec section 10): a top strip, and two columns that scroll on their own. Every part is
- * drawn from the run's replayed state, so the window only ever re-renders: the hooks in `refresh.ts` call `render`
- * whenever the run, its design or the party changes on this client.
+ * The GM's window on one run (spec section 10), in one of two layouts the user picks: focus (command and party bars,
+ * a list of everything, one focused item) or Full view (a top strip, and two columns that scroll on their own). Every
+ * part is drawn from the run's replayed state, so the window only ever re-renders: the hooks in `refresh.ts` call
+ * `render` whenever the run, its design or the party changes on this client.
  */
 export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
     static override DEFAULT_OPTIONS: ApplicationOptions<GmView> = {
@@ -75,12 +89,17 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         },
     };
 
-    // The tab navigation is core's own template; the run tab is three parts, the Preparation tab one.
+    // The tab navigation is core's own template; the run tab is three parts in either layout (`LAYOUT_PARTS`), the
+    // Preparation and Estimate tabs one each.
     static override PARTS = {
         tabs: { template: 'templates/generic/tab-navigation.hbs' },
+        layout: part('layout'),
         strip: part('strip'),
         left: part('left'),
         right: part('right'),
+        command: part('command'),
+        list: part('list'),
+        focus: part('focus'),
         preparation: part('preparation'),
         estimate: part('estimate'),
     };
@@ -114,6 +133,21 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
 
     /** Whom each card is shown to next, by `subjectKey`: everyone or a user id. */
     readonly showTargets = new Map<string, string>();
+
+    /** The item the focus pane shows. Kept by kind and id while the run changes (focus mode spec section 5.6). */
+    focused: FocusKey | undefined;
+
+    /** The list groups the GM collapsed or expanded, by group id. They last as long as the window. */
+    readonly collapsedToggles = new Set<string>();
+
+    /** A Needs you item the GM resolved from its own pane: once it stops waiting, focus moves on (`noteResolved`). */
+    resolvedFromFocus: FocusKey | undefined;
+
+    /** The last item focused that did not wait, where focus goes back once nothing waits. */
+    #beforeNeeds: FocusKey | undefined;
+
+    /** The layout this window was last configured to draw; the user's setting before the first render. */
+    #layout: GmViewLayout | undefined;
 
     constructor(runId: string) {
         // Sized to the browser window when it opens, so that a small screen is not cramped and a large one is used.
@@ -179,6 +213,38 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         return runPage ? appendEvent(runPage, build, alongside) : undefined;
     }
 
+    get layout(): GmViewLayout {
+        return this.#layout ?? gmViewLayout();
+    }
+
+    /** The part that draws what Full view draws in a column: in the focus layout, the focus pane. */
+    partShowing(part: GmViewPart): string {
+        return this.layout === 'focus' && part !== 'preparation' ? 'focus' : part;
+    }
+
+    /** Saves the user's layout and draws the window in it. */
+    async setLayout(layout: GmViewLayout): Promise<void> {
+        await setGmViewLayout(layout);
+        await this.render();
+    }
+
+    get #focusMemory(): FocusMemory {
+        return { focused: this.focused, resolvedFromFocus: this.resolvedFromFocus, beforeNeeds: this.#beforeNeeds };
+    }
+
+    #remember({ focused, resolvedFromFocus, beforeNeeds }: FocusMemory): void {
+        this.focused = focused;
+        this.resolvedFromFocus = resolvedFromFocus;
+        this.#beforeNeeds = beforeNeeds;
+    }
+
+    /** Focuses an item the GM picked, and redraws only the list's marker and the pane. */
+    async focusOn(key: FocusKey): Promise<void> {
+        const reading = this.reading;
+        this.#remember(reading ? moveFocus(this.#inputOf(reading), this.#focusMemory, key) : { focused: key });
+        await this.render({ parts: ['list', 'focus'] });
+    }
+
     #inputOf(view: RunView): GmViewInput {
         const { party } = view;
         return {
@@ -198,6 +264,9 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
             libraryHolders: this.libraryHolders,
             followUpTargets: this.followUpTargets,
             followedUp: this.followedUp,
+            layout: this.layout,
+            focused: this.focused,
+            collapsedToggles: this.collapsedToggles,
         };
     }
 
@@ -207,6 +276,7 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         const reading = runPage && currentState(runPage);
         if (!reading?.ok) return { ...context, problem: localize('GmView.WindowUnavailable') };
         const { view } = reading;
+        if (this.layout === 'focus') this.#remember(settleFocus(this.#inputOf(view), this.#focusMemory));
         return {
             ...context,
             input: this.#inputOf(view),
@@ -224,6 +294,37 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         // Without a run to draw, the strip shows why and the columns stay empty.
         if (!context.input || !isPart(partId)) return { ...partContext, tab, problem: context.problem };
         return { ...partContext, tab, ...(await PART_CONTEXTS[partId](context.input)) };
+    }
+
+    /**
+     * Keeps the run tab's parts of the user's layout only. A window last drawn in the other layout (the user switched
+     * it here or in another GM view) is drawn whole, so that a part render asked for in the old layout's terms does
+     * not leave the window half in each (`client/applications/api/handlebars-application.mjs:88`).
+     */
+    override _configureRenderParts(options: ApplicationRenderOptions): Record<string, HandlebarsTemplatePart> {
+        const parts = super._configureRenderParts(options);
+        const layout = gmViewLayout();
+        if (layout !== this.#layout) options.parts = undefined;
+        this.#layout = layout;
+        for (const other of partsNotIn(layout)) delete parts[other];
+        return parts;
+    }
+
+    /**
+     * After a switch of layout the other layout's parts are still in the window: Foundry replaces only the parts it
+     * renders (`handlebars-application.mjs:191`). They go here, before the window is painted, and the root says which
+     * layout it is in, for the stylesheet.
+     */
+    override _replaceHTML(
+        result: Record<string, HTMLElement>,
+        content: HTMLElement,
+        options: ApplicationRenderOptions,
+    ): void {
+        super._replaceHTML(result, content, options);
+        for (const other of partsNotIn(this.layout))
+            content.querySelector(`:scope > [data-application-part="${other}"]`)?.remove();
+        for (const layout of GM_VIEW_LAYOUTS)
+            this.element.classList.toggle(`is-${layout}-layout`, layout === this.layout);
     }
 
     /**
@@ -259,7 +360,7 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
         // The Apply next to the picker sends what the model drew as picked, so the part is drawn again with the pick.
         followUp: (key, value) => {
             this.followUpTargets.set(key, value);
-            return this.render({ parts: ['right'] });
+            return this.render({ parts: [this.partShowing('right')] });
         },
         holder: (key, value) => setEdgePointHolder(this, key, value),
     };
@@ -282,6 +383,8 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
     override async _onRender(context: ApplicationRenderContext, options: ApplicationRenderOptions): Promise<void> {
         await super._onRender(context, options);
         this.#keepBannersOpen();
+        this.#keyboardList();
+        this.#scrollNewFocusToTop();
         stampControlIds(this.id, this.element);
         const root = this.element.querySelector<HTMLElement>('.gm-estimate .pf2e-infiltrator-feasibility-mount');
         const { input, estimateDefaults } = context as GmViewContext;
@@ -324,6 +427,30 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
                 else this.openBanners.delete(kind);
             });
         }
+    }
+
+    /** Lists already listened to: a render that leaves the list alone keeps its listener. */
+    readonly #listsHeard = new WeakSet<HTMLElement>();
+
+    /** The list is one tab stop, moved through with the arrow keys, by a listener on the list itself (spec 5.10). */
+    #keyboardList(): void {
+        const list = this.element.querySelector<HTMLElement>('nav.gm-list');
+        if (!list) return;
+        setListTabStop(list);
+        if (this.#listsHeard.has(list)) return;
+        this.#listsHeard.add(list);
+        list.addEventListener('keydown', (event) => moveInList(list, event));
+    }
+
+    /** The item the pane last drew, so that a new item starts at its top rather than at the old one's scroll. */
+    #paneDrawn: string | undefined;
+
+    #scrollNewFocusToTop(): void {
+        const pane = this.element.querySelector<HTMLElement>('.gm-focus');
+        const drawn = this.focused && focusKeyText(this.focused);
+        if (!pane || drawn === this.#paneDrawn) return;
+        this.#paneDrawn = drawn;
+        pane.scrollTop = 0;
     }
 
     override _onClose(options: object): void {

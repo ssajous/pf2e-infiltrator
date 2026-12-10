@@ -1,17 +1,38 @@
 // What each part of the GM view renders with: the pure view models, plus what only Foundry can supply (words from
 // the language file, pf2e's labels, enriched rich text). A new part is one entry here and one template.
 import { format, localize } from '../../foundry/i18n';
+import { GM_VIEW_LAYOUTS } from '../../foundry/settings';
 import { degreeSchema } from '../../rules/schema/common';
 import { apPoolSchema } from '../../rules/schema/effects';
 import { namedWarningMessages } from '../design-messages';
 import { rollLabel, targetLabel } from '../roll-labels';
-import { activeTimers, attentionModel, idleTimerChoices, triggerChoices } from './models/attention';
+import {
+    type AttentionRow,
+    type ComplicationAttention,
+    activeTimers,
+    attentionModel,
+    complicationModel,
+    idleTimerChoices,
+    triggerChoices,
+} from './models/attention';
 import { apMeterModel } from './models/ap-meter';
 import { designCheckModel } from './models/design-check';
+import {
+    type FocusGroup,
+    type FocusKind,
+    type FocusRow,
+    complicationStatus,
+    focusGroups,
+    focusKeyText,
+    focusRow,
+    initialFocus,
+    isWaiting,
+    resolveFocus,
+} from './models/focus';
 import type { GmViewInput } from './models/input';
 import { logModel, remindersModel } from './models/log';
-import { flagsModel, objectivesModel } from './models/objectives';
-import { opportunitiesModel } from './models/opportunities';
+import { type ObjectiveRow, type ObstacleRow, flagsModel, objectivesModel } from './models/objectives';
+import { type OpportunityRow, opportunitiesModel } from './models/opportunities';
 import type { OptionRow } from './models/options';
 import { edgePointsModel, libraryModel } from './models/edge-points';
 import { improvisedModel } from './models/improvised';
@@ -88,29 +109,31 @@ async function commandContext(input: GmViewInput): Promise<ApplicationRenderCont
     return { strip, pools: apPools(strip), meter: apMeterModel(strip), party: partyBarModel(input) };
 }
 
+/** An obstacle as its partial draws it: options rolled, results and owed effects worded, twists enriched. */
+async function obstacleContext(obstacle: ObstacleRow) {
+    return {
+        ...obstacle,
+        options: withRolled(obstacle.options),
+        ...withResultWords(obstacle),
+        pending: obstacle.pending.map((owed) => ({ ...owed, effectsText: wordAll('Effect', owed.effects) })),
+        twistsHtml: await enrich(obstacle.twists),
+    };
+}
+
+const objectiveContext = async (objective: ObjectiveRow) => ({
+    ...objective,
+    obstacles: await Promise.all(objective.obstacles.map(obstacleContext)),
+});
+
+const opportunityContext = (opportunity: OpportunityRow) => ({
+    ...opportunity,
+    options: withRolled(opportunity.options),
+    ...withResultWords(opportunity),
+});
+
 async function leftContext(input: GmViewInput): Promise<ApplicationRenderContext> {
-    const objectives = await Promise.all(
-        objectivesModel(input).map(async (objective) => ({
-            ...objective,
-            obstacles: await Promise.all(
-                objective.obstacles.map(async (obstacle) => ({
-                    ...obstacle,
-                    options: withRolled(obstacle.options),
-                    ...withResultWords(obstacle),
-                    pending: obstacle.pending.map((owed) => ({
-                        ...owed,
-                        effectsText: wordAll('Effect', owed.effects),
-                    })),
-                    twistsHtml: await enrich(obstacle.twists),
-                })),
-            ),
-        })),
-    );
-    const opportunities = opportunitiesModel(input).map((opportunity) => ({
-        ...opportunity,
-        options: withRolled(opportunity.options),
-        ...withResultWords(opportunity),
-    }));
+    const objectives = await Promise.all(objectivesModel(input).map(objectiveContext));
+    const opportunities = opportunitiesModel(input).map(opportunityContext);
     return { objectives, flags: flagsModel(input), opportunities, degrees: degrees() };
 }
 
@@ -135,47 +158,240 @@ const improvisedRows = (input: GmViewInput) =>
         ),
     }));
 
-async function rightContext(input: GmViewInput): Promise<ApplicationRenderContext> {
-    const attention = attentionModel(input).map((row) => {
-        if (row.kind === 'complication')
-            return {
-                ...row,
-                isComplication: true,
-                options: withRolled(row.options),
-                ...withResultWords(row),
-            };
-        if (row.kind === 'timer') return { ...row, isTimer: true, effectsText: wordAll('Effect', row.effects) };
-        return { ...row, isOrphan: true, eventText: word('Event', row.event) };
-    });
+/** A complication as the attention partial and the complication pane draw it. */
+const complicationContext = (row: ComplicationAttention) => ({
+    ...row,
+    isComplication: true,
+    options: withRolled(row.options),
+    ...withResultWords(row),
+});
+
+/** A Needs you entry as the attention partial draws it. */
+function attentionContext(row: AttentionRow) {
+    if (row.kind === 'complication') return complicationContext(row);
+    if (row.kind === 'timer') return { ...row, isTimer: true, effectsText: wordAll('Effect', row.effects) };
+    return { ...row, isOrphan: true, eventText: word('Event', row.event) };
+}
+
+/** The log, newest first, and what already held when the run opened. */
+function logContext(input: GmViewInput) {
     const { entries, opening } = logModel(input);
+    return {
+        log: entries.map((entry) => ({ ...entry, ...logLine(entry.event, entry.changes) })),
+        openingText: wordAll('Change', opening),
+    };
+}
+
+function designCheckContext(input: GmViewInput) {
     const designCheck = designCheckModel(input);
-    const timers = activeTimers(input);
+    return { noParty: designCheck.noParty, warnings: namedWarningMessages(input.design, designCheck.warnings) };
+}
+
+/** The timers the GM can start by hand, and those counting down. */
+const timersContext = (input: GmViewInput) => ({
+    timerChoices: idleTimerChoices(input),
+    activeTimers: activeTimers(input),
+});
+
+async function rightContext(input: GmViewInput): Promise<ApplicationRenderContext> {
+    const attention = attentionModel(input).map(attentionContext);
+    const timers = timersContext(input);
     const edgePoints = edgePointsModel(input);
     const improvised = improvisedRows(input);
     return {
         attention,
         triggerChoices: triggerChoices(input),
-        timerChoices: idleTimerChoices(input),
-        activeTimers: timers,
+        ...timers,
         hasActed: hasActedModel(input),
         reminders: remindersModel(input),
-        designCheck: {
-            noParty: designCheck.noParty,
-            warnings: namedWarningMessages(input.design, designCheck.warnings),
-        },
-        log: entries.map((entry) => ({ ...entry, ...logLine(entry.event, entry.changes) })),
-        openingText: wordAll('Change', opening),
+        designCheck: designCheckContext(input),
+        ...logContext(input),
         edgePoints,
         library: libraryModel(input),
         improvised,
         jumpBar: jumpBarModel({
             attention: attention.length,
-            timers: timers.length,
+            timers: timers.activeTimers.length,
             edgePoints: edgePoints.length,
             improvised: improvised.length,
         }),
         degrees: degrees(),
     };
+}
+
+async function layoutContext({ layout }: GmViewInput): Promise<ApplicationRenderContext> {
+    return {
+        layouts: GM_VIEW_LAYOUTS.map((id) => ({
+            id,
+            label: localize(`GmView.Layout.${id}`),
+            current: id === layout,
+        })),
+    };
+}
+
+/** A count in words, from the singular and plural lines under `key`. */
+const counted = (key: string, count: number): string => format(`${key}.${count === 1 ? 'one' : 'other'}`, { count });
+
+const kindWord = (kind: FocusKind): string => localize(`GmView.Focus.Kind.${kind}`);
+const statusWord = (status: string): string => localize(`GmView.Focus.Status.${status}`);
+const numberIn = (row: FocusRow, key: string): number => Number(row.detail[key] ?? 0);
+
+/** How far an objective is, in its own unit, after its state when that is not open. */
+function objectiveState(row: FocusRow, input: GmViewInput): string {
+    const completion = input.design.objectives.find(({ id }) => id === row.id)?.completion.kind;
+    const progress = format('GmView.Focus.Progress', {
+        progress: numberIn(row, 'progress'),
+        target: numberIn(row, 'target'),
+        unit: completion ? localize(`GmView.Unit.${completion}`) : '',
+    });
+    return row.status === 'open' ? progress : `${statusWord(row.status)}, ${progress}`;
+}
+
+function obstacleState(row: FocusRow): string {
+    const status = localize(`GmView.Status.${row.status}`);
+    if (row.detail.ip === undefined) return status;
+    const ip = format('GmView.Focus.Ip', { ip: numberIn(row, 'ip'), need: numberIn(row, 'need') });
+    return `${status}, ${ip}`;
+}
+
+/** Each kind of list row in words: its name, and its state. The run's own rows are named by their kind. */
+const ROW_WORDS: Record<FocusKind, (row: FocusRow, input: GmViewInput) => { name: string; state: string }> = {
+    complication: (row) => ({ name: row.name, state: statusWord(row.status) }),
+    timer: (row) => ({ name: row.name, state: statusWord(row.status) }),
+    orphan: (row) => ({ name: kindWord('orphan'), state: format('GmView.Missing', { id: row.name }) }),
+    objective: (row, input) => ({ name: row.name, state: objectiveState(row, input) }),
+    obstacle: (row) => ({ name: row.name, state: obstacleState(row) }),
+    opportunity: (row) => ({ name: row.name, state: statusWord(row.status) }),
+    improvised: (row) => ({
+        name: row.name,
+        state: format('GmView.Improvised.Tally', {
+            successes: numberIn(row, 'successes'),
+            failures: numberIn(row, 'failures'),
+        }),
+    }),
+    awareness: (_row, input) => ({
+        name: kindWord('awareness'),
+        state: stripModel(input).band?.name ?? localize('GmView.NoBand'),
+    }),
+    edgePoints: (row) => ({
+        name: kindWord('edgePoints'),
+        state: format('GmView.Focus.Held', { count: numberIn(row, 'held') }),
+    }),
+    timers: (row) => ({
+        name: kindWord('timers'),
+        state: format('GmView.Focus.Running', { count: numberIn(row, 'running') }),
+    }),
+    flags: (row) => ({ name: kindWord('flags'), state: counted('GmView.Focus.Flags', numberIn(row, 'count')) }),
+    shown: (row) => ({ name: kindWord('shown'), state: counted('GmView.Party.Cards', numberIn(row, 'count')) }),
+    designCheck: (row) => ({
+        name: kindWord('designCheck'),
+        state: counted('GmView.Focus.Warnings', numberIn(row, 'warnings')),
+    }),
+    log: (row) => {
+        const reminders = numberIn(row, 'reminders');
+        return { name: kindWord('log'), state: reminders ? counted('GmView.Focus.Reminders', reminders) : '' };
+    },
+};
+
+const rowWords = (row: FocusRow, input: GmViewInput) => ({
+    ...row,
+    ...ROW_WORDS[row.kind](row, input),
+    dimmed: row.detail.hidden === 1,
+});
+
+/** A list group in words: an objective's group is headed by the objective, the others by the group's name. */
+function groupWords(group: FocusGroup, input: GmViewInput) {
+    const heading = group.heading && rowWords(group.heading, input);
+    return {
+        ...group,
+        heading,
+        title: heading ? heading.name : localize(`GmView.Focus.Group.${group.id}`),
+        rows: group.rows.map((row) => rowWords(row, input)),
+    };
+}
+
+async function listContext(input: GmViewInput): Promise<ApplicationRenderContext> {
+    // A focus the run lost marks no row; before the first focus the rules' pick is marked.
+    const marked = input.focused ?? resolveFocus(input, undefined).key;
+    const groups = focusGroups(input, marked, input.collapsedToggles);
+    return {
+        groups: groups.map((group) => groupWords(group, input)),
+        nothingWaits: attentionModel(input).length === 0,
+    };
+}
+
+type FocusPane = (input: GmViewInput, id: string) => Promise<ApplicationRenderContext | undefined>;
+
+/** A Needs you entry's pane: the same entry Full view lists under "Needs attention". */
+const needsPane =
+    (kind: 'timer' | 'orphan'): FocusPane =>
+    async (input, id) => {
+        const entry = attentionModel(input).find((row) => row.kind === kind && row.id === id);
+        return entry && { attention: attentionContext(entry) };
+    };
+
+/**
+ * What each kind of focus pane draws, through the builders and partials Full view uses (focus mode spec section
+ * 5.5). Undefined when the run has no such item.
+ */
+const FOCUS_PANES: Record<FocusKind, FocusPane> = {
+    obstacle: async (input, id) => {
+        const obstacle = objectivesModel(input)
+            .flatMap(({ obstacles }) => obstacles)
+            .find((row) => row.id === id);
+        return obstacle && { obstacle: await obstacleContext(obstacle) };
+    },
+    // Each of its obstacles is an item of its own in the list, so the pane draws the objective without them.
+    objective: async (input, id) => {
+        const objective = objectivesModel(input).find((row) => row.id === id);
+        return objective && { objective: { ...objective, obstacles: [] } };
+    },
+    opportunity: async (input, id) => {
+        const opportunity = opportunitiesModel(input).find((row) => row.id === id);
+        return opportunity && { opportunity: opportunityContext(opportunity) };
+    },
+    // A waiting complication is worked on as its Needs you entry; any other can be triggered by hand.
+    complication: async (input, id) => {
+        const complication = complicationModel(input, id);
+        if (!complication) return undefined;
+        if (isWaiting(input, { kind: 'complication', id })) return { attention: complicationContext(complication) };
+        const status = statusWord(complicationStatus(input.state.complications[id]));
+        return { complication: { ...complicationContext(complication), status } };
+    },
+    timer: needsPane('timer'),
+    orphan: needsPane('orphan'),
+    improvised: async (input, id) => {
+        const improvised = improvisedRows(input).filter((row) => row.id === id);
+        return improvised.length > 0 ? { improvised } : undefined;
+    },
+    awareness: async (input) => ({ strip: stripModel(input) }),
+    edgePoints: async (input) => ({ edgePoints: edgePointsModel(input), library: libraryModel(input) }),
+    timers: async (input) => {
+        const timers = timersContext(input);
+        const none = timers.timerChoices.length === 0 && timers.activeTimers.length === 0;
+        return { ...timers, ...(none && { quiet: localize('GmView.Focus.NoTimers') }) };
+    },
+    flags: async (input) => ({ flags: flagsModel(input) }),
+    shown: async (input) => ({ shownCards: shownCardsModel(input) }),
+    designCheck: async (input) => ({ designCheck: designCheckContext(input) }),
+    log: async (input) => ({ reminders: remindersModel(input), ...logContext(input) }),
+};
+
+/** The pane's notice when the run lost the focused item, offering the item the rules pick instead (spec 5.6). */
+function lostContext(input: GmViewInput): ApplicationRenderContext {
+    const instead = initialFocus(input);
+    const row = focusRow(input, instead);
+    return {
+        lost: true,
+        instead: { key: focusKeyText(instead), name: row ? rowWords(row, input).name : kindWord(instead.kind) },
+    };
+}
+
+async function focusContext(input: GmViewInput): Promise<ApplicationRenderContext> {
+    const { key, lost } = resolveFocus(input, input.focused);
+    const pane = lost ? undefined : await FOCUS_PANES[key.kind](input, key.id ?? '');
+    if (!pane) return lostContext(input);
+    return { kind: key.kind, kindLabel: kindWord(key.kind), degrees: degrees(), ...pane };
 }
 
 /** The compendium entry of an activity, as a link Foundry draws (`@UUID`), or nothing when the design gives none. */
@@ -198,6 +414,9 @@ async function preparationContext(input: GmViewInput): Promise<ApplicationRender
 export const PART_CONTEXTS = {
     strip: stripContext,
     command: commandContext,
+    layout: layoutContext,
+    list: listContext,
+    focus: focusContext,
     left: leftContext,
     right: rightContext,
     preparation: preparationContext,
