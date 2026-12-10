@@ -50,6 +50,15 @@ function difficultyAgainstPartyLevel(dc: number, party: Party): DifficultyTag {
 }
 
 /**
+ * The difficulty tag of an option from its own DC alone, with no override and so with nothing of the run in it. It
+ * is for a surface that must not follow the run, which a tag that changed with a secret result would do.
+ */
+export function ownDifficulty(option: Pick<CheckOption, 'dc' | 'difficulty'>, party: Party): DifficultyTag {
+    if (option.difficulty !== 'auto') return option.difficulty;
+    return difficultyAgainstPartyLevel(dcForParty(option.dc, party), party);
+}
+
+/**
  * The difficulty tag players see beside an option. On `auto` it compares the DC with the party's level-based DC,
  * leaving out the DC increase in force, which raises every option alike.
  */

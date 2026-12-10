@@ -4,6 +4,8 @@
 //
 // One secret travels outside these projections on purpose: a roll link carries its DC in its text, which pf2e keeps
 // off the screen for players (`showDC:gm`). `rollLink` builds it; nothing here does.
+import { ownDifficulty } from './dc';
+import type { Party } from './party';
 import type { HeldEdgePoint, RunState } from './reducer/state';
 import type { CheckOption, DifficultyTag } from './schema/checks';
 import type { Degree } from './schema/common';
@@ -131,6 +133,7 @@ export interface PreparationCardOption {
     id: string;
     roll: CheckOption['roll'];
     approach: string;
+    /** The tag from the option's own DC. An override that follows the run does not change it. */
     difficulty: DifficultyTag;
     secret: boolean;
 }
@@ -147,21 +150,22 @@ export interface PreparationCardActivity {
     options: PreparationCardOption[];
 }
 
-function cardOptions(activity: Activity, state: RunState): PreparationCardOption[] {
-    const states = state.preparation.activities[activity.id]?.options ?? {};
-    return activity.options.flatMap((option) => {
-        const optionState = states[option.id];
-        if (!optionState || optionState.closed) return [];
-        const { id, roll, approach } = option;
-        return [{ id, roll, approach, difficulty: optionState.difficulty, secret: rollsSecret(option, activity) }];
-    });
+function cardOptions(activity: Activity, party: Party): PreparationCardOption[] {
+    return activity.options.map((option) => ({
+        id: option.id,
+        roll: option.roll,
+        approach: option.approach,
+        difficulty: ownDifficulty(option, party),
+        secret: rollsSecret(option, activity),
+    }));
 }
 
 /**
- * The activity list of the Preparation card: every activity that is not hidden, with what is rolled for it. It
- * never shows a result, an attempt or whether an activity is available.
+ * The activity list of the Preparation card: every activity that is not hidden, with what is rolled for it. It is
+ * given the design and the party and nothing of the run, so it cannot show a result, an attempt, whether an activity
+ * is available, or an option that closed or got easier because of how a secret roll really came out.
  */
-export function preparationCard(design: Design, state: RunState): PreparationCardActivity[] {
+export function preparationCard(design: Design, party: Party): PreparationCardActivity[] {
     return design.preparation.activities
         .filter(({ hidden }) => !hidden)
         .map((activity) => ({
@@ -171,6 +175,6 @@ export function preparationCard(design: Design, state: RunState): PreparationCar
             traits: [...activity.traits],
             cost: activity.cost,
             requirements: activity.requirements.text,
-            options: cardOptions(activity, state),
+            options: cardOptions(activity, party),
         }));
 }

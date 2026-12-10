@@ -95,7 +95,7 @@ const everyProjection = (design: Design, steps: Step[], viewer = everyone, optio
     const state = play(design, ...steps);
     return {
         strip: statusStrip(design, state, viewer, options),
-        card: preparationCard(design, state),
+        card: preparationCard(design, party),
         told: design.preparation.activities.flatMap(({ id }) =>
             (['criticalSuccess', 'success', 'failure', 'criticalFailure'] as const).map((degree) =>
                 shownPreparationResult(design, { activity: id, degree }),
@@ -352,9 +352,11 @@ describe('the preparation result a player is shown', () => {
 });
 
 describe('the Preparation card', () => {
-    const secretDc = (value: number) =>
+    // The second option closes and gets easier once Scout has truly succeeded: a design that would give a faked
+    // result away if the card followed the run.
+    const scouted = { kind: 'activitySucceeded', activity: 'scout' };
+    const cardDesign = (dc: number) =>
         designOf({
-            flags: [{ id: 'burned', label: 'Burned' }],
             preparation: {
                 activities: [
                     {
@@ -366,22 +368,28 @@ describe('the Preparation card', () => {
                         requirements: { text: 'A contact', condition: { kind: 'activitySucceeded', activity: 'spy' } },
                         options: [
                             optionInput('watch', {
-                                dc: { kind: 'fixed', value },
+                                dc: { kind: 'fixed', value: dc },
                                 difficulty: 'harder',
                                 approach: 'Watch the house',
                             }),
-                            optionInput('ask', { closedWhen: { kind: 'flag', flag: 'burned', value: false } }),
+                            optionInput('ask', {
+                                closedWhen: scouted,
+                                dcOverrides: [{ when: scouted, dc: { kind: 'level', adjustment: 'veryEasy' } }],
+                            }),
                         ],
-                        results: { success: { gmText: 'gm', playerText: 'You know the rounds.' } },
+                        results: {
+                            success: { gmText: 'gm', playerText: 'You know the rounds.' },
+                            failure: { fakeAs: 'success' },
+                        },
                     },
                     { id: 'spy', name: 'Spy', hidden: true },
                 ],
             },
         });
+    const design = cardDesign(17);
 
     it('lists what the card prints of each activity that is not hidden', () => {
-        const design = secretDc(17);
-        expect(preparationCard(design, play(design))).toEqual([
+        expect(preparationCard(design, party)).toEqual([
             {
                 id: 'scout',
                 name: 'Scout',
@@ -397,24 +405,43 @@ describe('the Preparation card', () => {
                         difficulty: 'harder',
                         secret: true,
                     },
+                    {
+                        id: 'ask',
+                        roll: { kind: 'skill', skill: 'stealth' },
+                        approach: '',
+                        difficulty: 'none',
+                        secret: true,
+                    },
                 ],
             },
         ]);
     });
 
+    it('tags an option by its own DC against the level of the party', () => {
+        const tagged = (level: number) => preparationCard(cardDesign(20), partyOf(4, level))[0].options[1].difficulty;
+        expect(tagged(5)).toBe('none');
+        const fixed = designOf({
+            preparation: {
+                activities: [{ id: 'a', name: 'A', options: [optionInput('o', { dc: { kind: 'fixed', value: 20 } })] }],
+            },
+        });
+        expect(preparationCard(fixed, partyOf(4, 3))[0].options[0].difficulty).toBe('harder');
+        expect(preparationCard(fixed, partyOf(4, 9))[0].options[0].difficulty).toBe('easier');
+    });
+
     it('is the same card, byte for byte, whatever the DC is', () => {
-        const card = (dc: number) => JSON.stringify(preparationCard(secretDc(dc), play(secretDc(dc))));
+        const card = (dc: number) => JSON.stringify(preparationCard(cardDesign(dc), party));
         expect(card(12)).toBe(card(31));
     });
 
-    it('is the same card whatever was attempted and however it came out', () => {
-        const design = secretDc(17);
-        const before = JSON.stringify(preparationCard(design, play(design)));
-        const attempts = [
-            preparationResult({ activity: 'scout', degree: 'success', pc: 'pc1' }),
-            preparationResult({ activity: 'spy', degree: 'success', pc: 'pc2' }),
-            preparationResult({ activity: 'scout', degree: 'criticalFailure', pc: 'pc3' }),
-        ];
-        expect(JSON.stringify(preparationCard(design, play(design, ...attempts)))).toBe(before);
+    it('cannot follow the run, so a real success and a failure faked as one leave the same card', () => {
+        const real = play(design, preparationResult({ activity: 'scout', degree: 'success', pc: 'pc1' }));
+        const faked = play(design, preparationResult({ activity: 'scout', degree: 'failure', pc: 'pc1' }));
+        // The run does tell the two apart: the option has closed and its DC has dropped only after the real success.
+        expect(real.preparation.activities.scout.options.ask).toMatchObject({ closed: true, dc: { value: 15 } });
+        expect(faked.preparation.activities.scout.options.ask).toMatchObject({ closed: false, dc: { value: 20 } });
+        // The card is given the design and the party and nothing of the run, so it has no way to show it.
+        expect(preparationCard).toHaveLength(2);
+        expect(preparationCard(design, party)[0].options.map(({ id }) => id)).toEqual(['watch', 'ask']);
     });
 });
