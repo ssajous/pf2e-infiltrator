@@ -1,6 +1,6 @@
 import { cardOf } from '../../foundry/cards';
 import { localize } from '../../foundry/i18n';
-import { type RunView, currentState, runPageOf } from '../../foundry/run-store';
+import { type RunView, currentState, membersOf, runPageOf } from '../../foundry/run-store';
 import { stripSettings } from '../../foundry/settings';
 import { NO_PARTY } from '../../rules/party';
 import { type PlayerCard, type WayThrough, cardDcs, playerCard, wayLink } from '../../rules/player-cards';
@@ -101,8 +101,6 @@ function drawnStrip({ view, viewer: who }: Drawing) {
     const strip = statusStrip(view.design, view.state, { pcs: who.pcs }, { showVisibleAp: settings.visibleAp });
     return stripView(strip, settings, (pc) => game.actors.get(pc)?.name);
 }
-
-const membersOf = ({ party }: RunView) => (party.found ? party.party.members : []);
 
 /** Every DC of the card, for the GM's footer only. */
 function gmFooter({ view, viewer: who }: Drawing, subject: CardSubject) {

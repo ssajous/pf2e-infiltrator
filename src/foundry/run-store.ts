@@ -1,6 +1,6 @@
 import { nextSequence } from '../rules/events';
 import { withGrantSnapshot } from '../rules/grants';
-import { NO_PARTY } from '../rules/party';
+import { NO_PARTY, type PartyMember } from '../rules/party';
 import { reduce } from '../rules/reducer';
 import type { RunState } from '../rules/reducer/state';
 import type { Design } from '../rules/schema/design';
@@ -43,6 +43,9 @@ export function runPageOf(entry: JournalEntry): JournalEntryPage | undefined {
 export function isRunJournal(entry: JournalEntry): boolean {
     return runPageOf(entry) !== undefined;
 }
+
+/** The PCs of a run as read now: its party's members, or none when there is no party. */
+export const membersOf = ({ party }: RunView): PartyMember[] => (party.found ? party.party.members : []);
 
 /** The design journal a run journal plays, if its run can be read. */
 export function designIdOfRun(runEntry: JournalEntry): string | undefined {

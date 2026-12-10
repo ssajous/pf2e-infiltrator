@@ -25,6 +25,7 @@ import {
     appendEvent,
     currentState,
     designIdOfRun,
+    membersOf,
     runEntryOf,
     runPageOf,
     setUndone,
@@ -248,7 +249,6 @@ async function appended(write: Promise<string | undefined>): Promise<string> {
     return id ?? fail('notAppended');
 }
 
-const membersOf = ({ party }: RunView) => (party.found ? party.party.members : []);
 const partyOf = ({ party }: RunView) => (party.found ? party.party : NO_PARTY);
 const playerIds = () => game.users.filter((user) => !user.isGM).map(({ id }) => id);
 

@@ -80,18 +80,20 @@ async function rightContext(input: GmViewInput): Promise<ApplicationRenderContex
     });
     const { entries, opening } = logModel(input);
     const designCheck = designCheckModel(input);
+    const timers = activeTimers(input);
+    const edgePoints = edgePointsModel(input);
     return {
         attention,
         triggerChoices: triggerChoices(input),
-        activeTimers: activeTimers(input),
+        activeTimers: timers,
         hasActed: hasActedModel(input),
         reminders: remindersModel(input),
         designCheck: { noParty: designCheck.noParty, warnings: designCheck.warnings.map(warningMessage) },
         log: entries.map((entry) => ({ ...entry, ...logLine(entry.event, entry.changes) })),
         openingText: wordAll('Change', opening),
-        edgePoints: edgePointsModel(input),
+        edgePoints,
         library: libraryModel(input),
-        jumpBar: jumpBarModel(input),
+        jumpBar: jumpBarModel({ attention: attention.length, timers: timers.length, edgePoints: edgePoints.length }),
         degrees: degrees(),
     };
 }

@@ -72,15 +72,17 @@ function activityState(replay: Replay, activity: Activity): ActivityState {
 }
 
 /** A PC has used up the attempts the limit for one PC gives over the days taken. */
+/** How many preparation results a PC has had. */
+const attemptsBy = ({ ledger }: Replay, pc: string): number =>
+    ledger.preparationResults.filter((result) => result.pc === pc).length;
+
 export function pcIsOverLimit(replay: Replay, pc: string): boolean {
-    const used = replay.ledger.preparationResults.filter((result) => result.pc === pc).length;
-    return leftUnder(replay, replay.design.preparation.limits.perPc, used).attemptsLeft === 0;
+    return leftUnder(replay, replay.design.preparation.limits.perPc, attemptsBy(replay, pc)).attemptsLeft === 0;
 }
 
 export function preparationState(replay: Replay): PreparationState {
     const { design, ledger } = replay;
     const { limits, activities, extraDays } = design.preparation;
-    const attemptsBy = (pc: string) => ledger.preparationResults.filter((result) => result.pc === pc).length;
     return {
         // Preparation is over once the run has left the preparation phase, which the start of the infiltration does.
         locked: ledger.phase !== 'preparation',
@@ -91,7 +93,7 @@ export function preparationState(replay: Replay): PreparationState {
         pcs: Object.fromEntries(
             memberIds(replay).map((pc) => [
                 pc,
-                { attempts: attemptsBy(pc), ...leftUnder(replay, limits.perPc, attemptsBy(pc)) },
+                { attempts: attemptsBy(replay, pc), ...leftUnder(replay, limits.perPc, attemptsBy(replay, pc)) },
             ]),
         ),
         activities: Object.fromEntries(activities.map((activity) => [activity.id, activityState(replay, activity)])),

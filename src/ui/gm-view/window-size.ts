@@ -1,5 +1,5 @@
-// How big the GM view opens, and what its title says: most of the browser window, within bounds that keep both columns readable on a small
-// screen and the lines short enough on a large one.
+// How big the GM view opens, and what its title says: most of the browser window, within bounds that keep both
+// columns readable on a small screen and the lines short enough on a large one.
 
 export interface Size {
     width: number;
