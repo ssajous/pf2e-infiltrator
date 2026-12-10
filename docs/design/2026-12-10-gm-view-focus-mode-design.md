@@ -1,6 +1,6 @@
 # GM view focus mode: design
 
-Status: proposed, awaiting approval. Date: 2026-12-10. Amends section 10 (GM view) of
+Status: implemented. Date: 2026-12-10. Amends section 10 (GM view) of
 `docs/design/2026-12-09-infiltration-module-design.md`, and adds two log events to its section 7. Read that document
 first; this one only describes what changes.
 
