@@ -76,27 +76,30 @@ const writes = keyedQueue();
  * Appends one event to the run's log in one update, then posts the chat cards it calls for, unless the world turned
  * them off. Only this client, the one that appended it, posts them, and only once the update has landed. `alongside`
  * holds other stored fields of the run that change with it in the same update, such as End round clearing who has
- * acted.
+ * acted. Resolves to the event's id, or undefined when nothing was appended (not a GM, an unreadable run, an update
+ * that did not land).
  */
 export async function appendEvent(
     runPage: JournalEntryPage,
     build: (stamp: EventStamp) => LogEvent,
     alongside: Partial<Pick<Run, 'hasActed'>> = {},
-): Promise<void> {
-    if (!mayWrite()) return;
+): Promise<string | undefined> {
+    if (!mayWrite()) return undefined;
     const posting = chatCardsOn();
-    const cards = await writes(runPage.uuid, async () => {
+    const appended = await writes(runPage.uuid, async () => {
         const stored = storedRun(runPage);
-        if (!stored.ok) return [];
+        if (!stored.ok) return undefined;
         const before = currentState(runPage);
         const event = snapshotGrants(before, stored.run.log, build(stampFor(stored.run.log)));
         const fields = Object.fromEntries(
             Object.entries(alongside).map(([field, value]) => [`system.${field}`, value]),
         );
         const updated = await runPage.update({ [`system.log.${event.id}`]: event, ...fields });
-        return posting && updated ? cardsAfter(before, currentState(runPage), event.id) : [];
+        if (!updated) return undefined;
+        return { id: event.id, cards: posting ? cardsAfter(before, currentState(runPage), event.id) : [] };
     });
-    await postReported(cards);
+    if (appended) await postReported(appended.cards);
+    return appended?.id;
 }
 
 /**

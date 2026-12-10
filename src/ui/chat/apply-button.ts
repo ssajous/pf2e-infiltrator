@@ -41,7 +41,7 @@ function element(tag: string, className: string, text: string): HTMLElement {
     return node;
 }
 
-function applyControl(choice: ApplyChoice, onApply: () => Promise<void>): HTMLElement {
+function applyControl(choice: ApplyChoice, onApply: () => Promise<unknown>): HTMLElement {
     const label = labelOf(choice);
     if (choice.applied) return element('p', 'is-applied', format(`Chat.Apply.Applied.${choice.applied}`, { label }));
     if (choice.useGmView)

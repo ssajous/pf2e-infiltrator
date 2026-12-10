@@ -156,7 +156,7 @@ export class GmView extends HandlebarsApplicationMixin(ApplicationV2) {
     /** Appends an event to the run's log. `alongside` changes other stored fields in the same update. */
     async append(build: (stamp: EventStamp) => LogEvent, alongside: Partial<Pick<Run, 'hasActed'>> = {}) {
         const runPage = this.runPage;
-        if (runPage) await appendEvent(runPage, build, alongside);
+        return runPage ? appendEvent(runPage, build, alongside) : undefined;
     }
 
     #inputOf(view: RunView): GmViewInput {
