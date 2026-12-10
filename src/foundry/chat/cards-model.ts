@@ -1,6 +1,7 @@
 // Which chat cards an event posts (spec section 11), worked out without Foundry so that it can be tested. Each kind of
 // card is one entry of `CARD_KINDS`; the Foundry layer only renders and creates the messages.
 import type { LogEntry, RunState } from '../../rules/reducer/state';
+import { shownPreparationResult } from '../../rules/player-view';
 import type { Design } from '../../rules/schema/design';
 
 /** Public cards go to everyone; GM cards are whispered to the GMs. */
@@ -88,8 +89,43 @@ function outcomeCards(outcome: 'failed' | 'succeeded'): CardRule {
 }
 
 /**
- * Every kind of card, and what posts it. Complications shown to players, Edge Point spends and preparation results
- * join here in their own tasks.
+ * A spent Edge Point, as players see it: a poisoned one looks like a good one. The GM is told what it really is.
+ */
+function edgePointSpent({ after, entry }: CardContext): ChatCard[] {
+    return entry.changes.flatMap((change) => {
+        if (change.kind !== 'edgePointSpent') return [];
+        const held = after.edgePoints.find(({ id }) => id === change.edgePoint);
+        if (!held) return [];
+        const { name, playerText, gmTruth, kind } = held.edgePoint;
+        return [
+            card('public', 'edgePointSpent', { edgePoint: name }, playerText),
+            card('gm', 'edgePointSpent', { edgePoint: name, kind }, gmTruth),
+        ];
+    });
+}
+
+/**
+ * A preparation result. Players are told the degree they are shown and its text (the rules' projection); the GM is
+ * told the true degree and its text. A hidden activity has no public card.
+ */
+function preparationResult({ design, entry }: CardContext): ChatCard[] {
+    const { event } = entry;
+    if (event.kind !== 'preparationResult') return [];
+    const activity = design.preparation.activities.find(({ id }) => id === event.activity);
+    if (!activity) return [];
+    const shown = shownPreparationResult(design, { activity: event.activity, degree: event.degree });
+    const gm = card(
+        'gm',
+        'preparationResult',
+        { activity: activity.name, degree: event.degree, shown: shown?.degree ?? event.degree },
+        activity.results[event.degree]?.gmText ?? '',
+    );
+    if (!shown) return [gm];
+    return [card('public', 'preparationResult', { activity: shown.name, degree: shown.degree }, shown.playerText), gm];
+}
+
+/**
+ * Every kind of card, and what posts it. A complication shown to players joins here in its own task.
  */
 const CARD_KINDS = {
     bandChanged,
@@ -99,6 +135,8 @@ const CARD_KINDS = {
     timerFired: timerCards('timerFired'),
     failed: outcomeCards('failed'),
     succeeded: outcomeCards('succeeded'),
+    edgePointSpent,
+    preparationResult,
 } satisfies Record<string, CardRule>;
 
 export type ChatCardKind = keyof typeof CARD_KINDS;

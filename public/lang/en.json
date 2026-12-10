@@ -341,6 +341,14 @@
                 "Plain": "{degree}: {name} ({option})",
                 "Ip": "+{ip} IP",
                 "Ap": "+{ap} AP"
+            },
+            "edgePointSpent": {
+                "public": "Edge Point spent: {edgePoint}",
+                "gm": "Edge Point spent: {edgePoint} (really {kind})"
+            },
+            "preparationResult": {
+                "public": "{activity}: {degree}",
+                "gm": "{activity}: really {degree}, shown as {shown}"
             }
         }
     },

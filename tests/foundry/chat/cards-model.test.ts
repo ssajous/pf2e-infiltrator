@@ -5,10 +5,13 @@ import type { Design } from '../../../src/rules/schema/design';
 import {
     type Step,
     adjustAp,
+    edgePointGrant,
+    edgePointSpend,
     endRound,
     logOf,
     markObjectiveComplete,
     partyOf,
+    preparationResult,
     start,
     undo,
 } from '../../rules/reducer/helpers';
@@ -151,5 +154,47 @@ describe('chatCardsFor', () => {
                 expect(secrets).not.toContain(text);
             }
         }
+    });
+});
+
+describe('chat cards for Edge Points and preparation', () => {
+    const library = (id: string) => {
+        const { id: _id, ...edgePoint } = example.edgeLibrary.find((entry) => entry.id === id)!;
+        return edgePoint;
+    };
+
+    it('announces a spent Edge Point by what players see, and tells the GM its kind and truth', () => {
+        const cards = cardsOf([
+            start('quiet-night'),
+            edgePointGrant(library('false-floor-plan'), 'false-floor-plan'),
+            edgePointSpend('e2'),
+        ]);
+        expect(cards).toEqual([
+            {
+                audience: 'public',
+                kind: 'edgePointSpent',
+                data: { edgePoint: 'A Floor Plan of the House' },
+                text: 'A sketch of every door and stair.',
+            },
+            {
+                audience: 'gm',
+                kind: 'edgePointSpent',
+                data: { edgePoint: 'A Floor Plan of the House', kind: 'cursed' },
+                text: 'The plan shows a door that was bricked up years ago.',
+            },
+        ]);
+    });
+
+    it('announces a faked preparation result by the degree shown, and tells only the GM the truth', () => {
+        const cards = cardsOf([preparationResult({ activity: 'bribe-contact', degree: 'failure', pc: 'pc1' })]);
+        const shown = cards.find(({ audience }) => audience === 'public');
+        expect(shown).toMatchObject({
+            kind: 'preparationResult',
+            data: { activity: 'Bribe Contact', degree: 'success' },
+        });
+        expect(JSON.stringify(shown)).not.toContain('failure');
+        expect(cards.find(({ audience }) => audience === 'gm')).toMatchObject({
+            data: { degree: 'failure', shown: 'success' },
+        });
     });
 });
