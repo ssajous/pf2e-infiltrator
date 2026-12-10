@@ -325,7 +325,7 @@ complication's dismissal, name the state the GM saw (section 8).
 
 ## 8. Rules behaviour
 
-All of this lives in the reducer and is covered by tests.
+The rules here live in the reducer and are covered by tests; a few notes say how the GM view presents them.
 
 - **Core results** (AoN 3059): critical success 2 IP, success 1 IP, failure 1 AP, critical failure 2 AP. IP never
   exceeds what the obstacle needs. For an individual obstacle the result belongs to one PC, and a PC can overcome an
@@ -535,7 +535,7 @@ Preparation while the run prepares and on Run otherwise. Nothing that changes a 
   - failure or success: public only with the design's `playerText` for it.
 
   A complication shown to players also posts its name and player text to the players it newly reached. Chat cards can be
-  turned off (section 14). Undone and declined events post none, and undo does not remove a card.
+  turned off (section 14). Undone, orphaned and declined events post none, and undo does not remove a card.
 
 ## 12. Import, format and checking
 
@@ -608,8 +608,9 @@ design still imports. A change that older versions cannot read is a breaking cha
 
 ## 17. Phases
 
-Phases 0 to 3 are all built. The stages of the roadmap (`docs/plans/2026-12-09-roadmap.md`) are built on one branch and
-land as one PR, under the plan `docs/plans/2026-12-09-02-build-out.md`.
+Phases 0 to 3 are all built. Phase 0 is its own PR. The stages of phases 1 to 3 in the roadmap
+(`docs/plans/2026-12-09-roadmap.md`) are built on one branch and land as one PR, under the plan
+`docs/plans/2026-12-09-02-build-out.md`.
 
 - **Phase 0, scaffold.** Project scaffold and CI, as the repository's instructions describe. No spike: the module's own
   Foundry-facing code is checked in a throwaway world as it is built, under the normal verification gate.
