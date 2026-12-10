@@ -10,6 +10,7 @@ import {
     shownToOf,
 } from './card-ownership';
 import { mayWrite } from './permissions';
+import { keyedQueue } from './write-queue';
 
 type JournalEntry = foundry.documents.JournalEntry;
 type JournalEntryPage = foundry.documents.JournalEntryPage;
@@ -55,9 +56,15 @@ export function shownCards(runEntry: JournalEntry): ShownCard[] {
 export type ShowOutcome = { shown: false } | { shown: true; reached?: ShownTo };
 
 /**
+ * Card page writes, one run journal at a time: each reads the pages and then writes, so two Shows at once (a double
+ * click, or a macro showing to several players in parallel) would each find no page and create one.
+ */
+const cardWrites = keyedQueue();
+
+/**
  * Makes the card observable by every player, or by more chosen players, and brings it to the front for them with
  * Foundry's own show (`Journal.show`, `client/documents/collections/journal.mjs:69`, spec section 9). The page is
- * named as given.
+ * named as given. The lookup and the write happen in one queued task per run journal.
  */
 export async function showCard(
     runEntry: JournalEntry,
@@ -66,6 +73,10 @@ export async function showCard(
     to: ShownTo,
 ): Promise<ShowOutcome> {
     if (!mayWrite()) return { shown: false };
+    return cardWrites(runEntry.uuid, () => showNow(runEntry, subject, name, to));
+}
+
+async function showNow(runEntry: JournalEntry, subject: CardSubject, name: string, to: ShownTo): Promise<ShowOutcome> {
     const context = ownershipContext();
     const existing = cardPageFor(runEntry, subject);
     const reached = newlyReached(existing && shownTo(existing), to);
@@ -84,8 +95,10 @@ export async function showCard(
     return { shown: true, ...(reached && { reached }) };
 }
 
-/** Back to no access for players, which removes it from their journal. */
+/** Back to no access for players, which removes it from their journal. Queued with the shows of the same run. */
 export async function hideCard(runEntry: JournalEntry, subject: CardSubject): Promise<void> {
     if (!mayWrite()) return;
-    await cardPageFor(runEntry, subject)?.update({ ownership: _replace(hiddenOwnership(ownershipContext())) });
+    await cardWrites(runEntry.uuid, async () => {
+        await cardPageFor(runEntry, subject)?.update({ ownership: _replace(hiddenOwnership(ownershipContext())) });
+    });
 }
