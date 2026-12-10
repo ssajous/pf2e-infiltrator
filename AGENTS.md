@@ -28,6 +28,7 @@ Out of scope: other subsystems (chases, research, influence), Starfinder, and la
 | `npm run lint`                                                  | ESLint                                     |
 | `npm run format` / `npm run format:check`                       | Prettier write / check (CI uses the check) |
 | `npm test`                                                      | Vitest, once, non-interactive              |
+| `npm run schema`                                                | Rewrite `schemas/design.schema.json`       |
 | `npx vitest run tests/manifest.test.ts -t "uses the module id"` | One test file, one test by name            |
 
 `dist/` is the complete module directory, and static files Foundry reads live in `public/`.
