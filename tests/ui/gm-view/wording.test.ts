@@ -45,9 +45,10 @@ describe('word', () => {
             word('Change', { kind: 'edgePointRevealed', details: { edgePoint: 'A Key', to, ...extra } });
         expect(revealed('everyone')).toBe('Edge Point A Key revealed to everyone');
         expect(revealed('holder', { pc: 'Borin Dev' })).toBe('Edge Point A Key revealed to Borin Dev');
-        expect(word('Event', { kind: 'edgePointReveal', details: { edgePoint: 'A Key', to: 'holder' } })).toBe(
-            'Edge Point A Key revealed to its holder',
-        );
+        const reveal = { kind: 'edgePointReveal', details: { edgePoint: 'A Key', to: 'holder' } };
+        const reached = { kind: 'edgePointRevealed', details: { edgePoint: 'A Key', to: 'holder', pc: 'Borin Dev' } };
+        // One line: the change that names the PC stands in for the event's own.
+        expect(logLine(reveal, [reached])).toEqual({ text: 'Edge Point A Key revealed to Borin Dev', changesText: '' });
     });
 });
 

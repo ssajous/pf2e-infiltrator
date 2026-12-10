@@ -159,7 +159,7 @@
                 "edgePointSpend": "Edge Point {edgePoint} spent",
                 "edgePointReveal": {
                     "everyone": "Edge Point {edgePoint} revealed to everyone",
-                    "holder": "Edge Point {edgePoint} revealed to its holder"
+                    "holder": "Edge Point {edgePoint} revealed"
                 },
                 "complicationTriggered": "{complication} triggered",
                 "complicationDismissed": "{complication} dismissed",

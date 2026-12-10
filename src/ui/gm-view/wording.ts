@@ -47,14 +47,15 @@ export const wordAll = (section: WordedSection, items: Worded[]): string =>
     items.map((item) => word(section, item)).join('; ');
 
 /**
- * An event and what it changed, as two strings. A change whose words the event's line already holds (a manual mark,
- * a dismissal, a grant) says nothing new and is left out.
+ * An event and what it changed, as two strings, with nothing said twice. A change whose words the event's line already
+ * holds (a manual mark, a dismissal, a grant) is left out; a change that says what the event says and more (a reveal
+ * that names the PC it reached) stands in for the event's line.
  */
 export function logLine(event: Worded, changes: Worded[]): { text: string; changesText: string } {
-    const text = word('Event', event);
-    const changesText = changes
-        .map((change) => word('Change', change))
-        .filter((line) => !text.startsWith(line))
-        .join('; ');
+    const said = word('Event', event);
+    const lines = changes.map((change) => word('Change', change));
+    const fuller = lines.find((line) => line.length > said.length && line.startsWith(said));
+    const text = fuller ?? said;
+    const changesText = lines.filter((line) => line !== fuller && !text.startsWith(line)).join('; ');
     return { text, changesText };
 }
