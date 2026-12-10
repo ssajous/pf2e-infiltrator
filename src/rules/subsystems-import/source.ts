@@ -4,7 +4,7 @@
 // `Preparations`, `degreeOfSuccessFields` and `resultsField`). Every field the model may leave empty is optional
 // here, and fields the converter does not read pass through untouched.
 import { z } from 'zod';
-import { DC_ADJUSTMENTS, type DcAdjustment } from '../dc-table';
+import { DC_ADJUSTMENT_NAMES } from '../schema/checks';
 import { degreeSchema } from '../schema/common';
 
 const text = z
@@ -27,8 +27,6 @@ const recordOf = <Item extends z.ZodType>(item: Item) =>
 
 /** Where a source element sits among its siblings. Events from before 0.8.1 have none. */
 const positioned = { id: z.string().min(1), position: z.number().nullish() };
-
-const DC_ADJUSTMENT_NAMES = Object.keys(DC_ADJUSTMENTS) as [DcAdjustment, ...DcAdjustment[]];
 
 /** `leveledDC`: the level-based DC for the party's level. Otherwise `DC`. */
 const difficultySchema = z.looseObject({ leveledDC: z.boolean().nullish(), DC: z.int().nullish() });

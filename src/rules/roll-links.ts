@@ -32,6 +32,18 @@ export function loreStatistic(name: string, sluggify: (text: string) => string):
     return /\blore\b/.test(slug) ? slug : `${slug}-lore`;
 }
 
+/**
+ * A Lore's name from the statistic pf2e registers for it, so that `loreStatistic` gives the statistic back:
+ * `banking-lore` is Banking Lore.
+ */
+export function loreName(statistic: string): string {
+    return statistic
+        .split('-')
+        .filter((word) => word !== '')
+        .map((word) => word[0].toUpperCase() + word.slice(1))
+        .join(' ');
+}
+
 /** `showDC:gm` keeps the DC off the link for players (pf2e 8.7.0, src/scripts/ui/user-visibility.ts). */
 function inlineCheck(statistic: string, context: RollLinkContext): RollLink {
     const parameters = [

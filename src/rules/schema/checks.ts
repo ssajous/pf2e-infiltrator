@@ -14,7 +14,7 @@ import { conditionSchema } from './conditions';
 import { effectsSchema } from './effects';
 
 // Slugs as pf2e 8.7.0 spells them: CORE_SKILL_SLUGS and SAVE_TYPES in src/module/actor/values.ts.
-const SKILLS = [
+export const SKILLS = [
     'acrobatics',
     'arcana',
     'athletics',
@@ -48,7 +48,7 @@ const rollKinds = {
 };
 const rollSchema = kindUnion(rollKinds);
 
-const DC_ADJUSTMENT_NAMES = Object.keys(DC_ADJUSTMENTS) as [DcAdjustment, ...DcAdjustment[]];
+export const DC_ADJUSTMENT_NAMES = Object.keys(DC_ADJUSTMENTS) as [DcAdjustment, ...DcAdjustment[]];
 
 const dcKinds = {
     fixed: { value: z.int() },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type RollLinkContext, loreStatistic, rollLink, rollOptionFor } from '../../src/rules/roll-links';
+import { type RollLinkContext, loreName, loreStatistic, rollLink, rollOptionFor } from '../../src/rules/roll-links';
 import type { CheckOption } from '../../src/rules/schema/checks';
 
 type Roll = CheckOption['roll'];
@@ -74,5 +74,14 @@ describe('loreStatistic', () => {
         expect(loreStatistic('Underworld', sluggify)).toBe('underworld-lore');
         expect(loreStatistic('Engineering Lore', sluggify)).toBe('engineering-lore');
         expect(loreStatistic('Lore of the Docks', sluggify)).toBe('lore-of-the-docks');
+    });
+});
+
+describe('loreName', () => {
+    it('names a Lore from its statistic, so that the statistic of that name is the same again', () => {
+        expect(loreName('banking-lore')).toBe('Banking Lore');
+        for (const statistic of ['banking-lore', 'lore-of-the-docks', 'underworld-lore']) {
+            expect(loreStatistic(loreName(statistic), sluggify)).toBe(statistic);
+        }
     });
 });
