@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { checkDesign } from '../../../src/rules/checker';
-import { blankDesign, describeDesignFields, elementPath, formAt, pointerChoices } from '../../../src/rules/editing';
+import {
+    type Edit,
+    applyEdit,
+    blankDesign,
+    describeDesignFields,
+    elementPath,
+    formAt,
+    pointerChoices,
+} from '../../../src/rules/editing';
 import { type Design, parseDesign } from '../../../src/rules/schema/design';
 import { design as designOf, optionInput, twoOptions } from '../helpers';
 import { edit, edited, exampleDesign, refusal } from './helpers';
@@ -252,6 +260,17 @@ describe('an edit made from a form that the design has moved on from', () => {
         const held = { ...set('timers.bell.name', 'Chime'), seen: seenAt(timed, 'timers.bell.name') };
         const elsewhere = edited(timed, add('flags', 'Flag'), set('timers.bell.rounds', 4));
         expect(edited(elsewhere, held).timers[0]).toMatchObject({ name: 'Chime', rounds: 4 });
+    });
+
+    it('is refused when it says neither what it saw nor that it looked at nothing, as a macro could', () => {
+        const bare = { kind: 'set', path: 'timers.bell.name', value: 'Chime' } as unknown as Edit;
+        expect(applyEdit(timed, bare)).toEqual({
+            ok: false,
+            errors: [{ path: [], code: 'unguarded', data: {}, field: 'timers.bell.name' }],
+        });
+        expect(applyEdit(timed, { ...bare, whateverIsThere: false } as unknown as Edit).ok).toBe(false);
+        expect(applyEdit(timed, { ...bare, seen: 5 } as unknown as Edit).ok).toBe(false);
+        expect(applyEdit(timed, { ...bare, whateverIsThere: true } as Edit).ok).toBe(true);
     });
 
     it('is made on whatever the path leads to when it says nothing of what it saw', () => {

@@ -14,6 +14,18 @@ import { type FieldPath, type Place, locate, parentPath, pathOf, seenAt } from '
 type Plain = Record<string, unknown>;
 
 /**
+ * What an edit says of the form it was made from. It has to say one or the other, so that an interface cannot
+ * leave the guard out by forgetting it.
+ *
+ * - `seen` is what the form showed (`FormNode.seen`): of the node at the path, and for a `move` of the list the
+ *   item is in, since where the item lands depends on the whole list. The edit is refused as `stale` when the
+ *   design no longer has that there: another GM changed it, or an item moved under a path that counts positions.
+ * - `whateverIsThere` is for a caller that looked at no form, a script or a test. The edit is made on whatever
+ *   the path leads to now.
+ */
+export type EditGuard = { seen: string } | { whateverIsThere: true };
+
+/**
  * One change to a design. Every path is a `FieldPath`.
  *
  * - `set` gives the field at the path a value. On an id it is a rename.
@@ -29,18 +41,6 @@ type Plain = Record<string, unknown>;
  * - `move` puts the item at the path at position `to` of its list.
  * - `rename` gives the element or check option at the path a new id, and updates every pointer at it.
  */
-/**
- * What an edit says of the form it was made from. It has to say one or the other, so that an interface cannot
- * leave the guard out by forgetting it.
- *
- * - `seen` is what the form showed (`FormNode.seen`): of the node at the path, and for a `move` of the list the
- *   item is in, since where the item lands depends on the whole list. The edit is refused as `stale` when the
- *   design no longer has that there: another GM changed it, or an item moved under a path that counts positions.
- * - `whateverIsThere` is for a caller that looked at no form, a script or a test. The edit is made on whatever
- *   the path leads to now.
- */
-export type EditGuard = { seen: string } | { whateverIsThere: true };
-
 export type Edit = { path: FieldPath } & EditGuard &
     (
         | { kind: 'set'; value: unknown }
@@ -234,6 +234,10 @@ function within(position: number, last: number): number {
 
 /** Refuses an edit made from a form that no longer shows what the design holds at its path. */
 function mustBeAsSeen(draft: Draft, edit: Edit): void {
+    // The type asks for one or the other. A macro is plain JavaScript and can leave both out, which is refused
+    // too: an edit that says nothing of what it was made from must not pass for one that chose to.
+    const guard: { seen?: unknown; whateverIsThere?: unknown } = edit;
+    if (typeof guard.seen !== 'string' && guard.whateverIsThere !== true) throw new Refused('unguarded', {});
     if (!('seen' in edit)) return;
     const shown = edit.kind === 'move' ? parentPath(edit.path) : edit.path;
     if (seenAt(placeAt(draft, shown)) !== edit.seen) throw new Refused('stale', { path: edit.path });

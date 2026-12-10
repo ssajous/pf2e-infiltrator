@@ -138,7 +138,6 @@ const eventKinds = {
     timerStart: { timer: idSchema },
     /** The GM applies the effects of a timer that has fired, which also clears it. Any other timer is left alone. */
     timerEffectsApplied: { timer: idSchema },
-    /** The GM clears a timer without applying anything, whether it has fired or is still running. */
     /**
      * Ends a timer as the GM saw it: one that had `fired` and waited, or one still `running` that the GM stops on
      * purpose. It only does on replay what it did then, so an undo cannot turn a dismissal of a fired timer into the
