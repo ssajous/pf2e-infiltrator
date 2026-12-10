@@ -163,6 +163,12 @@ describe('fieldView of the other controls', () => {
             ['Critical failure', 'absent'],
         ]);
         expect(results.span).toBe(4);
+        const timer = viewAt('opportunities.listen-at-the-stair.results');
+        if (timer.partial !== 'by-key') expect.fail(timer.partial);
+        expect(timer.entries.filter(({ partial }) => partial !== 'absent').every(({ removable }) => removable)).toBe(
+            true,
+        );
+        expect(timer.entries.some(({ partial }) => partial !== 'absent')).toBe(true);
     });
 });
 

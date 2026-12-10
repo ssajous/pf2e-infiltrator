@@ -20,6 +20,7 @@ import { type ImpactModel, impactModel } from './models/impact';
 import { type MainModel, mainModel } from './models/main';
 import { errorsByField } from './models/messages';
 import { type NavigationModel, OVERVIEW, namedOwners, navigationModel } from './models/navigation';
+import { selectionAfter } from './models/selection';
 import { UI } from './models/words';
 
 type JournalEntryPage = foundry.documents.JournalEntryPage;
@@ -159,13 +160,18 @@ export class DesignEditor {
 
     /**
      * Makes one edit and writes it. A refused edit writes nothing, and its reasons are shown at the fields they are
-     * about, with what the GM entered still in the field. A successful one leaves drawing to the page's update,
-     * unless the selection moved or nothing needed writing.
+     * about, with what the GM entered still in the field. For a successful one the selection is settled before the
+     * update is sent, since the update draws the sheet again from the stored design.
      */
     async commit(edit: Edit, { follow = false, attempt }: CommitOptions = {}): Promise<void> {
-        const result = await commitDesignEdit(this.page, edit);
+        const result = await commitDesignEdit(this.page, edit, ({ design, path }) => {
+            this.#forget();
+            const resolves = (at: FieldPath) => formAt(design, at) !== undefined;
+            this.selected = selectionAfter({ selected: this.selected, edit, subject: path, follow, resolves });
+        });
         if (!result) {
             ui.notifications.error(localize('Errors.PickFailed'));
+            await this.sheet.render();
             return;
         }
         if (!result.ok) {
@@ -177,23 +183,8 @@ export class DesignEditor {
             await this.sheet.render();
             return;
         }
-        const hadErrors = this.#errors.size > 0;
-        this.#forget();
-        const moved = this.#follow(result.design, edit, result.path, follow);
-        if (moved || hadErrors || result.changed.length === 0) await this.sheet.render();
-    }
-
-    /**
-     * Moves the selection after an edit: to its subject when asked, or to the renamed element when the selection was
-     * what was renamed. Whether it was is told by the selection no longer being there.
-     */
-    #follow(design: Design, edit: Edit, subject: FieldPath, follow: boolean): boolean {
-        const before = this.selected;
-        if (follow) this.selected = subject;
-        else if (edit.kind === 'rename' && before !== OVERVIEW && formAt(design, before) === undefined) {
-            this.selected = subject;
-        }
-        return this.selected !== before;
+        // Nothing was written, so no update draws the sheet again.
+        if (result.changed.length === 0) await this.sheet.render();
     }
 
     /** What each run of this design would lose by an edit, or undefined when no run plays it. */

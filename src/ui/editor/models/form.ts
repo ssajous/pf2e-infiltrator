@@ -228,12 +228,17 @@ class FormViews {
         }
     }
 
-    /** Each entry of a field keyed by a fixed set of keys, labelled by its key. */
+    /** Each entry of a field keyed by a fixed set of keys, labelled by its key, and taken away as a whole. */
     private entries(node: Node<'byKey'>): FieldView[] {
-        return node.keys.map(({ value, label }) => ({
-            ...this.field(node.entries[value]),
-            label: this.context.words.text(label),
-        }));
+        return node.keys.map(({ value, label }) => {
+            const entry = node.entries[value];
+            // Every entry may be left out, whatever its own field says.
+            return {
+                ...this.field(entry),
+                label: this.context.words.text(label),
+                removable: entry.control !== 'absent',
+            };
+        });
     }
 
     private fields(fields: Record<string, FormNode>): FieldView[] {
