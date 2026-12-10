@@ -105,9 +105,9 @@ const making = ({ description, design }: Draft, place: Place, text = ''): Making
 });
 
 /** The field an id is the id of: the place itself when it is an item, or the item that holds an id field. */
-function idOf(place: Place): { holder: Plain; name: string; field: FieldOf<'id'>; element?: string } {
+function idOf(place: Place): { holder: Plain; name: string; field: FieldOf<'id'> } {
     if (place.shape?.control === 'id' && place.beside && place.name !== undefined) {
-        return { holder: place.beside.value, name: place.name, field: place.shape, element: place.element };
+        return { holder: place.beside.value, name: place.name, field: place.shape };
     }
     const shape = place.shape;
     const fields =
@@ -115,30 +115,34 @@ function idOf(place: Place): { holder: Plain; name: string; field: FieldOf<'id'>
     const found = Object.entries(fields).find(([, field]) => field.control === 'id');
     if (!found) throw new Refused('nothingToRename', {});
     const [name, field] = found as [string, FieldOf<'id'>];
-    // An option is named together with the element it belongs to, which is the one its place is in.
-    return { holder: place.value as Plain, name, field, element: place.element };
+    return { holder: place.value as Plain, name, field };
 }
 
+/**
+ * Gives an element or a check option another id, and takes along the pointers that can only mean it. A pointer that
+ * may mean something else which still has the old id stays with that id: which of the two it meant cannot be told,
+ * and the id still names something. That is another element of a kind the pointer can point at, or for an option
+ * another option of such an element.
+ */
 function rename(draft: Draft, place: Place, id: string): PropertyKey[] {
-    const { holder, name, field, element } = idOf(place);
+    const { holder, name, field } = idOf(place);
     const before = holder[name];
     const steps = place.shape?.control === 'id' ? place.steps.slice(0, -1) : place.steps;
     if (before === id) return steps;
     const isOption = field.owner === 'option';
-    const siblings = isOption ? siblingsOf(draft, steps) : [];
-    if ((isOption ? siblings : [...takenIds(draft.design)]).includes(id)) throw new Refused('idTaken', { id });
+    const taken = isOption ? siblingsOf(draft, steps) : [...takenIds(draft.design)];
+    if (taken.includes(id)) throw new Refused('idTaken', { id });
     holder[name] = id;
-    // What still has the old id, now that this one has not. A pointer that one of those may be meant by stays
-    // with the id it names: which of the two it meant cannot be told, and the id still names something.
-    const others = isOption ? { option: siblings.filter((other) => other === before).length - 1 } : undefined;
     const stillDefined = definedIn(draft.design);
     const design = draft.design as unknown as Plain;
-    for (const reference of references(draft.design)) {
+    // An option is named together with the element it belongs to, which is the one its place is in.
+    const { element, elementKind } = place;
+    for (const { expected, id: pointed, option, path, optionPath } of references(draft.design)) {
         if (isOption) {
-            const names = reference.option === before && reference.id === element && reference.optionPath;
-            if (names && others?.option === 0) setAt(design, names, id);
-        } else if (reference.id === before && reference.expected.includes(field.owner as never)) {
-            if (!stillDefined({ expected: reference.expected, id: reference.id })) setAt(design, reference.path, id);
+            const meant = option === before && pointed === element && expected.includes(elementKind as never);
+            if (meant && optionPath && !stillDefined({ expected, id: pointed, option })) setAt(design, optionPath, id);
+        } else if (pointed === before && expected.includes(field.owner as never)) {
+            if (!stillDefined({ expected, id: pointed })) setAt(design, path, id);
         }
     }
     return steps;

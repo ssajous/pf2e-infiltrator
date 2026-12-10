@@ -147,6 +147,26 @@ describe('a design in which two elements of a list have the same id', () => {
         expect(checkDesign(flag)).toEqual([]);
     });
 
+    it('renames an option for the pointers that mean its element, and leaves those that mean another', () => {
+        const fumbled = { kind: 'criticalFailure' as const, obstacle: 'x', option: 'a' };
+        const waits = { kind: 'successOnOption' as const, element: 'x', option: 'a' };
+        const both = designOf({
+            objectives: [{ id: 'in', name: 'In', obstacles: [], autoComplete: waits }],
+            obstacles: [{ ...gate('X'), id: 'x', options: [optionInput('a'), optionInput('b')] }],
+            complications: [{ id: 'x', name: 'X', options: [optionInput('a')], triggers: [fumbled] }],
+        });
+        // The complication's option: the trigger means the obstacle's, and the condition may still mean the obstacle's.
+        const complication = edited(both, { kind: 'rename', path: 'complications.x.options.a', id: 'c' });
+        expect(complication.complications[0].triggers[0]).toEqual(fumbled);
+        expect(complication.objectives[0].autoComplete).toEqual(waits);
+        expect(checkDesign(complication).filter(({ code }) => code.startsWith('unknown'))).toEqual([]);
+        // The obstacle's option: the trigger can only mean it, and the condition may still mean the complication's.
+        const obstacle = edited(both, { kind: 'rename', path: 'obstacles.x.options.a', id: 'c' });
+        expect(obstacle.complications[0].triggers[0]).toEqual({ ...fumbled, option: 'c' });
+        expect(obstacle.objectives[0].autoComplete).toEqual(waits);
+        expect(checkDesign(obstacle).filter(({ code }) => code.startsWith('unknown'))).toEqual([]);
+    });
+
     it('gives an item one path only: a position does not name an item that its id names', () => {
         expect(refusal(twice, set('obstacles.#2.name', 'Wall'))).toMatchObject([{ code: 'unknownPath' }]);
         expect(refusal(twice, set('obstacles.#3.name', 'x'))).toMatchObject([{ code: 'unknownPath' }]);
