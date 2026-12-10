@@ -1,6 +1,7 @@
 import { MODULE_ID } from '../../constants';
 import { format, localize } from '../../foundry/i18n';
 import { type RunReading, appendEvent, currentState, runPageOf } from '../../foundry/run-store';
+import { word } from '../gm-view/wording';
 import { type ApplyChoice, EVENT_FOR, applyChoice, checkOf } from './apply-model';
 
 type ChatMessage = foundry.documents.ChatMessage;
@@ -10,9 +11,14 @@ type JournalEntryPage = foundry.documents.JournalEntryPage;
 function labelOf(choice: ApplyChoice): string {
     const words = { degree: localize(`Degree.${choice.degree}`), name: choice.name, option: choice.optionName };
     const { core } = choice;
-    if (!core || (core.ip === 0 && core.ap === 0)) return format('Chat.Apply.Plain', words);
-    const effect = core.ip > 0 ? format('Chat.Apply.Ip', { ip: core.ip }) : format('Chat.Apply.Ap', { ap: core.ap });
-    return format('Chat.Apply.WithEffect', { ...words, effect });
+    const coreEffect =
+        !core || (core.ip === 0 && core.ap === 0)
+            ? []
+            : [core.ip > 0 ? format('Chat.Apply.Ip', { ip: core.ip }) : format('Chat.Apply.Ap', { ap: core.ap })];
+    // The option's own effects too, worded as the log words them, so Apply says all it adds.
+    const effects = [...coreEffect, ...choice.optionEffects.map((effect) => word('Effect', effect))];
+    if (effects.length === 0) return format('Chat.Apply.Plain', words);
+    return format('Chat.Apply.WithEffect', { ...words, effect: effects.join(', ') });
 }
 
 function element(tag: string, className: string, text: string): HTMLElement {

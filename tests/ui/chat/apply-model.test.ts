@@ -47,7 +47,10 @@ describe('applyChoice', () => {
             degree: 'success',
             pc: 'pc1',
             core: { ip: 1, ap: 0 },
+            // The option's own effect on a success, worded as the log words it.
+            optionEffects: [{ kind: 'ap', details: { amount: 1, pool: 'visible' } }],
         });
+        expect(applyChoice(input({ degree: 'failure' }))?.optionEffects).toEqual([]);
         expect(applyChoice(input({ degree: 'criticalFailure' }))?.core).toEqual({ ip: 0, ap: 2 });
     });
 

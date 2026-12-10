@@ -3,6 +3,7 @@ import type { Condition } from '../../../rules/schema/conditions';
 import type { Objective } from '../../../rules/schema/objectives';
 import type { Obstacle } from '../../../rules/schema/obstacles';
 import { type GmViewInput, type PcChip, namedOptionOf, pickedMember } from './input';
+import { type Worded, worded } from './details';
 import { type NameOf, nameLookup } from './names';
 import { type OptionRow, optionRows } from './options';
 import { type ShowControl, showControl } from './show';
@@ -51,7 +52,7 @@ export interface ObstacleRow {
     /** The option named for the next result, if the GM picked one. */
     namedOption?: string;
     /** Options whose `onSuccess` effects may be owed, from a success that named no option. */
-    pending: { id: string; approach: string }[];
+    pending: { id: string; approach: string; effects: Worded[] }[];
     /** The flags its requirements, its closing condition and its `autoComplete` read, with their values. */
     gates: FlagToggle[];
     /** The names of the unspent Edge Points meant for a check here. A hint, never a block. */
@@ -149,7 +150,13 @@ function obstacleRow(input: GmViewInput, obstacle: Obstacle, name: NameOf): Obst
         options: optionRows(obstacle.options, state.options),
         ...(named !== undefined && { namedOption: named }),
         pending: state.pendingOptionEffects.flatMap((id) =>
-            obstacle.options.filter((option) => option.id === id).map(({ approach }) => ({ id, approach })),
+            obstacle.options
+                .filter((option) => option.id === id)
+                .map(({ approach, onSuccess }) => ({
+                    id,
+                    approach,
+                    effects: onSuccess.map((effect) => worded(effect, name)),
+                })),
         ),
         gates: flagsRead(input, [obstacle.requirements.condition, obstacle.closedWhen, obstacle.autoComplete?.when]),
         edgePoints: edgePointNames(input, state.usableEdgePoints),

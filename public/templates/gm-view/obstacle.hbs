@@ -39,7 +39,7 @@
         <div class="gm-row gm-pending">
             <span class="gm-label">{{localize "PF2EInfiltrator.GmView.Pending"}}</span>
             {{#each pending}}
-                <button type="button" data-action="applyOptionEffect" data-obstacle="{{../id}}" data-option="{{id}}"><i class="fa-solid fa-wand-sparkles"></i> {{approach}}</button>
+                <button type="button" data-action="applyOptionEffect" data-obstacle="{{../id}}" data-option="{{id}}"><i class="fa-solid fa-wand-sparkles"></i> {{approach}}{{#if effectsText}}: {{effectsText}}{{/if}}</button>
             {{/each}}
         </div>
     {{/if}}

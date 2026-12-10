@@ -54,6 +54,10 @@ async function leftContext(input: GmViewInput): Promise<ApplicationRenderContext
                 objective.obstacles.map(async (obstacle) => ({
                     ...obstacle,
                     options: withRolled(obstacle.options),
+                    pending: obstacle.pending.map((owed) => ({
+                        ...owed,
+                        effectsText: wordAll('Effect', owed.effects),
+                    })),
                     twistsHtml: await enrich(obstacle.twists),
                 })),
             ),

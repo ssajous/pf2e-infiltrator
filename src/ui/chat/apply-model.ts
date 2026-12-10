@@ -1,6 +1,8 @@
 // What the Apply button on a check message does (spec section 11), worked out without Foundry so that it can be
 // tested. The Foundry layer reads the message and appends the event.
-import { CORE_RESULTS } from '../../rules/core-results';
+import { CORE_RESULTS, isSuccess } from '../../rules/core-results';
+import { type Worded, worded } from '../gm-view/models/details';
+import { nameLookup } from '../gm-view/models/names';
 import type { PartyMember } from '../../rules/party';
 import type { ComplicationState, RunState } from '../../rules/reducer/state';
 import { type RollOptionTarget, findRollOption } from '../../rules/roll-links';
@@ -71,6 +73,8 @@ export interface ApplyChoice {
     pc?: string;
     /** What the core result adds, for a result: IP on a success, AP on a failure. */
     core?: { ip: number; ap: number };
+    /** What the named option adds on a success (its `onSuccess` effects), worded as the log words them. */
+    optionEffects: Worded[];
     /**
      * What became of the live event that already came from this message, if one did: it took effect, the run gave it
      * nothing to do, or it names something the design no longer has. Undoing it makes the message appliable again.
@@ -191,6 +195,10 @@ export function applyChoice(input: ApplyInput): ApplyChoice | undefined {
         degree: input.degree,
         ...(pc !== undefined && { pc }),
         ...(found.kind === 'result' && { core: CORE_RESULTS[input.degree] }),
+        optionEffects:
+            option && isSuccess(input.degree)
+                ? option.onSuccess.map((effect) => worded(effect, nameLookup(input)))
+                : [],
         ...(appliedOutcome(input) && { applied: appliedOutcome(input) }),
         ...(useGmView && { useGmView }),
     };
