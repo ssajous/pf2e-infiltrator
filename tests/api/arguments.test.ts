@@ -6,7 +6,6 @@ import {
     bandProblem,
     cardArgumentSchema,
     cardProblem,
-    designSource,
     eventProblem,
     grantSchema,
     isAlreadyAsAsked,
@@ -23,6 +22,7 @@ import {
     timerProblem,
     usersProblem,
 } from '../../src/api/arguments';
+import { designSource } from '../../src/foundry/journal-export';
 import { design as designOf } from '../rules/helpers';
 import { reduce } from '../../src/rules/reducer';
 import { adjustAp, complicationResolved, endRound, logOf, partyOf, start, undo } from '../rules/reducer/helpers';
@@ -224,7 +224,7 @@ describe('the forms of a result the API applies', () => {
     });
 });
 
-describe('the options of the estimate and the import', () => {
+describe('the options of the estimate', () => {
     it("take only known keys within the panel's bounds", () => {
         expect(parsed(OPTIONS.estimate, { partySize: 5, level: 3, edgePoints: 1, startOption: 'quiet-night' })).toEqual(
             {
@@ -236,8 +236,6 @@ describe('the options of the estimate and the import', () => {
         );
         expect(isProblem(parsed(OPTIONS.estimate, { partySize: 0 }))).toBe(true);
         expect(isProblem(parsed(OPTIONS.estimate, { size: 4 }))).toBe(true);
-        expect(parsed(OPTIONS.import, { infiltrations: ['a'] })).toEqual({ infiltrations: ['a'] });
-        expect(isProblem(parsed(OPTIONS.import, { events: ['a'] }))).toBe(true);
     });
 });
 

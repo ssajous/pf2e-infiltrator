@@ -3,7 +3,6 @@
 // event that names something the design or the run lacks.
 import { z } from 'zod';
 import { INPUT_BOUNDS } from '../foundry/feasibility-inputs';
-import type { DesignJournalExport } from '../foundry/journal-export';
 import type { Party, PartyMember } from '../rules/party';
 import { playerCard } from '../rules/player-cards';
 import type { RunState } from '../rules/reducer/state';
@@ -48,7 +47,6 @@ export const API_PROBLEMS = [
     'noRollers',
     'unknownLibraryEntry',
     'importFailed',
-    'unknownInfiltration',
     'notInParty',
     'needsPc',
     'groupScored',
@@ -109,12 +107,6 @@ export const OPTIONS = {
             level: z.int().min(INPUT_BOUNDS.level.min).max(INPUT_BOUNDS.level.max).optional(),
             edgePoints: z.int().min(INPUT_BOUNDS.edgePoints.min).max(INPUT_BOUNDS.edgePoints.max).optional(),
             startOption: z.string().optional(),
-        })
-        .optional(),
-    import: z
-        .strictObject({
-            infiltrations: z.array(z.string().min(1)).optional(),
-            folder: z.string().min(1).optional(),
         })
         .optional(),
     newJournal: z.strictObject({ name: z.string().min(1).optional(), folder: z.string().min(1).optional() }).optional(),
@@ -264,33 +256,6 @@ export function groupProblem(
     if (result.successes > rollers)
         return problem('tooManySuccesses', { successes: String(result.successes), rollers: String(rollers) });
     return { rollers };
-}
-
-/** The names a design journal gets when its source gives none. Foundry refuses a blank page name. */
-interface DefaultNames {
-    journal: string;
-    page: string;
-    designPageType: string;
-}
-
-/**
- * A design object (a design page's `system`) or a whole exported journal, as the journal to import and the design in
- * it. An exported journal is passed on as Foundry's own Import Data takes it (`_stats`, `flags`, `categories`
- * included); a journal or page with no name gets the default one.
- */
-export function designSource(source: object, names: DefaultNames): { journal: DesignJournalExport; design: unknown } {
-    if ('pages' in source && Array.isArray(source.pages)) {
-        const pages = source.pages.map((page: Record<string, unknown>) =>
-            typeof page?.name === 'string' && page.name !== '' ? page : { ...page, name: names.page },
-        );
-        const design = pages.find((page: Record<string, unknown>) => page?.type === names.designPageType)?.system;
-        const name = 'name' in source && typeof source.name === 'string' && source.name ? source.name : names.journal;
-        return { journal: { ...source, name, pages }, design };
-    }
-    return {
-        journal: { name: names.journal, pages: [{ name: names.page, type: names.designPageType, system: source }] },
-        design: source,
-    };
 }
 
 /** A design or an exported journal: an object, and nothing else, so that a script's mistake is told and not thrown. */

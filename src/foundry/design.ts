@@ -78,12 +78,15 @@ export type CreatedDesign =
     | { ok: false; problem: 'notPermitted' | 'notCreated' | 'pageRefused' }
     | { ok: false; problem: Exclude<DesignProblem, 'journalMissing'>; errors: SchemaError[] };
 
+/** A stub entry with the source imported onto it and what its design reads as, or why there is no stub. */
+type ImportedStub =
+    { ok: true; entry: JournalEntry; reading: DesignReading } | { ok: false; problem: 'notPermitted' | 'notCreated' };
+
 /**
- * A new design journal made from an exported one with Foundry's own import, onto a stub entry, as a GM does it from
- * the sidebar. A stub whose design does not read after the import (Foundry dropped or kept a page this module cannot
- * read) is removed, as is one whose import fails, which rejects with Foundry's error.
+ * Imports an exported journal with Foundry's own import, onto a stub entry, as a GM does it from the sidebar: the one
+ * step that creates design journals. A stub whose import fails is removed, and the step rejects with Foundry's error.
  */
-export async function createDesignJournal(source: DesignJournalExport, folder?: string): Promise<CreatedDesign> {
+async function importOntoStub(source: DesignJournalExport, folder?: string): Promise<ImportedStub> {
     if (!mayWrite()) return { ok: false, problem: 'notPermitted' };
     const stub = await foundry.documents.JournalEntry.implementation.create({
         name: source.name,
@@ -97,14 +100,48 @@ export async function createDesignJournal(source: DesignJournalExport, folder?: 
         throw error;
     }
     const entry = game.journal.get(stub.id) ?? stub;
-    const reading = readDesignOf(entry);
+    return { ok: true, entry, reading: readDesignOf(entry) };
+}
+
+/**
+ * Why an imported stub has no design page. With no page although the source has one, Foundry's client-side check
+ * refused it while importing.
+ */
+const missingPageOf = (source: DesignJournalExport): Exclude<CreatedDesign, { ok: true }> =>
+    source.pages.some(({ type }) => type === PAGE_TYPES.design)
+        ? { ok: false, problem: 'pageRefused' }
+        : { ok: false, problem: 'pageMissing', errors: [] };
+
+/**
+ * A new design journal from an exported one, for callers that need a design a run can start from: a stub whose
+ * design does not read after the import (Foundry dropped or kept a page this module cannot read) is removed.
+ */
+export async function createDesignJournal(source: DesignJournalExport, folder?: string): Promise<CreatedDesign> {
+    const imported = await importOntoStub(source, folder);
+    if (!imported.ok) return imported;
+    const { entry, reading } = imported;
     if (reading.ok) return { ok: true, entry };
     await entry.delete();
-    // The stub exists, so its journal cannot be missing: a design that does not read is invalid or has no page. With
-    // no page although the source has one, Foundry's client-side check refused it while importing.
+    // The stub exists, so its journal cannot be missing: a design that does not read is invalid or has no page.
     if (reading.problem === 'invalid') return { ok: false, problem: 'invalid', errors: reading.errors ?? [] };
-    if (source.pages.some(({ type }) => type === PAGE_TYPES.design)) return { ok: false, problem: 'pageRefused' };
-    return { ok: false, problem: 'pageMissing', errors: [] };
+    return missingPageOf(source);
+}
+
+/** A design file imported as a new journal, or why there is none. A design that breaks the schema is not a reason. */
+export type ImportedDesignFile = Exclude<CreatedDesign, { problem: 'invalid' }>;
+
+/**
+ * A new design journal from a design file, as Foundry's own Import Data leaves one (docs/format.md, "Importing a
+ * design"): a journal whose design breaks the schema is kept, so that nothing the GM wrote is lost, and its design
+ * sheet lists the errors. Only a stub left without a design page is removed.
+ */
+export async function importDesignFile(source: DesignJournalExport, folder?: string): Promise<ImportedDesignFile> {
+    const imported = await importOntoStub(source, folder);
+    if (!imported.ok) return imported;
+    const { entry, reading } = imported;
+    if (reading.ok || reading.problem === 'invalid') return { ok: true, entry };
+    await entry.delete();
+    return missingPageOf(source);
 }
 
 /** The design a run plays, read from the design journal by its id. */

@@ -345,8 +345,7 @@
     color: var(--color-text-secondary);
 }
 
-.pf2e-infiltrator .gm-pc.is-done,
-.pf2e-infiltrator-import .import-done {
+.pf2e-infiltrator .gm-pc.is-done {
     color: var(--color-text-subtle);
 }
 
@@ -1162,24 +1161,16 @@
     padding: 0.5rem;
 }
 
-/* The PF2e Subsystems import dialog. */
+/* The Import Design dialog. */
 .pf2e-infiltrator-import textarea {
     width: 100%;
     font-family: var(--font-monospace, monospace);
 }
 
-.pf2e-infiltrator-import .import-errors li,
-.pf2e-infiltrator-import h4.changes-play {
+.pf2e-infiltrator-import .import-errors li {
     color: var(--color-text-emphatic);
     padding-left: 0.3rem;
     border-left: 3px solid var(--color-level-error);
-}
-
-.pf2e-infiltrator-import .import-event {
-    margin: 0.5rem 0;
-    padding: 0.25rem 0.5rem;
-    border: 1px solid var(--color-border, currentColor);
-    border-radius: 4px;
 }
 
 /* The command bar's compact track: visible AP solid, hidden AP hatched (so colour is not the only cue), a tick per band. */
