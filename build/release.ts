@@ -1,5 +1,5 @@
 // Release versioning: works out the next semver version from the conventional commits merged since the last release
-// tag, and the release links Foundry installs and updates from. Pure functions; `build/release.mjs` does the git and
+// tag, and the release links Foundry installs and updates from. Pure functions; `build/release-cli.mjs` does the git and
 // file I/O. The rules are documented in the README's Releases section.
 
 export type ReleaseType = 'major' | 'minor' | 'patch';

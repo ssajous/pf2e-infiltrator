@@ -1,13 +1,17 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
     FIRST_VERSION,
     bumpVersion,
     highestReleaseType,
+    latestManifestUrl,
     latestVersion,
     nextVersion,
     releaseManifest,
     releaseTypeOf,
 } from '../build/release';
+
+const read = (path: string): string => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 describe('releaseTypeOf', () => {
     it.each([
@@ -141,5 +145,12 @@ describe('releaseManifest', () => {
 
     it('downloads this release zip', () => {
         expect(stamped.download).toBe(`${repository}/releases/download/v0.6.1/module.zip`);
+    });
+});
+
+describe('README install link', () => {
+    it('is the latest manifest link for the repository the module names', () => {
+        const { url } = JSON.parse(read('public/module.json'));
+        expect(read('README.md')).toContain(latestManifestUrl(url));
     });
 });

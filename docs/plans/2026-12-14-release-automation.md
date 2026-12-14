@@ -65,14 +65,15 @@ Small named functions, unit-tested:
 All commits since the last tag are scanned, not just the head commit, so a failed or skipped run is caught up by the
 next one.
 
-### CLI: `build/release.mjs` (thin, like `write-schema.mjs`)
+### CLI: `build/release-cli.mjs` (thin, like `write-schema.mjs`)
 
 Loads `build/release.ts` via `runnerImport` and does the I/O:
 
-- `node build/release.mjs version [--manual]`: reads `git tag --list 'v*'` and `git log <tag>..HEAD --format=%B%x1e`
+- `node build/release-cli.mjs version [--manual]`: reads `git tag --list 'v*'` and `git log <tag>..HEAD --format=%B%x1e`
   (whole history when no tag), prints the next version or nothing, and appends `version=` and `tag=` to `$GITHUB_OUTPUT`
   when set.
-- `node build/release.mjs stamp <version>`: rewrites `dist/module.json` through `releaseManifest`.
+- `node build/release-cli.mjs package <version>`: rewrites `dist/module.json` through `releaseManifest`, then writes
+  `release-files/` with that manifest and the zip, named by `RELEASE_ASSETS`, so the workflow never repeats the names.
 
 ### Workflow: `.github/workflows/ci.yml`
 
@@ -82,14 +83,14 @@ Loads `build/release.ts` via `runnerImport` and does the I/O:
   `concurrency: { group: release, cancel-in-progress: false }` so two quick merges can't race for one tag.
   - `actions/checkout@v7` with `fetch-depth: 0` (tags and history; without it the job would re-release 0.5.0).
   - setup-node from `.nvmrc`, `npm ci`.
-  - `version` step: `node build/release.mjs version` (`--manual` on `workflow_dispatch`).
-  - If a version came back: `npm run build`, `node build/release.mjs stamp <v>`, `(cd dist && zip -r ../module.zip .)`.
+  - `version` step: `node build/release-cli.mjs version` (`--manual` on `workflow_dispatch`).
+  - If a version came back: `npm run build`, `node build/release-cli.mjs package <v>`.
   - Publish only on `push` to `main` or `workflow_dispatch` from `main`:
-    `gh release create v<v> dist/module.json module.zip --target "$GITHUB_SHA" --title v<v> --generate-notes` with
+    `gh release create v<v> release-files/* --target "$GITHUB_SHA" --title v<v> --generate-notes` with
     `GH_TOKEN: ${{ github.token }}`. Not a draft or prerelease, so `releases/latest` points at it.
   - On `pull_request`: dry run. Always compute a version (fall back to `PREVIEW_VERSION`, `0.0.0-preview`, when none),
-    build, stamp, zip and upload `module.zip` + `module.json` with `actions/upload-artifact`, without publishing. This
-    checks the whole pipeline on the PR itself.
+    build, package and upload `release-files/` with `actions/upload-artifact`, without publishing. This checks the whole
+    pipeline on the PR itself.
 
 ### Docs and tests
 
@@ -112,7 +113,7 @@ Rename this worktree's branch to `ci/release-automation` (`git branch -m`). PR t
 
 ## Files
 
-- New: `build/release.ts`, `build/release.mjs`, `tests/release.test.ts`, the design doc and plan doc.
+- New: `build/release.ts`, `build/release-cli.mjs`, `tests/release.test.ts`, the design doc and plan doc.
 - Changed: `.github/workflows/ci.yml`, `public/module.json` (`url`), `tests/manifest.test.ts`, `README.md`, `AGENTS.md`.
 - Reused: `build/write-schema.mjs` pattern (`runnerImport`), `.nvmrc` for setup-node, existing verify job.
 
@@ -120,9 +121,9 @@ Rename this worktree's branch to `ci/release-automation` (`git branch -m`). PR t
 
 - Gate: `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build`, `git diff --check`,
   reading each exit code.
-- Locally: `node build/release.mjs version` in the worktree prints `0.5.0` (no tags);
-  `npm run build && node build/release.mjs stamp 0.5.0`, then inspect `dist/module.json` (version and both links) and
-  `unzip -l module.zip` shows `module.json` at the root. Clean up the zip afterwards.
+- Locally: `node build/release-cli.mjs version` in the worktree prints `0.5.0` (no tags);
+  `npm run build && node build/release-cli.mjs package 0.5.0`, then inspect `dist/module.json` (version and both links)
+  and `unzip -l release-files/module.zip` shows `module.json` at the root.
 - `actionlint` on the workflow if available (read-only check).
 - On the PR: the `release` job's dry run passes and its artifact has the stamped manifest.
 
