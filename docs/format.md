@@ -94,12 +94,13 @@ the option says otherwise.
 ## Importing a design
 
 A design file is a normal Foundry journal export with one page of type `pf2e-infiltrator.design`, whose `system` is the
-design. Import it with Foundry's own **Import Data** on a journal entry (right-click it in the Journal sidebar): make an
-empty journal entry, then import the file onto it. A file that breaks the schema (a wrong type, a missing required
-field) still imports, so that nothing is lost, but its design journal lists where it breaks the schema, and no run can
-start from it until it is fixed. A file that fits the schema can still have problems the schema cannot see, which the
-design checker reports (see below). Import Data also drops, without a word, any top-level key of the design that the
-schema does not have, so a misspelt key simply vanishes.
+design. Import it with the **Import Design** button in the Journal sidebar: paste the file or choose it, pick the folder
+the new design journal goes into, and press Import. Foundry's own **Import Data** on a journal entry (right-click it in
+the Journal sidebar) does the same onto an entry that already exists. A file that breaks the schema (a wrong type, a
+missing required field) still imports, so that nothing is lost, but its design journal lists where it breaks the schema,
+and no run can start from it until it is fixed. A file that fits the schema can still have problems the schema cannot
+see, which the design checker reports (see below). Either import also drops, without a word, any top-level key of the
+design that the schema does not have, so a misspelt key simply vanishes.
 
 The design journal's name is the run journal's name too, with "(run)" after it, and players see the run journal: name
 the design for the players' eyes.

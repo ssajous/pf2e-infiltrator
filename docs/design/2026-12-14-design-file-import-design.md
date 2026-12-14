@@ -1,8 +1,8 @@
 # Design file import: design
 
-Status: proposed. Date: 2026-12-14. Amends `docs/design/2026-12-09-infiltration-module-design.md`: it removes the PF2e
-Subsystems import wherever that document names it (its converter, import dialog and API calls) and adds an import dialog
-for the module's own design files. Read that document first; this one only describes what changes.
+Status: implemented. Date: 2026-12-14. Amends `docs/design/2026-12-09-infiltration-module-design.md`: it removes the
+PF2e Subsystems import wherever that document names it (its converter, import dialog and API calls) and adds an import
+dialog for the module's own design files. Read that document first; this one only describes what changes.
 
 ## 1. Intent
 
@@ -93,14 +93,15 @@ Folder   [ No folder            v ]
 The dialog follows Foundry's Import Data, not the stricter API call, so that nothing the GM wrote is lost:
 
 - Text that is not JSON: an error in the dialog, nothing is created.
-- JSON with no design page (not a design file): an error in the dialog, nothing is created. This is the existing
-  behaviour of `createDesignJournal` in `src/foundry/design.ts`, which removes a stub whose design does not read.
+- JSON with no design page (not a design file): an error in the dialog, nothing is created.
 - A design file that breaks the schema: it imports, and its design journal lists where it breaks the schema, exactly as
   after Import Data (`docs/format.md`, "Importing a design").
 - The journal's name is the file's `name`.
 
 The API's `createDesignJournal(design, { name, folder })` keeps its current behaviour, including refusing a file that
-does not fit the schema.
+does not fit the schema. Underneath, `createDesignJournal` in `src/foundry/design.ts` removes a journal whose design
+does not read, so the dialog calls a second, lenient function (`importDesignFile`) that keeps a design which breaks the
+schema. Both run the same single stub-and-import step, so there is still one path that creates design journals.
 
 ### 5.4 What is removed
 

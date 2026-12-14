@@ -106,13 +106,13 @@ Three layers:
 
 - **Rules core** (`src/rules/`): plain TypeScript. Types for the design and the run log, the reducer that turns a
   design, a party and a log into the current state, condition and effect evaluation, the DC tables, the design checker,
-  the player projections (what a card or the status strip may show), the feasibility estimate, the PF2e Subsystems
-  converter, and the editing rules behind the editor. No Foundry imports. Most Vitest tests live against this layer.
+  the player projections (what a card or the status strip may show), the feasibility estimate, and the editing rules
+  behind the editor. No Foundry imports. Most Vitest tests live against this layer.
 - **Foundry adapter** (`src/foundry/`): the three page sub-types and their data models, reading the party, appending log
   events, creating, revealing and naming card pages, chat cards, settings, and the commands the GM view and the API
   share. The macro API sits on top, in `src/api/`.
 - **Interface** (`src/ui/`): the GM view (an ApplicationV2 window), the card page sheet, the design page sheet with its
-  editor, the feasibility panel, the chat Apply button, the PF2e Subsystems import dialog, and small dialogs.
+  editor, the feasibility panel, the chat Apply button, the Import Design dialog, and small dialogs.
 
 ### Documents
 
@@ -125,8 +125,8 @@ Three JournalEntryPage sub-types, declared in `module.json`:
 | `card`   | the run journal    | players, once revealed | what one card shows (section 9)        |
 
 - **Design journal:** imported onto a stub, made from the starter design, made blank with "New design" (section 19), or
-  made by the PF2e Subsystems import. Default ownership none. It may hold ordinary text pages next to the design page
-  (GM notes, or the import's "Import notes" page), and they survive in the JSON like any page.
+  made by the Import Design dialog. Default ownership none. It may hold ordinary text pages next to the design page (GM
+  notes), and they survive in the JSON like any page.
 - **Run journal:** created by "Start run" on a design journal, named after the design ("(run)", then "(run 2)" and so
   on), and made the active run. Entry default ownership is observer, the `run` page is none, and each `card` page is
   none until revealed. This is the same pattern as a hand-made card journal: the entry is visible, pages appear one at a
@@ -586,12 +586,9 @@ control goes in focus mode.
   that can close); a preparation result faked as a degree that has no result; and an Edge Point granted as the run
   opens. `docs/format.md` explains each warning by its code. The design sheet, the GM view and the editor show the
   warnings, and the API returns them so an import workflow can read them back.
-- **PF2e Subsystems import:** a pure converter from that module's export format (version 0.8.10) to designs, one for
-  each infiltration event in the export, each with notes on what it could not carry over or carried over by an
-  assumption. Elements keep their ids as design ids, changed only where an id does not fit the design's id rules or
-  would collide with another (and noted). Live progress in the export is ignored, and noted. The Journal sidebar's
-  import dialog reads a pasted export or a file, lets the GM pick events, and creates a design journal for each, with an
-  "Import notes" page.
+- **Design file import:** the Journal sidebar's Import Design dialog reads a pasted design file or a chosen one and
+  creates a new design journal in the Journal folder the GM picks
+  (`docs/design/2026-12-14-design-file-import-design.md`). It replaced an import of PF2e Subsystems exports.
 
 ## 13. Macro API
 
@@ -602,9 +599,8 @@ start option); end the round; add AP (a pool and an amount, or one of the design
 result (degree, option and PC; no degree for an element with no check; successes out of rollers for a group-scored
 complication); grant an Edge Point (library id or new, optionally to a PC); show a card (to all or to listed players);
 undo or redo an event; read the current state; check a design (a design journal, a design, or an exported journal);
-convert and import a PF2e Subsystems export; estimate feasibility; read the design's JSON Schema; create a design
-journal from a design; and create the starter design. `src/api/api.ts` documents each call, its arguments and what it
-returns.
+estimate feasibility; read the design's JSON Schema; create a design journal from a design; and create the starter
+design. `src/api/api.ts` documents each call, its arguments and what it returns.
 
 ## 14. Settings
 
@@ -652,7 +648,8 @@ Phases 0 to 3 are all built. Phase 0 is its own PR. The stages of phases 1 to 3 
   `importFromJSON`, and run end to end in a throwaway world.
 - **Phase 2.** The feasibility estimate and its panel (checks, rounds and expected AP for the party size, using the
   planning arithmetic in the skill's `dc-guide.md`, labelled as an estimate), shown in the GM view's Estimate tab, on
-  the design sheet and in the editor; the PF2e Subsystems converter and its import dialog; and the rest of the API.
+  the design sheet and in the editor; a PF2e Subsystems converter and its import dialog (since removed, see
+  `docs/design/2026-12-14-design-file-import-design.md`); and the rest of the API.
 - **Phase 3.** The in-Foundry editor (section 19): an edit mode covering every design field, with the design checker
   live.
 
