@@ -3,6 +3,7 @@
     "title": "PF2e Infiltrator",
     "description": "Runs the GM Core Infiltration subsystem for the Pathfinder Second Edition system.",
     "version": "0.0.0",
+    "url": "https://github.com/ssajous/pf2e-infiltrator",
     "compatibility": {
         "minimum": "14",
         "verified": "14.371",

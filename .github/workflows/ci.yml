@@ -4,6 +4,7 @@ on:
     pull_request:
     push:
         branches: [main]
+    workflow_dispatch:
 
 jobs:
     verify:
@@ -20,3 +21,47 @@ jobs:
             - run: npm run format:check
             - run: npm test
             - run: npm run build
+
+    # Releases from main; on a pull request it builds the release files without publishing them. How the version is
+    # chosen is in the README's Releases section.
+    release:
+        needs: verify
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        concurrency:
+            group: release-${{ github.ref }}
+            cancel-in-progress: false
+        env:
+            PUBLISH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  # Tags and history: without them every run would look like the first release.
+                  fetch-depth: 0
+            - uses: actions/setup-node@v7
+              with:
+                  node-version-file: .nvmrc
+                  cache: npm
+            - run: npm ci
+            - id: next
+              run: |
+                  case "${{ github.event_name }}" in
+                    pull_request) node build/release-cli.mjs version --preview ;;
+                    workflow_dispatch) node build/release-cli.mjs version --manual ;;
+                    *) node build/release-cli.mjs version ;;
+                  esac
+            - if: steps.next.outputs.version
+              run: |
+                  npm run build
+                  node build/release-cli.mjs package "${{ steps.next.outputs.version }}"
+            - if: steps.next.outputs.version
+              uses: actions/upload-artifact@v7
+              with:
+                  name: release-${{ steps.next.outputs.version }}
+                  path: release-files/
+            - if: steps.next.outputs.version && env.PUBLISH == 'true'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  TAG: ${{ steps.next.outputs.tag }}
+              run: gh release create "$TAG" release-files/* --target "$GITHUB_SHA" --title "$TAG" --generate-notes
