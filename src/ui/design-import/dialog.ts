@@ -83,6 +83,12 @@ class DesignImportDialog extends HandlebarsApplicationMixin(ApplicationV2) {
         }
     }
 
+    /** Opens the dialog, or brings the open one forward with what the GM has typed and the folders as they are now. */
+    open(): void {
+        if (this.rendered) this.#keepFields();
+        void this.render({ force: true });
+    }
+
     #show(errors: string[]): void {
         this.#errors = errors;
         void this.render();
@@ -133,5 +139,5 @@ let openDialog: DesignImportDialog | undefined;
 
 export function openDesignImport(): void {
     openDialog ??= new DesignImportDialog();
-    void openDialog.render({ force: true });
+    openDialog.open();
 }

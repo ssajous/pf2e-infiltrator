@@ -37,8 +37,9 @@ plain functions tested without Foundry; the dialog is a thin ApplicationV2 over 
   "names a journal and a page that have none").
 - A design that breaks the schema: its journal is kept; a journal with no design page is deleted (Task 2, "keeps a
   journal whose design breaks the schema").
-- A folder deleted while the dialog is open, or any error Foundry throws while creating: an error in the dialog, not an
-  unhandled rejection (Task 3, dialog catches and words it with `Import.Failure.thrown`; live check).
+- A folder deleted while the dialog is open: an error in the dialog (`Import.Error.folderGone`, a check before the
+  import, since Foundry drops an unknown folder without a word), and anything Foundry throws while creating is worded
+  with `Import.Failure.thrown`, not left as an unhandled rejection (Task 3; live check).
 - Only Journal folders are offered, in the sidebar's order, with full paths (Task 2, "lists folders in tree order with
   their paths").
 
