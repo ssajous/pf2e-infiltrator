@@ -19,6 +19,7 @@ import {
     resolveGroup,
 } from '../foundry/commands';
 import { createDesignJournal, readDesign } from '../foundry/design';
+import { designSource } from '../foundry/journal-export';
 import { format, localize } from '../foundry/i18n';
 import { PAGE_TYPES } from '../foundry/page-types';
 import {
@@ -45,14 +46,7 @@ import { type Design, designJsonSchema, parseDesign } from '../rules/schema/desi
 import type { SchemaError } from '../rules/schema/errors';
 import type { EdgePoint } from '../rules/schema/edge-points';
 import type { ApPool } from '../rules/schema/effects';
-import { type ConversionError, type SubsystemsConversion, convertSubsystemsExport } from '../rules/subsystems-import';
 import type { FeasibilityEstimate } from '../rules/feasibility';
-import {
-    type ImportedEvent,
-    importInfiltrations,
-    readExport,
-    wordedConversionErrors,
-} from '../foundry/subsystems-import';
 import { foundParty, partyOrNone, readParty } from '../foundry/party';
 import { defaultInputs, estimateFor, runInputs } from '../foundry/feasibility-inputs';
 import { EVENT_FOR } from '../ui/chat/apply-model';
@@ -66,7 +60,6 @@ import {
     bandProblem,
     cardArgumentSchema,
     cardProblem,
-    designSource,
     designArgumentSchema,
     eventProblem,
     givenOptions,
@@ -171,24 +164,6 @@ export interface InfiltratorApi {
      * parse.
      */
     checkDesign(design?: string | object, options?: { smallestParty?: number }): Promise<DesignCheck>;
-    /**
-     * Converts a PF2e Subsystems export (its parsed JSON) into designs, one per infiltration it holds, or says why it
-     * is not one, each error worded as `importSubsystemsExport` words it.
-     */
-    convertSubsystemsExport(
-        raw: unknown,
-    ): Promise<
-        Extract<SubsystemsConversion, { ok: true }> | { ok: false; errors: (ConversionError & { message: string })[] }
-    >;
-    /**
-     * Imports a PF2e Subsystems export (its parsed JSON, or its text) as the import dialog does: converts it, then
-     * creates one design journal for each infiltration event (all of them, or those listed by source id), each with
-     * an "Import notes" page. Resolves to how each event went, or to the converter's errors, having created nothing.
-     */
-    importSubsystemsExport(
-        raw: unknown,
-        options?: { infiltrations?: string[]; folder?: string },
-    ): Promise<{ ok: true; imported: ImportedEvent[] } | { ok: false; errors: { code: string; message: string }[] }>;
     /**
      * The feasibility estimate the panel shows, unrounded: for a design journal's id, a design object or an exported
      * journal, or, left out, the active run's design. Party size and level default to the party's (the active run's
@@ -482,24 +457,6 @@ const api: InfiltratorApi = {
         }
         if (typeof design === 'string') return checkOfJournal(design, smallestParty);
         return designCheckOf(designSourceOf(design).design, smallestParty);
-    },
-
-    async convertSubsystemsExport(raw) {
-        asGm();
-        const conversion = convertSubsystemsExport(raw);
-        return conversion.ok ? conversion : { ok: false, errors: wordedConversionErrors(conversion.errors) };
-    },
-
-    async importSubsystemsExport(raw, options) {
-        asGm();
-        const { infiltrations, folder } = optionsOf(OPTIONS.import, options);
-        const conversion = readExport(raw, localize('Api.Error.notJson'));
-        if (!conversion.ok) return conversion;
-        const known = conversion.infiltrations.map(({ sourceId }) => sourceId);
-        const unknown = infiltrations?.find((id) => !known.includes(id));
-        if (unknown !== undefined) fail('unknownInfiltration', { id: unknown });
-        const chosen = conversion.infiltrations.filter(({ sourceId }) => infiltrations?.includes(sourceId) ?? true);
-        return { ok: true, imported: await importInfiltrations(chosen, folder) };
     },
 
     async estimateFeasibility(design, options) {

@@ -16,15 +16,13 @@ type Calls =
     | 'state'
     | 'checkDesign'
     | 'startTimer'
-    | 'convertSubsystemsExport'
-    | 'importSubsystemsExport'
     | 'estimateFeasibility'
     | 'designSchema'
     | 'createDesignJournal'
     | 'createStarterDesign';
 
 describe('the macro API', () => {
-    it('has exactly the calls spec section 13 and the import workflow need', () => {
+    it('has exactly the calls spec section 13 needs', () => {
         expectTypeOf<keyof InfiltratorApi>().toEqualTypeOf<Calls>();
     });
 

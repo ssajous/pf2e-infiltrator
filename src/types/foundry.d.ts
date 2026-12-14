@@ -205,7 +205,11 @@ declare const game: {
         get(namespace: string, key: string): unknown;
         set(namespace: string, key: string, value: unknown): Promise<unknown>;
     };
-    journal: foundry.utils.Collection<foundry.documents.JournalEntry>;
+    /**
+     * `client/documents/abstract/directory-collection-mixin.mjs` (`get tree`, `#buildTree`): the sidebar's folder
+     * tree of this collection's own folders, sorted as the sidebar shows them. The root node has no folder.
+     */
+    journal: foundry.utils.Collection<foundry.documents.JournalEntry> & { readonly tree: DirectoryTreeNode };
     /**
      * `client/documents/collections/users.mjs:70`: `activeGM` is the designated active GM, the one with the highest role
      * (a full GM before an assistant), ties going to the lowest id (`getDesignatedUser`); null when no GM is active.
@@ -480,4 +484,9 @@ declare namespace foundry {
             }
         }
     }
+}
+
+interface DirectoryTreeNode {
+    folder: { id: string; name: string } | null;
+    children: DirectoryTreeNode[];
 }
