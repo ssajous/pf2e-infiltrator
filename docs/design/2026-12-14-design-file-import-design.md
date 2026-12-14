@@ -97,6 +97,8 @@ The dialog follows Foundry's Import Data, not the stricter API call, so that not
 - A design file that breaks the schema: it imports, and its design journal lists where it breaks the schema, exactly as
   after Import Data (`docs/format.md`, "Importing a design").
 - The journal's name is the file's `name`.
+- A folder deleted while the dialog is open: an error in the dialog, nothing is created. Foundry itself would drop the
+  unknown folder without a word and leave the journal at the top level.
 
 The API's `createDesignJournal(design, { name, folder })` keeps its current behaviour, including refusing a file that
 does not fit the schema. Underneath, `createDesignJournal` in `src/foundry/design.ts` removes a journal whose design

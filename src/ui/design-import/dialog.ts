@@ -97,6 +97,11 @@ class DesignImportDialog extends HandlebarsApplicationMixin(ApplicationV2) {
             designPageType: PAGE_TYPES.design,
         });
         if (!reading.ok) return this.#show([localize(`Import.Error.${reading.problem}`)]);
+        if (this.#folder !== NO_FOLDER && !folderOptions(game.journal.tree).some(({ id }) => id === this.#folder)) {
+            // Foundry would drop the unknown folder without a word and leave the journal at the top level.
+            this.#folder = NO_FOLDER;
+            return this.#show([localize('Import.Error.folderGone')]);
+        }
         this.#importing = true;
         this.#errors = [];
         await this.render();

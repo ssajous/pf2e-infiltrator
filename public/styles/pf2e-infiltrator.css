@@ -1162,6 +1162,27 @@
 }
 
 /* The Import Design dialog. */
+.pf2e-infiltrator-import {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.pf2e-infiltrator-import p,
+.pf2e-infiltrator-import .import-errors {
+    margin: 0;
+}
+
+.pf2e-infiltrator-import label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.pf2e-infiltrator-import button[data-action='import'] {
+    align-self: flex-end;
+}
+
 .pf2e-infiltrator-import textarea {
     width: 100%;
     font-family: var(--font-monospace, monospace);
