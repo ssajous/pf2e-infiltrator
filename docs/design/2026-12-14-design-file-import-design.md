@@ -1,8 +1,8 @@
 # Design file import: design
 
 Status: proposed. Date: 2026-12-14. Amends `docs/design/2026-12-09-infiltration-module-design.md`: it removes the PF2e
-Subsystems import wherever that document names it (its converter, import dialog and API calls) and adds an import
-dialog for the module's own design files. Read that document first; this one only describes what changes.
+Subsystems import wherever that document names it (its converter, import dialog and API calls) and adds an import dialog
+for the module's own design files. Read that document first; this one only describes what changes.
 
 ## 1. Intent
 
@@ -44,9 +44,9 @@ Anti-goals:
 
 ## 4. Approaches
 
-1. **A dialog opened from the sidebar button and from a folder right-click entry.** The right-click entry would open
-   the dialog with that folder preselected. Closest to how Foundry handles "do this in that folder", but two entry
-   points for one small feature.
+1. **A dialog opened from the sidebar button and from a folder right-click entry.** The right-click entry would open the
+   dialog with that folder preselected. Closest to how Foundry handles "do this in that folder", but two entry points
+   for one small feature.
 2. **A dialog opened from the sidebar button only (chosen).** One entry point, and the folder is picked from a dropdown
    in the dialog. The user chose this for its simplicity.
 3. **No dialog, folder right-click only.** A plain file picker that imports straight into the folder. Smallest build,
@@ -114,8 +114,8 @@ does not fit the schema.
 
 ### 5.5 Docs
 
-- `docs/format.md`, "Importing a design": the Import Design button becomes the first way described; Import Data stays
-  as the way to re-import onto an existing design.
+- `docs/format.md`, "Importing a design": the Import Design button becomes the first way described; Import Data stays as
+  the way to re-import onto an existing design.
 - `README.md`: the setup step points at the button.
 - `docs/design/2026-12-09-infiltration-module-design.md`: the Subsystems import is removed where it is listed as a
   feature (the passages comparing this module's choices with PF2e Subsystems as prior art stay).
@@ -129,6 +129,6 @@ does not fit the schema.
 
 ## 7. Verification
 
-The verification gate in `AGENTS.md`, plus a live check in the dev world: import the example design into a nested
-folder and into no folder, try text that is not JSON, JSON that is not a design, and a design that breaks the schema,
-in both themes.
+The verification gate in `AGENTS.md`, plus a live check in the dev world: import the example design into a nested folder
+and into no folder, try text that is not JSON, JSON that is not a design, and a design that breaks the schema, in both
+themes.
