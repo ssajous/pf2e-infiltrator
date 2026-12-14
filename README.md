@@ -7,9 +7,35 @@ gets one window with every count under manual control, and light automation that
 
 ## Install
 
-The module has no published release yet. Build it (`npm ci`, then `npm run build`) and copy or link the `dist/` folder
-into Foundry's `Data/modules/` as `pf2e-infiltrator`. Then enable **PF2e Infiltrator** in a pf2e world's Manage Modules.
-It needs Foundry VTT 14 and the pf2e system 8.
+In Foundry's setup screen, open **Add-on Modules**, press **Install Module**, and paste this into **Manifest URL**:
+
+```
+https://github.com/ssajous/pf2e-infiltrator/releases/latest/download/module.json
+```
+
+That installs the newest release, and **Update Modules** finds later ones. To install one particular release instead,
+use its own manifest, `https://github.com/ssajous/pf2e-infiltrator/releases/download/v0.5.0/module.json` for 0.5.0;
+Update Modules still moves it to the newest release later. Then enable **PF2e Infiltrator** in a pf2e world's Manage
+Modules. It needs Foundry VTT 14 and the pf2e system 8.
+
+Foundry downloads releases without signing in to GitHub, so these links work only while the repository is public.
+
+## Releases
+
+Every merge into `main` that ships something cuts a GitHub release on its own, numbered by [semver](https://semver.org)
+from the PR title's [conventional commit](https://www.conventionalcommits.org) type:
+
+| PR title                                                                         | Release                |
+| -------------------------------------------------------------------------------- | ---------------------- |
+| any type with `!` (`feat!:`), or a `BREAKING CHANGE:` line in the PR description | major (0.5.0 to 1.0.0) |
+| `feat:`                                                                          | minor (0.5.0 to 0.6.0) |
+| `fix:`, `perf:`                                                                  | patch (0.5.0 to 0.5.1) |
+| `docs:`, `ci:`, `chore:`, `test:`, and more                                      | none                   |
+
+The first release is 0.5.0. A release counts every commit since the last `vX.Y.Z` tag and takes the largest change.
+**Run workflow** on the `ci` workflow in GitHub Actions cuts a release by hand from `main`: a patch when the merges
+since the last release call for none. Each release carries `module.json` and `module.zip`; `public/module.json` keeps
+version `0.0.0` and no release links, which CI writes into the release copy (`build/release.ts`).
 
 ## First run
 
@@ -34,6 +60,8 @@ are in `AGENTS.md`.
 
 ## Development
 
+- To run from source, build (`npm ci`, then `npm run build`) and copy or link the `dist/` folder into Foundry's
+  `Data/modules/` as `pf2e-infiltrator`.
 - `npm run dev` builds into `dist/` and keeps watching. It overwrites only the files that change, which is what
   Foundry's hot reload needs: run it, not `npm run build`, while Foundry serves the module from `dist/`. `npm run build`
   empties `dist/` first, which stops Foundry's server from noticing later changes until Foundry is restarted.

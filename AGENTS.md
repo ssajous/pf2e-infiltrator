@@ -80,7 +80,8 @@ Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/):
 
 - When GitHub is set up, `main` is changed only by **squash-merging** a PR. The **PR title becomes the squash commit
   subject**, so the PR title must itself be a valid conventional commit (type, optional scope, summary). Keep it
-  accurate when the scope of a PR changes.
+  accurate when the scope of a PR changes. Its type also decides whether merging it cuts a release and which version
+  part goes up (README, "Releases").
 - The PR description states what changed and why, how it was verified (commands run and their results, plus any live
   Foundry check), and anything not verified.
 - Push and open a PR only when the user asks. The user reviews and squash-merges; agents never merge, approve, or enable

@@ -48,6 +48,14 @@ describe('module.json', () => {
         expect(manifest.flags.hotReload.paths).toEqual(['styles', 'templates', 'lang']);
     });
 
+    it('leaves the version and release links to the release build', () => {
+        // A dev build without `manifest` is never replaced by Update Modules; CI stamps these (build/release.ts).
+        expect(manifest.version).toBe('0.0.0');
+        expect(manifest.url).toBe('https://github.com/ssajous/pf2e-infiltrator');
+        expect(manifest).not.toHaveProperty('manifest');
+        expect(manifest).not.toHaveProperty('download');
+    });
+
     it('has a title string in the language file', () => {
         expect(readJson('public/lang/en.json').PF2EInfiltrator.Title).toBe('PF2e Infiltrator');
     });
