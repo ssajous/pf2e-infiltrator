@@ -94,13 +94,13 @@ the option says otherwise.
 ## Importing a design
 
 A design file is a normal Foundry journal export with one page of type `pf2e-infiltrator.design`, whose `system` is the
-design. Import it with the **Import Design** button in the Journal sidebar: paste the file or choose it, pick the folder
-the new design journal goes into, and press Import. Foundry's own **Import Data** on a journal entry (right-click it in
-the Journal sidebar) does the same onto an entry that already exists. A file that breaks the schema (a wrong type, a
-missing required field) still imports, so that nothing is lost, but its design journal lists where it breaks the schema,
-and no run can start from it until it is fixed. A file that fits the schema can still have problems the schema cannot
-see, which the design checker reports (see below). Either import also drops, without a word, any top-level key of the
-design that the schema does not have, so a misspelt key simply vanishes.
+design. Import it with the **Import Infiltration** button in the Journal sidebar: paste the file or choose it, pick the
+folder the new design journal goes into, and press Import. Foundry's own **Import Data** on a journal entry (right-click
+it in the Journal sidebar) does the same onto an entry that already exists. A file that breaks the schema (a wrong type,
+a missing required field) still imports, so that nothing is lost, but its design journal lists where it breaks the
+schema, and no run can start from it until it is fixed. A file that fits the schema can still have problems the schema
+cannot see, which the design checker reports (see below). Either import also drops, without a word, any top-level key of
+the design that the schema does not have, so a misspelt key simply vanishes.
 
 The design journal's name is the run journal's name too, with "(run)" after it, and players see the run journal: name
 the design for the players' eyes.
@@ -110,9 +110,9 @@ checks it against the schema first and refuses it with the errors when it does n
 included), then imports it onto a new entry. The API only creates design journals: to import a changed file onto an
 existing one, use Foundry's Import Data as above. The calls are documented in [`src/api/api.ts`](../src/api/api.ts).
 
-The Journal sidebar also has a **Starter Design** button. It makes a design journal from the starter design that ships
-with the module: the six GM Core preparation activities, linked to the pf2e compendium, and one placeholder objective to
-replace with your own.
+The Journal sidebar also has a **Starter Infiltration** button. It makes a design journal from the starter design that
+ships with the module: the six GM Core preparation activities, linked to the pf2e compendium, and one placeholder
+objective to replace with your own.
 
 ## Re-importing during a run
 

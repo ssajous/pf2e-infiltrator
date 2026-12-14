@@ -3,8 +3,8 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Replace the PF2e Subsystems import with an Import Design dialog that imports the module's own design files
-into a chosen Journal folder.
+**Goal:** Replace the PF2e Subsystems import with an Import Infiltration dialog that imports the module's own design
+files into a chosen Journal folder.
 
 **Architecture:** The converter, its Foundry glue, its dialog and its two API calls are deleted. Journal creation keeps
 one stub-and-import step in `src/foundry/design.ts`, with two named callers: the strict one the API uses and a lenient
@@ -118,7 +118,7 @@ export function folderOptions(tree: FolderNode): FolderOption[];
 - [ ] **Step 4:** Run `npm run typecheck && npm test`. Expected: PASS.
 - [ ] **Step 5:** Commit: `feat(import): read design files and keep imports that break the schema`.
 
-### Task 3: The Import Design dialog
+### Task 3: The Import Infiltration dialog
 
 **Files:**
 
@@ -134,17 +134,17 @@ export function folderOptions(tree: FolderNode): FolderOption[];
 - Import: `readDesignFile` with the names `Api.NewDesignName` and `Api.DesignPageName`; then `importDesignFile` with the
   chosen folder inside a `try`. Any failure shows in the dialog's error list (`role="alert"`) and keeps the text and the
   folder choice. Success closes the dialog and opens the journal.
-- Strings (`PF2EInfiltrator.Import`): `Button` "Import Design", `Title` "Import Design", `Intro` "Paste a design file,
-  or choose it. It becomes a new design journal.", `Paste` "Design file (JSON)", `File` "Or choose the file", `Folder`
-  "Folder", `NoFolder` "No folder", `Import` "Import", `Error.notJson` "This is not JSON. Paste the whole design file,
-  or choose it.", `Error.notDesignFile` "This is not a design file: it has no design page.", `Error.fileUnreadable`
-  (unchanged), `Error.fileTooLarge` "The file is larger than {megabytes} MB, which no design file should be.",
-  `Failure.*` (unchanged).
+- Strings (`PF2EInfiltrator.Import`): `Button` "Import Infiltration", `Title` "Import Infiltration", `Intro` "Paste an
+  infiltration design file, or choose it. It becomes a new design journal.", `Paste` "Design file (JSON)", `File` "Or
+  choose the file", `Folder` "Folder", `NoFolder` "No folder", `Import` "Import", `Error.notJson` "This is not JSON.
+  Paste the whole design file, or choose it.", `Error.notDesignFile` "This is not a design file: it has no design
+  page.", `Error.fileUnreadable` (unchanged), `Error.fileTooLarge` "The file is larger than {megabytes} MB, which no
+  design file should be.", `Failure.*` (unchanged).
 
 - [ ] **Step 1:** Write the dialog, template, strings and styles; restore the third sidebar button with
       `run: openDesignImport`.
 - [ ] **Step 2:** Run `npm run typecheck && npm run lint && npm test`. Expected: PASS.
-- [ ] **Step 3:** Commit: `feat(import): add the Import Design dialog`.
+- [ ] **Step 3:** Commit: `feat(import): add the Import Infiltration dialog`.
 
 ### Task 4: Docs, gate and live check
 
@@ -162,4 +162,4 @@ export function folderOptions(tree: FolderNode): FolderOption[];
       `examples/example-infiltration.json` into a nested folder and into no folder; text that is not JSON; JSON that is
       not a design file; a design that breaks the schema (kept, journal lists the errors); a folder deleted while the
       dialog is open. Then `stop` and `link` back to the main checkout.
-- [ ] **Step 4:** Commit: `docs: describe the Import Design dialog`.
+- [ ] **Step 4:** Commit: `docs: describe the Import Infiltration dialog`.

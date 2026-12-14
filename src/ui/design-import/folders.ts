@@ -1,4 +1,4 @@
-// The folders the Import Design dialog offers, from a sidebar directory's tree.
+// The folders the Import Infiltration dialog offers, from a sidebar directory's tree.
 
 /** A node of a directory tree as Foundry builds it (`directory-collection-mixin.mjs`, `#buildTree`): the root has no folder. */
 export interface FolderNode {

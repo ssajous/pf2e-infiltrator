@@ -112,7 +112,7 @@ Three layers:
   events, creating, revealing and naming card pages, chat cards, settings, and the commands the GM view and the API
   share. The macro API sits on top, in `src/api/`.
 - **Interface** (`src/ui/`): the GM view (an ApplicationV2 window), the card page sheet, the design page sheet with its
-  editor, the feasibility panel, the chat Apply button, the Import Design dialog, and small dialogs.
+  editor, the feasibility panel, the chat Apply button, the Import Infiltration dialog, and small dialogs.
 
 ### Documents
 
@@ -124,9 +124,9 @@ Three JournalEntryPage sub-types, declared in `module.json`:
 | `run`    | the run journal    | GM                     | the run's settings and its event log   |
 | `card`   | the run journal    | players, once revealed | what one card shows (section 9)        |
 
-- **Design journal:** imported onto a stub, made from the starter design, made blank with "New design" (section 19), or
-  made by the Import Design dialog. Default ownership none. It may hold ordinary text pages next to the design page (GM
-  notes), and they survive in the JSON like any page.
+- **Design journal:** imported onto a stub, made from the starter design, made blank with "New Infiltration" (section
+  19), or made by the Import Infiltration dialog. Default ownership none. It may hold ordinary text pages next to the
+  design page (GM notes), and they survive in the JSON like any page.
 - **Run journal:** created by "Start run" on a design journal, named after the design ("(run)", then "(run 2)" and so
   on), and made the active run. Entry default ownership is observer, the `run` page is none, and each `card` page is
   none until revealed. This is the same pattern as a hand-made card journal: the entry is visible, pages appear one at a
@@ -572,8 +572,8 @@ control goes in focus mode.
   `createDesignJournal` does the same onto a new entry, after checking the design against the schema.
 - The repository ships a JSON Schema for the design (`schemas/design.schema.json`, written from the design schema by
   `npm run schema`; a test fails while it is out of date), a format document (`docs/format.md`), the starter design
-  (`designs/starter-design.json`, behind the Journal sidebar's Starter Design button), and a small invented example
-  design used by tests. Campaign designs are not committed here.
+  (`designs/starter-design.json`, behind the Journal sidebar's Starter Infiltration button), and a small invented
+  example design used by tests. Campaign designs are not committed here.
 - A design that breaks the schema (a wrong type, a missing required field, an unknown key below the top level) still
   imports, because Foundry's import does not refuse it (section 3). The design sheet then lists each error with its path
   and offers no Start run until the design is fixed.
@@ -586,8 +586,8 @@ control goes in focus mode.
   that can close); a preparation result faked as a degree that has no result; and an Edge Point granted as the run
   opens. `docs/format.md` explains each warning by its code. The design sheet, the GM view and the editor show the
   warnings, and the API returns them so an import workflow can read them back.
-- **Design file import:** the Journal sidebar's Import Design dialog reads a pasted design file or a chosen one and
-  creates a new design journal in the Journal folder the GM picks
+- **Design file import:** the Journal sidebar's Import Infiltration dialog reads a pasted design file or a chosen one
+  and creates a new design journal in the Journal folder the GM picks
   (`docs/design/2026-12-14-design-file-import-design.md`). It replaced an import of PF2e Subsystems exports.
 
 ## 13. Macro API
@@ -725,5 +725,5 @@ duplicate, delete and reorder an element, rename an id with its references, the 
 The interface only renders the description and calls those functions.
 
 **Not in the editor.** Authoring a run's live state (that is the GM view), editing more than one design at a time, and
-undo beyond what the fields themselves give. A blank design is created with the Journal sidebar's "New design" button,
-beside Starter Design, and opens in edit mode.
+undo beyond what the fields themselves give. A blank design is created with the Journal sidebar's "New Infiltration"
+button, beside Starter Infiltration, and opens in edit mode.

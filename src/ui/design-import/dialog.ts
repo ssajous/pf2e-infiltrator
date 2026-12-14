@@ -15,7 +15,7 @@ const MAX_FILE_BYTES = 5 * BYTES_PER_MEGABYTE;
 const NO_FOLDER = '';
 
 /**
- * Import Design: the GM pastes a design file or picks it, chooses the Journal folder, and gets one new design
+ * Import Infiltration: the GM pastes a design file or picks it, chooses the Journal folder, and gets one new design
  * journal. Text that is not a design file shows why and creates nothing.
  */
 class DesignImportDialog extends HandlebarsApplicationMixin(ApplicationV2) {

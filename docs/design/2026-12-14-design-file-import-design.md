@@ -16,7 +16,7 @@ PF2e Subsystems.
 
 Goals:
 
-- One **Import Design** button in the Journal sidebar that imports a design file as a new design journal.
+- One **Import Infiltration** button in the Journal sidebar that imports a design file as a new design journal.
 - The GM chooses the Journal folder the new journal goes into, or no folder.
 - The PF2e Subsystems import is gone: its button, dialog, converter, API calls, strings, styles, tests and fixture.
 
@@ -26,7 +26,7 @@ Non-goals:
   which keeps the journal's id and folder (`docs/format.md`, "Re-importing during a run").
 - Creating folders from the dialog. Folders are made in the sidebar.
 - Importing several files at once.
-- A folder right-click entry ("Import Design Here"). Considered and not chosen, see section 4.
+- A folder right-click entry ("Import Infiltration Here"). Considered and not chosen, see section 4.
 
 Anti-goals:
 
@@ -59,15 +59,15 @@ buttons: the module should be its own thing.
 
 ### 5.1 The button
 
-The Journal sidebar's third module button changes from "Import PF2e Subsystems" to **Import Design**, GMs only, same
-place and icon (`src/ui/journal-directory-buttons.ts`).
+The Journal sidebar's third module button changes from "Import PF2e Subsystems" to **Import Infiltration**, GMs only,
+same place and icon (`src/ui/journal-directory-buttons.ts`).
 
 ### 5.2 The dialog
 
 One window, as the old dialog was (a second click brings the open one forward):
 
 ```
-Import Design
+Import Infiltration
 --------------------------------------------------
 Paste a design file, or choose it.
 
@@ -117,8 +117,8 @@ schema. Both run the same single stub-and-import step, so there is still one pat
 
 ### 5.5 Docs
 
-- `docs/format.md`, "Importing a design": the Import Design button becomes the first way described; Import Data stays as
-  the way to re-import onto an existing design.
+- `docs/format.md`, "Importing a design": the Import Infiltration button becomes the first way described; Import Data
+  stays as the way to re-import onto an existing design.
 - `README.md`: the setup step points at the button.
 - `docs/design/2026-12-09-infiltration-module-design.md`: the Subsystems import is removed where it is listed as a
   feature (the passages comparing this module's choices with PF2e Subsystems as prior art stay).

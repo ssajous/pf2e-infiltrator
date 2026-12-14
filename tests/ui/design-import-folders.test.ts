@@ -7,7 +7,7 @@ const node = (id: string, children: FolderNode[] = []): FolderNode => ({
 });
 const root = (children: FolderNode[]): FolderNode => ({ folder: null, children });
 
-describe('the folders the Import Design dialog offers', () => {
+describe('the folders the Import Infiltration dialog offers', () => {
     it('lists folders in tree order with their paths', () => {
         const tree = root([node('b', [node('c', [node('d')])]), node('a')]);
         expect(folderOptions(tree)).toEqual([

@@ -13,9 +13,9 @@ It needs Foundry VTT 14 and the pf2e system 8.
 
 ## First run
 
-1. **Get a design.** In the Journal sidebar, press **Starter Design** for a design with the six GM Core preparation
-   activities and one placeholder objective, or press **Import Design** to bring in a design file, into the folder you
-   choose. How to write a design file is in [`docs/format.md`](docs/format.md).
+1. **Get a design.** In the Journal sidebar, press **Starter Infiltration** for a design with the six GM Core
+   preparation activities and one placeholder objective, or press **Import Infiltration** to bring in a design file,
+   into the folder you choose. How to write a design file is in [`docs/format.md`](docs/format.md).
 2. **Start a run.** Open the design journal and press **Start run**. A run journal appears next to the design, becomes
    the active run, and its GM view opens. **Alt+I** opens the active run's GM view at any time.
 3. **Show a card.** In the GM view, press **Show to players** on an obstacle, a complication, an opportunity or the
