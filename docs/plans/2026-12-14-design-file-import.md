@@ -71,14 +71,14 @@ plain functions tested without Foundry; the dialog is a thin ApplicationV2 over 
 
 - Modify: `src/foundry/journal-export.ts` (receives `designSource` and `DefaultNames`, moved from
   `src/api/arguments.ts`, which imports them back), `src/foundry/design.ts`
-- Create: `src/foundry/design-file.ts`, `src/ui/design-import/folders.ts`
-- Test: `tests/foundry/design-file.test.ts`, `tests/foundry/design-create.test.ts`,
+- Create: `src/ui/design-import/folders.ts`
+- Test: `tests/foundry/journal-export.test.ts`, `tests/foundry/design-create.test.ts`,
   `tests/ui/design-import-folders.test.ts`
 
 **Interfaces (produced):**
 
 ```ts
-// src/foundry/design-file.ts (no Foundry globals)
+// src/foundry/journal-export.ts (no Foundry globals)
 export type DesignFileReading =
   { ok: true; journal: DesignJournalExport } | { ok: false; problem: 'notJson' | 'notDesignFile' };
 /** A design file is an exported journal: an object whose `pages` array holds a design page. */
@@ -104,9 +104,9 @@ export function folderOptions(tree: FolderNode): FolderOption[];
 ```
 
 - [ ] **Step 1: Write the failing tests**
-  - `design-file.test.ts`: "refuses text that is not JSON" (`'{'` gives `notJson`); "refuses JSON that is not a design
-    file" (`[]`, `null`, `"x"`, `42`, `{}`, `{ pages: 'x' }`, `{ name: 'A', pages: [{ type: 'text' }] }` each give
-    `notDesignFile`); "names a journal and a page that have none" (a file with no `name` and a nameless design page
+  - `journal-export.test.ts`: "refuses text that is not JSON" (`'{'` gives `notJson`); "refuses JSON that is not a
+    design file" (`[]`, `null`, `"x"`, `42`, `{}`, `{ pages: 'x' }`, `{ name: 'A', pages: [{ type: 'text' }] }` each
+    give `notDesignFile`); "names a journal and a page that have none" (a file with no `name` and a nameless design page
     reads with the default names passed in); "passes an exported journal on as it is" (`_stats` and `flags` survive).
   - `design-create.test.ts`: "keeps a journal whose design breaks the schema" (`importDesignFile` resolves
     `{ ok: true }` and deletes nothing, where `createDesignJournal` deletes and resolves `invalid`); "removes a journal

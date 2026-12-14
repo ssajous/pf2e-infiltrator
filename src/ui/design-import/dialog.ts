@@ -1,7 +1,7 @@
 import { MODULE_ID } from '../../constants';
 import { type ImportedDesignFile, importDesignFile } from '../../foundry/design';
-import { readDesignFile } from '../../foundry/design-file';
 import { format, localize } from '../../foundry/i18n';
+import { readDesignFile } from '../../foundry/journal-export';
 import { PAGE_TYPES } from '../../foundry/page-types';
 import { templatePath } from '../templates';
 import { folderOptions } from './folders';

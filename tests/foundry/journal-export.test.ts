@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readDesignFile } from '../../src/foundry/design-file';
+import { readDesignFile } from '../../src/foundry/journal-export';
 
 const DESIGN_PAGE = 'pf2e-infiltrator.design';
 const names = { journal: 'New design', page: 'Design', designPageType: DESIGN_PAGE };
